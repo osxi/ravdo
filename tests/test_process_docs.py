@@ -7,7 +7,7 @@ import support  # noqa: F401
 from ravdo import config  # noqa: E402
 
 DOCS = support.REPO / "framework" / "docs" / "process"
-NAMES = ("delegation.md", "worker-contract.md", "gates.md")
+NAMES = ("delegation.md", "worker-contract.md", "gates.md", "plugins.md")
 KEY = re.compile(r"`(" + "|".join(config.DEFAULTS) + r")\.(?!toml)([a-z_]+)`")
 MODEL_WORDS = re.compile(r"\b(opus|sonnet|haiku|gpt[-\d.a-z]*|claude|gemini|o[134]-\w+)\b", re.I)
 

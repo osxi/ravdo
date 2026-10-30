@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import support  # noqa: F401
 from ravdo import backlog_create, config  # noqa: E402
-from ravdo import cli  # noqa: E402
+from ravdo import dispatch  # noqa: E402
 
 
 class BacklogCreateTest(unittest.TestCase):
@@ -95,11 +95,11 @@ class BacklogCreateTest(unittest.TestCase):
                 )
                 cfg = config.Config(root, config.DEFAULTS)
                 with (
-                    patch.object(cli.shutil, "which", return_value="npx"),
-                    patch.object(cli.subprocess, "call", return_value=0) as run,
+                    patch.object(dispatch.shutil, "which", return_value="npx"),
+                    patch.object(dispatch.subprocess, "call", return_value=0) as run,
                     contextlib.redirect_stderr(io.StringIO()) as errors,
                 ):
-                    rc = cli.cmd_backlog(cfg, ["task", "create", "[EN-074] New"])
+                    rc = dispatch.cmd_backlog(cfg, ["task", "create", "[EN-074] New"])
                 self.assertEqual(rc, 1)
                 run.assert_not_called()
                 self.assertIn("EN-074", errors.getvalue())

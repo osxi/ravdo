@@ -1,17 +1,15 @@
-"""The `ravdo` command line."""
+"""The `ravdo` command line. Commands resolve through the dispatch table (dispatch.py, ADR-0005)."""
 
-import shutil
-import subprocess
 import sys
-from pathlib import Path
+import tomllib
 
-from . import backlog_create, board, check, config, init, privacy_scan, records, telemetry
+from . import config, dispatch, plugins
 
-PASSTHROUGH = ("format", "lint", "test", "run", "shot")
 USAGE = """usage: ravdo <command> [args]
 
   init [dir] --self       set up the ravdo repo itself as a ravdo project
-  doctor                  check tools and configuration
+  doctor                  check tools, configuration, plugins and overrides
+  config --json           the resolved ravdo.toml as JSON (for plugins)
   ready [--lane X]        the ready list from the board (fails on board problems)
   backlog <args>          the Backlog.md CLI at the pinned version (needs npx)
   records sync|check|new <adr|cdr|cir> <title>
@@ -20,45 +18,24 @@ USAGE = """usage: ravdo <command> [args]
   telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)
   scan                    privacy scan
   version
+  <name> [args]           a plugin: ravdo-<name> in .ravdo-plugins/, .ravdo/plugins/ or PATH
+                          ([commands.override] replaces any command; see docs/process/plugins.md)
 """
 
 
-def cmd_doctor(cfg: config.Config) -> int:
-    bad = 0
-
-    def line(ok: bool, text: str, required: bool = True) -> None:
-        nonlocal bad
-        print(("ok      " if ok else ("MISSING " if required else "missing ")) + text)
-        bad += (not ok) and required
-
-    line(sys.version_info >= (3, 11), f"python {sys.version.split()[0]} (needs 3.11+)")
-    line(shutil.which("git") is not None, "git")
-    line(shutil.which("npx") is not None, "npx (Node.js; only for `ravdo backlog`)", required=False)
-    line((cfg.root / ".ravdo").exists(), ".ravdo (the framework folder)")
-    line(bool(cfg.get("project", "name")), f"project name {cfg.get('project', 'name')!r}")
-    for name, cmd in cfg.get("commands", default={}).items():
-        if cmd:
-            exe = cmd.split()[0]
-            line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
-    if cfg.is_self:
-        print("ok      self-hosted (managed files are the working tree)")
-    print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
-    return 1 if bad else 0
-
-
-def cmd_backlog(cfg: config.Config, extra: list[str]) -> int:
-    npx = shutil.which("npx")
-    if npx is None:
-        print("ravdo: npx (Node.js) is required for the backlog CLI", file=sys.stderr)
-        return 1
-    version = cfg.get("board", "backlog_version")
-
-    def run() -> int:
-        return subprocess.call([npx, "--yes", f"backlog.md@{version}", *extra], cwd=cfg.root)
-
-    if extra[:2] == ["task", "create"] and not any(f in extra[2:] for f in ("-h", "--help")):
-        return backlog_create.create(extra[2:], cfg.root, run)
-    return run()
+def load_config(cmd: str) -> tuple[config.Config | None, int]:
+    """(config or None outside a project, 0) or (None, exit code) when ravdo.toml is broken."""
+    root = config.find_root()
+    if root is None:
+        return None, 0
+    try:
+        return config.load(root), 0
+    except (tomllib.TOMLDecodeError, OSError) as err:
+        builtin = dispatch.BUILTINS.get(cmd)
+        if builtin and not builtin.needs_project:
+            return None, 0
+        print(f"ravdo: {root / config.CONFIG_NAME}: {err}", file=sys.stderr)
+        return None, 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -67,35 +44,18 @@ def main(argv: list[str] | None = None) -> int:
         print(USAGE)
         return 0
     cmd, rest = argv[0], argv[1:]
-    if cmd == "version":
-        print(init.version())
-        return 0
-    if cmd == "init":
-        return init.main(rest)
-    root = config.find_root()
-    if root is None:
-        print("ravdo: no ravdo.toml here or above (run init first)", file=sys.stderr)
-        return 1
-    cfg = config.load(root)
-    if cmd == "doctor":
-        return cmd_doctor(cfg)
-    if cmd == "ready":
-        return board.main(rest, root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))
-    if cmd == "backlog":
-        return cmd_backlog(cfg, rest)
-    if cmd == "records":
-        return records.main(rest, root, cfg.prefix)
-    if cmd == "telemetry":
-        return telemetry.main(rest, cfg)
-    if cmd == "scan":
-        skip = tuple(cfg.get("privacy", "skip_prefixes", default=[]))
-        return privacy_scan.main(root, skip)
-    if cmd == "check":
-        return check.main(cfg, rest)
-    if cmd in PASSTHROUGH:
-        return check.passthrough_main(cfg, cmd, rest)
-    print(f"ravdo: unknown command {cmd!r}\n{USAGE}", file=sys.stderr)
-    return 2
+    cfg, rc = load_config(cmd)
+    if rc:
+        return rc
+    result = dispatch.dispatch(cmd, rest, cfg)
+    if result is None:
+        print(
+            f"ravdo: unknown command {cmd!r}: no built-in, no override and no ravdo-{cmd} in "
+            f"{plugins.where(cfg)}\n{USAGE}",
+            file=sys.stderr,
+        )
+        return 2
+    return result
 
 
 if __name__ == "__main__":

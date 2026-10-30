@@ -1,9 +1,11 @@
 ---
 id: RV-28
 title: '[CORE-008] Command dispatch seam: overrides, plugins and config --json'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@worker'
 created_date: '2026-10-30 03:47'
+updated_date: '2026-10-30 21:50'
 labels:
   - P0
   - size-L
@@ -41,3 +43,9 @@ Tests with throwaway shell and Python plugins: override beats built-in, built-in
 - [ ] #4 ravdo config --json prints the resolved config deterministically (sorted keys, no timestamps)
 - [ ] #5 The plugin contract is documented in the framework docs and covered by tests
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-10-30. Provider claude, model opus (strong tier), effort medium. Started after RV-32 merged (cli.py hotspot).
+<!-- SECTION:NOTES:END -->

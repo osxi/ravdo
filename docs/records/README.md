@@ -10,8 +10,8 @@ when to write one: `docs/process/records.md`.
 - [ADR-0002: The framework is vendored and pinned, with an upgrade command](adr/0002-the-framework-is-vendored-and-pinned-with-an-upgrade-command.md) (accepted)
 - [ADR-0003: Python standard library only; Backlog.md through npx](adr/0003-python-standard-library-only-backlog-md-through-npx.md) (accepted)
 - [ADR-0004: ravdo develops itself in self mode](adr/0004-ravdo-develops-itself-in-self-mode.md) (accepted)
-- [ADR-0005: Commands are executables behind a versioned protocol](adr/0005-commands-are-executables-behind-a-versioned-protocol.md) (proposed)
-- [ADR-0006: The board backend is a plugin; Backlog.md is the default](adr/0006-the-board-backend-is-a-plugin-backlog-md-is-the-default.md) (proposed)
+- [ADR-0005: Commands are executables behind a versioned protocol](adr/0005-commands-are-executables-behind-a-versioned-protocol.md) (accepted)
+- [ADR-0006: The board backend is a plugin; Backlog.md is the default](adr/0006-the-board-backend-is-a-plugin-backlog-md-is-the-default.md) (accepted)
 
 
 ## Change decisions

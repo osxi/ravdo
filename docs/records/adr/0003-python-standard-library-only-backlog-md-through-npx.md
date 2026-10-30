@@ -17,4 +17,4 @@ Status: accepted
 
 **Consequences.** No dependency resolution for users; Python 3.11 is the floor; pure-Python process handling must work on Linux and macOS (Windows is untested until a task says otherwise).
 
-**Links.** ADR-0001
+**Links.** ADR-0001. Partly superseded by ADR-0006 (Backlog.md through npx); the Python standard-library rule stands.

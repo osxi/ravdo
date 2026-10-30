@@ -48,5 +48,5 @@ Windows is untested. The install commit must not include the user's unrelated ch
 - [ ] #5 The installed project passes `.ravdo/ravdo doctor` and `.ravdo/ravdo check`
 - [ ] #6 e2e tests cover every case above
 - [ ] #7 init asks which board backend to use (default backlog-md) and writes [board] backend and protocol = 1 to ravdo.toml; Backlog.md scaffolding comes from the chosen backend, not from init itself
-- [ ] #8 .ravdo/plugins/ is created and lock.json never lists project plugins as managed files; lock.json bytes are deterministic (sorted keys and paths, fixed indent, final newline, no timestamps, hashes over bytes), and installing twice from different directories gives identical bytes
+- [ ] #8 The project plugin directory (.ravdo-plugins/ by default) is created outside .ravdo/ and lock.json never lists project plugins as managed files; lock.json bytes are deterministic (sorted keys and paths, fixed indent, final newline, no timestamps, hashes over bytes), and installing twice from different directories gives identical bytes
 <!-- AC:END -->

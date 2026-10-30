@@ -1,9 +1,12 @@
 ---
 id: RV-30
-title: '[CORE-010] Telemetry: attempt duration counts idle time'
+title: >-
+  [CORE-010] Telemetry: split attempt time into model, check/test, other tools
+  and idle
 status: To Do
 assignee: []
 created_date: '2026-10-30 20:24'
+updated_date: '2026-10-30 21:04'
 labels:
   - P2
   - size-S
@@ -17,7 +20,7 @@ ordinal: 30000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-harvest computes duration_s as first-to-last session timestamp, so idle workers that keep logging inflate it (RV-7 and RV-12 each showed ~54 min for 1-3 min of work). Use active time (sum of gaps under a threshold, or first-to-last assistant turn).
+Port the time split from the source project: pair Claude and Codex tool calls by id from transcript timestamps, take command_run intervals from the timed check/test runs, and report per attempt model (residual), check/test, other tools and idle after the handoff, plus active_s where the provider logs an API duration. Today duration_s is first-to-last timestamp, so idle workers that keep logging inflate it (RV-7 and RV-12 each showed ~54 min for 1-3 min of work). Handle overlapping calls, missing results and resumed conversations; backfill on re-harvest; synthetic fixtures only.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

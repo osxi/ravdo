@@ -1,9 +1,10 @@
 ---
 id: RV-12
 title: '[CORE-004] Telemetry: harvest, outcomes, timing and report'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-30 20:24'
 labels:
   - P1
   - size-L

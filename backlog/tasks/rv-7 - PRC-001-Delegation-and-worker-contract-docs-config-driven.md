@@ -1,9 +1,10 @@
 ---
 id: RV-7
 title: '[PRC-001] Delegation and worker-contract docs, config-driven'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-30 20:24'
 labels:
   - P1
   - size-M
@@ -36,8 +37,8 @@ A doc test: every ravdo.toml key mentioned in the docs exists in config.DEFAULTS
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 delegation.md and worker-contract.md exist in framework/docs/process/ and describe the Herdr and no-Herdr paths
-- [ ] #2 Model tiers, ask-first list and provider rules come from ravdo.toml, not the prose
-- [ ] #3 A test keeps doc-mentioned config keys in sync with config.DEFAULTS
-- [ ] #4 No project-specific content from the source project appears
+- [x] #1 delegation.md and worker-contract.md exist in framework/docs/process/ and describe the Herdr and no-Herdr paths
+- [x] #2 Model tiers, ask-first list and provider rules come from ravdo.toml, not the prose
+- [x] #3 A test keeps doc-mentioned config keys in sync with config.DEFAULTS
+- [x] #4 No project-specific content from the source project appears
 <!-- AC:END -->

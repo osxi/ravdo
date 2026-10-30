@@ -1,11 +1,11 @@
 ---
 id: RV-32
 title: '[CORE-011] check --jobs and a configured format step'
-status: In Progress
+status: Done
 assignee:
   - '@worker'
 created_date: '2026-10-30 21:14'
-updated_date: '2026-10-30 21:19'
+updated_date: '2026-10-30 21:50'
 labels:
   - P1
   - size-S
@@ -24,9 +24,9 @@ Workers run format then a fast check with limited jobs because several workers s
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ravdo check --jobs N limits parallel jobs and is covered by a test
-- [ ] #2 ravdo format runs a configured command, and ravdo.toml configures one for ravdo itself
-- [ ] #3 AGENTS.md and the worker contract only mention commands that exist
+- [x] #1 ravdo check --jobs N limits parallel jobs and is covered by a test
+- [x] #2 ravdo format runs a configured command, and ravdo.toml configures one for ravdo itself
+- [x] #3 AGENTS.md and the worker contract only mention commands that exist
 <!-- AC:END -->
 
 ## Implementation Notes

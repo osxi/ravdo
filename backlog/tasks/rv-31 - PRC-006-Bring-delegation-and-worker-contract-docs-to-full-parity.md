@@ -1,11 +1,11 @@
 ---
 id: RV-31
 title: '[PRC-006] Bring delegation and worker-contract docs to full parity'
-status: In Progress
+status: Done
 assignee:
   - '@worker'
 created_date: '2026-10-30 21:14'
-updated_date: '2026-10-30 21:19'
+updated_date: '2026-10-30 21:50'
 labels:
   - P1
   - size-M
@@ -24,9 +24,9 @@ RV-7 shipped a thin version. Add what the source workflow documents and RV-7 omi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 worker-contract.md template contains every standing rule above and the correction-round text
-- [ ] #2 delegation.md has the hotspot rule, Provider column, Codex section and monitor semantics, all via config keys
-- [ ] #3 The doc test still passes and no model name or source-project name appears
+- [x] #1 worker-contract.md template contains every standing rule above and the correction-round text
+- [x] #2 delegation.md has the hotspot rule, Provider column, Codex section and monitor semantics, all via config keys
+- [x] #3 The doc test still passes and no model name or source-project name appears
 <!-- AC:END -->
 
 ## Implementation Notes

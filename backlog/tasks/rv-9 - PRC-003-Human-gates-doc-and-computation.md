@@ -1,11 +1,11 @@
 ---
 id: RV-9
 title: '[PRC-003] Human gates: doc and computation'
-status: In Progress
+status: Done
 assignee:
   - '@worker'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-30 21:19'
+updated_date: '2026-10-30 21:50'
 labels:
   - P1
   - size-M
@@ -38,9 +38,9 @@ Board tests for debt-based due; the doc test from PRC-001 covers keys.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 gates.md exists and uses the configured label and wording
-- [ ] #2 `ready` shows the debt count and whether a gate is due
-- [ ] #3 Gate conditions and threshold come from ravdo.toml
+- [x] #1 gates.md exists and uses the configured label and wording
+- [x] #2 `ready` shows the debt count and whether a gate is due
+- [x] #3 Gate conditions and threshold come from ravdo.toml
 <!-- AC:END -->
 
 ## Implementation Notes

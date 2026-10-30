@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import backlog_create, board, check, config, init, privacy_scan, records
+from . import backlog_create, board, check, config, init, privacy_scan, records, telemetry
 
 PASSTHROUGH = ("format", "lint", "test", "run", "shot")
 USAGE = """usage: ravdo <command> [args]
@@ -17,6 +17,7 @@ USAGE = """usage: ravdo <command> [args]
   records sync|check|new <adr|cdr|cir> <title>
   check [--full] [--timeout S]
   format | lint | test [--full] | run | shot     run the command in ravdo.toml [commands]
+  telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)
   scan                    privacy scan
   version
 """
@@ -84,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_backlog(cfg, rest)
     if cmd == "records":
         return records.main(rest, root, cfg.prefix)
+    if cmd == "telemetry":
+        return telemetry.main(rest, cfg)
     if cmd == "scan":
         skip = tuple(cfg.get("privacy", "skip_prefixes", default=[]))
         return privacy_scan.main(root, skip)

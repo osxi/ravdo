@@ -39,10 +39,10 @@ Session log formats are undocumented and may change: parse defensively, warn, ne
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `ravdo telemetry harvest <ID>|--all` writes one attempt record per session of this project
-- [ ] #2 `ravdo telemetry outcome <ID> <signal> <value>` records and folds outcomes
-- [ ] #3 check/test runs append timing records
-- [ ] #4 `ravdo telemetry report` summarizes by provider, model, effort, category, size, period
-- [ ] #5 A decoy session from another directory is ignored; no prompt text, tool I/O, paths or account ids are stored
-- [ ] #6 No source-project data exists in the repo or the store; tests use synthetic fixtures only
+- [x] #1 `ravdo telemetry harvest <ID>|--all` writes one attempt record per session of this project
+- [x] #2 `ravdo telemetry outcome <ID> <signal> <value>` records and folds outcomes
+- [x] #3 check/test runs append timing records
+- [x] #4 `ravdo telemetry report` summarizes by provider, model, effort, category, size, period
+- [x] #5 A decoy session from another directory is ignored; no prompt text, tool I/O, paths or account ids are stored
+- [x] #6 No source-project data exists in the repo or the store; tests use synthetic fixtures only
 <!-- AC:END -->

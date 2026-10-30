@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import board, privacy_scan, records
+from . import board, privacy_scan, records, telemetry
 from .config import Config
 
 CHECK_LOGS = Path("reports/check")
@@ -22,6 +22,8 @@ class Job:
         self.log = root / CHECK_LOGS / (re.sub(r"\W+", "-", name).strip("-") + ".log")
         self.proc = None
         self.started = 0.0
+        self.rc = None
+        self.secs = 0.0
 
     def start(self) -> None:
         self.log.parent.mkdir(parents=True, exist_ok=True)
@@ -67,6 +69,7 @@ def wait_jobs(jobs: list[Job], timeout: int) -> list[str]:
                 if rc is None:
                     continue
                 job.close()
+                job.rc, job.secs = rc, secs
                 pending.remove(job)
                 if rc == 0:
                     print(f"ok      {job.name} ({secs:.0f}s)", flush=True)
@@ -121,6 +124,8 @@ def run(cfg: Config, full: bool = False, timeout: int | None = None) -> int:
     for job in jobs:
         job.start()
     failed = wait_jobs(jobs, timeout or cfg.get("check", "timeout"))
+    for job in jobs:
+        telemetry.record_timing(cfg, job.name, job.secs, job.rc == 0, full)
     for name in failed:
         print(f"FAILED: {name}")
     if failed:
@@ -136,4 +141,4 @@ def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False) ->
         print(f"ravdo: no '{name}' command in ravdo.toml [commands]", file=sys.stderr)
         return 2
     tail = " " + shlex.join(extra) if extra else ""
-    return subprocess.call(cmd + tail, shell=True, cwd=cfg.root)
+    return telemetry.timed(cfg, name, full, lambda: subprocess.call(cmd + tail, shell=True, cwd=cfg.root))

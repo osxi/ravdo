@@ -5,7 +5,7 @@ nohup.out
 
 # ravdo:begin
 reports/
-telemetry/
+/telemetry/
 .worktrees/
 *.local.*
 .env

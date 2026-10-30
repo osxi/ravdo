@@ -39,7 +39,12 @@ DEFAULTS: dict = {
         "wait_on_limits": True,
     },
     "licensing": {"mode": "open", "allowlist": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"]},
-    "telemetry": {"share": "ask"},
+    "telemetry": {
+        "share": "ask",
+        "base_branch": "main",
+        "subsystems": {},  # name -> list of repo path prefixes
+        # Optional overrides: branch_regex (named group n), merge_subject / done_subject ({id} placeholder).
+    },
 }
 
 

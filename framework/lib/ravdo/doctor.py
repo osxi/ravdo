@@ -1,0 +1,45 @@
+"""`ravdo doctor`: tools, configuration, plugins and overrides."""
+
+import shutil
+import sys
+
+from . import config, plugins
+
+
+def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
+    bad = 0
+
+    def line(ok: bool, text: str, required: bool = True) -> None:
+        nonlocal bad
+        print(("ok      " if ok else ("MISSING " if required else "missing ")) + text)
+        bad += (not ok) and required
+
+    line(sys.version_info >= (3, 11), f"python {sys.version.split()[0]} (needs 3.11+)")
+    line(shutil.which("git") is not None, "git")
+    line(shutil.which("npx") is not None, "npx (Node.js; only for `ravdo backlog`)", required=False)
+    line((cfg.root / ".ravdo").exists(), ".ravdo (the framework folder)")
+    line(bool(cfg.get("project", "name")), f"project name {cfg.get('project', 'name')!r}")
+    for name, cmd in cfg.get("commands", default={}).items():
+        if cmd and isinstance(cmd, str):
+            exe = cmd.split()[0]
+            line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
+    plugin_lines(cfg, line, builtins)
+    if cfg.is_self:
+        print("ok      self-hosted (managed files are the working tree)")
+    print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
+    return 1 if bad else 0
+
+
+def plugin_lines(cfg: config.Config, line, builtins: frozenset[str]) -> None:
+    proto = cfg.get("ravdo", "protocol")
+    line(proto == plugins.PROTOCOL, f"protocol {proto} (this ravdo speaks {plugins.PROTOCOL})")
+    found = plugins.discover(cfg)
+    names = ", ".join(f"ravdo-{cmd} ({label})" for cmd, _, label in found)
+    print(f"ok      plugins: {names or 'none'}")
+    for cmd, path, _ in found:
+        if not plugins.executable(path):
+            line(False, f"{path.name} is not executable", required=False)
+        if cmd in builtins:
+            line(False, f"{path.name} is shadowed by the built-in; use [commands.override]", required=False)
+    for cmd, value in sorted(cfg.get("commands", "override", default={}).items()):
+        line(plugins.executable(plugins.override_path(cfg, value)), f"override {cmd} -> {value}")

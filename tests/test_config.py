@@ -37,6 +37,19 @@ class ConfigTest(unittest.TestCase):
         with patch.dict("os.environ", {"RAVDO_ROOT": str(root)}):
             self.assertEqual(config.find_root(Path("/")), root.resolve())
 
+    def test_plugin_defaults(self):
+        cfg = config.load(self.project(""))
+        self.assertEqual(cfg.get("ravdo", "protocol"), 1)
+        self.assertEqual(cfg.get("plugins", "dir"), ".ravdo-plugins")
+        self.assertEqual(cfg.get("commands", "override"), {})
+
+    def test_to_json_is_sorted_and_turns_dates_into_text(self):
+        cfg = config.load(self.project('[b]\nwhen = 2026-01-02\n[a]\nx = 1\n'))
+        text = config.to_json(cfg)
+        self.assertLess(text.index('"a"'), text.index('"b"'))
+        self.assertIn('"when": "2026-01-02"', text)
+        self.assertTrue(text.endswith("\n"))
+
     def test_missing_config_is_an_error(self):
         with self.assertRaises(FileNotFoundError):
             config.load(Path(tempfile.mkdtemp()))

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@worker'
 created_date: '2026-10-30 03:47'
-updated_date: '2026-10-30 21:50'
+updated_date: '2026-10-30 21:56'
 labels:
   - P0
   - size-L
@@ -37,15 +37,17 @@ Tests with throwaway shell and Python plugins: override beats built-in, built-in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Commands dispatch through one table; the built-ins are unchanged from the user's view
-- [ ] #2 A plugin written in a non-Python language runs with RAVDO_ROOT, RAVDO_PROTOCOL and RAVDO_CONFIG set, and its exit code is ravdo's exit code
-- [ ] #3 [commands.override] replaces a built-in for that project only, and [plugins] dir moves the project plugin directory
-- [ ] #4 ravdo config --json prints the resolved config deterministically (sorted keys, no timestamps)
-- [ ] #5 The plugin contract is documented in the framework docs and covered by tests
+- [x] #1 Commands dispatch through one table; the built-ins are unchanged from the user's view
+- [x] #2 A plugin written in a non-Python language runs with RAVDO_ROOT, RAVDO_PROTOCOL and RAVDO_CONFIG set, and its exit code is ravdo's exit code
+- [x] #3 [commands.override] replaces a built-in for that project only, and [plugins] dir moves the project plugin directory
+- [x] #4 ravdo config --json prints the resolved config deterministically (sorted keys, no timestamps)
+- [x] #5 The plugin contract is documented in the framework docs and covered by tests
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-10-30. Provider claude, model opus (strong tier), effort medium. Started after RV-32 merged (cli.py hotspot).
+
+Worker: dispatch table in dispatch.py, lookup and protocol in plugins.py, doctor moved to doctor.py with the plugins/overrides line; config --json added; plugins.md documents the contract. Handoff in reports/rv-28-handoff.md (not committed; reports/ is ignored).
 <!-- SECTION:NOTES:END -->

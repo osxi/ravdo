@@ -1,6 +1,8 @@
 """ravdo.toml: loading, defaults and project-root discovery."""
 
 import copy
+import datetime
+import json
 import os
 import tomllib
 from pathlib import Path
@@ -8,7 +10,7 @@ from pathlib import Path
 CONFIG_NAME = "ravdo.toml"
 
 DEFAULTS: dict = {
-    "ravdo": {"mode": "installed"},  # "self" for the ravdo repo itself
+    "ravdo": {"mode": "installed", "protocol": 1},  # mode "self" for the ravdo repo itself
     "project": {
         "name": "",
         "prefix": "AB",
@@ -16,7 +18,11 @@ DEFAULTS: dict = {
         "stack": "generic",
         "spelling": "off",  # "en-US" turns the British-spelling lint on
     },
-    "commands": {"format": "", "lint": "", "test": "", "test_full": "", "run": "", "shot": ""},
+    "commands": {
+        "format": "", "lint": "", "test": "", "test_full": "", "run": "", "shot": "",
+        "override": {},  # <cmd> = "<path to an executable>" replaces that command (ADR-0005)
+    },
+    "plugins": {"dir": ".ravdo-plugins"},  # where project plugins (ravdo-<cmd>) live
     "check": {"jobs": ["lint", "test"], "timeout": 900, "extra": {}},
     "board": {
         "backlog_version": "1.53.0",
@@ -83,6 +89,17 @@ class Config:
     @property
     def cli(self) -> str:
         return ".ravdo/ravdo"
+
+
+def _jsonable(value):
+    if isinstance(value, (datetime.date, datetime.time)):
+        return value.isoformat()
+    raise TypeError(f"{type(value).__name__} is not JSON serializable")
+
+
+def to_json(cfg: Config) -> str:
+    """The resolved config as JSON: sorted keys, TOML dates as ISO text, nothing generated."""
+    return json.dumps(cfg.data, sort_keys=True, indent=2, default=_jsonable) + "\n"
 
 
 def find_root(start: Path | None = None) -> Path | None:

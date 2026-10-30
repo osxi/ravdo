@@ -1,0 +1,84 @@
+"""Plugin lookup and the v1 plugin protocol (ADR-0005; contract in docs/process/plugins.md)."""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from . import config
+
+PROTOCOL = 1  # the protocol this ravdo speaks; a change needs a migration and a CHANGELOG entry
+BUNDLED = Path(__file__).resolve().parents[2] / "plugins"  # .ravdo/plugins/, replaced on upgrade
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")  # no path parts: lookups stay in the known places
+
+
+def project_dir(cfg: config.Config) -> Path:
+    return cfg.root / cfg.get("plugins", "dir")
+
+
+def where(cfg: config.Config) -> str:
+    """The lookup places, for messages."""
+    return f"{cfg.get('plugins', 'dir').rstrip('/')}/, .ravdo/plugins/ or PATH"
+
+
+def override(cmd: str, cfg: config.Config) -> str | None:
+    value = cfg.get("commands", "override", default={}).get(cmd)
+    return value or None
+
+
+def override_path(cfg: config.Config, value: str) -> Path:
+    path = Path(value).expanduser()
+    return path if path.is_absolute() else cfg.root / path
+
+
+def find(cmd: str, cfg: config.Config) -> Path | None:
+    """ravdo-<cmd> in the project plugin directory, then the bundled one, then PATH."""
+    if not NAME.match(cmd):
+        return None
+    name = f"ravdo-{cmd}"
+    for folder in (project_dir(cfg), BUNDLED):
+        if (folder / name).is_file():
+            return folder / name
+    found = shutil.which(name)
+    return Path(found) if found else None
+
+
+def discover(cfg: config.Config) -> list[tuple[str, Path, str]]:
+    """(command, path, label) for every ravdo-* file in the project and bundled directories."""
+    out = []
+    for folder, label in ((project_dir(cfg), cfg.get("plugins", "dir").rstrip("/")), (BUNDLED, ".ravdo/plugins")):
+        if folder.is_dir():
+            for path in sorted(folder.glob("ravdo-*")):
+                if path.is_file():
+                    out.append((path.name[len("ravdo-"):], path, label))
+    return out
+
+
+def executable(path: Path) -> bool:
+    return path.is_file() and os.access(path, os.X_OK)
+
+
+def run(path: Path, args: list[str], cfg: config.Config) -> int:
+    """Run a plugin with the protocol env; its exit code is the result. RAVDO_CONFIG is removed after."""
+    if not path.is_file():
+        print(f"ravdo: {path}: no such file", file=sys.stderr)
+        return 127
+    if not executable(path):
+        print(f"ravdo: {path} is not executable (chmod +x it)", file=sys.stderr)
+        return 126
+    fd, tmp = tempfile.mkstemp(prefix="ravdo-config-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(config.to_json(cfg))
+        env = {**os.environ, "RAVDO_ROOT": str(cfg.root), "RAVDO_PROTOCOL": str(PROTOCOL), "RAVDO_CONFIG": tmp}
+        try:
+            rc = subprocess.call([str(path), *args], env=env)
+        except OSError as err:  # no shebang, bad interpreter
+            print(f"ravdo: cannot run {path}: {err.strerror}", file=sys.stderr)
+            return 126
+    finally:
+        os.unlink(tmp)
+    return 128 - rc if rc < 0 else rc  # killed by a signal: the shell's 128+N

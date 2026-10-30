@@ -1,0 +1,41 @@
+"""Process docs stay in sync with ravdo.toml defaults and stay model-neutral."""
+
+import re
+import unittest
+
+import support  # noqa: F401
+from ravdo import config  # noqa: E402
+
+DOCS = support.REPO / "framework" / "docs" / "process"
+NAMES = ("delegation.md", "worker-contract.md")
+KEY = re.compile(r"`(" + "|".join(config.DEFAULTS) + r")\.(?!toml)([a-z_]+)`")
+MODEL_WORDS = re.compile(r"\b(opus|sonnet|haiku|gpt[-\d.a-z]*|claude|gemini|o[134]-\w+)\b", re.I)
+
+
+def text(name: str) -> str:
+    return (DOCS / name).read_text(encoding="utf-8")
+
+
+class ProcessDocsTest(unittest.TestCase):
+    def test_docs_exist(self):
+        for name in NAMES:
+            self.assertTrue((DOCS / name).is_file(), name)
+
+    def test_mentioned_config_keys_exist_in_defaults(self):
+        found = set()
+        for name in NAMES:
+            for section, key in KEY.findall(text(name)):
+                found.add((section, key))
+                self.assertIn(key, config.DEFAULTS[section], f"{name}: {section}.{key}")
+        for needed in (("models", "tiers"), ("models", "ask_first"), ("policy", "max_codex"),
+                       ("policy", "wait_on_limits"), ("policy", "approval_table")):
+            self.assertIn(needed, found)
+
+    def test_no_doc_names_a_specific_model(self):
+        for name in NAMES:
+            self.assertIsNone(MODEL_WORDS.search(text(name)), name)
+
+    def test_contract_template_has_placeholders(self):
+        body = text("worker-contract.md")
+        for placeholder in ("{prefix}", "{check}", "{handoff}"):
+            self.assertIn(placeholder, body)

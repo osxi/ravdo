@@ -1,11 +1,11 @@
 ---
 id: RV-28
 title: '[CORE-008] Command dispatch seam: overrides, plugins and config --json'
-status: In Progress
+status: Done
 assignee:
   - '@worker'
 created_date: '2026-10-30 03:47'
-updated_date: '2026-10-30 21:56'
+updated_date: '2026-10-30 21:58'
 labels:
   - P0
   - size-L

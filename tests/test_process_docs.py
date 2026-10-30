@@ -39,3 +39,18 @@ class ProcessDocsTest(unittest.TestCase):
         body = text("worker-contract.md")
         for placeholder in ("{prefix}", "{check}", "{handoff}"):
             self.assertIn(placeholder, body)
+
+    def test_contract_has_standing_rules(self):
+        body = text("worker-contract.md")
+        for phrase in ("Deviations", "pattern", "test --full", "check --jobs 4", "format",
+                       "budget", "acceptance criterion", "HANDOFF COMPLETE", "reports/",
+                       "Coordinator review:", "Review fixes", "not verified"):
+            self.assertIn(phrase, body)
+
+    def test_delegation_has_parity_sections(self):
+        body = text("delegation.md")
+        for key in ("hotspots.files", "policy.max_codex", "policy.wait_on_limits"):
+            self.assertIn(f"`{key}`", body)
+        for phrase in ("| Provider |", "Codex", "keep current model", "continue from where you left off",
+                       "BLOCKED", "READY", "HANDOFF COMPLETE", "Review fixes", "Context"):
+            self.assertIn(phrase, body)

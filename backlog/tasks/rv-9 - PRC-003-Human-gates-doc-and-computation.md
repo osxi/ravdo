@@ -1,9 +1,11 @@
 ---
 id: RV-9
 title: '[PRC-003] Human gates: doc and computation'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@worker'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-30 21:19'
 labels:
   - P1
   - size-M
@@ -40,3 +42,9 @@ Board tests for debt-based due; the doc test from PRC-001 covers keys.
 - [ ] #2 `ready` shows the debt count and whether a gate is due
 - [ ] #3 Gate conditions and threshold come from ravdo.toml
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed by coordinator 2026-10-30. Provider claude, model sonnet (standard tier), effort medium.
+<!-- SECTION:NOTES:END -->

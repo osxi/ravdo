@@ -1,9 +1,11 @@
 ---
 id: RV-31
 title: '[PRC-006] Bring delegation and worker-contract docs to full parity'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@worker'
 created_date: '2026-10-30 21:14'
+updated_date: '2026-10-30 21:19'
 labels:
   - P1
   - size-M
@@ -26,3 +28,9 @@ RV-7 shipped a thin version. Add what the source workflow documents and RV-7 omi
 - [ ] #2 delegation.md has the hotspot rule, Provider column, Codex section and monitor semantics, all via config keys
 - [ ] #3 The doc test still passes and no model name or source-project name appears
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed by coordinator 2026-10-30. Provider claude, model sonnet (standard tier), effort medium.
+<!-- SECTION:NOTES:END -->

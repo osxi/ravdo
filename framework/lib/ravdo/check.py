@@ -52,12 +52,20 @@ class Job:
         self._out.close()
 
 
-def wait_jobs(jobs: list[Job], timeout: int) -> list[str]:
-    """Wait for every started job, printing each as it ends. Returns the names that failed."""
+def wait_jobs(jobs: list[Job], timeout: int, limit: int | None = None) -> list[str]:
+    """Run the jobs, at most `limit` at once (all when None), printing each as it ends.
+
+    Returns the names that failed. The timeout counts from when a job starts, not from the queue.
+    """
     failed: list[str] = []
-    pending = list(jobs)
+    queue = list(jobs)
+    pending: list[Job] = []
     try:
-        while pending:
+        while pending or queue:
+            while queue and (limit is None or len(pending) < limit):
+                job = queue.pop(0)
+                job.start()
+                pending.append(job)
             for job in list(pending):
                 rc = job.proc.poll()
                 secs = time.monotonic() - job.started
@@ -105,7 +113,27 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     ]
 
 
-def run(cfg: Config, full: bool = False, timeout: int | None = None) -> int:
+def parse_args(args: list[str]) -> tuple[bool, int | None, int | None]:
+    """(full, timeout, jobs) from `check` arguments; exits 2 on a bad number."""
+    vals: dict[str, int] = {}
+    for flag, low in (("--timeout", 1), ("--jobs", 1)):
+        if flag in args:
+            i = args.index(flag)
+            try:
+                vals[flag] = int(args[i + 1])
+                if vals[flag] < low:
+                    raise ValueError
+            except (IndexError, ValueError):
+                sys.exit(f"ravdo: {flag} needs a whole number >= {low}")
+    return "--full" in args, vals.get("--timeout"), vals.get("--jobs")
+
+
+def main(cfg: Config, args: list[str]) -> int:
+    full, timeout, jobs = parse_args(args)
+    return run(cfg, full=full, timeout=timeout, jobs=jobs)
+
+
+def run(cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None) -> int:
     start = time.monotonic()
     for name, fn in quick_steps(cfg):
         print(f"== {name}", flush=True)
@@ -113,18 +141,17 @@ def run(cfg: Config, full: bool = False, timeout: int | None = None) -> int:
             print(f"FAILED: {name}")
             return 1
     names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
-    jobs = []
+    todo = []
     for name in dict.fromkeys(names):
         cmd = command_for(cfg, name, full)
         if cmd:
-            jobs.append(Job(cfg.root, name, cmd))
+            todo.append(Job(cfg.root, name, cmd))
         else:
             print(f"skip    {name} (no command in ravdo.toml)")
-    print(f"== {len(jobs)} job(s) in parallel (logs in {CHECK_LOGS})", flush=True)
-    for job in jobs:
-        job.start()
-    failed = wait_jobs(jobs, timeout or cfg.get("check", "timeout"))
-    for job in jobs:
+    cap = f", at most {jobs} at once" if jobs else " in parallel"
+    print(f"== {len(todo)} job(s){cap} (logs in {CHECK_LOGS})", flush=True)
+    failed = wait_jobs(todo, timeout or cfg.get("check", "timeout"), jobs)
+    for job in todo:
         telemetry.record_timing(cfg, job.name, job.secs, job.rc == 0, full)
     for name in failed:
         print(f"FAILED: {name}")
@@ -134,11 +161,23 @@ def run(cfg: Config, full: bool = False, timeout: int | None = None) -> int:
     return 0
 
 
-def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False) -> int:
+def passthrough_main(cfg: Config, name: str, args: list[str]) -> int:
+    """`ravdo <name> [--full] [--jobs N] ...`: --jobs N reaches the command as RAVDO_JOBS."""
+    full, jobs = "--full" in args, None
+    rest = [a for a in args if a != "--full"]
+    if "--jobs" in rest:
+        jobs = parse_args(rest)[2]
+        i = rest.index("--jobs")
+        del rest[i : i + 2]
+    return passthrough(cfg, name, rest, full, jobs)
+
+
+def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False, jobs: int | None = None) -> int:
     """Run the command [commands].<name> (test --full uses test_full) with the extra arguments."""
     cmd = command_for(cfg, name, full)
     if not cmd:
         print(f"ravdo: no '{name}' command in ravdo.toml [commands]", file=sys.stderr)
         return 2
     tail = " " + shlex.join(extra) if extra else ""
-    return telemetry.timed(cfg, name, full, lambda: subprocess.call(cmd + tail, shell=True, cwd=cfg.root))
+    env = {**os.environ, "RAVDO_JOBS": str(jobs)} if jobs else None
+    return telemetry.timed(cfg, name, full, lambda: subprocess.call(cmd + tail, shell=True, cwd=cfg.root, env=env))

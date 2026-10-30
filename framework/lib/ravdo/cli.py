@@ -15,8 +15,8 @@ USAGE = """usage: ravdo <command> [args]
   ready [--lane X]        the ready list from the board (fails on board problems)
   backlog <args>          the Backlog.md CLI at the pinned version (needs npx)
   records sync|check|new <adr|cdr|cir> <title>
-  check [--full] [--timeout S]
-  format | lint | test [--full] | run | shot     run the command in ravdo.toml [commands]
+  check [--full] [--timeout S] [--jobs N]
+  format | lint | test [--full] [--jobs N] | run | shot     run the command in ravdo.toml [commands]
   telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)
   scan                    privacy scan
   version
@@ -91,11 +91,9 @@ def main(argv: list[str] | None = None) -> int:
         skip = tuple(cfg.get("privacy", "skip_prefixes", default=[]))
         return privacy_scan.main(root, skip)
     if cmd == "check":
-        timeout = int(rest[rest.index("--timeout") + 1]) if "--timeout" in rest else None
-        return check.run(cfg, full="--full" in rest, timeout=timeout)
+        return check.main(cfg, rest)
     if cmd in PASSTHROUGH:
-        full = "--full" in rest
-        return check.passthrough(cfg, cmd, [a for a in rest if a != "--full"], full)
+        return check.passthrough_main(cfg, cmd, rest)
     print(f"ravdo: unknown command {cmd!r}\n{USAGE}", file=sys.stderr)
     return 2
 

@@ -76,6 +76,38 @@ class CheckTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(check.passthrough(cfg, "shot", []), 2)  # not configured
 
+    def test_jobs_caps_how_many_run_at_once(self):
+        # each job takes the same lock directory: a second concurrent job fails on mkdir
+        job = "mkdir lock-dir && sleep 0.3 && rmdir lock-dir"
+        toml = f'[commands]\nlint = "{job}"\ntest = "{job}"\n[check.extra]\nthird = "{job}"\n'
+        rc, out = run(project(toml), jobs=1)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.count("ok      "), 3)
+
+    def test_default_runs_every_job_at_once(self):
+        # each job waits until all three have started, so it only passes when they overlap
+        wait = "touch started-$$; for i in $(seq 100); do [ $(ls started-* | wc -l) -ge 3 ] && exit 0; sleep 0.1; done; exit 1"
+        toml = f'[commands]\nlint = "{wait}"\ntest = "{wait}"\n[check.extra]\nthird = "{wait}"\n'
+        rc, out = run(project(toml))
+        self.assertEqual(rc, 0, out)
+
+    def test_parse_check_args(self):
+        self.assertEqual(check.parse_args([]), (False, None, None))
+        self.assertEqual(check.parse_args(["--full", "--jobs", "4", "--timeout", "9"]), (True, 9, 4))
+        with self.assertRaises(SystemExit):
+            check.parse_args(["--jobs", "0"])
+        with self.assertRaises(SystemExit):
+            check.parse_args(["--jobs"])
+
+    def test_test_jobs_reaches_the_command_as_ravdo_jobs(self):
+        cfg = project('[commands]\ntest = "echo $RAVDO_JOBS > jobs.out"\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(check.passthrough_main(cfg, "test", ["--jobs", "3"]), 0)
+        self.assertEqual((cfg.root / "jobs.out").read_text().strip(), "3")
+        with contextlib.redirect_stdout(io.StringIO()):
+            check.passthrough_main(cfg, "test", [])
+        self.assertEqual((cfg.root / "jobs.out").read_text().strip(), "")
+
 
 if __name__ == "__main__":
     unittest.main()

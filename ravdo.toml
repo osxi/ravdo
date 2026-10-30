@@ -12,6 +12,8 @@ spelling = "en-US"
 
 [commands]
 # Stdlib only for now; a ruff task is on the board.
+# Placeholder format step: byte-compiles to catch syntax errors. ruff arrives with its own task.
+format = "python3 -m compileall -q framework tests"
 lint = "python3 -m compileall -q framework tests"
 test = "python3 -m unittest discover -s tests"
 

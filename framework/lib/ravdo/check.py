@@ -1,0 +1,139 @@
+"""`ravdo check`: quick framework steps in order, then the project's jobs in parallel."""
+
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from . import board, privacy_scan, records
+from .config import Config
+
+CHECK_LOGS = Path("reports/check")
+
+
+class Job:
+    """A shell command run in the background with its output kept in a log file."""
+
+    def __init__(self, root: Path, name: str, cmd: str):
+        self.root, self.name, self.cmd = root, name, cmd
+        self.log = root / CHECK_LOGS / (re.sub(r"\W+", "-", name).strip("-") + ".log")
+        self.proc = None
+        self.started = 0.0
+
+    def start(self) -> None:
+        self.log.parent.mkdir(parents=True, exist_ok=True)
+        self._out = open(self.log, "w", encoding="utf-8")  # noqa: SIM115
+        self.started = time.monotonic()
+        self.proc = subprocess.Popen(
+            self.cmd,
+            shell=True,
+            cwd=self.root,
+            stdout=self._out,
+            stderr=subprocess.STDOUT,
+            start_new_session=os.name == "posix",  # so a timeout can kill the children too
+        )
+
+    def kill(self) -> None:
+        try:
+            if os.name == "posix":
+                os.killpg(self.proc.pid, 9)
+            else:
+                self.proc.kill()
+        except OSError:
+            pass
+        self.proc.wait()
+
+    def close(self) -> None:
+        self._out.close()
+
+
+def wait_jobs(jobs: list[Job], timeout: int) -> list[str]:
+    """Wait for every started job, printing each as it ends. Returns the names that failed."""
+    failed: list[str] = []
+    pending = list(jobs)
+    try:
+        while pending:
+            for job in list(pending):
+                rc = job.proc.poll()
+                secs = time.monotonic() - job.started
+                if rc is None and secs > timeout:
+                    job.kill()
+                    rc = -1
+                    with open(job.log, "a", encoding="utf-8") as fh:
+                        fh.write(f"\ntimed out after {timeout}s\n")
+                if rc is None:
+                    continue
+                job.close()
+                pending.remove(job)
+                if rc == 0:
+                    print(f"ok      {job.name} ({secs:.0f}s)", flush=True)
+                else:
+                    failed.append(job.name)
+                    rel = os.path.relpath(job.log, job.root)
+                    print(f"== {job.name}: exit {rc} after {secs:.0f}s, log {rel}")
+                    print(job.log.read_text(encoding="utf-8", errors="replace"), flush=True)
+            time.sleep(0.1)
+    except KeyboardInterrupt:  # jobs run in their own sessions: Ctrl-C does not reach them
+        for job in pending:
+            job.kill()
+        raise
+    return failed
+
+
+def command_for(cfg: Config, name: str, full: bool) -> str:
+    """The shell command a job name stands for: [commands] first, then [check.extra]."""
+    cmds = cfg.get("commands", default={})
+    if name == "test" and full and cmds.get("test_full"):
+        return cmds["test_full"]
+    return cmds.get(name) or cfg.get("check", "extra", default={}).get(name, "")
+
+
+def quick_steps(cfg: Config) -> list[tuple[str, object]]:
+    root = cfg.root
+    skip = tuple(cfg.get("privacy", "skip_prefixes", default=[]))
+    allow = tuple(e.lower() for e in cfg.get("privacy", "allow_emails", default=[]))
+    return [
+        ("privacy scan", lambda: privacy_scan.main(root, skip, allow)),
+        ("records", lambda: records.main(["check"], root, cfg.prefix)),
+        ("board", lambda: board.main([], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))),
+    ]
+
+
+def run(cfg: Config, full: bool = False, timeout: int | None = None) -> int:
+    start = time.monotonic()
+    for name, fn in quick_steps(cfg):
+        print(f"== {name}", flush=True)
+        if fn() != 0:
+            print(f"FAILED: {name}")
+            return 1
+    names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
+    jobs = []
+    for name in dict.fromkeys(names):
+        cmd = command_for(cfg, name, full)
+        if cmd:
+            jobs.append(Job(cfg.root, name, cmd))
+        else:
+            print(f"skip    {name} (no command in ravdo.toml)")
+    print(f"== {len(jobs)} job(s) in parallel (logs in {CHECK_LOGS})", flush=True)
+    for job in jobs:
+        job.start()
+    failed = wait_jobs(jobs, timeout or cfg.get("check", "timeout"))
+    for name in failed:
+        print(f"FAILED: {name}")
+    if failed:
+        return 1
+    print(f"All checks passed. ({time.monotonic() - start:.0f}s)")
+    return 0
+
+
+def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False) -> int:
+    """Run the command [commands].<name> (test --full uses test_full) with the extra arguments."""
+    cmd = command_for(cfg, name, full)
+    if not cmd:
+        print(f"ravdo: no '{name}' command in ravdo.toml [commands]", file=sys.stderr)
+        return 2
+    tail = " " + shlex.join(extra) if extra else ""
+    return subprocess.call(cmd + tail, shell=True, cwd=cfg.root)

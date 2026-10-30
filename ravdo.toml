@@ -1,0 +1,46 @@
+# ravdo develops itself: this repo is a ravdo project in self mode (.ravdo -> framework/).
+
+[ravdo]
+mode = "self"
+
+[project]
+name = "ravdo"
+prefix = "RV"
+kind = "library"
+stack = "python-cli"
+spelling = "en-US"
+
+[commands]
+# Stdlib only for now; a ruff task is on the board.
+lint = "python3 -m compileall -q framework tests"
+test = "python3 -m unittest discover -s tests"
+
+[check]
+jobs = ["lint", "test"]
+
+[board]
+lanes = ["core", "install", "process", "presets", "docs"]
+
+[board.roadmap_categories]
+CORE = "CLI and libraries"
+INS = "install and upgrade"
+PRC = "process docs and worker templates"
+PRE = "stack presets"
+EN = "engineering"
+DOC = "documentation"
+HU = "human check"
+
+[gates]
+debt_label = "review-debt"
+threshold = 3
+
+[hotspots.files]
+"framework/lib/ravdo/cli.py" = 250
+
+[models]
+# Claude Pro models only (human rule 2026-10-21).
+allowed = ["opus", "sonnet", "haiku"]
+ask_first = ["xhigh", "max", "opus-high-on-size-L"]
+
+[policy]
+push_after_integrate = false  # nothing is pushed until the human says so (not yet on GitHub)

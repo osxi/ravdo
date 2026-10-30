@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+nohup.out
+
+# ravdo:begin
+reports/
+telemetry/
+.worktrees/
+*.local.*
+.env
+.env.*
+backlog/.roadmap-create.lock
+# ravdo:end

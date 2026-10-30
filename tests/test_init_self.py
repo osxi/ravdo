@@ -1,0 +1,70 @@
+import contextlib
+import io
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import support
+from ravdo import config, init, records
+
+
+def fake_repo() -> Path:
+    """A copy-free stand-in for the ravdo repo: framework/VERSION plus ravdo.toml in self mode."""
+    root = Path(tempfile.mkdtemp())
+    (root / "framework").mkdir()
+    (root / "framework/VERSION").write_text("0.0.1\n")
+    (root / "ravdo.toml").write_text('[ravdo]\nmode = "self"\n[project]\nname = "demo"\nprefix = "dm"\n')
+    return root
+
+
+class InitSelfTest(unittest.TestCase):
+    def init(self, root):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return init.init_self(root)
+
+    def test_sets_up_symlink_blocks_and_scaffold_without_overwriting(self):
+        root = fake_repo()
+        (root / "AGENTS.md").write_text("# mine\n")
+        self.assertEqual(self.init(root), 0)
+        self.assertEqual((root / ".ravdo").readlink(), Path("framework"))
+        agents = (root / "AGENTS.md").read_text()
+        self.assertTrue(agents.startswith("# mine\n"))
+        self.assertIn("DM-N", agents)  # prefix rendered
+        self.assertIn("managed by ravdo 0.0.1", agents)
+        self.assertTrue((root / "docs/process/charter.md").exists())
+        self.assertIn('task_prefix: "dm"', (root / "backlog/config.yml").read_text())
+        self.assertEqual(records.validate(root), [])
+        before = (root / "docs/process/charter.md").read_text()
+        (root / "docs/process/charter.md").write_text(before + "edited\n")
+        self.assertEqual(self.init(root), 0)  # idempotent; project files untouched
+        self.assertTrue((root / "docs/process/charter.md").read_text().endswith("edited\n"))
+
+    def test_refuses_outside_the_ravdo_repo_and_without_self_mode(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(init.init_self(Path(tempfile.mkdtemp())), 1)
+            root = fake_repo()
+            (root / "ravdo.toml").write_text('[project]\nname = "x"\n')
+            self.assertEqual(init.init_self(root), 1)
+
+    def test_installing_elsewhere_is_not_built_yet(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(init.main([str(Path(tempfile.mkdtemp()))]), 2)
+
+
+class RepoIsSelfHostedTest(unittest.TestCase):
+    def test_the_repo_config_is_self_mode_and_loads(self):
+        cfg = config.load(support.REPO)
+        self.assertTrue(cfg.is_self)
+        self.assertEqual(cfg.prefix, "RV")
+        self.assertEqual((support.REPO / ".ravdo").resolve(), (support.REPO / "framework").resolve())
+
+    def test_the_cli_runs_from_the_ravdo_symlink(self):
+        out = subprocess.run(
+            [str(support.REPO / ".ravdo" / "ravdo"), "version"], capture_output=True, text=True, check=True
+        )
+        self.assertEqual(out.stdout.strip(), init.version())
+
+
+if __name__ == "__main__":
+    unittest.main()

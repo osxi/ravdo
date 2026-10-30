@@ -1,0 +1,99 @@
+"""ravdo.toml: loading, defaults and project-root discovery."""
+
+import copy
+import os
+import tomllib
+from pathlib import Path
+
+CONFIG_NAME = "ravdo.toml"
+
+DEFAULTS: dict = {
+    "ravdo": {"mode": "installed"},  # "self" for the ravdo repo itself
+    "project": {
+        "name": "",
+        "prefix": "AB",
+        "kind": "app",  # game | app | cli | library
+        "stack": "generic",
+        "spelling": "off",  # "en-US" turns the British-spelling lint on
+    },
+    "commands": {"format": "", "lint": "", "test": "", "test_full": "", "run": "", "shot": ""},
+    "check": {"jobs": ["lint", "test"], "timeout": 900, "extra": {}},
+    "board": {
+        "backlog_version": "1.53.0",
+        "lanes": [],
+        "roadmap_categories": {"EN": "engineering", "HU": "human check"},
+    },
+    "gates": {"debt_label": "review-debt", "threshold": 3},
+    "hotspots": {"files": {}},
+    "privacy": {"skip_prefixes": [], "allow_emails": []},
+    "models": {
+        "allowed": ["opus", "sonnet", "haiku"],
+        "ask_first": ["xhigh", "max"],
+        "tiers": {"cheap": "haiku", "standard": "sonnet", "strong": "opus"},
+    },
+    "policy": {
+        "push_after_integrate": False,
+        "approval_table": True,
+        "max_workers": 3,
+        "max_codex": 1,
+        "wait_on_limits": True,
+    },
+    "licensing": {"mode": "open", "allowlist": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"]},
+    "telemetry": {"share": "ask"},
+}
+
+
+def merge(base: dict, over: dict) -> dict:
+    """`over` laid on a copy of `base`, tables merged key by key."""
+    out = copy.deepcopy(base)
+    for key, value in over.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = merge(out[key], value)
+        else:
+            out[key] = copy.deepcopy(value)
+    return out
+
+
+class Config:
+    def __init__(self, root: Path, data: dict):
+        self.root = root
+        self.data = data
+
+    def get(self, *path, default=None):
+        node = self.data
+        for key in path:
+            if not isinstance(node, dict) or key not in node:
+                return default
+            node = node[key]
+        return node
+
+    @property
+    def prefix(self) -> str:
+        return self.get("project", "prefix").upper()
+
+    @property
+    def is_self(self) -> bool:
+        return self.get("ravdo", "mode") == "self"
+
+    @property
+    def cli(self) -> str:
+        return ".ravdo/ravdo"
+
+
+def find_root(start: Path | None = None) -> Path | None:
+    """The nearest directory at or above `start` holding ravdo.toml ($RAVDO_ROOT wins)."""
+    if os.environ.get("RAVDO_ROOT"):
+        return Path(os.environ["RAVDO_ROOT"]).resolve()
+    here = (start or Path.cwd()).resolve()
+    for candidate in (here, *here.parents):
+        if (candidate / CONFIG_NAME).is_file():
+            return candidate
+    return None
+
+
+def load(root: Path) -> Config:
+    path = root / CONFIG_NAME
+    if not path.is_file():
+        raise FileNotFoundError(f"{path} not found (is ravdo installed here?)")
+    with path.open("rb") as fh:
+        return Config(root, merge(DEFAULTS, tomllib.load(fh)))

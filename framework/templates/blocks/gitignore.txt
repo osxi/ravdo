@@ -1,0 +1,7 @@
+reports/
+telemetry/
+.worktrees/
+*.local.*
+.env
+.env.*
+backlog/.roadmap-create.lock

@@ -1,0 +1,45 @@
+---
+id: RV-4
+title: '[INS-003] `ravdo upgrade`: lock, hashes, migrations, changelog'
+status: To Do
+assignee: []
+created_date: '2026-10-30 03:11'
+labels:
+  - P0
+  - size-L
+  - lane-install
+milestone: m-3
+dependencies:
+  - RV-2
+priority: high
+ordinal: 4000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+`ravdo upgrade [--check] [--to vX] [--from path|url] [--force]` moves an installed project to a newer framework version.
+
+## Why (user value)
+Fixes and process lessons reach every project that uses ravdo, safely.
+
+## Scope
+Needs a clean tree. Fetch the target tag (shallow clone to a temp dir) or a local path. Compare managed-file hashes with the lock; refuse and list the files when they differ (unless --force). Replace .ravdo/, re-render managed blocks, run migrations newer than the old version in order (idempotent apply(project)), rewrite the lock, print the CHANGELOG entries in between, commit 'Upgrade ravdo vA -> vB'. `--check` only reports. Self mode: print 'self-hosted: nothing to upgrade'. Migration runner and a CI check that a changed ravdo.toml shape comes with a migration and a CHANGELOG line.
+
+## Out of scope
+Publishing releases (the human decides when).
+
+## Verification
+e2e: install from a v0.1.0 fixture, upgrade to a local v0.1.1 with one migration, project files byte-identical, lock updated; local edit to a managed file is refused, then accepted with --force; --check changes nothing.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Upgrade replaces .ravdo/ and the managed blocks and leaves every project file byte-identical
+- [ ] #2 Local edits to managed files are detected by hash and block the upgrade, listing the files; --force overrides
+- [ ] #3 Migrations newer than the installed version run once, in order; re-running upgrade is a no-op
+- [ ] #4 --check reports the available version and changes nothing; changelog entries are printed
+- [ ] #5 Self mode reports 'self-hosted' and exits 0
+- [ ] #6 e2e tests cover the paths above
+<!-- AC:END -->

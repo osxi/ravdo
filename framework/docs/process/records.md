@@ -1,0 +1,18 @@
+# Records: ADR, CDR, CIR
+
+Project memory, written with judgment, not ceremony. Files: `docs/records/{adr,cdr,cir}/NNNN-slug.md`
+with a generated index (`docs/records/README.md`) and links in Backlog.md (Decisions and Documents
+views).
+
+- **ADR** (Architecture Decision Record): boundaries, persistence, consequential dependencies.
+  Rare. Context, decision, alternatives, consequences.
+- **CDR** (Change Decision Record): a design, product, tooling or policy choice someone could
+  accidentally undo. Occasional.
+- **CIR** (Change Implementation Record): one per meaningful *completed* slice: scope, changes,
+  verification with real results, what was NOT verified, deviations, follow-ups (as task ids).
+
+Create with `.ravdo/ravdo records new <adr|cdr|cir> "Title"`; `records check` runs inside `check`
+and `records sync` rebuilds the index and the Backlog links. Accepted records are authoritative:
+supersede (new record + `superseded by ADR-NNNN` in the old one), never rewrite. Never fabricate
+verification. Workers draft CIRs in their handoff; the coordinator numbers and commits them with
+`## Integration notes (coordinator)`.

@@ -1,0 +1,41 @@
+---
+id: RV-18
+title: '[PRE-003] Rails preset'
+status: To Do
+assignee: []
+created_date: '2026-10-30 03:11'
+labels:
+  - P2
+  - size-M
+  - lane-presets
+milestone: m-6
+dependencies:
+  - RV-16
+priority: medium
+ordinal: 18000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+A Rails preset: bin/rails test (or rspec when present), rubocop, a Playwright-based screenshot hint, app categories FE/BE/API/DB/UX/OPS/EN/HU.
+
+## Why (user value)
+Rails apps are a named target of the project.
+
+## Scope
+Detect rspec vs minitest; db preparation note in the project rules; run = bin/dev.
+
+## Out of scope
+Deployment.
+
+## Verification
+Fixture Rails tree install; commands chosen by detection.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Preset picks rspec or minitest by detection
+- [ ] #2 Installs on a Rails-shaped fixture with commands wired into check
+<!-- AC:END -->

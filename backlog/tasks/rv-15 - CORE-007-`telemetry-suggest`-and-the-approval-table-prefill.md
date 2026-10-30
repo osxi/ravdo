@@ -1,0 +1,44 @@
+---
+id: RV-15
+title: '[CORE-007] `telemetry suggest` and the approval-table prefill'
+status: To Do
+assignee: []
+created_date: '2026-10-30 03:11'
+labels:
+  - P1
+  - size-M
+  - lane-core
+milestone: m-5
+dependencies:
+  - RV-12
+  - RV-14
+  - RV-11
+priority: medium
+ordinal: 15000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+`ravdo telemetry suggest --size M --category CORE [--lane x] [--scope project|user]` ranks provider/model/effort from history, and the wave playbook pre-fills the approval table from it.
+
+## Why (user value)
+Model and effort picks improve with evidence, while a human still approves every wave.
+
+## Scope
+Rank by first-pass acceptance, corrections, check-full pass rate, API-equivalent cost and wall time, with sample counts; back off from size+category to size to everything when samples are thin; never suggest a model outside [models] allowed; mark ask-first picks. Output is one evidence column per row ('user: 9 slices, 89% first pass, about $1.40') or 'no history: guideline pick'.
+
+## Out of scope
+Auto-picking without approval.
+
+## Verification
+Synthetic histories: ranking, back-off, allowed-list filtering, ask-first marking.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 suggest ranks candidates with sample counts and backs off when data is thin
+- [ ] #2 It never returns a model outside [models] allowed and marks ask-first picks
+- [ ] #3 wave.md tells the coordinator to pre-fill the approval table from suggest, and approval is unchanged
+<!-- AC:END -->

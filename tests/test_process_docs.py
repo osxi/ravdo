@@ -7,7 +7,7 @@ import support  # noqa: F401
 from ravdo import config  # noqa: E402
 
 DOCS = support.REPO / "framework" / "docs" / "process"
-NAMES = ("delegation.md", "worker-contract.md")
+NAMES = ("delegation.md", "worker-contract.md", "gates.md")
 KEY = re.compile(r"`(" + "|".join(config.DEFAULTS) + r")\.(?!toml)([a-z_]+)`")
 MODEL_WORDS = re.compile(r"\b(opus|sonnet|haiku|gpt[-\d.a-z]*|claude|gemini|o[134]-\w+)\b", re.I)
 
@@ -28,7 +28,8 @@ class ProcessDocsTest(unittest.TestCase):
                 found.add((section, key))
                 self.assertIn(key, config.DEFAULTS[section], f"{name}: {section}.{key}")
         for needed in (("models", "tiers"), ("models", "ask_first"), ("policy", "max_codex"),
-                       ("policy", "wait_on_limits"), ("policy", "approval_table")):
+                       ("policy", "wait_on_limits"), ("policy", "approval_table"),
+                       ("gates", "debt_label"), ("gates", "threshold")):
             self.assertIn(needed, found)
 
     def test_no_doc_names_a_specific_model(self):

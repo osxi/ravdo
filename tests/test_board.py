@@ -1,4 +1,8 @@
+import contextlib
+import io
+import tempfile
 import unittest
+from pathlib import Path
 
 import support
 from ravdo import board
@@ -115,6 +119,26 @@ class BoardTest(unittest.TestCase):
             ["RV-1 has no milestone", "RV-2 has unknown milestone m-99"],
         )
         self.assertEqual(board.problems(b), ["RV-1 has no milestone"])
+
+    def test_ready_reports_debt_with_the_configured_label_and_threshold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "backlog/tasks").mkdir(parents=True)
+            (root / "backlog/milestones").mkdir()
+            (root / "backlog/milestones/m-1 - one.md").write_text("---\nid: m-1\n---\n")
+            for n in (1, 2):
+                (root / f"backlog/tasks/rv-{n} - t.md").write_text(
+                    f"---\nid: RV-{n}\ntitle: '[X-{n}] t'\nstatus: Done\nmilestone: m-1\n"
+                    "labels:\n  - feel-debt\n---\n"
+                )
+            def run(threshold):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    board.main([], root, "feel-debt", threshold)
+                return out.getvalue()
+
+            self.assertIn("feel-debt 2 (gate at 3): RV-1, RV-2", run(3))
+            self.assertIn("feel-debt 2 (HUMAN GATE DUE): RV-1, RV-2", run(2))
 
     def test_the_ravdo_board_has_no_problems(self):
         root = support.REPO

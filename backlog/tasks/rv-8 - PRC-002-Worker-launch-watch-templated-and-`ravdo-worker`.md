@@ -11,6 +11,7 @@ labels:
 milestone: m-4
 dependencies:
   - RV-7
+  - RV-28
 priority: medium
 ordinal: 8000
 ---
@@ -42,4 +43,5 @@ Herdr's CLI output is not a stable API: pin what the scripts rely on in the docs
 - [ ] #1 `ravdo worker launch` creates the worktree, installs permissions, starts the agent and sends the filled contract
 - [ ] #2 `ravdo worker watch` prints READY, BLOCKED, dirty-handoff, idle and gone events
 - [ ] #3 Tests with a fake herdr cover launch and watch
+- [ ] #4 ravdo worker launch and watch run through the command dispatch table so a project can override them with an executable in any language
 <!-- AC:END -->

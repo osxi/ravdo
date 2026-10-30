@@ -40,4 +40,5 @@ Unit tests for detection (fixtures per stack, ambiguous and empty cases) and for
 - [ ] #2 Prefix defaults to the name's initials and is validated (letters only, 2-4 characters)
 - [ ] #3 Every question has a flag; --yes and a missing TTY accept defaults without prompting
 - [ ] #4 Answers are written to ravdo.toml
+- [ ] #5 The backend question has a flag (--board-backend) and a default, and an unknown backend name is rejected with the list of discovered backends
 <!-- AC:END -->

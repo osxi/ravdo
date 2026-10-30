@@ -40,4 +40,5 @@ Tests for each doctor finding with fixtures (modified managed file, unknown conf
 - [ ] #1 install.sh refuses with a clear message on an old Python or without git, and otherwise runs init
 - [ ] #2 doctor reports modified managed files, unknown config keys and missing commands
 - [ ] #3 doctor reports a newer tag without failing
+- [ ] #4 doctor lists discovered plugins, command overrides and the selected board backend, and reports a backend that fails its capabilities call
 <!-- AC:END -->

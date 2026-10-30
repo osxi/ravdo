@@ -1,0 +1,1 @@
+../../docs/records/adr/0006-the-board-backend-is-a-plugin-backlog-md-is-the-default.md

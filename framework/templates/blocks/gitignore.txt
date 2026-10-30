@@ -1,5 +1,5 @@
 reports/
-telemetry/
+/telemetry/
 .worktrees/
 *.local.*
 .env

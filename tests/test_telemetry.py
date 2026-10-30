@@ -184,6 +184,18 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(self.harvest()[0], 0)
         self.assertEqual(sources.peek_cwd(self.claude / "proj" / "missing.jsonl"), "")
 
+    def test_ignore_rules_cover_the_store_but_not_the_package(self):
+        root = Path(tempfile.mkdtemp())
+        git(root, "init", "-q")
+        block = (support.REPO / "framework/templates/blocks/gitignore.txt").read_text()
+        (root / ".gitignore").write_text(block)
+
+        def ignored(rel):
+            return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", rel]).returncode == 0
+
+        self.assertTrue(ignored("telemetry/attempts.jsonl"))
+        self.assertFalse(ignored("framework/lib/ravdo/telemetry/store.py"))
+
     def test_store_skips_garbage_lines(self):
         self.db.dir.mkdir()
         self.db.path("x").write_text('garbage\n{"id":"a","v":1}\n{"id":"a","v":2}\n[3]\n')

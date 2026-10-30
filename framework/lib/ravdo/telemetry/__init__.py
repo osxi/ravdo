@@ -1,0 +1,89 @@
+"""Worker telemetry: harvest session logs, record outcomes and timings, report.
+
+Everything lands in telemetry/*.jsonl (gitignored). Only counts, labels and ids are stored.
+"""
+
+import json
+import sys
+import time
+import uuid
+
+from ..config import Config
+from . import harvest, report, settings, store
+
+USAGE = """usage: ravdo telemetry <command>
+
+  harvest <ID>|--all                 one attempt record per session of this project
+  outcome <ID> <signal> <value>      signals: check_full, corrections, accepted, escalated_to, regression
+  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, period (default: all)
+"""
+
+
+def record_timing(cfg: Config, name: str, secs: float, ok: bool, full: bool = False) -> None:
+    """Append one timing record for a check/test run. Never raises: telemetry must not break a run."""
+    try:
+        cfg_set = settings.load(cfg)
+        store.Store(cfg.root).append(store.TIMINGS, {
+            "id": f"{name}:{store.now()}:{uuid.uuid4().hex[:8]}",
+            "kind": "timing",
+            "name": settings.label(name),
+            "seconds": round(secs, 1),
+            "ok": ok,
+            "full": full,
+            "task": cfg_set.current_task(),
+            "at": store.now(),
+        })
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def timed(cfg: Config, name: str, full: bool, fn) -> int:
+    start = time.monotonic()
+    rc = fn()
+    record_timing(cfg, name, time.monotonic() - start, rc == 0, full)
+    return rc
+
+
+def main(argv: list[str], cfg: Config, claude=None, codex=None) -> int:
+    cfg_set, db = settings.load(cfg), store.Store(cfg.root)
+    cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
+    if cmd == "harvest" and len(rest) == 1:
+        task = None if rest[0] == "--all" else rest[0].upper()
+        if task and not cfg_set.task_from_branch(f"feat/{task.lower()}"):
+            print(f"ravdo: {rest[0]!r} is not a {cfg.prefix}-N task id", file=sys.stderr)
+            return 2
+        seen, written, skipped = harvest.run(cfg_set, db, task, claude, codex)
+        print(f"harvested {seen} session(s), wrote {written} record(s)")
+        if skipped:
+            print(f"warning: skipped {skipped} unreadable log line(s)", file=sys.stderr)
+        return 0
+    if cmd == "outcome" and len(rest) == 3:
+        task, signal, raw = rest[0].upper(), rest[1], rest[2]
+        if not cfg_set.task_from_branch(f"feat/{task.lower()}") or signal not in harvest.SIGNALS:
+            print(f"ravdo: need a {cfg.prefix}-N id and a signal in {', '.join(harvest.SIGNALS)}", file=sys.stderr)
+            return 2
+        try:
+            value = harvest.parse_value(signal, raw)
+        except ValueError as err:
+            print(f"ravdo: {err}", file=sys.stderr)
+            return 2
+        db.append(store.OUTCOMES, harvest.outcome_record(task, signal, value))
+        print(f"{task} {signal} = {json.dumps(value)}")
+        return 0
+    if cmd == "report":
+        dims = report.DIMENSIONS
+        if "--by" in rest:
+            dims = (rest[rest.index("--by") + 1 : rest.index("--by") + 2] or ("",))
+            if dims[0] not in report.DIMENSIONS:
+                print(USAGE, file=sys.stderr)
+                return 2
+        data = {d: report.summarize(db, d) for d in dims}
+        data["timing"] = report.timing_rows(db)
+        if "--json" in rest:
+            print(json.dumps(data, indent=2))
+        else:
+            for name, rows in data.items():
+                print(f"== {name}\n{report.table(rows)}\n")
+        return 0
+    print(USAGE, file=sys.stderr)
+    return 2

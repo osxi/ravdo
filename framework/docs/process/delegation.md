@@ -10,6 +10,10 @@ other running workers, and a check that can prove it. Do it yourself when it is 
 judgment call from the human, or touches a hotspot another worker is editing. Never run more
 workers at once than `policy.max_workers`.
 
+**Hotspot rule**: never two workers on one hotspot. The list comes from `hotspots.files`; before
+spawning, check that no two tasks touch the same listed file. If they do, run them one after the
+other or split the file first.
+
 ## Model and effort tiers
 
 Pick a tier by the work, then look up the model in `models.tiers`:
@@ -32,10 +36,11 @@ Pushing after integration happens only when `policy.push_after_integrate` is tru
 
 When `policy.approval_table` is true, show the human a table before spawning and wait for a go:
 
-| Task | Tier | Model | Effort | Ask-first hit? |
-| ---- | ---- | ----- | ------ | -------------- |
+| Task | Provider | Tier | Model | Effort | Ask-first hit? |
+| ---- | -------- | ---- | ----- | ------ | -------------- |
 
-One row per worker, models resolved from `models.tiers`. Skip the table only when the config turns it
+One row per worker, models resolved from `models.tiers`. Record the provider, model and effort in
+the task notes when you claim it, and again in the CIR. Skip the table only when the config turns it
 off.
 
 ## Provider rules
@@ -44,9 +49,24 @@ off.
   to reset and resume the same worker on the same model.
 - Never downgrade a model or switch providers silently to get past a limit or a slow queue. If the
   human wants a change, they say so.
-- At most `policy.max_codex` Codex workers run at a time. Codex workers read `AGENTS.md` and follow
-  the same contract; give them a task small enough to finish in one sitting, and expect to restate
-  the rule to run project commands only through the wrapper.
+- Codex workers are used only when the human names the task for Codex. See below.
+
+## Codex workers
+
+- Always pass an explicit model and effort; never rely on the tool's defaults.
+- At most `policy.max_codex` Codex workers run at a time.
+- A capacity error is on the provider side. The session stays open: re-prompt
+  "continue from where you left off" on the same model, at most once every 10 minutes and a capped
+  number of times, then report to the human.
+- A usage limit is a wait: when `policy.wait_on_limits` is true, wait for the reset and re-prompt
+  "continue" on the same model.
+- Never accept a downgrade offer. When Codex offers a cheaper model, answer keep current model.
+- A rules file for the worker allows `git add` and `git commit` and the `.ravdo/ravdo` wrapper, and
+  forbids push, remote, fetch, pull, clone, config and `gh`.
+- Codex does not read the other tool-specific agent file. Restate the essentials in the first message, including a
+  standing yes for `git status`, `git diff`, `git add` and `git commit`.
+- A command with an environment-variable prefix may miss the rules file and ask for approval;
+  run it without the prefix or approve it once.
 
 ## Workflow with Herdr
 
@@ -57,6 +77,14 @@ off.
 4. When a worker reports done, read its handoff, run the full check yourself, then integrate (merge
    to the main branch, mark the task Done, commit the CIR draft from the handoff).
 5. Close the pane and remove the worktree.
+
+### Herdr monitor
+
+The monitor speaks only on: BLOCKED, READY, a finished handoff over a dirty worktree, about
+10 minutes idle, or the pane gone. READY needs all of: the agent is not working, HANDOFF COMPLETE
+is the last line of the handoff, commits exist on the branch, and the worktree is clean. After a
+correction round, give the monitor the current commit count and "Review fixes" so it does not
+report READY on the old handoff.
 
 ## Workflow without Herdr
 
@@ -70,3 +98,21 @@ the `policy.max_workers` limit still applies.
 Contracts between workers (shared interfaces, file ownership) are written into the tasks before
 spawning, not negotiated afterwards. Merge one worker at a time, run the full check after each, and
 fix conflicts in the coordinator, not in the workers' branches.
+
+Cautions:
+
+- Never chain `check | tail && git commit`: the pipe hides the failure and the commit runs anyway.
+  Read the result line, then commit.
+- After every merge, run `git diff --name-only --diff-filter=U` before running check, so an
+  unresolved conflict is not mistaken for a check failure.
+- A worker that force-adds `reports/` to a commit leaves a dirty tracked file. Untrack it
+  (`git rm --cached`) before merging.
+
+## Context
+
+Keep durable state in the repo, not in your head or the chat: board notes, CIRs, handoffs, docs,
+telemetry. A fresh coordinator should be able to resume from them.
+
+- Read logs with targeted `sed -n` ranges or `grep`, not whole files.
+- Put slice facts in the task once; do not repeat them in every message.
+- Prefer one batched shell call over many small ones.

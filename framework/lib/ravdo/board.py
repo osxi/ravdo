@@ -1,54 +1,32 @@
-"""Ready list from the Backlog.md board: To Do tasks whose dependencies are all Done.
+"""Ready list, gates and board checks, computed on the normalized task shape (ADR-0006).
 
-Reads backlog/tasks/*.md frontmatter directly (no npx needed). Usage: ravdo ready [--lane X].
-Exits 1 on a duplicate roadmap id (archived tasks included), an open task without criteria, or a
-task without a milestone that exists in backlog/milestones/.
+Tasks come from the configured board backend (board_backend.py). Usage: ravdo ready [--lane X].
+Exits 1 on a duplicate roadmap id (archived tasks included), an open task without criteria, a task
+without a milestone the backend knows, or a problem the backend's validate reports.
 """
 
-import re
-import sys
 from pathlib import Path
+
+from . import board_backend
+from .taskshape import number, roadmap_id  # noqa: F401  (roadmap_id is part of this module's API)
 
 PRIO = {"high": 0, "medium": 1, "low": 2}
 
 
 def load(root: Path, *, include_drafts: bool = False) -> dict[str, dict]:
-    tasks = {}
-    archive = root / "backlog/archive/tasks"
-    for path in (
-        list((root / "backlog/tasks").glob("*.md"))
-        + list((root / "backlog/completed").glob("*.md"))
-        + list(archive.glob("*.md"))
-        + (list((root / "backlog/drafts").glob("*.md")) if include_drafts else [])
-    ):
-        text = path.read_text(encoding="utf-8")
-        m = re.match(r"---\n(.*?)\n---\n", text, re.S)
-        if not m:
-            continue
-        meta: dict = {"labels": [], "dependencies": [], "path": path}
-        key = None
-        for line in m.group(1).splitlines():
-            if line.startswith("  - ") and key in ("labels", "dependencies"):
-                meta[key].append(line[4:].strip().strip("'\""))
-                continue
-            if line.startswith("  ") and meta.get(key) in (">-", "|-", ">", "|"):
-                meta[key] = line.strip()  # folded scalar: first line is enough for display
-                continue
-            if line.startswith("  ") and key == "title":
-                meta[key] += " " + line.strip()
-                continue
-            k, _, v = line.partition(":")
-            key = k.strip()
-            v = v.strip()
-            if v and key not in ("labels", "dependencies"):
-                meta[key] = v[1:-1].replace("''", "'") if v[:1] == v[-1:] == "'" else v.strip('"')
-            elif v.startswith("[") and v != "[]":
-                meta[key] = [x.strip().strip("'\"") for x in v.strip("[]").split(",")]
-        meta["archived"] = path.parent == archive  # counts only toward roadmap id uniqueness
-        meta["criteria"] = bool(re.search(r"<!-- AC:BEGIN -->\n- \[[ x]\] #\d", text[m.end() :]))
-        if "id" in meta:
-            tasks[meta["id"].upper()] = meta
-    return tasks
+    """Task id (upper case) -> normalized task, archived ones flagged, from the project's backend."""
+    args = ["--drafts"] if include_drafts else []
+    return {t["id"].upper(): t for t in board_backend.for_root(root).call("list", *args)["tasks"]}
+
+
+def milestones(root: Path) -> set[str]:
+    """The milestone ids the backend knows."""
+    return {m["id"] for m in board_backend.for_root(root).call("milestones")["milestones"]}
+
+
+def validate(root: Path) -> list[str]:
+    """Problems only the backend can see (files it cannot read, states it cannot map)."""
+    return board_backend.for_root(root).call("validate")["problems"]
 
 
 DECISION = "needs-decision"  # waits on the human; listed apart from ready work
@@ -71,12 +49,12 @@ def gate_due(tasks: dict[str, dict], label: str = DEBT, threshold: int = GATE_DE
 
 
 def _by_id(ts) -> list[dict]:
-    return sorted(ts, key=lambda t: int(t["id"].split("-")[1]))
+    return sorted(ts, key=lambda t: number(t["id"]))
 
 
-def roadmap_id(title: str) -> str | None:
-    m = re.match(r"\[([A-Z]+-\d+)\]", title)
-    return m.group(1) if m else None
+def lanes(t: dict) -> list[str]:
+    found = [lab[5:] for lab in t["labels"] if lab.startswith("lane-")]
+    return found or ([t["lane"]] if t.get("lane") else [])
 
 
 def duplicate_roadmap_ids(tasks: dict[str, dict]) -> dict[str, list[str]]:
@@ -95,16 +73,6 @@ def missing_criteria(tasks: dict[str, dict]) -> list[dict]:
         for t in tasks.values()
         if t.get("status") != "Done" and not t.get("archived") and not t.get("criteria", True)
     )
-
-
-def milestones(root: Path) -> set[str]:
-    """Milestone ids (m-N) from backlog/milestones/."""
-    out = set()
-    for path in (root / "backlog/milestones").glob("*.md"):
-        m = re.search(r"^id: (\S+)$", path.read_text(encoding="utf-8"), re.M)
-        if m:
-            out.add(m.group(1))
-    return out
 
 
 def bad_milestones(tasks: dict[str, dict], known: set[str] | None = None) -> list[dict]:
@@ -139,14 +107,12 @@ def ready(tasks: dict[str, dict], lane: str | None = None) -> list[dict]:
             continue
         if any(tasks.get(d.upper(), {}).get("status") != "Done" for d in t["dependencies"]):
             continue
-        if lane and f"lane-{lane}" not in t["labels"]:
+        if lane and lane not in lanes(t):
             continue
         if DECISION in t["labels"]:
             continue
         out.append(t)
-    return sorted(
-        out, key=lambda t: (PRIO.get(t.get("priority", "low"), 3), int(t["id"].split("-")[1]))
-    )
+    return sorted(out, key=lambda t: (PRIO.get(t.get("priority") or "low", 3), number(t["id"])))
 
 
 def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_DEBT) -> int:
@@ -155,8 +121,7 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
     tasks = {k: t for k, t in everything.items() if not t.get("archived")}
     rows = ready(tasks, lane)
     for t in rows:
-        lanes = ",".join(lab[5:] for lab in t["labels"] if lab.startswith("lane-"))
-        print(f"{t['id']:>6}  {t.get('priority', '-'):<6} {lanes:<14} {t['title']}")
+        print(f"{t['id']:>6}  {t.get('priority') or '-':<6} {','.join(lanes(t)):<14} {t['title']}")
     progress = [t for t in tasks.values() if t.get("status") == "In Progress"]
     for t in progress:
         print(f"{t['id']:>6}  (in progress) {t['title']}")
@@ -173,7 +138,7 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
         f"{len(rows)} ready, {len(progress)} in progress, "
         f"{sum(t.get('status') == 'Done' for t in tasks.values())}/{len(tasks)} done"
     )
-    bad = problems(everything, milestones(root))
+    bad = problems(everything, milestones(root)) + validate(root)
     for line in bad:
         print(f"board problem: {line}")
     return 1 if bad else 0

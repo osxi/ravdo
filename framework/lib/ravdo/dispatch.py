@@ -1,12 +1,12 @@
 """The command table (ADR-0005): [commands.override], built-in, project plugins, bundled plugins, PATH."""
 
-import shutil
-import subprocess
+import shutil  # noqa: F401  (tests patch shutil.which and subprocess.call through this module)
+import subprocess  # noqa: F401
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import backlog_create, board, check, config, doctor, init, plugins, privacy_scan, records, telemetry, worker
+from . import board, board_backend, board_conformance, check, config, doctor, init, plugins, privacy_scan, records, telemetry, worker
 
 Handler = Callable[[config.Config | None, list[str]], int]
 
@@ -32,18 +32,12 @@ def cmd_config(cfg: config.Config, rest: list[str]) -> int:
 
 
 def cmd_backlog(cfg: config.Config, extra: list[str]) -> int:
-    npx = shutil.which("npx")
-    if npx is None:
-        print("ravdo: npx (Node.js) is required for the backlog CLI", file=sys.stderr)
+    """`ravdo backlog <args>`: the board backend's own CLI (backlog-md: Backlog.md at the pinned version)."""
+    try:
+        return board_backend.resolve(cfg).passthrough(extra)
+    except board_backend.BackendError as err:
+        print(f"ravdo: {err}", file=sys.stderr)
         return 1
-    version = cfg.get("board", "backlog_version")
-
-    def run() -> int:
-        return subprocess.call([npx, "--yes", f"backlog.md@{version}", *extra], cwd=cfg.root)
-
-    if extra[:2] == ["task", "create"] and not any(f in extra[2:] for f in ("-h", "--help")):
-        return backlog_create.create(extra[2:], cfg.root, run)
-    return run()
 
 
 def passthrough(name: str) -> Builtin:
@@ -59,6 +53,7 @@ BUILTINS: dict[str, Builtin] = {
         lambda cfg, rest: board.main(rest, cfg.root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))
     ),
     "backlog": Builtin(cmd_backlog),
+    "board": Builtin(lambda cfg, rest: board_conformance.main(cfg, rest)),
     "records": Builtin(lambda cfg, rest: records.main(rest, cfg.root, cfg.prefix)),
     "telemetry": Builtin(lambda cfg, rest: telemetry.main(rest, cfg)),
     "scan": Builtin(

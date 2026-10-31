@@ -3,7 +3,7 @@
 import shutil
 import sys
 
-from . import config, plugins
+from . import board_backend, config, plugins
 
 
 def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
@@ -16,13 +16,13 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
 
     line(sys.version_info >= (3, 11), f"python {sys.version.split()[0]} (needs 3.11+)")
     line(shutil.which("git") is not None, "git")
-    line(shutil.which("npx") is not None, "npx (Node.js; only for `ravdo backlog`)", required=False)
     line((cfg.root / ".ravdo").exists(), ".ravdo (the framework folder)")
     line(bool(cfg.get("project", "name")), f"project name {cfg.get('project', 'name')!r}")
     for name, cmd in cfg.get("commands", default={}).items():
         if cmd and isinstance(cmd, str):
             exe = cmd.split()[0]
             line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
+    board_lines(cfg, line)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
@@ -43,3 +43,15 @@ def plugin_lines(cfg: config.Config, line, builtins: frozenset[str]) -> None:
             line(False, f"{path.name} is shadowed by the built-in; use [commands.override]", required=False)
     for cmd, value in sorted(cfg.get("commands", "override", default={}).items()):
         line(plugins.executable(plugins.override_path(cfg, value)), f"override {cmd} -> {value}")
+
+
+def board_lines(cfg: config.Config, line) -> None:
+    try:
+        backend = board_backend.resolve(cfg)
+    except board_backend.BackendError as err:
+        line(False, str(err))
+        return
+    where = "bundled" if backend.in_process else str(backend.path)
+    line(backend.in_process or plugins.executable(backend.path), f"board backend {backend.name} ({where})")
+    if backend.name == board_backend.DEFAULT:
+        line(shutil.which("npx") is not None, "npx (Node.js; only for `ravdo backlog`)", required=False)

@@ -1,20 +1,22 @@
-"""ADR/CDR/CIR records: scaffold, link into Backlog.md's Decisions/Documents views, and validate.
+"""ADR/CDR/CIR records: scaffold, validate, and hand them to the board backend's tracker view.
 
-Sources of truth stay in docs/records/{adr,cdr,cir}; docs/records/README.md is a generated index. Each record carries a small Backlog.md-compatible
-frontmatter header, and a relative symlink in backlog/decisions (ADR, CDR) or backlog/docs (CIR)
-makes it browsable in `backlog browser` with no copying. See docs/process/records.md.
+Sources of truth stay in docs/records/{adr,cdr,cir}; docs/records/README.md is a generated index.
+Each record carries a small frontmatter header (id, title, status or date). The board backend's
+records-sync verb makes them browsable in the tracker (backlog-md: relative symlinks in
+backlog/decisions and backlog/docs). See docs/process/records.md.
 """
 
 import datetime
 import re
-import sys
 from pathlib import Path
+
+from . import board_backend
 
 STATUSES = {"proposed", "accepted", "superseded", "deprecated", "rejected"}
 KINDS = {
-    "adr": {"dir": "docs/records/adr", "link_dir": "backlog/decisions", "prefix": "decision-adr-"},
-    "cdr": {"dir": "docs/records/cdr", "link_dir": "backlog/decisions", "prefix": "decision-cdr-"},
-    "cir": {"dir": "docs/records/cir", "link_dir": "backlog/docs", "prefix": "doc-cir-"},
+    "adr": {"dir": "docs/records/adr", "prefix": "decision-adr-"},
+    "cdr": {"dir": "docs/records/cdr", "prefix": "decision-cdr-"},
+    "cir": {"dir": "docs/records/cir", "prefix": "doc-cir-"},
 }
 FILE_RE = re.compile(r"^(\d{4})-[a-z0-9][a-z0-9-]*\.md$")
 
@@ -63,18 +65,20 @@ def records(kind: str, root: Path):
         yield number, path
 
 
-def link_dir(kind: str, number: int) -> str:
-    return KINDS[kind]["link_dir"]
+def entry(kind: str, number: int, title: str, path: Path, root: Path) -> dict:
+    """One record as the backend's records-sync verb receives it."""
+    return {"kind": kind, "id": f"{KINDS[kind]['prefix']}{number}", "number": number, "title": title,
+            "path": path.relative_to(root).as_posix()}
 
 
-def link_name(kind: str, number: int, title: str) -> str:
-    slug = re.sub(r"[^A-Za-z0-9 ._-]+", "", title).strip()
-    return f"{KINDS[kind]['prefix']}{number} - {slug}.md"
+def tracker(root: Path, wanted: list[dict], check: bool) -> dict:
+    args = ["--check"] if check else []
+    return board_backend.for_root(root).call("records-sync", *args, payload={"records": wanted})
 
 
 def validate(root: Path) -> list[str]:
     problems = []
-    wanted = {}
+    wanted = []
     for kind, info in KINDS.items():
         seen = set()
         for number, path in records(kind, root):
@@ -112,19 +116,8 @@ def validate(root: Path) -> list[str]:
                         p.name.startswith(sup[1] + "-") for _, p in records(sup[0].lower(), root)
                     ):
                         problems.append(f"{rel}: superseded-by target {sup[0]}-{sup[1]} not found")
-            wanted[(root / link_dir(kind, number) / link_name(kind, number, meta["title"]))] = path
-    for link, target in wanted.items():
-        if not link.is_symlink() or link.resolve() != target.resolve():
-            problems.append(
-                f"missing Backlog link {link.relative_to(root).as_posix()} (run: .ravdo/ravdo records sync)"
-            )
-    for folder_rel in {i["link_dir"] for i in KINDS.values()}:
-        folder = root / folder_rel
-        for link in sorted(folder.glob("*")) if folder.is_dir() else []:
-            if link.is_symlink() and link not in wanted:
-                problems.append(
-                    f"stale Backlog link {link.relative_to(root).as_posix()} (run: .ravdo/ravdo records sync)"
-                )
+            wanted.append(entry(kind, number, meta["title"], path, root))
+    problems += tracker(root, wanted, check=True)["problems"]
     index = root / INDEX
     if not index.exists() or index.read_text(encoding="utf-8") != index_text(root):
         problems.append(f"{INDEX} is stale (run: .ravdo/ravdo records sync)")
@@ -164,32 +157,13 @@ def sync(root: Path) -> int:
         index.parent.mkdir(parents=True, exist_ok=True)
         index.write_text(text, encoding="utf-8")
         changes += 1
-    wanted = {}
+    wanted = []
     for kind in KINDS:
         for number, path in records(kind, root):
             meta, _ = parse(path.read_text(encoding="utf-8"))
             if number >= 0 and meta.get("title"):
-                wanted[root / link_dir(kind, number) / link_name(kind, number, meta["title"])] = (
-                    path
-                )
-    for folder_rel in {i["link_dir"] for i in KINDS.values()}:
-        folder = root / folder_rel
-        if folder.is_dir():
-            for link in folder.glob("*"):
-                if link.is_symlink() and link not in wanted:
-                    link.unlink()
-                    changes += 1
-    for link, target in wanted.items():
-        if link.is_symlink() and link.resolve() == target.resolve():
-            continue
-        link.parent.mkdir(parents=True, exist_ok=True)
-        if link.is_symlink() or link.exists():
-            link.unlink()
-        link.symlink_to(
-            Path(*[".."] * len(link.parent.relative_to(root).parts)) / target.relative_to(root)
-        )
-        changes += 1
-    return changes
+                wanted.append(entry(kind, number, meta["title"], path, root))
+    return changes + tracker(root, wanted, check=False)["changes"]
 
 
 def new(kind: str, title: str, root: Path, today: str | None = None, prefix: str = "AB") -> Path:

@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""A stand-in for the Backlog.md CLI (task create / task edit -s) so tests need no npx."""
+
+import re
+import sys
+from pathlib import Path
+
+FOLDERS = ("tasks", "completed", "archive/tasks", "drafts")
+
+
+def option(args: list[str], *names: str) -> list[str]:
+    return [args[i + 1] for i, a in enumerate(args[:-1]) if a in names]
+
+
+def main(argv: list[str]) -> int:
+    root = Path.cwd() / "backlog"
+    prefix = re.search(r'task_prefix: "(\w+)"', (root / "config.yml").read_text()).group(1).upper()
+    if argv[:2] == ["task", "create"]:
+        args = argv[2:]
+        title = args[0]  # the backend always passes the title first
+        numbers = [int(m.group(1)) for f in FOLDERS for p in (root / f).glob("*.md")
+                   if (m := re.search(rf"^id: {prefix}-(\d+)$", p.read_text(), re.M))]
+        n = max(numbers, default=0) + 1
+        labels = [x for v in option(args, "-l", "--labels") for x in v.split(",")]
+        deps = [x for v in option(args, "--dep", "--depends-on") for x in v.split(",")]
+        lines = ["---", f"id: {prefix}-{n}", "title: '" + title.replace("'", "''") + "'",
+                 f"status: {(option(args, '-s', '--status') or ['To Do'])[0]}"]
+        lines += ["labels:"] + [f"  - {x}" for x in labels] if labels else ["labels: []"]
+        for value in option(args, "-m", "--milestone"):
+            lines.append(f"milestone: {value}")
+        lines += ["dependencies:"] + [f"  - {x}" for x in deps] if deps else ["dependencies: []"]
+        for value in option(args, "--priority"):
+            lines.append(f"priority: {value}")
+        body = "\n".join(option(args, "-d", "--description"))
+        ac = "".join(f"- [ ] #{i} {c}\n" for i, c in enumerate(option(args, "--ac"), 1))
+        text = "\n".join(lines) + "\n---\n\n## Description\n\n" + body + "\n"
+        if ac:
+            text += "\n## Acceptance Criteria\n<!-- AC:BEGIN -->\n" + ac + "<!-- AC:END -->\n"
+        (root / "tasks").mkdir(exist_ok=True)
+        (root / "tasks" / f"{prefix.lower()}-{n} - task.md").write_text(text)
+        print(f"Created task {prefix}-{n}")
+        return 0
+    if argv[:2] == ["task", "edit"]:
+        task_id, status = argv[2], option(argv, "-s", "--status")[0]
+        for f in FOLDERS:
+            for p in (root / f).glob("*.md"):
+                text = p.read_text()
+                if re.search(rf"^id: {re.escape(task_id)}$", text, re.M | re.I):
+                    p.write_text(re.sub(r"^status: .*$", f"status: {status}", text, count=1, flags=re.M))
+                    return 0
+        print(f"Task {task_id} not found", file=sys.stderr)
+        return 1
+    print("fake-backlog: unsupported", argv, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

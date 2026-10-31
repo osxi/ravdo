@@ -74,6 +74,47 @@ with open(os.environ["RAVDO_CONFIG"], encoding="utf-8") as fh:
 scan = "tools/scan"
 ```
 
+## Board backends
+
+The board is a backend too (ADR-0006). `[board] backend` in `ravdo.toml` picks it:
+
+- `"backlog-md"` (the default; nothing to configure): the bundled Backlog.md backend. It runs
+  in process; `.ravdo/plugins/ravdo-board-backlog-md` serves the same verbs as an executable.
+  Set `RAVDO_BACKLOG_CLI` to a command line to replace `npx --yes backlog.md@<version>`.
+- Any other name: `ravdo-board-<name>`, found the same way as a plugin (project plugin
+  directory, `.ravdo/plugins/`, `PATH`).
+- A value with a `/`: a path to the executable, relative to the project root.
+
+A backend gets the protocol environment above and is called once per verb:
+`<exe> <verb> [args]`. Verbs that take input read one JSON object on stdin. The result is one
+JSON object on stdout: exit 0 on success, or exit 1 with `{"error": "..."}`.
+
+| Verb | Input | Result |
+| --- | --- | --- |
+| `capabilities` | | `{"protocol": 1, "name", "verbs": [...], "passthrough": bool}` |
+| `list [--drafts]` | | `{"tasks": [task, ...]}`, archived tasks included and flagged |
+| `get <id>` | | `{"task": task}`; an unknown id fails |
+| `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "criteria"?: [text], "body"?}` | `{"task": task}` |
+| `update-status <id> <status>` | | `{"task": task}` |
+| `validate` | | `{"problems": [text]}`: what only the backend can see |
+| `milestones` | | `{"milestones": [{"id", "title"}]}` |
+| `records-sync [--check]` | `{"records": [{"kind", "id", "number", "title", "path"}]}` | `{"changes": n}`, or with `--check` `{"problems": [text]}` |
+| `init` (optional) | `{"name", "prefix"}` | `{"created": [path]}`: the backend's own scaffold |
+| `cli <args>` (when `passthrough`) | | not JSON: serves `ravdo backlog <args>` directly |
+
+`create` is atomic: it takes the backend's lock, refuses a title whose roadmap id (`[EN-012]`)
+any task already uses (drafts and archived included) and writes the task. Statuses are exactly
+`To Do`, `In Progress` and `Done`; a backend maps its own states onto them.
+
+A task has exactly these keys: `id`, `title`, `status`, `lane`, `labels`, `milestone`,
+`dependencies`, `priority` (`high`, `medium`, `low` or null), `size`, `criteria` (a list of
+`{"text", "done"}`), `body`, `archived` and `draft`. `lane`, `milestone` and `size` may be null.
+ravdo computes the ready list, gates and board checks from this shape only.
+
+`ravdo board conformance [name|path]` runs every verb against a fresh scratch project,
+concurrent creates included, and prints one line per check. A backend is done when it passes.
+`ravdo board <verb> [args]` calls one verb and prints its JSON, for debugging.
+
 ## Trust
 
 A plugin or override is code the project already chose to run, the same as `[commands]`. ravdo

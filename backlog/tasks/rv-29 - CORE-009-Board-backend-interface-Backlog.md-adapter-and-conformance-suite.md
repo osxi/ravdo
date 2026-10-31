@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv29'
 created_date: '2026-10-30 03:47'
-updated_date: '2026-10-31 01:21'
+updated_date: '2026-10-31 01:33'
 labels:
   - P0
   - size-L
@@ -38,9 +38,15 @@ Existing board, records and create tests pass unchanged against the backlog-md b
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ready, gates and board checks run on the normalized task shape only
+- [x] #1 ready, gates and board checks run on the normalized task shape only
 - [ ] #2 All Backlog.md specific code lives in the bundled backlog-md backend
-- [ ] #3 [board] backend selects a backend by name or path; the default needs no configuration
-- [ ] #4 A conformance suite passes for backlog-md and for a non-Backlog reference backend
-- [ ] #5 Existing behavior is unchanged for a Backlog.md user (same ready output, same create id reservation, same record links)
+- [x] #3 [board] backend selects a backend by name or path; the default needs no configuration
+- [x] #4 A conformance suite passes for backlog-md and for a non-Backlog reference backend
+- [x] #5 Existing behavior is unchanged for a Backlog.md user (same ready output, same create id reservation, same record links)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: backend seam in board_backend.py, bundled backend in backlog_md.py (+ .ravdo/plugins/ravdo-board-backlog-md), suite in board_conformance.py (ravdo board conformance). Conformance passes for backlog-md (fake CLI in tests; real Backlog.md 1.53.0 by hand) and for tests/fixtures/ravdo-board-reference. ready output byte-identical to the previous code on this board. AC #2 open: worker.task_title still calls the Backlog CLI directly (follow-up in the handoff).
+<!-- SECTION:NOTES:END -->

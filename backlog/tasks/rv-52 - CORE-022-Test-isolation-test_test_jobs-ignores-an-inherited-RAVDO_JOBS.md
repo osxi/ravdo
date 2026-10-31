@@ -1,11 +1,11 @@
 ---
 id: RV-52
 title: '[CORE-022] Test isolation: test_test_jobs ignores an inherited RAVDO_JOBS'
-status: In Progress
+status: Done
 assignee:
   - '@rv52'
 created_date: '2026-10-31 01:17'
-updated_date: '2026-10-31 01:46'
+updated_date: '2026-10-31 01:48'
 labels:
   - P3
   - size-S
@@ -23,5 +23,11 @@ Found by the RV-34 worker: with RAVDO_JOBS=4 set (as check --jobs 4 does for its
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 test_test_jobs_reaches_the_command_as_ravdo_jobs passes with RAVDO_JOBS set in the environment, covered by running test --full --jobs 4
+- [x] #1 test_test_jobs_reaches_the_command_as_ravdo_jobs passes with RAVDO_JOBS set in the environment, covered by running test --full --jobs 4
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Captured RED with test --full --jobs 4 -k test_test_jobs_reaches_the_command_as_ravdo_jobs (inherited value 4 instead of empty). Scoped environment patch clears RAVDO_JOBS for this test and restores the environment afterward. GREEN: test --full --jobs 4 ran 149 tests, OK. Production behavior unchanged; worker handoff is in reports/rv-52-handoff.md.
+<!-- SECTION:NOTES:END -->

@@ -28,7 +28,7 @@ class ProcessDocsTest(unittest.TestCase):
                 found.add((section, key))
                 self.assertIn(key, config.DEFAULTS[section], f"{name}: {section}.{key}")
         for needed in (("models", "tiers"), ("models", "ask_first"), ("policy", "max_codex"),
-                       ("policy", "wait_on_limits"), ("policy", "approval_table"),
+                       ("policy", "wait_on_limits"), ("policy", "approval_table"), ("policy", "codex_retry_cap"),
                        ("gates", "debt_label"), ("gates", "threshold")):
             self.assertIn(needed, found)
 
@@ -50,7 +50,7 @@ class ProcessDocsTest(unittest.TestCase):
 
     def test_delegation_has_parity_sections(self):
         body = text("delegation.md")
-        for key in ("hotspots.files", "policy.max_codex", "policy.wait_on_limits"):
+        for key in ("hotspots.files", "policy.max_codex", "policy.wait_on_limits", "policy.codex_retry_cap"):
             self.assertIn(f"`{key}`", body)
         for phrase in ("| Provider |", "Codex", "keep current model", "continue from where you left off",
                        "BLOCKED", "READY", "HANDOFF COMPLETE", "Review fixes", "Context"):

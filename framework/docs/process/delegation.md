@@ -65,8 +65,8 @@ off.
 - Always pass an explicit model and effort; never rely on the tool's defaults.
 - At most `policy.max_codex` Codex workers run at a time.
 - A capacity error is on the provider side. The session stays open: re-prompt
-  "continue from where you left off" on the same model, at most once every 10 minutes and a capped
-  number of times, then report to the human.
+  "continue from where you left off" on the same model, at most once every 10 minutes and at most
+  `policy.codex_retry_cap` times, then report to the human.
 - A usage limit is a wait: when `policy.wait_on_limits` is true, wait for the reset and re-prompt
   "continue" on the same model.
 - Never accept a downgrade offer. When Codex offers a cheaper model, answer keep current model.

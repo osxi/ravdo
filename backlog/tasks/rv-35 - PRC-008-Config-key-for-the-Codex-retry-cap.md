@@ -1,9 +1,11 @@
 ---
 id: RV-35
 title: '[PRC-008] Config key for the Codex retry cap'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-30 21:50'
+updated_date: '2026-10-31 01:02'
 labels:
   - P3
   - size-S
@@ -21,6 +23,6 @@ delegation.md says re-prompt a capped number of times on a capacity error, but n
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A policy key sets the cap and defaults in config.py
-- [ ] #2 delegation.md names the key and the doc test checks it
+- [x] #1 A policy key sets the cap and defaults in config.py
+- [x] #2 delegation.md names the key and the doc test checks it
 <!-- AC:END -->

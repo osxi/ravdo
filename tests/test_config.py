@@ -18,6 +18,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(cfg.prefix, "AB")
         self.assertEqual(cfg.get("policy", "max_workers"), 2)
         self.assertEqual(cfg.get("policy", "max_codex"), 1)  # default kept
+        self.assertEqual(cfg.get("policy", "codex_retry_cap"), 6)
         self.assertEqual(cfg.get("nope", "x", default=7), 7)
         self.assertFalse(cfg.is_self)
 

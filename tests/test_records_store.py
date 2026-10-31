@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import adapter, board, check, config, doctor, records
+from ravdo import adapter, board, check, config, doctor, records, records_store
 
 FIXTURE = support.REPO / "tests/fixtures/ravdo-records-synthetic"
 
@@ -129,6 +129,27 @@ class RecordsStoreTest(unittest.TestCase):
                 backend.negotiate = False
                 with self.assertRaisesRegex(adapter.AdapterError, "records.*list"):
                     backend.call("list")
+
+    def test_docs_budget_measures_cirs_from_the_selected_store(self):
+        from ravdo import docs_budget
+
+        (self.root / "ravdo.toml").write_text(
+            f'[records]\nstore = "{FIXTURE}"\n[docs_budget]\ncir = 3\n'
+        )
+        cfg = config.load(self.root)
+        store = records_store.resolve(cfg)
+        store.call("create", payload={"kind": "cir", "title": "Short", "body": "one two"})
+        store.call("create", payload={"kind": "cir", "title": "Long", "body": "a b c d e f"})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(docs_budget.main(cfg), 1)
+        self.assertIn("CIR-0002", out.getvalue())
+        self.assertNotIn("CIR-0001", out.getvalue())
+        (self.root / "ravdo.toml").write_text('[records]\nstore = "missing-synthetic"\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(docs_budget.main(config.load(self.root)), 1)
+        self.assertIn("missing-synthetic", out.getvalue())
 
     def test_scaffold_uses_the_selected_store_without_making_markdown_directories(self):
         from ravdo import init

@@ -1,6 +1,6 @@
 """Word budgets for agent entry docs, handoffs, CIRs and normalized task bodies."""
 
-from . import board, board_backend
+from . import adapter, board, board_backend, records_store, recordshape
 from .config import Config
 
 
@@ -30,18 +30,33 @@ def main(cfg: Config) -> int:
     groups = {
         "entry": [cfg.root / name for name in ("AGENTS.md", "CLAUDE.md")],
         "handoff": sorted((cfg.root / "reports").rglob("*handoff*.md")),
-        "cir": sorted((cfg.root / "docs/records/cir").glob("*.md")),
     }
+
+    def measure_file(path, kind):
+        nonlocal hits
+        if not path.exists() or path.is_symlink():
+            return
+        rel = path.relative_to(cfg.root).as_posix()
+        try:
+            measure(rel, path.read_text(encoding="utf-8"), kind)
+        except (OSError, UnicodeError):
+            print(f"{rel}: cannot read document for {kind} budget")
+            hits += 1
+
     for kind, paths in groups.items():
         for path in paths:
-            if not path.exists() or path.is_symlink():
-                continue
-            rel = path.relative_to(cfg.root).as_posix()
-            try:
-                measure(rel, path.read_text(encoding="utf-8"), kind)
-            except (OSError, UnicodeError):
-                print(f"{rel}: cannot read document for {kind} budget")
-                hits += 1
+            measure_file(path, kind)
+    try:
+        store = records_store.resolve(cfg)
+        for rec in store.call("list", "cir")["records"]:
+            if "path" in rec:  # a file-backed store: measure the document itself
+                measure_file(cfg.root / rec["path"], "cir")
+            else:
+                body = store.call("get", rec["id"])["record"]["body"]
+                measure(recordshape.label(rec), body, "cir")
+    except adapter.AdapterError as err:
+        print(f"docs budget: {err}")
+        hits += 1
     try:
         for task_id, task in sorted(board.load(cfg.root, include_drafts=True).items()):
             measure(task_id, task["body"], "task_description")

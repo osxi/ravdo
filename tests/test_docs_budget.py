@@ -16,21 +16,23 @@ class DocsBudgetTest(unittest.TestCase):
         path.write_text(body, encoding="utf-8")
 
     def test_all_document_kinds_boundary_and_overrun(self):
-        for key, rel in (
-            ("entry", "AGENTS.md"),
-            ("entry", "CLAUDE.md"),
-            ("handoff", "reports/rv-1-handoff.md"),
-            ("cir", "docs/records/cir/0001-example.md"),
+        record = "---\nid: doc-cir-1\ntitle: 'CIR-0001: Example'\n---\n"  # the store lists records
+        for key, rel, head in (
+            ("entry", "AGENTS.md", ""),
+            ("entry", "CLAUDE.md", ""),
+            ("handoff", "reports/rv-1-handoff.md", ""),
+            ("cir", "docs/records/cir/0001-example.md", record),
         ):
             with self.subTest(rel=rel):
-                cfg = project(f"[docs_budget]\n{key} = 2\n")
+                limit = 2 + len(head.split())
+                cfg = project(f"[docs_budget]\n{key} = {limit}\n")
                 self.write(cfg, ".gitignore", "reports/\n")
-                self.write(cfg, rel, "one\n two")
+                self.write(cfg, rel, head + "one\n two")
                 self.assertEqual(call(cfg, "docs-budget")[0], 0)
-                self.write(cfg, rel, "one two three")
+                self.write(cfg, rel, head + "one two three")
                 rc, out = call(cfg, "docs-budget")
                 self.assertEqual(rc, 1, out)
-                self.assertIn(f"{rel}: 3 words exceeds {key} budget 2", out)
+                self.assertIn(f"{rel}: {limit + 1} words exceeds {key} budget {limit}", out)
 
     def test_task_bodies_use_normalized_backend_including_drafts(self):
         from ravdo import docs_budget

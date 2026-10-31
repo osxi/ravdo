@@ -30,7 +30,16 @@ at the default unless the task says otherwise.
 Before spawning anything that matches an entry in `models.ask_first` (an effort level, or a tier and
 size combination), stop and get the human's yes. Approval for one task does not carry to the next.
 Also ask before anything outward-facing: pushing, publishing, adding remotes, deleting branches.
-Pushing after integration happens only when `policy.push_after_integrate` is true.
+
+### Pushing
+
+`policy.push_after_integrate` decides, per project. The default is false: the coordinator commits
+and stops, and the human pushes when ready.
+
+When it is true, the coordinator pushes the main branch to its remote after each integrated slice
+whose `check --full` is green, with no force-push and no extra branches. It holds back, and says
+why, for anything a human should see first: a failing check, a history rewrite, or anything that
+looks private. Workers never push in either mode.
 
 ## Approval table
 

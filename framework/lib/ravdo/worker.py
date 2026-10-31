@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config
+from . import board_backend, config
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
 FILES = FRAMEWORK / "worker"
@@ -66,14 +66,12 @@ def contract_template() -> str:
 
 
 def task_title(cfg: config.Config, task_id: str) -> str | None:
-    npx = shutil.which("npx")
-    if npx is None:
+    try:
+        task = board_backend.resolve(cfg).call("get", task_id)["task"]
+    except board_backend.BackendError:
         return None
-    version = cfg.get("board", "backlog_version")
-    done = subprocess.run([npx, "--yes", f"backlog.md@{version}", "task", task_id, "--plain"],
-                          cwd=cfg.root, capture_output=True, text=True, check=False)
-    match = re.search(rf"^Task {re.escape(task_id)} - (.+)$", done.stdout, re.M)
-    return match.group(1).strip() if done.returncode == 0 and match else None
+    title = task.get("title") if isinstance(task, dict) else None
+    return title.strip() if isinstance(title, str) and title.strip() else None
 
 
 def render_contract(cfg: config.Config, task_id: str, branch: str, handoff: Path, title: str, refs: str,
@@ -146,7 +144,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     task_id = f"{prefix}-{num}"
     title = task_title(cfg, task_id)
     if title is None:
-        return fail(f"task {task_id} not found on the board (or npx is missing)", 1)
+        return fail(f"task {task_id} not found on the board", 1)
     low = prefix.lower()
     branch, label = f"feat/{low}-{num}-{slug}", f"{low}-{num}"
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"

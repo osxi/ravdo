@@ -91,6 +91,8 @@ The board is a backend too (ADR-0006). `[board] backend` in `ravdo.toml` picks i
 - Any other name: `ravdo-board-<name>`, found the same way as a plugin (project plugin
   directory, `.ravdo/plugins/`, `PATH`).
 - A value with a `/`: a path to the executable, relative to the project root.
+- `"cli-bridge"` (bundled): maps each verb to a command in `[board.cli]`, so any script or vendor
+  CLI can be the board. See [Bring your own board](bring-your-own-board.md).
 
 A backend gets the protocol environment above and is called once per verb:
 `<exe> <verb> [args]`. Verbs that take input read one JSON object on stdin. The result is one

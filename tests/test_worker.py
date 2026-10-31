@@ -1,4 +1,4 @@
-"""`ravdo worker launch|watch` against a fake `herdr` (and a fake `npx`) on PATH.
+"""`ravdo worker launch|watch` against a fake `herdr` on PATH and a fake board backend.
 
 The fake herdr logs every call as one JSON line and answers like the real CLI's JSON output.
 Herdr's CLI output is not a stable API: the fields the module reads are pinned here.
@@ -66,14 +66,15 @@ else:
     sys.exit(2)
 """
 
-FAKE_NPX = """#!/bin/sh
-case "$*" in
-  *"task RV-"*) echo "Task RV-8 - Worker launch and watch"; echo "ignored line" ;;
-  *) echo "task not found" >&2; exit 1 ;;
+FAKE_BOARD = """#!/bin/sh
+cat >/dev/null
+case "$1 $2" in
+  "get RV-8") echo '{"task": {"id": "RV-8", "title": "Worker launch and watch"}}' ;;
+  *) echo '{"error": "no task"}'; exit 1 ;;
 esac
 """
 
-TOML = '[project]\nname = "demo"\nprefix = "rv"\n[models]\nallowed = ["opus", "sonnet", "gpt-x"]\n'
+TOML = '[project]\nname = "demo"\nprefix = "rv"\n[board]\nbackend = "./ravdo-board-fake"\n[models]\nallowed = ["opus", "sonnet", "gpt-x"]\n'
 
 
 def git(cwd, *args):
@@ -85,16 +86,18 @@ class WorkerTestBase(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
-        for name, body in (("herdr", FAKE_HERDR), ("npx", FAKE_NPX)):
-            exe = self.bin / name
-            exe.write_text(body)
-            exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+        herdr = self.bin / "herdr"
+        herdr.write_text(FAKE_HERDR)
+        herdr.chmod(herdr.stat().st_mode | stat.S_IXUSR)
         self.state = self.tmp / "state"
         self.state.mkdir()
         self.wt = self.tmp / "wt"
         self.root = self.tmp / "repo"
         self.root.mkdir()
         (self.root / "ravdo.toml").write_text(TOML)
+        board = self.root / "ravdo-board-fake"
+        board.write_text(FAKE_BOARD)
+        board.chmod(board.stat().st_mode | stat.S_IXUSR)
         self.cfg = config.load(self.root)
         env = {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.state),
                "FAKE_WT": str(self.wt)}

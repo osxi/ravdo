@@ -1,11 +1,11 @@
 ---
 id: RV-57
 title: '[CORE-024] Worker task title through the board backend'
-status: In Progress
+status: Done
 assignee:
   - '@rv57'
 created_date: '2026-10-31 01:35'
-updated_date: '2026-10-31 01:46'
+updated_date: '2026-10-31 01:49'
 labels:
   - P2
   - size-S

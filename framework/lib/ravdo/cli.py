@@ -23,6 +23,7 @@ USAGE = """usage: ravdo <command> [args]
   board <verb> [args]     call a board backend verb and print its JSON
   records sync|check|new <adr|cdr|cir> <title>
   records template spike  print the spike task template with the project prefix
+  records conformance [name|path]   run the records store conformance suite ([records] store)
   check [--full] [--timeout S] [--jobs N]
   format | lint | test [--full] [--jobs N] | run | shot | smoke   run the [commands] entry
   telemetry harvest|outcome|report|prices   worker telemetry (see `ravdo telemetry`)

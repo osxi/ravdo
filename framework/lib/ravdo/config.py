@@ -30,6 +30,7 @@ DEFAULTS: dict = {
         "override": {},  # <cmd> = "<path to an executable>" replaces that command (ADR-0005)
     },
     "plugins": {"dir": ".ravdo-plugins"},  # where project plugins (ravdo-<cmd>) live
+    "records": {"store": "markdown-files"},  # ravdo-records-<name> or executable path
     "check": {"jobs": ["lint", "test"], "timeout": 900, "extra": {}},
     "board": {
         # Bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006).

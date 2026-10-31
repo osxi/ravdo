@@ -1,10 +1,11 @@
 ---
 id: RV-60
 title: '[CORE-027] Pluggable records store'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-10-31 04:44'
 labels:
   - P1
   - size-M
@@ -23,5 +24,11 @@ RV-49 records-store gap: introduce a records profile and selector per ADR-0007 a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Bundled Markdown and a synthetic BYO store pass the same list/get/create/validate/sync tests, including numbering, status and board-view behavior; doctor reports the selected store.
+- [x] #1 Bundled Markdown and a synthetic BYO store pass the same list/get/create/validate/sync tests, including numbering, status and board-view behavior; doctor reports the selected store.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented [records] store selection on the RV-59 shared transport, with Markdown as the bundled default and normalized metadata/body for pathless stores. New, sync, check, ready and scaffold callers use the selected store; doctor reports its executable health. The reusable 14-check suite passes for bundled Markdown and the independent synthetic JSON adapter, including concurrent numbering, statuses, idempotence and board views. Captured RED before implementation. Final gate results, CIR draft and CDR candidates are in reports/rv-60-handoff.md. Task remains In Progress for coordinator review.
+<!-- SECTION:NOTES:END -->

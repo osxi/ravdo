@@ -162,7 +162,8 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
         )
     waiting = records.proposed(root)
     for record in waiting:
-        print(f"{record['id']} (waiting on the human) {record['title']} — {record['path']}")
+        location = f" — {record['path']}" if record.get("path") else ""
+        print(f"{record['id']} (waiting on the human) {record['title']}{location}")
     if waiting:
         print("possible fork gate (proposed records): " + ", ".join(r["id"] for r in waiting))
     owed = debt(tasks, label)

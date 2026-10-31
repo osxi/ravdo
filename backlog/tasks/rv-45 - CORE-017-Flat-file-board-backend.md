@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-10-31 04:05'
+updated_date: '2026-10-31 04:10'
 labels:
   - P1
   - size-M
@@ -34,13 +34,13 @@ Passes the conformance suite including concurrent creates.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Passes the full board conformance suite
-- [ ] #2 init can scaffold a project with this backend and check, ready and gates work
-- [ ] #3 Documented as the minimal reference backend in plugins docs
+- [x] #1 Passes the full board conformance suite
+- [x] #2 init can scaffold a project with this backend and check, ready and gates work
+- [x] #3 Documented as the minimal reference backend in plugins docs
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Worker: claude sonnet, default effort (wave 2026-10-30)
+Flat-files backend: framework/lib/ravdo/flat_files.py, plugin ravdo-board-flat-files; see reports/rv-45-handoff.md
 <!-- SECTION:NOTES:END -->

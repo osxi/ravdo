@@ -232,7 +232,10 @@ def discovered_backends(target: Path) -> list[str]:
 
 def check_backend(target: Path, name: str) -> None:
     """Whether `name` resolves (PATH and explicit paths included); raises Refused when not."""
-    cfg = config.Config(target, config.merge(config.DEFAULTS, {"board": {"backend": name}}))
+    probe = target  # a subprocess backend runs in the root, which may not exist yet
+    while not probe.exists():
+        probe = probe.parent
+    cfg = config.Config(probe, config.merge(config.DEFAULTS, {"board": {"backend": name}}))
     try:
         board_backend.resolve(cfg).capabilities()
     except board_backend.BackendError as err:

@@ -4,6 +4,13 @@ Project memory, written with judgment, not ceremony. Files: `docs/records/{adr,c
 with a generated index (`docs/records/README.md`) and links in Backlog.md (Decisions and Documents
 views).
 
+Copyable references for the tool's built-in formats: [ADR](../../templates/adr.md),
+[CDR](../../templates/cdr.md), [CIR](../../templates/cir.md). `records new` supplies numbering,
+frontmatter, date, project prefix, links and index; these Markdown references are not runtime
+configuration. Use the [task](../../templates/task.md) and
+[handoff](../../templates/handoff.md) templates manually. Start a project with
+[kickoff.md](kickoff.md).
+
 - **ADR** (Architecture Decision Record): boundaries, persistence, consequential dependencies.
   Rare. Context, decision, alternatives, consequences.
 - **CDR** (Change Decision Record): a design, product, tooling or policy choice someone could

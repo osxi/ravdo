@@ -51,7 +51,7 @@ elif argv[:2] == ["agent", "send-keys"]:
     open(os.path.join(state, "trusted"), "w").close()
     out({})
 elif argv[:2] == ["agent", "read"]:
-    print("Do you trust the files in this folder?")
+    print(os.environ.get("FAKE_PANE") or "Do you trust the files in this folder?")
 elif argv[:2] == ["agent", "wait"]:
     out({})
 elif argv[:2] == ["agent", "get"]:
@@ -104,7 +104,10 @@ class WorkerTestBase(unittest.TestCase):
         patcher = patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
-        for var in ("HERDR_WS", "AGENT_NAME", "FAKE_TRUST_PROMPT", "FAKE_START_FAILS", "FAKE_START_TRUST"):
+        settle = patch.object(worker, "SETTLE_SECONDS", 0)
+        settle.start()
+        self.addCleanup(settle.stop)
+        for var in ("HERDR_WS", "AGENT_NAME", "FAKE_TRUST_PROMPT", "FAKE_START_FAILS", "FAKE_START_TRUST", "FAKE_PANE"):
             os.environ.pop(var, None)
 
     def calls(self):
@@ -219,6 +222,24 @@ class LaunchTest(WorkerTestBase):
         self.assertEqual(rc, 1)
         self.assertIn("agent start failed", err)
         self.assertFalse(any(c[:2] == ["agent", "prompt"] for c in self.calls()))
+
+    def test_unsupported_model_in_the_pane_fails_the_launch_with_the_agents_message(self):
+        sol = "The 'sol' model is not supported when using Codex with a ChatGPT account"
+        for pane, message in ((f"banner\n■ {sol}\n", sol),
+                              ("error: unexpected argument '-m' found\nUsage: codex", "error: unexpected argument '-m' found")):
+            with self.subTest(message=message):
+                os.environ["FAKE_PANE"] = pane
+                rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+                self.assertEqual(rc, 1)
+                self.assertNotIn("launched", out)
+                self.assertIn(message, err)
+                self.assertIn("rejected", err)
+                self.assertTrue(any(c[:2] == ["agent", "prompt"] for c in self.calls()))
+
+    def test_healthy_pane_after_the_contract_still_launches(self):
+        os.environ["FAKE_PANE"] = "Working on the task..."
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
 
     def test_worker_runs_through_the_dispatch_table(self):
         self.assertIn("worker", dispatch.BUILTINS)

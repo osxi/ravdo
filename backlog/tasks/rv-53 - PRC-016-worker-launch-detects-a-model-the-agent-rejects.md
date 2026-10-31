@@ -1,11 +1,11 @@
 ---
 id: RV-53
 title: '[PRC-016] worker launch detects a model the agent rejects'
-status: In Progress
+status: Done
 assignee:
   - '@rv53'
 created_date: '2026-10-31 01:17'
-updated_date: '2026-10-31 01:46'
+updated_date: '2026-10-31 01:49'
 labels:
   - P2
   - size-S

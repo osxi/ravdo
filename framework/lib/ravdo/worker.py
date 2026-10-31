@@ -38,6 +38,9 @@ POLL_SECONDS = 15
 IDLE_POLLS = 40  # 40 polls of 15 s: about 10 minutes
 START_DELAY = 20  # let a fresh agent settle before the first poll
 TRUST_WAIT_MS = 60_000
+SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
+REJECTED = re.compile(r"not supported|unsupported model|unknown model|invalid model|model .*not found"
+                      r"|unexpected argument|unrecognized (?:option|arguments?)|^\s*usage:", re.I)
 
 
 def fail(message: str, code: int = 2) -> int:
@@ -127,6 +130,15 @@ def send_contract(name: str, contract: str) -> None:
         raise RuntimeError(f"agent prompt failed: {(done.stderr or done.stdout).strip()}")
 
 
+def rejection(name: str) -> str | None:
+    """The agent's own line when its pane reports an unsupported model or a usage error."""
+    time.sleep(SETTLE_SECONDS)
+    for line in herdr("agent", "read", name).stdout.splitlines():
+        if REJECTED.search(line):
+            return line.strip().lstrip("■•> ").strip()
+    return None
+
+
 def launch(cfg: config.Config, args: list[str]) -> int:
     if len(args) != 7:
         return fail(LAUNCH_USAGE)
@@ -163,6 +175,9 @@ def launch(cfg: config.Config, args: list[str]) -> int:
             raise RuntimeError(f"agent start failed: {(started.stderr or started.stdout).strip()}")
         handoff = wt / "reports" / f"{label}-handoff.md"
         send_contract(name, render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind))
+        rejected = rejection(name)
+        if rejected:
+            raise RuntimeError(f"{name} rejected its launch (check the model and flags): {rejected}")
     except (RuntimeError, StopIteration, KeyError, json.JSONDecodeError) as err:
         return fail(str(err) or "no focused Herdr workspace (set HERDR_WS)", 1)
     print(f"launched {name} ({kind} {model} {effort}) on {branch}, workspace {label}")

@@ -3,6 +3,8 @@
 The text a coordinator sends a worker as its first message. It is a template: the coordinator
 (or the delegation script) fills in the placeholders and sends the result.
 
+Use the [handoff template](../../templates/handoff.md) for the worker's durable result.
+
 | Placeholder | Meaning |
 | ----------- | ------- |
 | `{prefix}` | The board prefix (`project.prefix`), as in `{prefix}-12` |

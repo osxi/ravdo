@@ -12,6 +12,7 @@ from . import (
     board_conformance,
     brief,
     check,
+    command_conformance,
     config,
     docs_budget,
     doctor,
@@ -86,6 +87,7 @@ BUILTINS: dict[str, Builtin] = {
         )
     ),
     "check": Builtin(lambda cfg, rest: check.main(cfg, rest)),
+    "command": Builtin(lambda cfg, rest: command_conformance.main(cfg, rest)),
     "spelling": Builtin(lambda cfg, rest: spelling.main(cfg)),
     "hotspots": Builtin(lambda cfg, rest: hotspots.main(cfg)),
     "docs-budget": Builtin(lambda cfg, rest: docs_budget.main(cfg)),

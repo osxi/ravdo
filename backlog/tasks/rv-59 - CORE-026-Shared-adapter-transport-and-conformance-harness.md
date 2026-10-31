@@ -1,11 +1,11 @@
 ---
 id: RV-59
 title: '[CORE-026] Shared adapter transport and conformance harness'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 04:18'
+updated_date: '2026-10-31 04:24'
 labels:
   - P1
   - size-M

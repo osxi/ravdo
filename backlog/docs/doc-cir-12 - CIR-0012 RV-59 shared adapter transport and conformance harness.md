@@ -1,0 +1,1 @@
+../../docs/records/cir/0012-rv-59-shared-adapter-transport-and-conformance-harness.md

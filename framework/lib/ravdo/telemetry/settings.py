@@ -5,6 +5,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .. import board_backend
 from ..config import Config
 
 SAFE_LABEL = re.compile(r"^[A-Za-z0-9][\w.:\-\[\]]{0,59}$")
@@ -61,17 +62,17 @@ class Settings:
         return any(here == t or t in here.parents for t in self.worktrees())
 
     def task_meta(self, task: str) -> dict:
-        """Category (roadmap prefix of the title) and size label from the task file."""
+        """Category (roadmap prefix of the title) and size label, from the board backend."""
         meta = {"category": "unknown", "size": "unknown"}
-        for path in sorted((self.root / "backlog" / "tasks").glob(f"{task.lower()}[ -]*.md")):
-            text = path.read_text(encoding="utf-8", errors="replace")
-            m = re.search(r"^title:.*?\[([A-Z]+)-\d+\]", text, re.M)
-            if m and m.group(1) in self.categories:
-                meta["category"] = m.group(1)
-            m = re.search(r"^\s*-\s*size-([A-Za-z]+)\s*$", text, re.M)
-            if m:
-                meta["size"] = m.group(1).upper()
-            break
+        try:
+            found = board_backend.for_root(self.root).call("get", task)["task"]
+        except board_backend.BackendError:
+            return meta
+        m = re.match(r"\[([A-Z]+)-\d+\]", found["title"])
+        if m and m.group(1) in self.categories:
+            meta["category"] = m.group(1)
+        if found["size"]:
+            meta["size"] = found["size"].upper()
         return meta
 
 

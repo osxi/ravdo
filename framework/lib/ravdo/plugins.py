@@ -1,5 +1,6 @@
 """Plugin lookup and the v1 plugin protocol (ADR-0005; contract in docs/process/plugins.md)."""
 
+import contextlib
 import os
 import re
 import shutil
@@ -61,6 +62,18 @@ def executable(path: Path) -> bool:
     return path.is_file() and os.access(path, os.X_OK)
 
 
+@contextlib.contextmanager
+def protocol_env(cfg: config.Config):
+    """The caller's environment plus RAVDO_ROOT, RAVDO_PROTOCOL and RAVDO_CONFIG (removed after)."""
+    fd, tmp = tempfile.mkstemp(prefix="ravdo-config-", suffix=".json")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(config.to_json(cfg))
+        yield {**os.environ, "RAVDO_ROOT": str(cfg.root), "RAVDO_PROTOCOL": str(PROTOCOL), "RAVDO_CONFIG": tmp}
+    finally:
+        os.unlink(tmp)
+
+
 def run(path: Path, args: list[str], cfg: config.Config) -> int:
     """Run a plugin with the protocol env; its exit code is the result. RAVDO_CONFIG is removed after."""
     if not path.is_file():
@@ -69,16 +82,10 @@ def run(path: Path, args: list[str], cfg: config.Config) -> int:
     if not executable(path):
         print(f"ravdo: {path} is not executable (chmod +x it)", file=sys.stderr)
         return 126
-    fd, tmp = tempfile.mkstemp(prefix="ravdo-config-", suffix=".json")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(config.to_json(cfg))
-        env = {**os.environ, "RAVDO_ROOT": str(cfg.root), "RAVDO_PROTOCOL": str(PROTOCOL), "RAVDO_CONFIG": tmp}
+    with protocol_env(cfg) as env:
         try:
             rc = subprocess.call([str(path), *args], env=env)
         except OSError as err:  # no shebang, bad interpreter
             print(f"ravdo: cannot run {path}: {err.strerror}", file=sys.stderr)
             return 126
-    finally:
-        os.unlink(tmp)
     return 128 - rc if rc < 0 else rc  # killed by a signal: the shell's 128+N

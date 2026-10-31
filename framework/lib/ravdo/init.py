@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-from . import blocks, config, records
+from . import blocks, board_backend, config, records
 
 FRAMEWORK = Path(__file__).resolve().parents[2]  # framework/ (or .ravdo/ resolved)
 REPO = FRAMEWORK.parent  # the ravdo repo, which holds scaffold/ (absent in installed projects)
@@ -75,16 +75,13 @@ def init_self(root: Path) -> int:
         "docs/process/charter.md": scaffold("charter.md"),
         "docs/process/lessons.md": scaffold("lessons.md"),
         "docs/product/vision.md": scaffold("vision.md"),
-        "backlog/config.yml": blocks.render(
-            scaffold("backlog-config.yml"), name=name, prefix_lower=prefix.lower()
-        ),
     }
-    for path in sorted((REPO / "scaffold" / "backlog" / "milestones").glob("*.md")):
-        files[f"backlog/milestones/{path.name}"] = path.read_text(encoding="utf-8")
     created += [rel for rel, text in files.items() if write_if_missing(root / rel, text)]
+    backend = board_backend.resolve(cfg)
+    if backend.has("init"):  # the board's own scaffold (backlog-md: backlog/config.yml, milestones)
+        created += backend.call("init", payload={"name": name, "prefix": prefix})["created"]
     for kind in records.KINDS.values():
         (root / kind["dir"]).mkdir(parents=True, exist_ok=True)
-        (root / kind["link_dir"]).mkdir(parents=True, exist_ok=True)
     records.sync(root)
     print(f"ravdo: self-hosted at {root}; wrote {', '.join(created) or 'nothing new'}")
     return 0

@@ -25,7 +25,8 @@ DEFAULTS: dict = {
     "plugins": {"dir": ".ravdo-plugins"},  # where project plugins (ravdo-<cmd>) live
     "check": {"jobs": ["lint", "test"], "timeout": 900, "extra": {}},
     "board": {
-        "backlog_version": "1.53.0",
+        "backend": "backlog-md",  # bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006)
+        "backlog_version": "1.53.0",  # read by the backlog-md backend only
         "lanes": [],
         "roadmap_categories": {"EN": "engineering", "HU": "human check"},
     },

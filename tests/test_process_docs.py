@@ -7,7 +7,7 @@ import support  # noqa: F401
 from ravdo import config  # noqa: E402
 
 DOCS = support.REPO / "framework" / "docs" / "process"
-NAMES = ("delegation.md", "worker-contract.md", "gates.md", "plugins.md")
+NAMES = ("delegation.md", "worker-contract.md", "gates.md", "plugins.md", "licensing.md")
 KEY = re.compile(r"`(" + "|".join(config.DEFAULTS) + r")\.(?!toml)([a-z_]+)`")
 MODEL_WORDS = re.compile(r"\b(opus|sonnet|haiku|gpt[-\d.a-z]*|claude|gemini|o[134]-\w+)\b", re.I)
 
@@ -31,6 +31,11 @@ class ProcessDocsTest(unittest.TestCase):
                        ("policy", "wait_on_limits"), ("policy", "approval_table"), ("policy", "codex_retry_cap"),
                        ("gates", "debt_label"), ("gates", "threshold")):
             self.assertIn(needed, found)
+
+    def test_licensing_doc_lists_the_default_allowlist(self):
+        body = text("licensing.md")
+        for lic in config.DEFAULTS["licensing"]["allowlist"]:
+            self.assertIn(f"| {lic} |", body)
 
     def test_no_doc_names_a_specific_model(self):
         for name in NAMES:

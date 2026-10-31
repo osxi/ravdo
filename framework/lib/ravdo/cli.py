@@ -7,8 +7,10 @@ from . import config, dispatch, plugins
 
 USAGE = """usage: ravdo <command> [args]
 
-  init [dir] [--allow-dirty] [--board-backend NAME] [--name N] [--prefix AB]
-                          install ravdo into dir (default .) and commit it
+  init [dir] [--yes] [--allow-dirty] [--name N] [--prefix AB] [--stack S] [--kind K]
+       [--agents A,B] [--push yes|no] [--spelling off|en-US] [--license open|closed]
+       [--board-backend NAME]
+                          install ravdo into dir (default .) and commit it; asks on a TTY
   init [dir] --self       set up the ravdo repo itself as a ravdo project
   doctor                  check tools, configuration, plugins and overrides
   config --json           the resolved ravdo.toml as JSON (for plugins)

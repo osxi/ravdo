@@ -9,10 +9,9 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
-from unittest import mock
 
 import support
-from ravdo import init, install
+from ravdo import init
 
 SOURCE_CLI = support.REPO / "framework" / "ravdo"
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
@@ -306,25 +305,53 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertIn("[EN-001] Make check green", titles(existing))
 
 
-class BackendQuestionTest(unittest.TestCase):
-    def test_asks_on_a_tty_and_defaults_to_backlog_md(self):
-        with (
-            mock.patch("sys.stdin.isatty", return_value=True),
-            mock.patch("builtins.input", return_value=""),
-        ):
-            self.assertEqual(install.choose_backend(None), "backlog-md")
-        with (
-            mock.patch("sys.stdin.isatty", return_value=True),
-            mock.patch("builtins.input", return_value="flat"),
-        ):
-            self.assertEqual(install.choose_backend(None), "flat")
-        with (
-            mock.patch("sys.stdin.isatty", return_value=False),
-            mock.patch("builtins.input") as ask,
-        ):
-            self.assertEqual(install.choose_backend(None), "backlog-md")
-            self.assertEqual(install.choose_backend("flat"), "flat")
-        ask.assert_not_called()
+class QuestionsTest(InstallTestCase):
+    def test_yes_with_no_tty_writes_the_defaults_and_detected_stack(self):
+        target = self.box.base / "Rusty Gears"
+        target.mkdir()
+        (target / "Cargo.toml").write_text("")
+        self.install_ok(target, "--allow-dirty", "--yes")
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data["project"]["stack"], "rust")
+        self.assertEqual(data["project"]["prefix"], "RG")
+        self.assertEqual(data["project"]["agents"], ["claude", "codex"])
+        self.assertEqual(data["policy"]["push_after_integrate"], False)
+        self.assertEqual(data["licensing"]["mode"], "open")
+        self.assertEqual(data["project"]["spelling"], "off")
+
+    def test_every_flag_lands_in_ravdo_toml(self):
+        target = self.box.base / "flags"
+        self.install_ok(
+            target, "--name", "Nine Lives", "--prefix", "nl", "--stack", "go", "--kind", "cli",
+            "--agents", "codex", "--push", "yes", "--spelling", "en-US", "--license", "closed",
+            "--board-backend", "backlog-md",
+        )  # fmt: skip
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(
+            data["project"],
+            {
+                "name": "Nine Lives", "prefix": "NL", "kind": "cli", "stack": "go",
+                "agents": ["codex"], "spelling": "en-US",
+            },
+        )  # fmt: skip
+        self.assertTrue(data["policy"]["push_after_integrate"])
+        self.assertEqual(data["licensing"]["mode"], "closed")
+
+    def test_bad_flags_are_refused_before_any_write(self):
+        for flag, value in (("--prefix", "a1"), ("--stack", "cobol"), ("--push", "maybe")):
+            with self.subTest(flag):
+                target = self.box.base / f"bad{flag.strip('-')}"
+                target.mkdir()
+                done = self.box.install(target, flag, value)
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn(value, done.stderr)
+                self.assertEqual(list(target.iterdir()), [])
+
+    def test_unknown_backend_error_lists_the_discovered_backends(self):
+        target = self.box.base / "listing"
+        target.mkdir()
+        done = self.box.install(target, "--board-backend", "no-such-tracker")
+        self.assertIn("discovered: backlog-md, cli-bridge", done.stderr)
 
 
 if __name__ == "__main__":

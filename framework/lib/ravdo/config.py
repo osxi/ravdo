@@ -16,6 +16,7 @@ DEFAULTS: dict = {
         "prefix": "AB",
         "kind": "app",  # game | app | cli | library
         "stack": "generic",
+        "agents": ["claude", "codex"],  # which agents the project is set up for
         "spelling": "off",  # "en-US" turns the British-spelling lint on
     },
     "commands": {

@@ -1,10 +1,11 @@
 ---
 id: RV-63
 title: '[CORE-030] Project command adapter conformance'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv63'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-10-31 04:52'
 labels:
   - P1
   - size-M

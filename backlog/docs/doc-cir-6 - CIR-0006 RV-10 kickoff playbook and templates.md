@@ -1,0 +1,1 @@
+../../docs/records/cir/0006-rv-10-kickoff-playbook-and-templates.md

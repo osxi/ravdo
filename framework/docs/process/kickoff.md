@@ -25,6 +25,15 @@ tasks, create time-boxed spikes for missing evidence, and keep proposals waiting
 human acceptance. At acceptance record the answer in the record and task and file follow-ups
 with criteria and milestones.
 
+## Research notes
+
+Create `docs/research/` with a short `README.md` during kickoff, before any spike starts. The
+README says the folder holds investigation write-ups: one plain markdown note per question, named
+`YYYY-MM-DD-slug.md`, with a date, the question, what was found and the sources. Spikes write
+their findings there; records and decisions cite the note by its repository-relative path
+instead of repeating its findings. Notes are project-owned docs, so the privacy scan applies and
+they use synthetic data only.
+
 ## New project
 
 1. Interview in the rounds above. Agree the first usable slice and explicit non-goals.
@@ -86,6 +95,7 @@ with criteria and milestones.
 ## Exit condition
 
 - Vision and ordered charter priorities exist; an existing project also has architecture.md.
+- `docs/research/README.md` exists, so findings have a home before decisions rest on them.
 - Stack/layer decisions are recorded with acceptance or unresolved status stated honestly.
 - Milestones and actionable tasks have roadmap ids, labels, dependencies, acceptance criteria
   and verification. Human decisions are visible rather than guessed.

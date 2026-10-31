@@ -1,9 +1,11 @@
 import contextlib
 import io
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import support  # noqa: F401
 from ravdo import check, config
@@ -99,7 +101,9 @@ class CheckTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             check.parse_args(["--jobs"])
 
+    @patch.dict(os.environ)
     def test_test_jobs_reaches_the_command_as_ravdo_jobs(self):
+        os.environ.pop("RAVDO_JOBS", None)
         cfg = project('[commands]\ntest = "echo $RAVDO_JOBS > jobs.out"\n')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(check.passthrough_main(cfg, "test", ["--jobs", "3"]), 0)

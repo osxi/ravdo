@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv63'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 04:59'
+updated_date: '2026-10-31 05:19'
 labels:
   - P1
   - size-M
@@ -13,8 +13,8 @@ labels:
 milestone: m-9
 dependencies:
   - RV-59
-ordinal: 63000
 priority: high
+ordinal: 63000
 ---
 
 ## Description
@@ -33,3 +33,9 @@ RV-49 test/format-command gap: retain shell commands and command overrides from 
 <!-- SECTION:NOTES:BEGIN -->
 Suite: ravdo command conformance; runner jobs stay direct shell (no dispatch), documented in adapters.md and plugins.md.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0015. Follow-ups RV-87, RV-88.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -33,3 +33,7 @@ when to write one: `docs/process/records.md`.
 - [CIR-0010: RV-13: telemetry prices](cir/0010-rv-13-telemetry-prices.md)
 - [CIR-0011: RV-45: flat-files board backend](cir/0011-rv-45-flat-files-board-backend.md)
 - [CIR-0012: RV-59: shared adapter transport and conformance harness](cir/0012-rv-59-shared-adapter-transport-and-conformance-harness.md)
+- [CIR-0013: RV-50: parity checklist against the source workflow](cir/0013-rv-50-parity-checklist-against-the-source-workflow.md)
+- [CIR-0014: RV-62: pluggable check runner with shared conformance](cir/0014-rv-62-pluggable-check-runner-with-shared-conformance.md)
+- [CIR-0015: RV-63: project command adapter conformance](cir/0015-rv-63-project-command-adapter-conformance.md)
+- [CIR-0016: RV-60: pluggable records store](cir/0016-rv-60-pluggable-records-store.md)

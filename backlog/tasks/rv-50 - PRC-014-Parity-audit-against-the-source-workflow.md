@@ -5,15 +5,15 @@ status: Done
 assignee:
   - '@rv50'
 created_date: '2026-10-31 00:47'
-updated_date: '2026-10-31 04:49'
+updated_date: '2026-10-31 05:19'
 labels:
   - P0
   - size-L
   - lane-process
 milestone: m-4
 dependencies: []
-ordinal: 50000
 priority: high
+ordinal: 50000
 ---
 
 ## Description
@@ -35,3 +35,9 @@ Checklist committed under docs/ with no unmapped rows.
 - [x] #2 Every gap has a task with acceptance criteria and a milestone
 - [x] #3 Leak check passes on the checklist
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0013. Follow-ups RV-80 to RV-84.
+<!-- SECTION:FINAL_SUMMARY:END -->

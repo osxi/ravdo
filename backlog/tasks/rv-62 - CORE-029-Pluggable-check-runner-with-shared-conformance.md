@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv62'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 04:51'
+updated_date: '2026-10-31 05:19'
 labels:
   - P1
   - size-M
@@ -13,8 +13,8 @@ labels:
 milestone: m-9
 dependencies:
   - RV-59
-ordinal: 62000
 priority: high
+ordinal: 62000
 ---
 
 ## Description
@@ -27,3 +27,9 @@ RV-49 check-runner gap: define the run profile per ADR-0007 after acceptance. Pr
 <!-- AC:BEGIN -->
 - [ ] #1 Bundled and synthetic BYO runners pass the same full/fast, concurrency-cap, timeout, failed-job and quick-gate tests; doctor reports the effective runner.
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0014. Follow-ups RV-85, RV-86.
+<!-- SECTION:FINAL_SUMMARY:END -->

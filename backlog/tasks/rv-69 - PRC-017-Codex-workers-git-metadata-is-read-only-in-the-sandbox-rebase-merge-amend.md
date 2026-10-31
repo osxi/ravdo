@@ -1,0 +1,30 @@
+---
+id: RV-69
+title: >-
+  [PRC-017] Codex workers: git metadata is read-only in the sandbox (rebase,
+  merge, amend)
+status: To Do
+assignee: []
+created_date: '2026-10-31 02:45'
+labels:
+  - P2
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: medium
+ordinal: 59000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+RV-23 (Codex) stalled on 'git rebase main': 'could not create temporary .git/worktrees/.../rebase-merge: Read-only file system', then waited on an approval prompt nobody was watching. Codex workers can commit but not rewrite history or merge, so any request to rebase blocks them. Decide and document one rule: the coordinator rebases or merges Codex branches itself, or the launcher's worker.local.rules grants the worktree git dir as writable. The monitor should also report a worker sitting on an approval prompt.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 worker-contract and delegation.md say who rebases a Codex branch and how a stale branch is refreshed
+- [ ] #2 worker launch for Codex either makes the worktree git dir writable or the docs route rebases through the coordinator, proven by a test or a launch trial
+- [ ] #3 worker watch reports a worker blocked on an approval prompt, not only BLOCKED or idle
+<!-- AC:END -->

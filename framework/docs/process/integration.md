@@ -1,5 +1,7 @@
 # Integration: decision review
 
+Reading tier: coordinator.
+
 These decision steps are the RV-37 portion of the integration playbook. RV-11 supplies the
 wider merge, verification, telemetry and cleanup procedure.
 

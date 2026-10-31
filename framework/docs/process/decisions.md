@@ -1,5 +1,7 @@
 # Spikes and decisions
 
+Reading tier: coordinator.
+
 Use a named decision step whenever planning identifies a choice worth preserving. The agent
 drafts the record; the human accepts or rejects it. Recording the choice does not grant approval.
 Use [records.md](records.md) to choose an ADR (architecture) or CDR (product, design, process or

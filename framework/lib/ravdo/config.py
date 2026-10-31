@@ -32,6 +32,7 @@ DEFAULTS: dict = {
     },
     "gates": {"debt_label": "review-debt", "threshold": 3},
     "hotspots": {"files": {}},
+    "spelling": {"scan_dirs": ["."]},  # git files under these paths; records and backlog are exempt
     "privacy": {"skip_prefixes": [], "allow_emails": []},
     "models": {
         "allowed": ["opus", "sonnet", "haiku"],

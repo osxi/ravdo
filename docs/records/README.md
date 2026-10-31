@@ -31,3 +31,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0008: RV-42: brief views](cir/0008-rv-42-brief-views.md)
 - [CIR-0009: RV-3: stack detection and install questions](cir/0009-rv-3-stack-detection-and-install-questions.md)
 - [CIR-0010: RV-13: telemetry prices](cir/0010-rv-13-telemetry-prices.md)
+- [CIR-0011: RV-45: flat-files board backend](cir/0011-rv-45-flat-files-board-backend.md)

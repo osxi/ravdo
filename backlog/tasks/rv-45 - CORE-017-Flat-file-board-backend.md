@@ -1,11 +1,11 @@
 ---
 id: RV-45
 title: '[CORE-017] Flat-file board backend'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-10-31 04:10'
+updated_date: '2026-10-31 04:22'
 labels:
   - P1
   - size-M

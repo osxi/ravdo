@@ -175,7 +175,7 @@ The runner gets the adapter transport (one call per verb, JSON in and out, exit 
 | `run` | `{"specs": [{"name", "cmd", "log"}], "timeout": seconds per job, "jobs": cap or null, "full": bool}` | `{"success": bool, "jobs": [{"name", "rc", "secs", "log"}]}` in spec order |
 
 Run each `cmd` as a shell string in the project root (the runner calls the configured strings
-directly, not through `ravdo test`), writing stdout and stderr to the root-relative `log` path.
+directly, not through `ravdo test` or a `[commands.override]`; `ravdo command conformance` pins this), writing stdout and stderr to the root-relative `log` path.
 At most `jobs` run at once (all when null). A job still running `timeout` seconds after it
 started is killed with its children, the log ends with `timed out after Ns`, and `rc` is nonzero.
 A job that fails does not stop the others. `ravdo` waits for the runner `timeout` seconds per

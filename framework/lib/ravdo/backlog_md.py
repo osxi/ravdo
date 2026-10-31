@@ -351,7 +351,7 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict | None)
     root, payload = cfg.root, payload or {}
     try:
         if verb == "capabilities":
-            return 0, {"protocol": 1, "name": NAME, "verbs": [*VERBS, "init"], "passthrough": True}
+            return 0, {"protocol": 1, "name": NAME, "verbs": [*VERBS, "init", "snapshot"], "passthrough": True}
         if verb == "list":
             return 0, {"tasks": list(load(root, include_drafts="--drafts" in args).values())}
         if verb == "get" and len(args) == 1:
@@ -360,6 +360,9 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict | None)
             return 0, {"task": create_task(cfg, payload)}
         if verb == "update-status" and len(args) == 2:
             return 0, {"task": update_status(cfg, *args)}
+        if verb == "snapshot":
+            return 0, {"tasks": list(load(root).values()), "milestones": milestones(root),
+                       "problems": validate(root)}
         if verb == "validate":
             return 0, {"problems": validate(root)}
         if verb == "milestones":

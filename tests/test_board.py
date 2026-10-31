@@ -64,8 +64,8 @@ class BoardTest(unittest.TestCase):
             task(5, labels=["lane-core"]),
         )
         out = io.StringIO()
-        with patch.object(board, "load", return_value=b), patch.object(
-            board, "milestones", return_value={"m-1"}
+        with patch.object(
+            board, "snapshot", return_value=(b, {"m-1"}, [])
         ), contextlib.redirect_stdout(out):
             result = board.main(["--lane", "core"], Path("."))
         self.assertEqual(result, 0)
@@ -80,8 +80,8 @@ class BoardTest(unittest.TestCase):
             {**task(3, labels=["needs-decision"]), "archived": True},
         )
         out = io.StringIO()
-        with patch.object(board, "load", return_value=b), patch.object(
-            board, "milestones", return_value={"m-1"}
+        with patch.object(
+            board, "snapshot", return_value=(b, {"m-1"}, [])
         ), contextlib.redirect_stdout(out):
             self.assertEqual(board.main([], Path(".")), 0)
         self.assertNotIn("fork gate", out.getvalue())

@@ -21,7 +21,7 @@ TO_STATE = {v: k for k, v in TO_STATUS.items()}
 TO_PRIORITY = {1: "high", 2: "medium", 3: "low"}
 TO_URGENCY = {v: k for k, v in TO_PRIORITY.items()}
 VERBS = ["capabilities", "list", "get", "create", "update-status", "validate", "milestones",
-         "records-sync", "init"]
+         "records-sync", "init", "snapshot"]
 
 
 def prefix() -> str:
@@ -105,6 +105,10 @@ def main(argv: list[str]) -> int:
         return ok({"task": shape(key_of(args[0]), item)}) if item else fail(f"no task {args[:1]}")
     if verb == "milestones":
         return ok({"milestones": [{"id": g, "title": g} for g in read()["goals"]]})
+    if verb == "snapshot":
+        state = read()
+        tasks = [shape(k, v) for k, v in sorted(state["items"].items(), key=lambda kv: int(kv[0]))]
+        return ok({"tasks": tasks, "milestones": [{"id": g, "title": g} for g in state["goals"]], "problems": []})
     if verb == "validate":
         return ok({"problems": []})
     if verb == "records-sync":

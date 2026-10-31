@@ -150,6 +150,14 @@ def checks(s: Suite) -> None:
         problems = s.call("records-sync", "--check", payload=wanted)["problems"]
         assert problems == [], problems
 
+    def snapshot():
+        if not s.backend.has("snapshot"):
+            return "no snapshot verb (optional)"
+        got = s.call("snapshot")
+        assert [t["id"] for t in got["tasks"]] == [t["id"] for t in s.call("list")["tasks"]], "tasks differ from list"
+        assert got["milestones"] == s.call("milestones")["milestones"], "milestones differ"
+        assert got["problems"] == s.call("validate")["problems"], "problems differ from validate"
+
     def unknown_verb():
         s.fails("no-such-verb")
 
@@ -159,7 +167,7 @@ def checks(s: Suite) -> None:
         ("create with a dependency", dependency), ("update-status", update_status), ("list", listing),
         ("concurrent creates of one roadmap id", concurrent_same_id),
         ("concurrent creates of distinct ids", concurrent_distinct_ids), ("validate", validate),
-        ("records-sync", records_sync), ("unknown verb", unknown_verb),
+        ("records-sync", records_sync), ("snapshot", snapshot), ("unknown verb", unknown_verb),
     ):
         s.check(name, test)
 

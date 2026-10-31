@@ -1,6 +1,7 @@
 """`ravdo check`: quick framework steps in order, then the project's jobs in parallel."""
 
 import json
+import math
 import os
 import re
 import shlex
@@ -9,90 +10,22 @@ import sys
 import time
 from pathlib import Path
 
-from . import board, docs_budget, hotspots, licensing, privacy_scan, records, spelling, telemetry
+from . import (
+    adapter,
+    board,
+    check_conformance,
+    check_runner,
+    docs_budget,
+    hotspots,
+    licensing,
+    privacy_scan,
+    records,
+    spelling,
+    telemetry,
+)
 from .config import Config
 
 CHECK_LOGS = Path("reports/check")
-
-
-class Job:
-    """A shell command run in the background with its output kept in a log file."""
-
-    def __init__(self, root: Path, name: str, cmd: str):
-        self.root, self.name, self.cmd = root, name, cmd
-        self.log = root / CHECK_LOGS / (re.sub(r"\W+", "-", name).strip("-") + ".log")
-        self.proc = None
-        self.started = 0.0
-        self.rc = None
-        self.secs = 0.0
-
-    def start(self) -> None:
-        self.log.parent.mkdir(parents=True, exist_ok=True)
-        self._out = open(self.log, "w", encoding="utf-8")  # noqa: SIM115
-        self.started = time.monotonic()
-        self.proc = subprocess.Popen(
-            self.cmd,
-            shell=True,
-            cwd=self.root,
-            stdout=self._out,
-            stderr=subprocess.STDOUT,
-            start_new_session=os.name == "posix",  # so a timeout can kill the children too
-        )
-
-    def kill(self) -> None:
-        try:
-            if os.name == "posix":
-                os.killpg(self.proc.pid, 9)
-            else:
-                self.proc.kill()
-        except OSError:
-            pass
-        self.proc.wait()
-
-    def close(self) -> None:
-        self._out.close()
-
-
-def wait_jobs(jobs: list[Job], timeout: int, limit: int | None = None) -> list[str]:
-    """Run the jobs, at most `limit` at once (all when None), printing each as it ends.
-
-    Returns the names that failed. The timeout counts from when a job starts, not from the queue.
-    """
-    failed: list[str] = []
-    queue = list(jobs)
-    pending: list[Job] = []
-    try:
-        while pending or queue:
-            while queue and (limit is None or len(pending) < limit):
-                job = queue.pop(0)
-                job.start()
-                pending.append(job)
-            for job in list(pending):
-                rc = job.proc.poll()
-                secs = time.monotonic() - job.started
-                if rc is None and secs > timeout:
-                    job.kill()
-                    rc = -1
-                    with open(job.log, "a", encoding="utf-8") as fh:
-                        fh.write(f"\ntimed out after {timeout}s\n")
-                if rc is None:
-                    continue
-                job.close()
-                job.rc, job.secs = rc, secs
-                pending.remove(job)
-                if rc == 0:
-                    print(f"ok      {job.name} ({secs:.0f}s)", flush=True)
-                else:
-                    failed.append(job.name)
-                    rel = os.path.relpath(job.log, job.root)
-                    print(f"== {job.name}: exit {rc} after {secs:.0f}s, log {rel}")
-                    print(job.log.read_text(encoding="utf-8", errors="replace"), flush=True)
-            time.sleep(0.1)
-    except KeyboardInterrupt:  # jobs run in their own sessions: Ctrl-C does not reach them
-        for job in pending:
-            job.kill()
-        raise
-    return failed
 
 
 def command_for(cfg: Config, name: str, full: bool) -> str:
@@ -143,6 +76,8 @@ def parse_args(args: list[str]) -> tuple[bool, int | None, int | None]:
 
 
 def main(cfg: Config, args: list[str]) -> int:
+    if args[:1] == ["conformance"]:
+        return check_conformance.main(cfg, args[1:])
     full, timeout, jobs = parse_args(args)
     return run(cfg, full=full, timeout=timeout, jobs=jobs)
 
@@ -160,6 +95,68 @@ def record_result(cfg: Config, failed: list[str], full: bool) -> None:
         pass
 
 
+def runner_for(cfg: Config) -> adapter.Adapter | None:
+    """The selected check runner: None for the bundled one in process, else its adapter.
+
+    [check] runner is a name (ravdo-check-<name>) or a path; a missing one is an error.
+    """
+    value = cfg.get("check", "runner") or check_runner.BUNDLED
+    if value == check_runner.BUNDLED:
+        return None
+    return adapter.resolve(cfg, "check", value, required=("capabilities", "run"), results=RESULTS)
+
+
+RESULTS = {"run": {"success": bool, "jobs": list}}
+
+
+def show(root: Path, result: dict) -> None:
+    """Print one finished job the way a streaming run does: a line, plus the log on failure."""
+    name, rc, secs = result["name"], result["rc"], result["secs"]
+    if rc == 0:
+        print(f"ok      {name} ({secs:.0f}s)", flush=True)
+        return
+    print(f"== {name}: exit {rc} after {secs:.0f}s, log {result['log']}")
+    log = (root / result["log"]).resolve()
+    text = log.read_text(encoding="utf-8", errors="replace") if log.is_relative_to(root) else ""
+    print(text, flush=True)
+
+
+def call_timeout(count: int, timeout: int, jobs: int | None) -> int:
+    """Seconds the host waits for a runner: every wave of jobs may use its full timeout."""
+    waves = math.ceil(count / jobs) if jobs else 1
+    return max(1, waves) * timeout + 60
+
+
+def execute(
+    cfg: Config, specs: list[dict], timeout: int, jobs: int | None, full: bool
+) -> list[dict]:
+    """Run the specs on the selected runner; one {name, rc, secs, log} per spec, spec order.
+
+    The bundled runner prints each job as it ends; a runner executable is printed after it exits.
+    """
+    runner = runner_for(cfg)
+    payload = {"specs": specs, "timeout": timeout, "jobs": jobs, "full": full}
+    if runner is None:
+        return check_runner.run(
+            cfg.root, payload, done=lambda j: show(cfg.root, check_runner.result(j))
+        )["jobs"]
+    runner.timeout = call_timeout(len(specs), timeout, jobs)
+    out = runner.call("run", payload=payload)
+    by_name = {r.get("name"): r for r in out["jobs"] if isinstance(r, dict)}
+    results = []
+    for spec in specs:
+        r = by_name.get(spec["name"])
+        if not r or type(r.get("rc")) is not int or not isinstance(r.get("secs"), int | float):
+            raise runner.fail("run", f"no valid result for job {spec['name']!r}")
+        results.append(
+            {"name": spec["name"], "rc": r["rc"], "secs": float(r["secs"]), "log": spec["log"]}
+        )
+        show(cfg.root, results[-1])
+    if not out["success"] and all(r["rc"] == 0 for r in results):
+        raise runner.fail("run", "reported failure but every job passed")
+    return results
+
+
 def run(
     cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None
 ) -> int:
@@ -171,18 +168,26 @@ def run(
             record_result(cfg, [name], full)
             return 1
     names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
-    todo = []
+    specs = []
     for name in dict.fromkeys(names):
         cmd = command_for(cfg, name, full)
         if cmd:
-            todo.append(Job(cfg.root, name, cmd))
+            log = CHECK_LOGS / (re.sub(r"\W+", "-", name).strip("-") + ".log")
+            specs.append({"name": name, "cmd": cmd, "log": str(log)})
         else:
             print(f"skip    {name} (no command in ravdo.toml)")
     cap = f", at most {jobs} at once" if jobs else " in parallel"
-    print(f"== {len(todo)} job(s){cap} (logs in {CHECK_LOGS})", flush=True)
-    failed = wait_jobs(todo, timeout or cfg.get("check", "timeout"), jobs)
-    for job in todo:
-        telemetry.record_timing(cfg, job.name, job.secs, job.rc == 0, full)
+    print(f"== {len(specs)} job(s){cap} (logs in {CHECK_LOGS})", flush=True)
+    try:
+        results = execute(cfg, specs, timeout or cfg.get("check", "timeout"), jobs, full)
+    except adapter.AdapterError as err:
+        print(err)
+        print("FAILED: check runner")
+        record_result(cfg, ["check runner"], full)
+        return 1
+    failed = [r["name"] for r in results if r["rc"] != 0]
+    for r in results:
+        telemetry.record_timing(cfg, r["name"], r["secs"], r["rc"] == 0, full)
     for name in failed:
         print(f"FAILED: {name}")
     record_result(cfg, failed, full)

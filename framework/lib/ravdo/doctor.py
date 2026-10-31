@@ -4,7 +4,7 @@ import importlib.util
 import shutil
 import sys
 
-from . import board_backend, config, plugins
+from . import adapter, board_backend, check_runner, config, plugins
 
 
 def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
@@ -24,6 +24,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
             exe = cmd.split()[0]
             line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
     board_lines(cfg, line)
+    runner_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
@@ -48,7 +49,7 @@ def backend_lines(cfg: config.Config) -> None:
 
     entry("records store", "markdown-files (fixed)")
     entry("telemetry store", "jsonl (fixed)")
-    entry("check runner", "bundled", "check")
+    entry("check runner", runner_text(cfg), "check")
     for name, label in (
         ("test", "test command"),
         ("test_full", "full test command"),
@@ -109,3 +110,26 @@ def board_lines(cfg: config.Config, line) -> None:
             "npx (Node.js; only for `ravdo backlog`)",
             required=False,
         )
+
+
+def runner_text(cfg: config.Config) -> str:
+    """The effective check runner, from the settings alone (no adapter is called)."""
+    value = cfg.get("check", "runner") or check_runner.BUNDLED
+    if value == check_runner.BUNDLED:
+        return "bundled shell (in process)"
+    try:
+        return f"{value} ({adapter.locate(cfg, 'check', value)[1]})"
+    except adapter.AdapterError:
+        return f"{value} (not found)"
+
+
+def runner_lines(cfg: config.Config, line) -> None:
+    value = cfg.get("check", "runner") or check_runner.BUNDLED
+    if value == check_runner.BUNDLED:
+        return
+    try:
+        path = adapter.locate(cfg, "check", value)[1]
+    except adapter.AdapterError as err:
+        line(False, str(err))
+        return
+    line(plugins.executable(path), f"check runner {value} ({path})")

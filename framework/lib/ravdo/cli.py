@@ -20,6 +20,7 @@ USAGE = """usage: ravdo <command> [args]
   resume [--json] [--write]   one-screen state digest (--write: reports/resume.md)
   backlog <args>          the board backend's CLI (default backlog-md: Backlog.md via npx)
   board conformance [name|path]   run the board backend conformance suite ([board] backend)
+  check conformance [name|path]   run the check runner conformance suite ([check] runner)
   board <verb> [args]     call a board backend verb and print its JSON
   records sync|check|new <adr|cdr|cir> <title>
   records template spike  print the spike task template with the project prefix

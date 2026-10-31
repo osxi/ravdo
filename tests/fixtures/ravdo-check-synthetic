@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""A synthetic BYO check runner (ADR-0007): stdlib only, written without ravdo's own code.
+
+Runs each spec's shell command in $RAVDO_ROOT, writes the log the spec names, keeps at most
+`jobs` running, kills a job's process group after `timeout` seconds from its start.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+verb = sys.argv[1] if len(sys.argv) > 1 else ""
+if verb == "capabilities":
+    print(json.dumps({"protocol": 1, "name": "synthetic", "verbs": ["capabilities", "run"]}))
+    sys.exit(0)
+if verb != "run":
+    print(json.dumps({"error": "unknown verb", "code": "unsupported-verb"}))
+    sys.exit(1)
+
+req = json.load(sys.stdin)
+root = os.environ["RAVDO_ROOT"]
+cap = req.get("jobs") or len(req["specs"]) or 1
+queue, live, done = list(req["specs"]), [], {}
+while queue or live:
+    while queue and len(live) < cap:
+        spec = queue.pop(0)
+        path = os.path.join(root, spec["log"])
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        out = open(path, "w")
+        proc = subprocess.Popen(
+            spec["cmd"], shell=True, cwd=root, stdout=out, stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        live.append((spec, proc, out, time.monotonic()))
+    for item in list(live):
+        spec, proc, out, started = item
+        rc, secs = proc.poll(), time.monotonic() - started
+        if rc is None and secs > req["timeout"]:
+            os.killpg(proc.pid, 9)
+            proc.wait()
+            out.write(f"\ntimed out after {req['timeout']}s\n")
+            rc = -1
+        if rc is None:
+            continue
+        out.close()
+        live.remove(item)
+        done[spec["name"]] = {"name": spec["name"], "rc": rc, "secs": secs, "log": spec["log"]}
+    time.sleep(0.05)
+jobs = [done[s["name"]] for s in req["specs"]]
+print(json.dumps({"success": all(j["rc"] == 0 for j in jobs), "jobs": jobs}))

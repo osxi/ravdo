@@ -1,0 +1,41 @@
+---
+id: RV-80
+title: '[PRC-020] Post-push CI run and remaining shared lessons'
+status: To Do
+assignee: []
+created_date: '2026-10-31 04:42'
+labels:
+  - P2
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: medium
+ordinal: 78000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+The integration playbook ends with reading the hosted CI run for the pushed commit, and the shared lessons carry the remaining generic ones.
+
+## Why (user value)
+A CI failure after a push went unread for several pushes in the source workflow.
+
+## Scope
+Integration doc: after each push read the newest hosted run for the commit, fix or revert a failure and push the correction, treat a canceled run as superseded, skip the wait for pushes that only touch backlog or docs paths. Lessons: two parts of one task share an allowlist file and conflict on merge; keep merges full check off the busiest stretch of the machine.
+
+## Out of scope
+The workflow file itself (RV-22).
+
+## Verification
+Process-docs test pins the new sections.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 integration.md has a post-push step that reads the newest hosted run and states the failure, canceled and docs-only cases
+- [ ] #2 lessons.md carries the allowlist-merge-conflict and busy-machine lessons
+- [ ] #3 tests/test_process_docs.py pins both
+<!-- AC:END -->

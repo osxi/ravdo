@@ -1,0 +1,41 @@
+---
+id: RV-82
+title: '[CORE-047] Telemetry derived outcomes and the remaining outcome signals'
+status: To Do
+assignee: []
+created_date: '2026-10-31 04:42'
+labels:
+  - P2
+  - size-M
+  - lane-core
+milestone: m-5
+dependencies: []
+priority: medium
+ordinal: 80000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+Outcomes that git can answer are derived at harvest time, and the manual signals match the source workflow.
+
+## Why (user value)
+First-pass acceptance and regressions stop depending on the coordinator remembering to record them.
+
+## Scope
+Add handoff_complete, merged (commit id) and human_intervention to the signals. Outcome takes --attempt, --note and --jobs (failed job names, only with check_full fail); records carry a source of auto or coordinator and the latest record per task and signal wins. Harvest derives merged, post-merge fixes referencing the task (regression) and the subsystems and hotspot count of the merge from git, storing counts and labels only, never paths. A manual record is never overwritten by a derived one.
+
+## Out of scope
+Report changes (CORE-048).
+
+## Verification
+Failing tests first on a scratch git repo with synthetic merges.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 outcome accepts the three new signals and validates each value
+- [ ] #2 harvest derives merged and a post-merge fix count from a synthetic git history
+- [ ] #3 derived records never store file paths and never replace a coordinator record
+<!-- AC:END -->

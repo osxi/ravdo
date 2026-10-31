@@ -1,11 +1,11 @@
 ---
 id: RV-50
 title: '[PRC-014] Parity audit against the source workflow'
-status: In Progress
+status: Done
 assignee:
   - '@rv50'
 created_date: '2026-10-31 00:47'
-updated_date: '2026-10-31 04:38'
+updated_date: '2026-10-31 04:49'
 labels:
   - P0
   - size-L
@@ -30,7 +30,7 @@ Checklist committed under docs/ with no unmapped rows.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Checklist maps each source rule, command and doc section to done, a task id, or a stated drop
-- [ ] #2 Every gap has a task with acceptance criteria and a milestone
-- [ ] #3 Leak check passes on the checklist
+- [x] #1 Checklist maps each source rule, command and doc section to done, a task id, or a stated drop
+- [x] #2 Every gap has a task with acceptance criteria and a milestone
+- [x] #3 Leak check passes on the checklist
 <!-- AC:END -->

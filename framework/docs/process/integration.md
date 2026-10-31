@@ -52,3 +52,20 @@ integration notes and the CIR's coordinator integration notes:
 4. Run `.ravdo/ravdo records sync`, `.ravdo/ravdo records check` and `.ravdo/ravdo ready` to
    refresh the index, tracker links and pending-decision view. Record remaining human decisions
    explicitly in the integration notes.
+
+## Smoke run
+
+`ravdo smoke` runs `[commands] smoke`: a short real run that catches startup, teardown,
+window or network failures that unit tests miss. It is a passthrough like `run` and `shot`,
+and it fails with a clear message when no command is configured. Presets (PRE-*) supply the
+real command; `ravdo doctor` reports whether one is set.
+
+- Run it before a release and after risky integrations, by hand or from the coordinator.
+- Never add it to `[check] jobs` or `[check.extra]`: `check` stays fast and deterministic, and
+  it is the only definition of green.
+- Keep it bounded: the command sets its own timeout (`ravdo smoke` adds none) and exits
+  nonzero on any error or crash.
+- Use disposable data only: a temporary directory or a seeded fixture, never real saves,
+  session data or a user's home folder.
+- The release playbook is still to come: the release task (RV-26) cites this section, and its
+  follow-up adds the release trigger.

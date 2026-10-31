@@ -46,7 +46,7 @@ def backend_lines(cfg: config.Config) -> None:
     entry("telemetry store", "jsonl (fixed)")
     entry("check runner", "bundled", "check")
     for name, label in (("test", "test command"), ("test_full", "full test command"),
-                        ("format", "format command")):
+                        ("format", "format command"), ("smoke", "smoke command")):
         fallback = name == "test_full" and not cfg.get("commands", name)
         key = "test" if fallback else name
         active = f"project shell ([commands].{key})" if cfg.get("commands", key) else "unconfigured"

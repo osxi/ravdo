@@ -86,6 +86,13 @@ class CheckTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(check.passthrough(cfg, "shot", []), 2)  # not configured
 
+    def test_smoke_is_never_a_check_job(self):
+        cfg = project('[commands]\nlint = "true"\ntest = "true"\nsmoke = "exit 1"\n')
+        rc, out = run(cfg)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("All checks passed.", out)
+        self.assertNotIn("smoke", out)
+
     def test_jobs_caps_how_many_run_at_once(self):
         # each job takes the same lock directory: a second concurrent job fails on mkdir
         job = "mkdir lock-dir && sleep 0.3 && rmdir lock-dir"

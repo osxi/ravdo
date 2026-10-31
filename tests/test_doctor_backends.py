@@ -32,6 +32,7 @@ class DoctorBackendsTest(unittest.TestCase):
             "test command: unconfigured",
             "full test command: unconfigured (falls back to test)",
             "format command: unconfigured",
+            "smoke command: unconfigured",
             "worker launcher: herdr (fixed)",
             "worker monitor: herdr + git (fixed)",
             "notifier: stdout (fixed worker events)",
@@ -63,6 +64,10 @@ class DoctorBackendsTest(unittest.TestCase):
         self.assertIn("full test command: project shell ([commands].test) (falls back to test)", out)
         _, out = self.report({"commands": {"test_full": "synthetic-full"}})
         self.assertIn("full test command: project shell ([commands].test_full)", out)
+
+    def test_smoke_reports_whether_it_is_configured(self):
+        _, out = self.report({"commands": {"smoke": "synthetic-smoke"}})
+        self.assertIn("smoke command: project shell ([commands].smoke)", out)
 
 
 if __name__ == "__main__":

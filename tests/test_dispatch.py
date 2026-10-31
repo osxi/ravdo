@@ -219,7 +219,7 @@ class ResolutionOrderTest(CliRun):
 class BuiltinsTest(CliRun):
     def test_every_builtin_is_in_the_table(self):
         for name in ("version", "init", "doctor", "config", "ready", "backlog", "records", "resume", "telemetry",
-                     "scan", "spelling", "hotspots", "check", "format", "lint", "test", "run", "shot"):
+                     "scan", "spelling", "hotspots", "check", "format", "lint", "test", "run", "shot", "smoke"):
             self.assertIn(name, dispatch.BUILTINS)
 
     def test_version_and_help_work_without_a_project(self):
@@ -231,6 +231,16 @@ class BuiltinsTest(CliRun):
         out = self.ravdo(None, "doctor")
         self.assertEqual(out.returncode, 1)
         self.assertIn("no ravdo.toml", out.stderr)
+
+    def test_smoke_runs_the_configured_command_outside_check(self):
+        root = project('[commands]\nsmoke = "echo smoked"\n')
+        out = self.ravdo(root, "smoke")
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, "smoked"))
+
+    def test_smoke_without_a_command_says_how_to_configure_it(self):
+        out = self.ravdo(project(), "smoke")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("no 'smoke' command in ravdo.toml [commands]", out.stderr)
 
     def test_passthrough_still_runs_the_project_command(self):
         root = project('[commands]\nlint = "echo linted"\n')

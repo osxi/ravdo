@@ -19,7 +19,7 @@ DEFAULTS: dict = {
         "spelling": "off",  # "en-US" turns the British-spelling lint on
     },
     "commands": {
-        "format": "", "lint": "", "test": "", "test_full": "", "run": "", "shot": "",
+        "format": "", "lint": "", "test": "", "test_full": "", "run": "", "shot": "", "smoke": "",
         "override": {},  # <cmd> = "<path to an executable>" replaces that command (ADR-0005)
     },
     "plugins": {"dir": ".ravdo-plugins"},  # where project plugins (ravdo-<cmd>) live

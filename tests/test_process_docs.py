@@ -41,6 +41,12 @@ class ProcessDocsTest(unittest.TestCase):
             self.assertIn("docs/research/", body, name)
             self.assertRegex(body, r"cite[sd]?\b[^.]*research", name)
 
+    def test_smoke_rule_stays_outside_check(self):
+        body = text("integration.md")
+        for phrase in ("## Smoke run", "`ravdo smoke`", "[commands] smoke", "timeout",
+                       "disposable", "never", "[check] jobs", "[check.extra]", "before a release"):
+            self.assertIn(phrase, body)
+
     def test_docs_exist(self):
         for name in NAMES:
             self.assertTrue((DOCS / name).is_file(), name)

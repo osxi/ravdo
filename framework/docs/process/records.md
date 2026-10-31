@@ -1,5 +1,7 @@
 # Records: ADR, CDR, CIR
 
+Reading tier: worker reference (on demand).
+
 Project memory, written with judgment, not ceremony. Files: `docs/records/{adr,cdr,cir}/NNNN-slug.md`
 with a generated index (`docs/records/README.md`) and links in Backlog.md (Decisions and Documents
 views).

@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import board, hotspots, licensing, privacy_scan, records, spelling, telemetry
+from . import board, docs_budget, hotspots, licensing, privacy_scan, records, spelling, telemetry
 from .config import Config
 
 CHECK_LOGS = Path("reports/check")
@@ -110,6 +110,7 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
         ("privacy scan", lambda: privacy_scan.main(root, skip, allow)),
         ("records", lambda: records.main(["check"], root, cfg.prefix)),
         ("board", lambda: board.main([], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))),
+        ("docs budget", lambda: docs_budget.main(cfg)),
     ]
     if cfg.get("licensing", "check"):
         steps.append(("licensing", lambda: licensing.main(root, cfg.get("licensing"))))

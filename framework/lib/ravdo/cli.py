@@ -21,6 +21,7 @@ USAGE = """usage: ravdo <command> [args]
   worker launch|watch     start a Herdr worker on a task / watch it for events (see `ravdo worker`)
   scan                    privacy scan
   spelling | hotspots     US wording lint or configured file line budgets
+  docs-budget             agent-facing document word budgets
   version
   <name> [args]           a plugin: ravdo-<name> in .ravdo-plugins/, .ravdo/plugins/ or PATH
                           ([commands.override] replaces any command; see docs/process/plugins.md)

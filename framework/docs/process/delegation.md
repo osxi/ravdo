@@ -1,5 +1,7 @@
 # Delegation
 
+Reading tier: coordinator.
+
 How a coordinator splits work across parallel workers. Every number, tier and list below lives in
 `ravdo.toml`; this page says how to use them, not what they are. Change the config, not the prose.
 

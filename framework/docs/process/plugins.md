@@ -1,5 +1,7 @@
 # Plugins and overrides
 
+Reading tier: worker reference (on demand).
+
 Any `ravdo` command can be an executable in any language (ADR-0005), the way `git foo` runs
 `git-foo`. Use it to add a command, or to replace a built-in one without touching the rest.
 

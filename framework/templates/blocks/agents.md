@@ -49,5 +49,11 @@ Everything runs through `.ravdo/ravdo` (project settings: `ravdo.toml`).
   milestone (`-m m-N`); `ready` fails on a task without them. Don't hand-edit ids.
 
 ### Process docs
-`.ravdo/docs/process/` holds the shared playbooks (records, delegation, gates, kickoff, waves,
-integration, lessons). The project's own charter, lessons and vision live in `docs/`.
+Worker reading: this file and explicitly linked project rules, the assigned task, only its
+referenced decision records, and `.ravdo/templates/handoff.md` for the handoff. A provider's
+entry file applies to that provider. Read source and tests as needed for the task.
+Worker references in `.ravdo/docs/process/`: records, checks, plugins, licensing (on demand).
+Coordinator-only playbooks: worker-contract, delegation, gates, kickoff. Each doc marks its tier.
+Project charter, lessons and vision live in `docs/`; they are not worker prerequisites.
+`ravdo.toml [docs_budget]` caps entry docs, handoffs, CIRs and task descriptions in words;
+`.ravdo/ravdo docs-budget` also runs in `check`.

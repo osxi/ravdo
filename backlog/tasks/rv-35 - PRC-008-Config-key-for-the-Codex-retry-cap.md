@@ -1,11 +1,11 @@
 ---
 id: RV-35
 title: '[PRC-008] Config key for the Codex retry cap'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-30 21:50'
-updated_date: '2026-10-31 01:02'
+updated_date: '2026-10-31 01:18'
 labels:
   - P3
   - size-S

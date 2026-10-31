@@ -1,11 +1,11 @@
 ---
 id: RV-8
 title: '[PRC-002] Worker launch/watch templated, and `ravdo worker`'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 01:05'
+updated_date: '2026-10-31 01:18'
 labels:
   - P1
   - size-M

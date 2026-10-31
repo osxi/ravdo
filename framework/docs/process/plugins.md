@@ -154,3 +154,32 @@ Untested. ravdo starts the file directly, so it needs something Windows can exec
 or a script with a registered file association); shebang lines are not honored there. In the
 plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PATH` the usual
 `PATHEXT` extensions apply.
+
+## Check runners
+
+`ravdo check` runs the quick gates (privacy scan, records, board, docs budget, ...) itself, picks
+each job's shell command (`test_full` under `--full`, otherwise `test`; `[commands]`, then
+`[check.extra]`) and hands the jobs to a runner (ADR-0007). `[check] runner` picks it:
+
+- `"shell"` (the default): the bundled runner, in process. `.ravdo/plugins/ravdo-check-shell`
+  serves the same verbs as an executable; select it with its path to check it like any other.
+- A name: `ravdo-check-<name>` (project plugin directory, `.ravdo/plugins/`, `PATH`).
+- A value with a `/`: a path to the executable, relative to the project root.
+
+A missing runner fails the check (`FAILED: check runner`); ravdo never falls back to another one.
+The runner gets the adapter transport (one call per verb, JSON in and out, exit 0 or 1 with
+`{"error": "..."}`) and answers `capabilities` (protocol 1, `verbs` holding `run`) and:
+
+| Verb | Input | Result |
+| --- | --- | --- |
+| `run` | `{"specs": [{"name", "cmd", "log"}], "timeout": seconds per job, "jobs": cap or null, "full": bool}` | `{"success": bool, "jobs": [{"name", "rc", "secs", "log"}]}` in spec order |
+
+Run each `cmd` as a shell string in the project root (the runner calls the configured strings
+directly, not through `ravdo test`), writing stdout and stderr to the root-relative `log` path.
+At most `jobs` run at once (all when null). A job still running `timeout` seconds after it
+started is killed with its children, the log ends with `timed out after Ns`, and `rc` is nonzero.
+A job that fails does not stop the others. `ravdo` waits for the runner `timeout` seconds per
+wave of jobs plus a minute. A bundled runner prints each job as it ends; for a runner executable
+`ravdo` prints the jobs after it exits. `ravdo check conformance [name|path]` runs the suite;
+`tests/fixtures/ravdo-check-synthetic` is a stdlib-only example. `ravdo doctor` names the
+effective runner and checks the file, without calling it.

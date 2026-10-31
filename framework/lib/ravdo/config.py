@@ -30,7 +30,12 @@ DEFAULTS: dict = {
         "override": {},  # <cmd> = "<path to an executable>" replaces that command (ADR-0005)
     },
     "plugins": {"dir": ".ravdo-plugins"},  # where project plugins (ravdo-<cmd>) live
-    "check": {"jobs": ["lint", "test"], "timeout": 900, "extra": {}},
+    "check": {
+        "jobs": ["lint", "test"],
+        "timeout": 900,
+        "extra": {},
+        "runner": "shell",  # bundled, in process; or ravdo-check-<name> / a path (ADR-0007)
+    },
     "board": {
         # Bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006).
         "backend": "backlog-md",

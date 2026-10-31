@@ -45,6 +45,14 @@ class CheckTest(unittest.TestCase):
         self.assertIn("FAILED: test", out)
         self.assertNotIn("All checks passed.", out)
 
+    def test_the_verdict_is_left_for_resume(self):
+        import json
+
+        cfg = project('[commands]\nlint = "true"\ntest = "exit 3"\n')
+        run(cfg)
+        found = json.loads((cfg.root / "reports/check/result.json").read_text())
+        self.assertEqual(found, {"passed": False, "failed": ["test"], "full": False})
+
     def test_full_uses_test_full_and_unset_commands_are_skipped(self):
         cfg = project('[commands]\ntest = "exit 1"\ntest_full = "true"\n')
         self.assertEqual(run(cfg)[0], 1)

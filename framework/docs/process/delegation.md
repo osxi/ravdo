@@ -142,7 +142,10 @@ Cautions:
 ## Context
 
 Keep durable state in the repo, not in your head or the chat: board notes, CIRs, handoffs, docs,
-telemetry. A fresh coordinator should be able to resume from them.
+telemetry. A fresh coordinator should be able to resume from them: `.ravdo/ravdo resume` prints
+in-progress tasks with their latest note, handoffs and whether each is complete, the last commits,
+worktrees, the last check result and due gates in at most 40 lines (`--json` for plugins, `--write`
+to save `reports/resume.md`).
 
 - Read logs with targeted `sed -n` ranges or `grep`, not whole files.
 - Put slice facts in the task once; do not repeat them in every message.

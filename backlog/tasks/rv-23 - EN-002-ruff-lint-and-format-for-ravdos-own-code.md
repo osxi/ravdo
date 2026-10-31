@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv23'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 01:46'
+updated_date: '2026-10-31 03:05'
 labels:
   - P3
   - size-S
@@ -46,4 +46,6 @@ Making ruff a requirement of installed projects.
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented pinned Ruff 0.14.3 for repository-only lint/format (100 columns; E/F/W/I/B/UP; py311), one-time tree formatting, README dev setup, and informational self-mode doctor reporting. RED captured for doctor availability regression; GREEN: 26 dispatch tests and all 151 full tests. Final format unchanged; check --jobs 4 printed All checks passed. (16s). Full test --jobs 4 reproduces existing RV-52 inherited RAVDO_JOBS isolation failure; left outside this task. Worker handoff and CIR draft: reports/rv-23-handoff.md. Coordinator retains Done and full merge gate.
+
+Review fixes: rebased onto main 0d762b9, preserving all merged logic (including newer RV-2 installer). Ruff formatting applied to main logic and new modules; retained line-local spelling fixture exemptions. Rebased implementation 6edde25. Full test --full --jobs 4: 182 tests, OK (RV-52 fixed by main). Final format and check --jobs 4: All checks passed. (23s). Updated handoff: reports/rv-23-handoff.md. No new follow-ups; remains In Progress for coordinator.
 <!-- SECTION:NOTES:END -->

@@ -27,7 +27,9 @@ class SpellingTest(unittest.TestCase):
     def test_matching_reports_word_line_and_us_replacement(self):
         cfg = self.project()
         self.write(
-            cfg, "src/view.py", "# clean\nCOLOUR = 'colours'\nfavourite_colour = 1\n"
+            cfg,
+            "src/view.py",
+            "# clean\nCOLOUR = 'colours'\nfavourite_colour = 1\n",  # spelling-ok
         )  # spelling-ok
         rc, out = call(cfg, "spelling")
         self.assertEqual(rc, 1, out)
@@ -59,9 +61,9 @@ class SpellingTest(unittest.TestCase):
     def test_records_backlog_ignored_files_binary_and_symlinks_are_exempt(self):
         cfg = self.project()
         for rel in (
-            "docs/records/cir/colour.md",
-            "backlog/tasks/colour.md",
-            "reports/colour.md",
+            "docs/records/cir/colour.md",  # spelling-ok
+            "backlog/tasks/colour.md",  # spelling-ok
+            "reports/colour.md",  # spelling-ok
         ):  # spelling-ok
             self.write(cfg, rel, "colour\n")  # spelling-ok
         self.write(cfg, ".gitignore", "reports/\n")

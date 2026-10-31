@@ -33,6 +33,10 @@ elif argv[:2] == ["worktree", "create"]:
     os.makedirs(wt, exist_ok=True)
     out({"worktree": {"path": wt}, "root_pane": {"pane_id": "p1"}})
 elif argv[:2] == ["agent", "start"]:
+    marker = os.path.join(state, "trusted")
+    if os.environ.get("FAKE_START_TRUST") and not os.path.exists(marker):
+        print('{"error":{"code":"agent_not_ready","message":"blocked during startup"}}')
+        sys.exit(1)
     if os.environ.get("FAKE_START_FAILS"):
         print("start failed", file=sys.stderr)
         sys.exit(1)
@@ -97,7 +101,7 @@ class WorkerTestBase(unittest.TestCase):
         patcher = patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
-        for var in ("HERDR_WS", "AGENT_NAME", "FAKE_TRUST_PROMPT", "FAKE_START_FAILS"):
+        for var in ("HERDR_WS", "AGENT_NAME", "FAKE_TRUST_PROMPT", "FAKE_START_FAILS", "FAKE_START_TRUST"):
             os.environ.pop(var, None)
 
     def calls(self):
@@ -180,6 +184,16 @@ class LaunchTest(WorkerTestBase):
         self.assertIn(["agent", "send-keys"], names)
         self.assertLess(names.index(["agent", "send-keys"]), len(names) - 1 - names[::-1].index(["agent", "prompt"]))
         self.assertIn(["agent", "wait"], names)
+
+    def test_trust_prompt_at_agent_start_is_confirmed_and_the_contract_still_sent(self):
+        os.environ["FAKE_START_TRUST"] = "1"
+        rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+        self.assertEqual(rc, 0, err)
+        names = [c[:2] for c in self.calls()]
+        self.assertEqual(names.count(["agent", "start"]), 1)  # the agent is already running: no second start
+        for needed in (["agent", "read"], ["agent", "send-keys"], ["agent", "wait"], ["agent", "prompt"]):
+            self.assertIn(needed, names)
+        self.assertLess(names.index(["agent", "send-keys"]), names.index(["agent", "prompt"]))
 
     def test_bad_arguments_fail_before_touching_herdr(self):
         for args, message in (

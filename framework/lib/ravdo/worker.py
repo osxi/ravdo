@@ -107,14 +107,23 @@ def agent_args(kind: str, model: str, effort: str) -> list[str]:
     return ["-m", model, "-c", f"model_reasoning_effort={effort}", "-s", "workspace-write", "-a", "on-request"]
 
 
+def confirm_trust(name: str) -> None:
+    """A first-launch trust prompt: read the pane, confirm it and wait for the agent to go idle."""
+    print(herdr("agent", "read", name).stdout.strip(), file=sys.stderr)
+    print(f"ravdo: worker: {name} not ready (trust prompt?); confirming", file=sys.stderr)
+    herdr("agent", "send-keys", name, "enter")
+    herdr("agent", "wait", name, "--until", "idle", "--timeout", str(TRUST_WAIT_MS))
+
+
+def not_ready(done: subprocess.CompletedProcess) -> bool:
+    return done.returncode != 0 and "agent_not_ready" in done.stdout + done.stderr
+
+
 def send_contract(name: str, contract: str) -> None:
-    """Send the contract; a first-launch trust prompt is read, confirmed and waited out once."""
+    """Send the contract; a trust prompt that blocks it is confirmed and the send retried once."""
     done = herdr("agent", "prompt", name, contract)
-    if done.returncode and "agent_not_ready" in done.stdout + done.stderr:
-        print(herdr("agent", "read", name).stdout.strip(), file=sys.stderr)
-        print(f"ravdo: worker: {name} not ready (trust prompt?); confirming and retrying once", file=sys.stderr)
-        herdr("agent", "send-keys", name, "enter")
-        herdr("agent", "wait", name, "--until", "idle", "--timeout", str(TRUST_WAIT_MS))
+    if not_ready(done):
+        confirm_trust(name)
         done = herdr("agent", "prompt", name, contract)
     if done.returncode:
         raise RuntimeError(f"agent prompt failed: {(done.stderr or done.stdout).strip()}")
@@ -150,7 +159,9 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         (wt / "reports").mkdir(parents=True, exist_ok=True)
         install_permissions(cfg, wt, kind)
         started = herdr("agent", "start", name, "--kind", kind, "--pane", pane, "--", *agent_args(kind, model, effort))
-        if started.returncode:
+        if not_ready(started):  # the agent is running, parked on its trust prompt
+            confirm_trust(name)
+        elif started.returncode:
             raise RuntimeError(f"agent start failed: {(started.stderr or started.stdout).strip()}")
         handoff = wt / "reports" / f"{label}-handoff.md"
         send_contract(name, render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind))

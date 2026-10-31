@@ -24,3 +24,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0002: Delegation docs parity, check jobs and format, human gates](cir/0002-delegation-docs-parity-check-jobs-and-format-human-gates.md)
 - [CIR-0003: Command dispatch seam](cir/0003-command-dispatch-seam.md)
 - [CIR-0004: RV-34: ready hints at a possible fork gate](cir/0004-rv-34-ready-hints-at-a-possible-fork-gate.md)
+- [CIR-0005: RV-38: licensing and provenance policy](cir/0005-rv-38-licensing-and-provenance-policy.md)

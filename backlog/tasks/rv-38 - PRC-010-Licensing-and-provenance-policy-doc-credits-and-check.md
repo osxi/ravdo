@@ -1,11 +1,11 @@
 ---
 id: RV-38
 title: '[PRC-010] Licensing and provenance policy: doc, credits and check'
-status: In Progress
+status: Done
 assignee:
   - '@rv38'
 created_date: '2026-10-31 00:22'
-updated_date: '2026-10-31 01:23'
+updated_date: '2026-10-31 01:24'
 labels:
   - P1
   - size-M

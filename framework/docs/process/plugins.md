@@ -109,6 +109,11 @@ JSON object on stdout: exit 0 on success, or exit 1 with `{"error": "..."}`.
 any task already uses (drafts and archived included) and writes the task. Statuses are exactly
 `To Do`, `In Progress` and `Done`; a backend maps its own states onto them.
 
+`ravdo init` calls `init` once when it installs into a project, then seeds the first tasks
+(`[HU-001]` kickoff on `m-2`, plus `[EN-001]` on `m-1` for an existing project) through `create`.
+`init` never overwrites a file and keeps an existing board. A failed `create` is a warning, not
+a failed install. Every file a backend writes during the install lands in the install commit.
+
 A task has exactly these keys: `id`, `title`, `status`, `lane`, `labels`, `milestone`,
 `dependencies`, `priority` (`high`, `medium`, `low` or null), `size`, `criteria` (a list of
 `{"text", "done"}`), `body`, `archived` and `draft`. `lane`, `milestone` and `size` may be null.

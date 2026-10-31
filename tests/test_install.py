@@ -1,0 +1,294 @@
+"""e2e: `ravdo init <dir>` installs into a missing, empty, git-init'ed or existing directory (INS-001)."""
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import tomllib
+import unittest
+from unittest import mock
+from pathlib import Path
+
+import support
+from ravdo import init, install
+
+SOURCE_CLI = support.REPO / "framework" / "ravdo"
+FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
+SUBJECT = f"Install ravdo v{init.version()}"
+GITCONFIG = "[user]\n\tname = ravdo test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n"
+
+
+class Sandbox:
+    """A temp dir with a private git config, and helpers that run git and ravdo in a target."""
+
+    def __init__(self):
+        self.base = Path(tempfile.mkdtemp(prefix="ravdo-install-"))
+        (self.base / "gitconfig").write_text(GITCONFIG)
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("RAVDO_", "GIT_"))}
+        self.env.update(GIT_CONFIG_GLOBAL=str(self.base / "gitconfig"), GIT_CONFIG_NOSYSTEM="1",
+                        RAVDO_BACKLOG_CLI=str(FAKE_BACKLOG))
+
+    def cleanup(self):
+        shutil.rmtree(self.base, ignore_errors=True)
+
+    def run(self, args, cwd):
+        return subprocess.run(args, cwd=cwd, env=self.env, capture_output=True, text=True, check=False)
+
+    def git(self, target, *args):
+        done = self.run(["git", *args], target)
+        if done.returncode:
+            raise AssertionError(f"git {' '.join(args)}: {done.stderr}")
+        return done.stdout
+
+    def install(self, target, *flags):
+        return self.run([str(SOURCE_CLI), "init", str(target), *flags], self.base)
+
+    def ravdo(self, target, *args):
+        return self.run([str(target / ".ravdo" / "ravdo"), *args], target)
+
+    def existing_repo(self, name="existing"):
+        target = self.base / name
+        target.mkdir()
+        self.git(target, "init", "-q")
+        (target / "README.md").write_text("# demo app\n")
+        (target / "AGENTS.md").write_text("# mine\n\nKeep the widgets tidy.\n")
+        self.git(target, "add", "-A")
+        self.git(target, "commit", "-q", "-m", "First commit")
+        return target
+
+
+class InstallTestCase(unittest.TestCase):
+    def setUp(self):
+        self.box = Sandbox()
+        self.addCleanup(self.box.cleanup)
+
+    def install_ok(self, target, *flags):
+        done = self.box.install(target, *flags)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done
+
+    def commits(self, target):
+        return self.box.git(target, "log", "--format=%s").splitlines()
+
+    def committed(self, target):
+        return set(self.box.git(target, "show", "--name-only", "--format=", "HEAD").splitlines())
+
+    def assert_installed(self, target, before=0):
+        """One install commit with only ravdo's files; doctor and check pass; the tree stays clean."""
+        self.assertEqual(self.commits(target), [SUBJECT] + self.commits(target)[1:])
+        self.assertEqual(len(self.commits(target)), before + 1)
+        ravdo_paths = (".ravdo/", ".ravdo-plugins/", "docs/", "backlog/", "ravdo.toml", "AGENTS.md",
+                       "CLAUDE.md", ".gitignore")
+        stray = [p for p in self.committed(target) if not p.startswith(ravdo_paths)]
+        self.assertEqual(stray, [])
+        self.assertTrue(self.box.git(target, "ls-files", "-s", ".ravdo/ravdo").startswith("100755"))
+        doctor = self.box.ravdo(target, "doctor")
+        self.assertEqual(doctor.returncode, 0, doctor.stdout + doctor.stderr)
+        check = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertIn("All checks passed.", check.stdout, check.stdout + check.stderr)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+
+class DirectoryCasesTest(InstallTestCase):
+    def test_missing_directory(self):
+        target = self.box.base / "brand" / "new"
+        self.install_ok(target)
+        self.assert_installed(target)
+
+    def test_empty_directory(self):
+        target = self.box.base / "empty"
+        target.mkdir()
+        self.install_ok(target)
+        self.assert_installed(target)
+
+    def test_git_init_without_commits(self):
+        target = self.box.base / "fresh"
+        target.mkdir()
+        self.box.git(target, "init", "-q")
+        self.install_ok(target)
+        self.assert_installed(target)
+
+    def test_existing_repo_keeps_its_files_and_gets_the_blocks(self):
+        target = self.box.existing_repo()
+        (target / ".gitignore").write_text("build/\n")
+        (target / "CLAUDE.md").write_text("# Claude notes\n")
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "More files")
+        self.install_ok(target)
+        self.assert_installed(target, before=2)
+        self.assertEqual((target / "README.md").read_text(), "# demo app\n")
+        agents = (target / "AGENTS.md").read_text()
+        self.assertTrue(agents.startswith("# mine\n\nKeep the widgets tidy.\n"))
+        self.assertIn("<!-- ravdo:begin -->", agents)
+        self.assertTrue((target / "CLAUDE.md").read_text().startswith("# Claude notes\n"))
+        self.assertIn("<!-- ravdo:begin -->", (target / "CLAUDE.md").read_text())
+        gitignore = (target / ".gitignore").read_text()
+        self.assertTrue(gitignore.startswith("build/\n"))
+        self.assertIn("# ravdo:begin", gitignore)
+
+
+class SafetyTest(InstallTestCase):
+    def test_existing_backlog_is_kept_byte_for_byte(self):
+        target = self.box.existing_repo()
+        custom = {
+            "backlog/config.yml": 'project_name: "demo"\ntask_prefix: "ex"\n',
+            "backlog/milestones/m-1 - first.md": '---\nid: m-1\ntitle: "First"\n---\n',
+        }
+        for rel, text in custom.items():
+            (target / rel).parent.mkdir(parents=True, exist_ok=True)
+            (target / rel).write_text(text)
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Board")
+        # The real Backlog.md CLI fills defaults into a short config.yml when it creates a task.
+        wrapper = self.box.base / "rewriting-backlog"
+        wrapper.write_text(f'#!/bin/sh\necho "labels: []" >> backlog/config.yml\nexec "{FAKE_BACKLOG}" "$@"\n')
+        wrapper.chmod(0o755)
+        self.box.env["RAVDO_BACKLOG_CLI"] = str(wrapper)
+        done = self.install_ok(target, "--prefix", "EX")
+        for rel, text in custom.items():
+            self.assertEqual((target / rel).read_text(), text)
+            self.assertNotIn(rel, self.committed(target))
+        self.assertIn("backlog/config.yml", done.stderr)  # the restore is reported
+        self.assertIn("[EN-001]", " ".join(p.read_text() for p in (target / "backlog/tasks").glob("*.md")))
+        ids = [p for p in (target / "backlog/milestones").glob("*.md") if "id: m-1\n" in p.read_text()]
+        self.assertEqual(len(ids), 1, "the template must not add a second m-1")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_existing_records_index_is_kept(self):
+        target = self.box.existing_repo()
+        (target / "docs/records").mkdir(parents=True)
+        (target / "docs/records/README.md").write_text("# Our decisions\n")
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Records")
+        done = self.install_ok(target)
+        self.assertEqual((target / "docs/records/README.md").read_text(), "# Our decisions\n")
+        self.assertIn("docs/records/README.md", done.stderr)
+
+    def test_missing_directory_inside_another_repo_is_refused(self):
+        outer = self.box.existing_repo("outer")
+        done = self.box.install(outer / "sub" / "project")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("inside the git repository", done.stderr)
+        self.assertFalse((outer / "sub").exists())
+
+    def test_dirty_tree_is_refused_without_allow_dirty(self):
+        target = self.box.existing_repo()
+        (target / "README.md").write_text("# demo app\nwork in progress\n")
+        done = self.box.install(target)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("--allow-dirty", done.stderr)
+        self.assertFalse((target / ".ravdo").exists())
+        self.assertEqual(self.commits(target), ["First commit"])
+
+    def test_allow_dirty_commits_only_ravdo_files_and_keeps_user_changes(self):
+        target = self.box.existing_repo()
+        (target / "README.md").write_text("# demo app\nstaged change\n")
+        self.box.git(target, "add", "README.md")
+        (target / "notes.txt").write_text("untracked notes\n")
+        (target / "staged.txt").write_text("new staged file\n")
+        self.box.git(target, "add", "staged.txt")
+        self.install_ok(target, "--allow-dirty")
+        self.assertEqual(self.commits(target), [SUBJECT, "First commit"])
+        committed = self.committed(target)
+        for path in ("README.md", "notes.txt", "staged.txt"):
+            self.assertNotIn(path, committed)
+        self.assertEqual((target / "README.md").read_text(), "# demo app\nstaged change\n")
+        status = self.box.git(target, "status", "--porcelain").splitlines()
+        self.assertEqual(sorted(status), ["?? notes.txt", "A  staged.txt", "M  README.md"])
+
+    def test_allow_dirty_refuses_a_dirty_managed_block_file(self):
+        target = self.box.existing_repo()
+        (target / "AGENTS.md").write_text("# mine\n\nuncommitted rule\n")
+        done = self.box.install(target, "--allow-dirty")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("AGENTS.md", done.stderr)
+        self.assertFalse((target / ".ravdo").exists())
+
+    def test_second_init_is_refused_with_a_pointer_to_upgrade(self):
+        target = self.box.base / "twice"
+        self.install_ok(target)
+        done = self.box.install(target)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("upgrade", done.stderr)
+        self.assertEqual(len(self.commits(target)), 1)
+
+    def test_unknown_board_backend_is_refused_before_any_write(self):
+        target = self.box.base / "nowhere"
+        target.mkdir()
+        done = self.box.install(target, "--board-backend", "no-such-tracker")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("no-such-tracker", done.stderr)
+        self.assertEqual(list(target.iterdir()), [])
+
+
+class ConfigLockAndTasksTest(InstallTestCase):
+    def test_ravdo_toml_names_the_board_backend_and_protocol(self):
+        target = self.box.base / "Widget Shop"
+        self.install_ok(target)
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data["ravdo"], {"mode": "installed", "protocol": 1})
+        self.assertEqual(data["board"]["backend"], "backlog-md")
+        self.assertEqual(data["project"]["name"], "Widget Shop")
+        self.assertEqual(data["project"]["prefix"], "WS")
+        self.assertIn('task_prefix: "ws"', (target / "backlog/config.yml").read_text())
+
+    def test_lock_records_version_source_commit_and_every_managed_file(self):
+        target = self.box.base / "locked"
+        self.install_ok(target)
+        raw = (target / ".ravdo/lock.json").read_bytes()
+        lock = json.loads(raw)
+        self.assertEqual(sorted(lock), ["files", "source", "source_commit", "version"])
+        self.assertEqual(lock["version"], init.version())
+        self.assertTrue(lock["source"])
+        self.assertRegex(lock["source_commit"], r"^[0-9a-f]{40}(-dirty)?$")
+        on_disk = sorted(p.relative_to(target).as_posix() for p in (target / ".ravdo").rglob("*")
+                         if p.is_file() and p.name != "lock.json")
+        self.assertEqual(sorted(lock["files"]), on_disk)
+        self.assertIn(".ravdo/ravdo", lock["files"])
+        for rel, digest in lock["files"].items():
+            self.assertEqual(digest, "sha256:" + hashlib.sha256((target / rel).read_bytes()).hexdigest())
+        self.assertFalse(any("__pycache__" in rel for rel in lock["files"]))
+        self.assertTrue(raw.endswith(b"}\n"))
+        self.assertEqual(raw, (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode())
+
+    def test_lock_bytes_match_across_targets_and_plugins_stay_outside(self):
+        one, two = self.box.base / "one", self.box.base / "elsewhere" / "two"
+        self.install_ok(one)
+        self.install_ok(two)
+        self.assertEqual((one / ".ravdo/lock.json").read_bytes(), (two / ".ravdo/lock.json").read_bytes())
+        self.assertTrue((one / ".ravdo-plugins").is_dir())
+        self.assertIn(".ravdo-plugins/README.md", self.committed(one))
+        lock = json.loads((one / ".ravdo/lock.json").read_text())
+        self.assertFalse(any(rel.startswith(".ravdo-plugins") for rel in lock["files"]))
+
+    def test_new_project_gets_the_kickoff_task_and_existing_one_also_make_check_green(self):
+        fresh = self.box.base / "fresh"
+        self.install_ok(fresh)
+        existing = self.box.existing_repo()
+        self.install_ok(existing)
+
+        def titles(target):
+            return " ".join(p.read_text() for p in (target / "backlog/tasks").glob("*.md"))
+
+        self.assertIn("[HU-001] Kickoff", titles(fresh))
+        self.assertNotIn("[EN-001]", titles(fresh))
+        self.assertIn("[HU-001] Kickoff", titles(existing))
+        self.assertIn("[EN-001] Make check green", titles(existing))
+
+
+class BackendQuestionTest(unittest.TestCase):
+    def test_asks_on_a_tty_and_defaults_to_backlog_md(self):
+        with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value=""):
+            self.assertEqual(install.choose_backend(None), "backlog-md")
+        with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value="flat"):
+            self.assertEqual(install.choose_backend(None), "flat")
+        with mock.patch("sys.stdin.isatty", return_value=False), mock.patch("builtins.input") as ask:
+            self.assertEqual(install.choose_backend(None), "backlog-md")
+            self.assertEqual(install.choose_backend("flat"), "flat")
+        ask.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

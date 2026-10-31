@@ -322,11 +322,16 @@ def records_sync(root: Path, records: list[dict], check: bool) -> dict:
 
 
 def scaffold(root: Path, name: str, prefix: str) -> list[str]:
-    """backlog/config.yml, the starter milestones and the record link folders. Never overwrites."""
+    """backlog/config.yml, the starter milestones and the record link folders. Never overwrites, and
+    skips a starter milestone whose id an existing milestone already has."""
     files = {"backlog/config.yml": blocks.render((TEMPLATES / "config.yml").read_text(encoding="utf-8"),
                                                  name=name, prefix_lower=prefix.lower())}
+    taken = {m["id"] for m in milestones(root)}
     for path in sorted((TEMPLATES / "milestones").glob("*.md")):
-        files[f"backlog/milestones/{path.name}"] = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+        found = re.search(r"^id: (\S+)$", text, re.M)
+        if not found or found.group(1) not in taken:
+            files[f"backlog/milestones/{path.name}"] = text
     created = []
     for rel, text in files.items():
         if not (root / rel).exists():

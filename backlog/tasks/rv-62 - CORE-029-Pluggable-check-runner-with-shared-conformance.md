@@ -1,10 +1,11 @@
 ---
 id: RV-62
 title: '[CORE-029] Pluggable check runner with shared conformance'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv62'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-10-31 04:38'
 labels:
   - P1
   - size-M

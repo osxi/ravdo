@@ -1,9 +1,11 @@
 ---
 id: RV-50
 title: '[PRC-014] Parity audit against the source workflow'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv50'
 created_date: '2026-10-31 00:47'
+updated_date: '2026-10-31 04:38'
 labels:
   - P0
   - size-L

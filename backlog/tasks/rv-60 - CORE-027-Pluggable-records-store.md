@@ -1,10 +1,11 @@
 ---
 id: RV-60
 title: '[CORE-027] Pluggable records store'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv60'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-10-31 04:38'
 labels:
   - P1
   - size-M

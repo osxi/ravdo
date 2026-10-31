@@ -29,6 +29,18 @@ class ProcessDocsTest(unittest.TestCase):
         self.assertIn("## CDR candidates", handoff)
         self.assertIn("decisions.md", text("kickoff.md"))
 
+    def test_kickoff_creates_research_notes_home(self):
+        body = text("kickoff.md")
+        self.assertIn("docs/research/", body)
+        self.assertIn("docs/research/README.md", body)
+        self.assertIn("research", body.lower())
+
+    def test_records_and_decisions_cite_research_notes(self):
+        for name in ("records.md", "decisions.md"):
+            body = text(name)
+            self.assertIn("docs/research/", body, name)
+            self.assertRegex(body, r"cite[sd]?\b[^.]*research", name)
+
     def test_docs_exist(self):
         for name in NAMES:
             self.assertTrue((DOCS / name).is_file(), name)

@@ -25,6 +25,10 @@ in the index and `ready`; acceptance is recorded in both the record and its task
 - **CIR** (Change Implementation Record): one per meaningful *completed* slice: scope, changes,
   verification with real results, what was NOT verified, deviations, follow-ups (as task ids).
 
+Investigation findings live in research notes under `docs/research/` (see
+[kickoff.md](kickoff.md)). A record cites its research note by path instead of repeating the
+findings, so the evidence is written once.
+
 Create with `.ravdo/ravdo records new <adr|cdr|cir> "Title"`; `records check` runs inside `check`
 and `records sync` rebuilds the index and the Backlog links. Accepted records are authoritative:
 supersede (new record + `superseded by ADR-NNNN` in the old one), never rewrite. Never fabricate

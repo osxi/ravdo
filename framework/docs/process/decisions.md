@@ -14,7 +14,8 @@ into implementation tasks. Run `.ravdo/ravdo records new adr "Title"` or
 `.ravdo/ravdo records new cdr "Title"`, describe context, options, recommendation and consequences,
 and link the planning or decision task. Keep uncertain assumptions explicit. If evidence is
 missing, create a spike rather than assuming an answer. Independent work may proceed; work that
-depends on an unresolved choice waits for acceptance.
+depends on an unresolved choice waits for acceptance. A record cites its research note in
+`docs/research/` instead of repeating the findings there.
 
 ## Spike tasks
 
@@ -34,8 +35,10 @@ on the human, not while the worker can still gather evidence. Never claim `lane-
 ## Proposed to accepted
 
 1. The planning agent or spike worker drafts the record with frontmatter `status: proposed`
-   and body `Status: proposed`. Link the task and evidence. A spike's research is complete when
-   its record and findings exist; do not claim the recommendation has been accepted.
+   and body `Status: proposed`. Link the task and evidence. The spike's findings go in a
+   research note under `docs/research/`, and the record cites that note instead of repeating
+   it. A spike's research is complete when its record and research note exist; do not claim
+   the recommendation has been accepted.
 2. The coordinator presents the proposal and its unresolved tradeoffs to the human. Proposed
    records appear as waiting on the human in the records index and `.ravdo/ravdo ready`, even
    without a `needs-decision` task. This is a [fork gate](gates.md#when-a-gate-is-due).

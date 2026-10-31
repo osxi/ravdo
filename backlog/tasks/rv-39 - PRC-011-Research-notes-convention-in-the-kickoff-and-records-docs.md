@@ -4,6 +4,7 @@ title: '[PRC-011] Research notes convention in the kickoff and records docs'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:22'
+updated_date: '2026-10-31 03:22'
 labels:
   - P2
   - size-S
@@ -32,6 +33,15 @@ A tool for managing notes.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Kickoff creates docs/research/ and its README
-- [ ] #2 records.md and decisions.md say records cite research notes
+- [x] #1 Kickoff creates docs/research/ and its README
+- [x] #2 records.md and decisions.md say records cite research notes
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-10-31 03:22
+---
+Worker (feat/rv-39-research-notes): kickoff playbook gained a Research notes section and an exit-condition bullet for docs/research/README.md; records.md and decisions.md say a record cites its research note. Tests: tests/test_process_docs.py (RED then GREEN). Status left for the coordinator.
+---
+<!-- COMMENTS:END -->

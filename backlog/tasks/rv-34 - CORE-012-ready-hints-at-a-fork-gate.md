@@ -1,9 +1,11 @@
 ---
 id: RV-34
 title: '[CORE-012] ready hints at a fork gate'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv34'
 created_date: '2026-10-30 21:50'
+updated_date: '2026-10-31 01:07'
 labels:
   - P3
   - size-S

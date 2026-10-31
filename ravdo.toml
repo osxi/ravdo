@@ -40,8 +40,8 @@ threshold = 3
 "framework/lib/ravdo/cli.py" = 250
 
 [models]
-# Claude Pro models only (human rule 2026-10-21).
-allowed = ["opus", "sonnet", "haiku"]
+# Claude models plus Codex "sol" (human rule 2026-10-21, widened 2026-10-31).
+allowed = ["opus", "sonnet", "haiku", "sol"]
 ask_first = ["xhigh", "max", "opus-high-on-size-L"]
 
 [policy]

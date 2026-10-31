@@ -183,11 +183,15 @@ def default_prefix(name: str) -> str:
     ].upper()
 
 
+OFFERED = (board_backend.DEFAULT, "flat-files")  # bundled; `board conformance` gates any other
+
+
 def choose_backend(flag: str | None) -> str:
     if flag:
         return flag
     if sys.stdin.isatty():
-        answer = input(f"Board backend [{board_backend.DEFAULT}]: ").strip()
+        options = ", ".join(OFFERED)
+        answer = input(f"Board backend ({options}, or another) [{board_backend.DEFAULT}]: ").strip()
         return answer or board_backend.DEFAULT
     return board_backend.DEFAULT
 
@@ -238,7 +242,10 @@ def preflight(target: Path, args: argparse.Namespace) -> tuple[bool, bool]:
 
 
 def check_backend(target: Path, name: str) -> None:
-    cfg = config.Config(target, config.merge(config.DEFAULTS, {"board": {"backend": name}}))
+    probe = target  # a subprocess backend runs in the root, which may not exist yet
+    while not probe.exists():
+        probe = probe.parent
+    cfg = config.Config(probe, config.merge(config.DEFAULTS, {"board": {"backend": name}}))
     try:
         board_backend.resolve(cfg).capabilities()
     except board_backend.BackendError as err:

@@ -91,6 +91,8 @@ The board is a backend too (ADR-0006). `[board] backend` in `ravdo.toml` picks i
 - Any other name: `ravdo-board-<name>`, found the same way as a plugin (project plugin
   directory, `.ravdo/plugins/`, `PATH`).
 - A value with a `/`: a path to the executable, relative to the project root.
+- `"flat-files"` (bundled): the minimal reference backend, one JSON file per task under
+  `board/tasks/`, no dependencies. Read `lib/ravdo/flat_files.py` before writing your own.
 - `"cli-bridge"` (bundled): maps each verb to a command in `[board.cli]`, so any script or vendor
   CLI can be the board. See [Bring your own board](bring-your-own-board.md).
 

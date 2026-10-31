@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Independent synthetic records store: JSON data, no canonical Markdown paths."""
+
+import datetime
+import fcntl
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(os.environ["RAVDO_ROOT"])
+DATA = ROOT / "synthetic-records.json"
+INDEX = ROOT / "synthetic-index.json"
+VERBS = ["capabilities", "list", "get", "create", "validate", "sync"]
+STATUSES = {"proposed", "accepted", "superseded", "deprecated", "rejected"}
+
+
+def load():
+    return json.loads(DATA.read_text()) if DATA.exists() else []
+
+
+def metadata(rec):
+    return {k: v for k, v in rec.items() if k != "body"}
+
+
+def run(verb, args, payload):
+    assert Path.cwd() == ROOT and os.environ["RAVDO_PROTOCOL"] == "1"
+    cfg = json.loads(Path(os.environ["RAVDO_CONFIG"]).read_text())
+    if verb == "capabilities":
+        return {"protocol": 1, "name": "synthetic", "verbs": VERBS}
+    if verb not in VERBS:
+        return {"error": "unknown verb", "code": "unsupported-verb"}
+    rows = load()
+    if verb == "list":
+        if len(args) > 1 or (args and args[0] not in ("adr", "cdr", "cir")):
+            raise ValueError("unknown kind")
+        return {"records": [metadata(r) for r in rows if not args or r["kind"] == args[0]]}
+    if verb == "get":
+        if len(args) != 1:
+            raise ValueError("get needs an id")
+        for rec in rows:
+            if rec["id"] == args[0]:
+                return {"record": rec}
+        return {"error": "no such record", "code": "not-found"}
+    if verb == "create":
+        kind, title = payload.get("kind"), payload.get("title")
+        if kind not in ("adr", "cdr", "cir") or not isinstance(title, str) or not title.strip():
+            raise ValueError("kind and title required")
+        status = payload.get("status", "" if kind == "cir" else "proposed")
+        if status not in ({""} if kind == "cir" else STATUSES):
+            raise ValueError("invalid record status")
+        for key in ("body", "date", "prefix"):
+            if key in payload and not isinstance(payload[key], str):
+                raise ValueError(f"{key} must be text")
+        with (ROOT / "synthetic-write.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            rows = load()
+            number = max([r["number"] for r in rows if r["kind"] == kind] + [0]) + 1
+            rec = {"id": f"{'doc' if kind == 'cir' else 'decision'}-{kind}-{number}",
+                   "kind": kind, "number": number, "title": f"{kind.upper()}-{number:04d}: {title}",
+                   "status": status, "date": payload.get("date", datetime.date.today().isoformat()),
+                   "body": payload.get("body", f"Synthetic body for {cfg['project']['prefix']}.")}
+            rows.append(rec)
+            staged = DATA.with_suffix(".tmp")
+            staged.write_text(json.dumps(rows))
+            staged.replace(DATA)
+        return {"record": rec}
+    text = json.dumps([metadata(r) for r in rows], sort_keys=True)
+    stale = not INDEX.is_file() or INDEX.read_text() != text
+    if verb == "validate":
+        problems = ["synthetic index is stale"] if stale else []
+        problems += ["invalid record status" for r in rows if r["kind"] != "cir" and r["status"] not in STATUSES]
+        return {"problems": problems}
+    if stale:
+        INDEX.write_text(text)
+    return {"changes": int(stale), "index": "synthetic-index.json"}
+
+
+try:
+    payload = json.loads(sys.stdin.read() or "{}")
+    if not isinstance(payload, dict):
+        raise ValueError("input must be an object")
+    argv = sys.argv[1:]
+    out = run(argv[0] if argv else "", argv[1:], payload)
+except (ValueError, OSError) as err:
+    out = {"error": str(err), "code": "invalid-input"}
+print(json.dumps(out))
+sys.exit(1 if "error" in out else 0)

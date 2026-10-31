@@ -1,0 +1,38 @@
+---
+id: RV-45
+title: '[CORE-017] Flat-file board backend'
+status: To Do
+assignee: []
+created_date: '2026-10-31 00:46'
+labels:
+  - P1
+  - size-M
+  - lane-core
+milestone: m-9
+dependencies:
+  - RV-29
+ordinal: 45000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+A zero-dependency board backend that stores tasks as plain files on disk.
+
+## Why (user value)
+No Node or npx needed; the simplest possible board, and the reference for backend authors.
+
+## Scope
+Bundled `flat-files` backend implementing every ADR-0006 verb over a directory of markdown or JSON files, atomic create with a lock, normalized task shape. Selected with [board] backend = "flat-files"; init offers it.
+
+## Verification
+Passes the conformance suite including concurrent creates.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Passes the full board conformance suite
+- [ ] #2 init can scaffold a project with this backend and check, ready and gates work
+- [ ] #3 Documented as the minimal reference backend in plugins docs
+<!-- AC:END -->

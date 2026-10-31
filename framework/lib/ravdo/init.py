@@ -55,9 +55,10 @@ def write_if_missing(path: Path, text: str) -> bool:
     return True
 
 
-def scaffold_project(root: Path, cfg: config.Config) -> list[str]:
+def scaffold_project(root: Path, cfg: config.Config, sync_records: bool = True) -> list[str]:
     """The project-owned starter files: charter, lessons, vision, the board's own scaffold and the
-    records folders and index. Writes only what is missing; returns the files it created."""
+    records folders and index (sync_records=False leaves the index and tracker links alone).
+    Writes only what is missing; returns the files it created."""
     files = {
         "docs/process/charter.md": scaffold("charter.md"),
         "docs/process/lessons.md": scaffold("lessons.md"),
@@ -69,10 +70,11 @@ def scaffold_project(root: Path, cfg: config.Config) -> list[str]:
         created += backend.call("init", payload={"name": cfg.get("project", "name"), "prefix": cfg.prefix})["created"]
     for kind in records.KINDS.values():
         (root / kind["dir"]).mkdir(parents=True, exist_ok=True)
-    index_existed = (root / records.INDEX).exists()
-    records.sync(root)
-    if not index_existed:
-        created.append(records.INDEX)
+    if sync_records:
+        index_existed = (root / records.INDEX).exists()
+        records.sync(root)
+        if not index_existed:
+            created.append(records.INDEX)
     return created
 
 

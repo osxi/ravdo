@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import board_backend, config, init, lock
+from . import board_backend, config, init, lock, records
 
 BLOCK_FILES = ("AGENTS.md", "CLAUDE.md", ".gitignore")
 PLUGINS_README = """# Project plugins
@@ -94,17 +94,27 @@ def git(root: Path, *args: str, env: dict | None = None, data: str | None = None
     return done
 
 
-def changed_paths(root: Path) -> set[str]:
-    """Paths `git status` reports (untracked files one by one); rename sources are skipped."""
+def changed_paths(root: Path) -> dict[str, str]:
+    """Path -> two-letter status for what `git status` reports (untracked files one by one)."""
     out = git(root, "status", "--porcelain", "-uall", "-z").stdout.split("\0")
-    paths, skip = set(), False
+    paths, skip = {}, False
     for entry in out:
         if skip or not entry:
             skip = False
             continue
-        paths.add(entry[3:])
+        paths[entry[3:]] = entry[:2]
         skip = entry[0] in "RC"  # the next entry is the old path
     return paths
+
+
+def restore_tracked(root: Path, before: dict[str, str]) -> list[str]:
+    """Put back every tracked file the install changed (a board tool may rewrite its own files while
+    seeding), except the block files ravdo appends to. Returns the restored paths."""
+    changed = [path for path, xy in changed_paths(root).items()
+               if path not in before and xy != "??" and path not in BLOCK_FILES]
+    if changed:
+        git(root, "--literal-pathspecs", "checkout", "-q", "--", *changed)
+    return sorted(changed)
 
 
 def commit(root: Path, paths: list[str], message: str) -> None:
@@ -153,25 +163,25 @@ def preflight(target: Path, args: argparse.Namespace) -> tuple[bool, bool]:
     """Refuse anything unsafe before the first write. Returns (is a git repo, is an existing project)."""
     if target.exists() and not target.is_dir():
         raise Refused(f"{target} is not a directory")
+    probe = target
+    while not probe.exists():  # a missing target inside a repo would become a nested repo
+        probe = probe.parent
     if (target / ".ravdo").exists() or (target / ".ravdo").is_symlink() or (target / config.CONFIG_NAME).exists():
         raise Refused(f"ravdo is already installed in {target}; run `.ravdo/ravdo upgrade` there instead")
     if not (init.REPO / "scaffold").is_dir():
         raise Refused("init installs from a ravdo checkout (framework/ and scaffold/); run its framework/ravdo")
     if args.prefix is not None and not re.fullmatch(r"[A-Za-z]{2,4}", args.prefix):
         raise Refused(f"prefix {args.prefix!r} must be 2-4 letters")
-    is_repo = False
-    if target.is_dir():
-        top = git(target, "rev-parse", "--show-toplevel", check=False)
-        if top.returncode == 0:
-            if Path(top.stdout.strip()).resolve() != target:
-                raise Refused(f"{target} is inside the git repository at {top.stdout.strip()}; install at its root")
-            is_repo = True
+    top = git(probe, "rev-parse", "--show-toplevel", check=False)
+    is_repo = top.returncode == 0
+    if is_repo and Path(top.stdout.strip()).resolve() != target:
+        raise Refused(f"{target} is inside the git repository at {top.stdout.strip()}; install at its root")
     if is_repo:
         dirty = changed_paths(target)
         if dirty and not args.allow_dirty:
             raise Refused(f"{target} has uncommitted changes; commit or stash them, or pass --allow-dirty "
                           "(the install commit then holds only ravdo's files)")
-        blocked = sorted(dirty & set(BLOCK_FILES))
+        blocked = sorted(set(dirty) & set(BLOCK_FILES))
         if blocked:
             raise Refused(f"{', '.join(blocked)} has uncommitted changes and ravdo adds a block to it; "
                           "commit or stash it first")
@@ -253,6 +263,7 @@ def install(target: Path, args: argparse.Namespace) -> int:
     if not is_repo:
         git(target, "init", "-q")
     before = changed_paths(target)
+    index_existed = (target / records.INDEX).exists()
     written = copy_framework(target)
     (target / config.CONFIG_NAME).write_text(config_text(name, prefix, backend), encoding="utf-8")
     written.append(config.CONFIG_NAME)
@@ -262,11 +273,16 @@ def install(target: Path, args: argparse.Namespace) -> int:
     if init.write_if_missing(target / plugins_readme, PLUGINS_README):
         written.append(plugins_readme.as_posix())
     (target / cfg.get("plugins", "dir")).mkdir(parents=True, exist_ok=True)
-    written += init.scaffold_project(target, cfg)
+    written += init.scaffold_project(target, cfg, sync_records=not index_existed)
     warnings = seed_tasks(cfg, existing)
+    if index_existed:
+        warnings.append(f"kept the existing {records.INDEX}; `.ravdo/ravdo records sync` replaces it with "
+                        "ravdo's records index (check reports it stale until then)")
+    warnings += [f"restored {path}: it changed during the install and is not ravdo's to change"
+                 for path in restore_tracked(target, before)]
     written.append(lock.write(target, init.version(), lock.LOCAL, lock.source_commit(init.REPO)))
 
-    paths = sorted(set(written) | (changed_paths(target) - before))
+    paths = sorted(set(written) | (set(changed_paths(target)) - set(before)))
     message = f"Install ravdo v{init.version()}"
     commit(target, paths, message)
     for warning in warnings:

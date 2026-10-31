@@ -8,10 +8,11 @@ import subprocess
 import tempfile
 import tomllib
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import support
-from ravdo import init
+from ravdo import init, install
 
 SOURCE_CLI = support.REPO / "framework" / "ravdo"
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
@@ -140,11 +141,37 @@ class SafetyTest(InstallTestCase):
             (target / rel).write_text(text)
         self.box.git(target, "add", "-A")
         self.box.git(target, "commit", "-q", "-m", "Board")
-        self.install_ok(target, "--prefix", "EX")
+        # The real Backlog.md CLI fills defaults into a short config.yml when it creates a task.
+        wrapper = self.box.base / "rewriting-backlog"
+        wrapper.write_text(f'#!/bin/sh\necho "labels: []" >> backlog/config.yml\nexec "{FAKE_BACKLOG}" "$@"\n')
+        wrapper.chmod(0o755)
+        self.box.env["RAVDO_BACKLOG_CLI"] = str(wrapper)
+        done = self.install_ok(target, "--prefix", "EX")
         for rel, text in custom.items():
             self.assertEqual((target / rel).read_text(), text)
+            self.assertNotIn(rel, self.committed(target))
+        self.assertIn("backlog/config.yml", done.stderr)  # the restore is reported
+        self.assertIn("[EN-001]", " ".join(p.read_text() for p in (target / "backlog/tasks").glob("*.md")))
         ids = [p for p in (target / "backlog/milestones").glob("*.md") if "id: m-1\n" in p.read_text()]
         self.assertEqual(len(ids), 1, "the template must not add a second m-1")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_existing_records_index_is_kept(self):
+        target = self.box.existing_repo()
+        (target / "docs/records").mkdir(parents=True)
+        (target / "docs/records/README.md").write_text("# Our decisions\n")
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Records")
+        done = self.install_ok(target)
+        self.assertEqual((target / "docs/records/README.md").read_text(), "# Our decisions\n")
+        self.assertIn("docs/records/README.md", done.stderr)
+
+    def test_missing_directory_inside_another_repo_is_refused(self):
+        outer = self.box.existing_repo("outer")
+        done = self.box.install(outer / "sub" / "project")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("inside the git repository", done.stderr)
+        self.assertFalse((outer / "sub").exists())
 
     def test_dirty_tree_is_refused_without_allow_dirty(self):
         target = self.box.existing_repo()
@@ -249,6 +276,18 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertNotIn("[EN-001]", titles(fresh))
         self.assertIn("[HU-001] Kickoff", titles(existing))
         self.assertIn("[EN-001] Make check green", titles(existing))
+
+
+class BackendQuestionTest(unittest.TestCase):
+    def test_asks_on_a_tty_and_defaults_to_backlog_md(self):
+        with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value=""):
+            self.assertEqual(install.choose_backend(None), "backlog-md")
+        with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value="flat"):
+            self.assertEqual(install.choose_backend(None), "flat")
+        with mock.patch("sys.stdin.isatty", return_value=False), mock.patch("builtins.input") as ask:
+            self.assertEqual(install.choose_backend(None), "backlog-md")
+            self.assertEqual(install.choose_backend("flat"), "flat")
+        ask.assert_not_called()
 
 
 if __name__ == "__main__":

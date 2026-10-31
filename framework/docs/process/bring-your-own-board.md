@@ -39,8 +39,8 @@ Rules:
   a missing command and a timeout each name the verb and the command.
 - A path with a `/` that is not absolute starts at the project root (or `base`, see below).
 - `capabilities` is answered by the bridge: the verbs you mapped. Map at least `list`, `get`,
-  `create`, `update-status`, `validate`, `milestones` and `records-sync`; the conformance suite
-  names the ones missing. `init` and `snapshot` are optional. `snapshot` saves `ready` two
+  `create`, `update-status`, `validate`, `milestones` and `records-sync`; `init` (the install)
+  refuses a bridge missing one and the conformance suite names them. `init` and `snapshot` are optional. `snapshot` saves `ready` two
   extra calls.
 - `cli = "vendor-cli"` makes `ravdo backlog <args>` run it (stdio passes through, no JSON).
 - Settings in the same table: `timeout` (seconds per call, default 60) and `base` (where

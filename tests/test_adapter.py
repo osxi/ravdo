@@ -8,7 +8,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import adapter, adapter_conformance, board, board_backend, board_conformance, config
+from ravdo import (
+    adapter,
+    adapter_conformance,
+    board,
+    board_backend,
+    board_conformance,
+    config,
+    plugins,
+)
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "ravdo-adapter-fixture"
 REQUIRED = ("capabilities", "echo")
@@ -167,14 +175,20 @@ class NoFallbackTest(unittest.TestCase):
     def test_discovery_prefers_the_project_then_bundled_then_path(self):
         root = project()
         install(root, "synthetic", "good")
-        elsewhere = Path(tempfile.mkdtemp())
-        (elsewhere / "ravdo-synthetic-good").symlink_to(FIXTURE)
-        (elsewhere / "ravdo-synthetic-onpath").symlink_to(FIXTURE)
-        with patch.dict(os.environ, {"PATH": f"{elsewhere}{os.pathsep}{os.environ['PATH']}"}):
+        bundled, on_path = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        for folder, names in (
+            (bundled, ("good", "bundled")),
+            (on_path, ("good", "bundled", "onpath")),
+        ):
+            for name in names:
+                (folder / f"ravdo-synthetic-{name}").symlink_to(FIXTURE)
+        path = f"{on_path}{os.pathsep}{os.environ['PATH']}"
+        with patch.object(plugins, "BUNDLED", bundled), patch.dict(os.environ, {"PATH": path}):
             self.assertEqual(
                 synthetic(root, "good").path, root / ".ravdo-plugins/ravdo-synthetic-good"
             )
-            self.assertEqual(synthetic(root, "onpath").path, elsewhere / "ravdo-synthetic-onpath")
+            self.assertEqual(synthetic(root, "bundled").path, bundled / "ravdo-synthetic-bundled")
+            self.assertEqual(synthetic(root, "onpath").path, on_path / "ravdo-synthetic-onpath")
 
 
 class BoardTransportTest(unittest.TestCase):

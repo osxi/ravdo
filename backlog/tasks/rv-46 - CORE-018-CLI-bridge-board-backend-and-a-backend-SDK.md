@@ -1,9 +1,11 @@
 ---
 id: RV-46
 title: '[CORE-018] CLI-bridge board backend and a backend SDK'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv46'
 created_date: '2026-10-31 00:46'
+updated_date: '2026-10-31 03:20'
 labels:
   - P1
   - size-L

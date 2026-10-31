@@ -1,9 +1,11 @@
 ---
 id: RV-39
 title: '[PRC-011] Research notes convention in the kickoff and records docs'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv39'
 created_date: '2026-10-31 00:22'
+updated_date: '2026-10-31 03:20'
 labels:
   - P2
   - size-S

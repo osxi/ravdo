@@ -1,9 +1,11 @@
 ---
 id: RV-11
 title: '[PRC-005] Wave and integration playbooks, shared lessons'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv11'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-31 03:20'
 labels:
   - P1
   - size-M

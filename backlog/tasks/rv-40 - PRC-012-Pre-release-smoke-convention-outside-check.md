@@ -1,9 +1,11 @@
 ---
 id: RV-40
 title: '[PRC-012] Pre-release smoke convention outside check'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv40'
 created_date: '2026-10-31 00:22'
+updated_date: '2026-10-31 03:20'
 labels:
   - P2
   - size-S

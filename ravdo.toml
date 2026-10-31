@@ -45,4 +45,4 @@ allowed = ["opus", "sonnet", "haiku"]
 ask_first = ["xhigh", "max", "opus-high-on-size-L"]
 
 [policy]
-push_after_integrate = false  # nothing is pushed until the human says so (not yet on GitHub)
+push_after_integrate = true  # coordinator pushes main after each integrated slice whose check --full is green

@@ -219,7 +219,7 @@ class ResolutionOrderTest(CliRun):
 class BuiltinsTest(CliRun):
     def test_every_builtin_is_in_the_table(self):
         for name in ("version", "init", "doctor", "config", "ready", "backlog", "records", "telemetry",
-                     "scan", "check", "format", "lint", "test", "run", "shot"):
+                     "scan", "spelling", "hotspots", "check", "format", "lint", "test", "run", "shot"):
             self.assertIn(name, dispatch.BUILTINS)
 
     def test_version_and_help_work_without_a_project(self):

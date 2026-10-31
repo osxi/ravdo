@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 04:05'
+updated_date: '2026-10-31 04:18'
 labels:
   - P1
   - size-M
@@ -24,11 +24,13 @@ Implement the common adapter profile proposed in ADR-0007 after acceptance. Pres
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Named and explicit-path adapters pass shared tests for capabilities, protocol mismatch, malformed JSON, unknown verbs, errors and no silent fallback; board conformance still passes.
+- [x] #1 Named and explicit-path adapters pass shared tests for capabilities, protocol mismatch, malformed JSON, unknown verbs, errors and no silent fallback; board conformance still passes.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Worker: claude opus, default effort (wave 2026-10-30)
+
+Shared transport framework/lib/ravdo/adapter.py and shared checks adapter_conformance.py; board_backend runs on them (lazy capability negotiation keeps ready to one process). Host tests in tests/test_adapter.py; board conformance now 17 checks, all passing. Handoff: reports/rv-59-handoff.md.
 <!-- SECTION:NOTES:END -->

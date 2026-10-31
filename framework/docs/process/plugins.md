@@ -95,8 +95,16 @@ The board is a backend too (ADR-0006). `[board] backend` in `ravdo.toml` picks i
   CLI can be the board. See [Bring your own board](bring-your-own-board.md).
 
 A backend gets the protocol environment above and is called once per verb:
-`<exe> <verb> [args]`. Verbs that take input read one JSON object on stdin. The result is one
-JSON object on stdout: exit 0 on success, or exit 1 with `{"error": "..."}`.
+`<exe> <verb> [args]`, in the project root. Verbs that take input read one JSON object on stdin.
+The result is exactly one JSON object on stdout (diagnostics go to stderr): exit 0 on success,
+or exit 1 with `{"error": "..."}` and an optional `code` (`invalid-input`, `not-found`,
+`conflict`, `unsupported-verb`, `unavailable`). This is the shared adapter transport of ADR-0007
+(`ravdo/adapter.py`): any other exit code, a signal, output that is not one JSON object, a
+result missing the keys in the table below, or a call slower than 120 seconds (the backend and
+everything it started are killed) is an error naming the backend and verb. A selected backend
+that is missing or broken is an error; ravdo never falls back to another board.
+`capabilities` is checked where ravdo reads it (install, `init`, `ravdo backlog`, conformance):
+protocol 1, a `name`, a `verbs` list holding every verb below that is not marked optional.
 
 | Verb | Input | Result |
 | --- | --- | --- |
@@ -127,7 +135,10 @@ A task has exactly these keys: `id`, `title`, `status`, `lane`, `labels`, `miles
 ravdo computes the ready list, gates and board checks from this shape only.
 
 `ravdo board conformance [name|path]` runs every verb against a fresh scratch project,
-concurrent creates included, and prints one line per check. A backend is done when it passes.
+concurrent creates included, and prints one line per check. The shared adapter checks
+(`ravdo/adapter_conformance.py`) open and close it: valid capabilities, a `capabilities` call
+that changes no file, and an unknown verb refused with exit 1, an error and no change.
+A backend is done when it passes.
 `ravdo board <verb> [args]` calls one verb and prints its JSON, for debugging.
 
 ## Trust

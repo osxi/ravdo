@@ -152,12 +152,12 @@ class BridgeErrorsTest(unittest.TestCase):
         script = project() / "echo-back"
         script.write_text(
             '#!/bin/sh\ncat > "$RAVDO_ROOT/stdin.json"\n'
-            'printf \'{"args": "%s", "verb": "%s"}\' "$*" "$RAVDO_BOARD_VERB"\n'
+            'printf \'{"task": {}, "args": "%s", "verb": "%s"}\' "$*" "$RAVDO_BOARD_VERB"\n'
         )
         script.chmod(0o755)
         backend = bridge(mapping(f"{script} --flag", verbs=("create",)))
         out = backend.call("create", "x", payload={"title": "T"})
-        self.assertEqual(out, {"args": "--flag create x", "verb": "create"})
+        self.assertEqual(out, {"task": {}, "args": "--flag create x", "verb": "create"})
         self.assertEqual(json.loads((backend.cfg.root / "stdin.json").read_text()), {"title": "T"})
 
     def test_passthrough_runs_the_cli_command(self):

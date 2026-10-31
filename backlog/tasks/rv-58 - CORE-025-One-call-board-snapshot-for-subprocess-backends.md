@@ -1,9 +1,11 @@
 ---
 id: RV-58
 title: '[CORE-025] One-call board snapshot for subprocess backends'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv58'
 created_date: '2026-10-31 01:35'
+updated_date: '2026-10-31 02:42'
 labels:
   - P3
   - size-S

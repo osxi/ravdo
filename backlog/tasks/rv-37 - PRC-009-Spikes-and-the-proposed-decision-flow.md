@@ -1,9 +1,11 @@
 ---
 id: RV-37
 title: '[PRC-009] Spikes and the proposed-decision flow'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv37'
 created_date: '2026-10-31 00:22'
+updated_date: '2026-10-31 02:42'
 labels:
   - P1
   - size-M

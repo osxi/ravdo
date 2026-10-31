@@ -1,9 +1,11 @@
 ---
 id: RV-49
 title: '[CORE-021] Seam audit: one adapter contract for every swappable part'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv49'
 created_date: '2026-10-31 00:47'
+updated_date: '2026-10-31 02:42'
 labels:
   - P0
   - size-L

@@ -1,9 +1,11 @@
 ---
 id: RV-43
 title: '[PRC-013] Reading tiers and size budgets for agent-facing docs'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv43'
 created_date: '2026-10-31 00:46'
+updated_date: '2026-10-31 02:42'
 labels:
   - P1
   - size-M

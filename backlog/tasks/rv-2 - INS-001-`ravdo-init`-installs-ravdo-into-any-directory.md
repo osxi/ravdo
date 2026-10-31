@@ -1,9 +1,11 @@
 ---
 id: RV-2
 title: '[INS-001] `ravdo init` installs ravdo into any directory'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv2'
 created_date: '2026-10-30 03:10'
+updated_date: '2026-10-31 02:42'
 labels:
   - P0
   - size-L

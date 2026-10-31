@@ -6,7 +6,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import board, board_backend, board_conformance, check, config, docs_budget, doctor, hotspots, init, install, plugins, privacy_scan, records, spelling, telemetry, worker
+from . import board, board_backend, board_conformance, check, config, docs_budget, doctor, hotspots, init, install, plugins, privacy_scan, records, resume, spelling, telemetry, worker
 
 Handler = Callable[[config.Config | None, list[str]], int]
 
@@ -52,6 +52,7 @@ BUILTINS: dict[str, Builtin] = {
     "ready": Builtin(
         lambda cfg, rest: board.main(rest, cfg.root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))
     ),
+    "resume": Builtin(lambda cfg, rest: resume.main(cfg, rest)),
     "backlog": Builtin(cmd_backlog),
     "board": Builtin(lambda cfg, rest: board_conformance.main(cfg, rest)),
     "records": Builtin(lambda cfg, rest: records.main(rest, cfg.root, cfg.prefix)),

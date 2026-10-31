@@ -4,6 +4,7 @@ title: '[CORE-014] `ravdo resume`: one-screen state digest'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:46'
+updated_date: '2026-10-31 03:22'
 labels:
   - P1
   - size-M
@@ -35,7 +36,13 @@ Unit tests on a fixture repo; output stays under a line budget.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 resume prints in-progress tasks, handoff state, recent commits, worktrees, last check result and due gates
-- [ ] #2 Output is capped at a documented line count and --json is stable
-- [ ] #3 --write saves reports/resume.md; delegation.md Context section points to resume
+- [x] #1 resume prints in-progress tasks, handoff state, recent commits, worktrees, last check result and due gates
+- [x] #2 Output is capped at a documented line count and --json is stable
+- [x] #3 --write saves reports/resume.md; delegation.md Context section points to resume
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added framework/lib/ravdo/resume.py (40-line cap, --json version 1, --write). check now leaves reports/check/result.json. Tests: tests/test_resume.py, test_check.py. Handoff: reports/rv-41-handoff.md
+<!-- SECTION:NOTES:END -->

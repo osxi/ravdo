@@ -1,5 +1,6 @@
 """`ravdo check`: quick framework steps in order, then the project's jobs in parallel."""
 
+import json
 import os
 import re
 import shlex
@@ -141,12 +142,23 @@ def main(cfg: Config, args: list[str]) -> int:
     return run(cfg, full=full, timeout=timeout, jobs=jobs)
 
 
+def record_result(cfg: Config, failed: list[str], full: bool) -> None:
+    """Leave the verdict in reports/check/result.json for `ravdo resume` (best effort)."""
+    path = cfg.root / CHECK_LOGS / "result.json"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"passed": not failed, "failed": failed, "full": full}) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def run(cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None) -> int:
     start = time.monotonic()
     for name, fn in quick_steps(cfg):
         print(f"== {name}", flush=True)
         if fn() != 0:
             print(f"FAILED: {name}")
+            record_result(cfg, [name], full)
             return 1
     names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
     todo = []
@@ -163,6 +175,7 @@ def run(cfg: Config, full: bool = False, timeout: int | None = None, jobs: int |
         telemetry.record_timing(cfg, job.name, job.secs, job.rc == 0, full)
     for name in failed:
         print(f"FAILED: {name}")
+    record_result(cfg, failed, full)
     if failed:
         return 1
     print(f"All checks passed. ({time.monotonic() - start:.0f}s)")

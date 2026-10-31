@@ -16,6 +16,7 @@ USAGE = """usage: ravdo <command> [args]
   check [--full] [--timeout S] [--jobs N]
   format | lint | test [--full] [--jobs N] | run | shot     run the command in ravdo.toml [commands]
   telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)
+  worker launch|watch     start a Herdr worker on a task / watch it for events (see `ravdo worker`)
   scan                    privacy scan
   version
   <name> [args]           a plugin: ravdo-<name> in .ravdo-plugins/, .ravdo/plugins/ or PATH

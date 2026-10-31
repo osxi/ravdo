@@ -53,5 +53,6 @@ class ProcessDocsTest(unittest.TestCase):
         for key in ("hotspots.files", "policy.max_codex", "policy.wait_on_limits", "policy.codex_retry_cap"):
             self.assertIn(f"`{key}`", body)
         for phrase in ("| Provider |", "Codex", "keep current model", "continue from where you left off",
-                       "BLOCKED", "READY", "HANDOFF COMPLETE", "Review fixes", "Context"):
+                       "BLOCKED", "READY", "HANDOFF COMPLETE", "Review fixes", "Context", "worker launch",
+                       "worker watch", "HERDR_WS", "AGENT_NAME", "agent_not_ready", "not a stable API"):
             self.assertIn(phrase, body)

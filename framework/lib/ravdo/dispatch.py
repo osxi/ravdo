@@ -6,7 +6,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import backlog_create, board, check, config, doctor, init, plugins, privacy_scan, records, telemetry
+from . import backlog_create, board, check, config, doctor, init, plugins, privacy_scan, records, telemetry, worker
 
 Handler = Callable[[config.Config | None, list[str]], int]
 
@@ -65,6 +65,7 @@ BUILTINS: dict[str, Builtin] = {
         lambda cfg, rest: privacy_scan.main(cfg.root, tuple(cfg.get("privacy", "skip_prefixes", default=[])))
     ),
     "check": Builtin(lambda cfg, rest: check.main(cfg, rest)),
+    "worker": Builtin(lambda cfg, rest: worker.main(cfg, rest)),
     **{name: passthrough(name) for name in ("format", "lint", "test", "run", "shot")},
 }
 

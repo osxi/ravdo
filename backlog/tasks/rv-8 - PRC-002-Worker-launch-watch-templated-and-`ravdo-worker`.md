@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 01:02'
+updated_date: '2026-10-31 01:05'
 labels:
   - P1
   - size-M
@@ -43,9 +43,9 @@ Herdr's CLI output is not a stable API: pin what the scripts rely on in the docs
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `ravdo worker launch` creates the worktree, installs permissions, starts the agent and sends the filled contract
-- [ ] #2 `ravdo worker watch` prints READY, BLOCKED, dirty-handoff, idle and gone events
-- [ ] #3 Tests with a fake herdr cover launch and watch
-- [ ] #4 ravdo worker launch and watch run through the command dispatch table so a project can override them with an executable in any language
-- [ ] #5 The watcher's READY, correction-round and dirty-handoff rules, workspace and agent-name overrides, trust-prompt handling and Codex launch flags match the source workflow
+- [x] #1 `ravdo worker launch` creates the worktree, installs permissions, starts the agent and sends the filled contract
+- [x] #2 `ravdo worker watch` prints READY, BLOCKED, dirty-handoff, idle and gone events
+- [x] #3 Tests with a fake herdr cover launch and watch
+- [x] #4 ravdo worker launch and watch run through the command dispatch table so a project can override them with an executable in any language
+- [x] #5 The watcher's READY, correction-round and dirty-handoff rules, workspace and agent-name overrides, trust-prompt handling and Codex launch flags match the source workflow
 <!-- AC:END -->

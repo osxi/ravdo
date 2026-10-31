@@ -87,6 +87,26 @@ off.
    to the main branch, mark the task Done, commit the CIR draft from the handoff).
 5. Close the pane and remove the worktree.
 
+### Launching and watching
+
+`.ravdo/ravdo worker launch <N> <slug> <kind> <model> <effort> "<refs>" "<notes>"` creates the
+worktree and branch (`feat/<prefix>-N-slug`, label `<prefix>-N`), installs the worker permissions
+(a local settings file, or for Codex `.codex/rules/worker.local.rules`; push, remote and `gh` denied), starts
+the agent (the kinds are in the command's usage) with an explicit model and effort, and sends the filled contract. The model must be in
+`models.allowed`. It prints the claim command (claiming stays your step, on the main branch) and the
+watch line to arm a Monitor with. Env overrides: `HERDR_WS` (the workspace to open from; a closed
+workspace moves focus to another project and breaks `--base main`) and `AGENT_NAME` (two parts of
+one task at once). A first-launch trust prompt returns `agent_not_ready`: the launcher reads the
+pane, confirms it and retries once.
+
+`.ravdo/ravdo worker watch <agent> <worktree> <handoff> [min-commits] [must-contain]` is the monitor
+below. Both run through the command table, so a project can replace either with an override.
+
+Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `workspace list`
+(`result.workspaces[].workspace_id`, `focused`), `worktree create` (`result.worktree.path`,
+`result.root_pane.pane_id`), `agent start|prompt|read|send-keys|wait`, and `agent get`
+(`result.agent.agent_status`: working, idle, blocked, done). Re-check these after a Herdr update.
+
 ### Herdr monitor
 
 The monitor speaks only on: BLOCKED, READY, a finished handoff over a dirty worktree, about

@@ -2,15 +2,17 @@
 
 Reading tier: worker reference (on demand).
 
-RV-49 audits the implementation at this slice. ADR-0007 (proposed, pending human acceptance)
-defines the common target contract, building on accepted ADR-0005 and ADR-0006. The table
+RV-49 audits the implementation at this slice. Accepted ADR-0007 defines the common target
+contract, building on accepted ADR-0005 and ADR-0006. RV-59 implements its shared transport
+(`ravdo/adapter.py`) and shared conformance checks (`ravdo/adapter_conformance.py`); the board
+runs on both. The table
 distinguishes today's BYO route from a proposed profile; a whole-command override does not
 replace internal callers. Follow-ups are in milestone m-9. No missing adapter is implemented
 by this inventory.
 
 | Seam and interface evidence | Bundled default today | BYO path today | Conformance status and gap |
 | --- | --- | --- | --- |
-| Board: `board_backend.Backend.call`, `resolve`; fixed JSON verbs and normalized task shape | `backlog-md`, in process; executable `ravdo-board-backlog-md` | `[board] backend`: name resolves `ravdo-board-<name>` in project, bundled, PATH order, or explicit executable path; bundled `cli-bridge` and `ravdo.board_sdk` ([guide](bring-your-own-board.md)) | Existing `ravdo board conformance [name\|path]`, `tests/test_board_backend.py`; shared transport negotiation/error/timeout coverage still needs RV-59 |
+| Board: `board_backend.Backend.call`, `resolve`; fixed JSON verbs and normalized task shape | `backlog-md`, in process; executable `ravdo-board-backlog-md` | `[board] backend`: name resolves `ravdo-board-<name>` in project, bundled, PATH order, or explicit executable path; bundled `cli-bridge` and `ravdo.board_sdk` ([guide](bring-your-own-board.md)) | `ravdo board conformance [name\|path]` (board checks plus the shared ones), `tests/test_board_backend.py`; host transport, negotiation, error, timeout and no-fallback tests in `tests/test_adapter.py` (RV-59) |
 | Records store: `records.records`, `new`, `validate`, `sync`; board `records-sync` handles tracker views only | Markdown in `docs/records/{adr,cdr,cir}`, generated index | `[commands.override] records` replaces that public command only; `check` and `init` still call the fixed implementation | `tests/test_records.py` are unit tests, no store conformance; RV-60 |
 | Telemetry store: `telemetry/store.py:Store.load/append`; direct construction in `telemetry/__init__.py` | Append-only `telemetry/*.jsonl`, latest record per id wins | `[commands.override] telemetry` replaces its CLI only; command/check timings still construct JSONL Store | `tests/test_telemetry.py` are unit tests, no store conformance; RV-61 (RV-14 concerns user storage/sharing, not store selection) |
 | Check runner: `check.run`, `quick_steps`, `wait_jobs` | Python quick gates then bounded parallel shell jobs, logs and timing | `[commands.override] check`; configure `[check] jobs`, `timeout`, `extra` | `tests/test_check.py` test bundled behavior, no runner conformance; RV-62 |
@@ -24,12 +26,15 @@ by this inventory.
 ## Proposed profiles (not implemented)
 
 All structured profiles share `capabilities`, protocol 1 environment, JSON objects and
-error semantics from ADR-0007. These are starting contracts for the linked implementation
+error semantics from ADR-0007, through `adapter.Adapter` (`adapter.resolve(cfg, seam, value)`
+finds `ravdo-<seam>-<name>` or a path, with no fallback). A seam suite runs
+`adapter_conformance.first` and `last` around its profile checks. The shared transport/board
+row below is implemented (RV-59). These are starting contracts for the linked implementation
 tasks; selectors and complete field schemas must ship with those tasks.
 
 | Profile | Domain verbs / payload and result | Required semantic conformance | Gap task |
 | --- | --- | --- | --- |
-| Shared transport / board | Keep all existing board verbs and shapes in `plugins.md`; negotiate `capabilities` before required operations | Existing board semantics plus transport validation, timeout cleanup and no fallback | RV-59 |
+| Shared transport / board (implemented) | Keep all existing board verbs and shapes in `plugins.md`; board negotiates `capabilities` where it reads them, so `ready` stays one process | Existing board semantics plus transport validation, timeout cleanup and no fallback | RV-59 |
 | Records store | `list` (kind -> record metadata), `get` (id -> metadata/body), `create` (kind/title/body -> record), `validate` (-> problems), `sync` (-> changes/index metadata) | Unique numbering, status validation, generated index and normalized tracker view without requiring the remote store to expose local Markdown paths | RV-60 |
 | Telemetry store | `load` (collection -> records keyed by id), `append` (collection/record -> written boolean) | Latest-id-wins, duplicate append is a no-op, counts only; timing failure remains nonfatal | RV-61 |
 | Check runner | `run` (full/timeout/jobs and resolved job specs -> success and job results) | Quick gates before jobs, full selection, concurrency cap, logs, failed-job status and child cleanup | RV-62 |

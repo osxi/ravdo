@@ -1,86 +1,72 @@
-"""Which board backend serves this project, and how core calls it (ADR-0006).
+"""Which board backend serves this project, and how core calls it (ADR-0006, ADR-0007).
 
 `[board] backend` is "backlog-md" by default: the bundled backend, run in process. Any other name
 resolves to `ravdo-board-<name>` through the plugin lookup (project plugin dir, .ravdo/plugins/,
-PATH); a value with a slash is a path, relative to the project root. Those run as one subprocess
-per verb: `<exe> <verb> [args]`, JSON payload on stdin, JSON result on stdout, exit 0 on success
-or 1 with {"error": "..."}. Contract: docs/process/plugins.md.
+PATH); a value with a slash is a path, relative to the project root. Those run on the shared
+adapter transport (adapter.py): one subprocess per verb, JSON in and out, exit 0 on success or 1
+with {"error": "..."}. Contract: docs/process/plugins.md.
 """
 
-import json
-import subprocess
 import sys
 from pathlib import Path
 
-from . import backlog_md, config, plugins
+from . import adapter, backlog_md, config, plugins, taskshape
 from .taskshape import FIELDS  # noqa: F401  (re-exported: the normalized task keys)
 
 DEFAULT = backlog_md.NAME
+TIMEOUT = 120  # seconds per verb; above cli-bridge's own 60s per mapped command
+# Result keys core reads, checked on every call (records-sync differs with --check).
+RESULTS = {
+    "list": {"tasks": list},
+    "get": {"task": dict},
+    "create": {"task": dict},
+    "update-status": {"task": dict},
+    "validate": {"problems": list},
+    "milestones": {"milestones": list},
+    "snapshot": {"tasks": list, "milestones": list, "problems": list},
+    "init": {"created": list},
+}
 
 
-class BackendError(Exception):
+class BackendError(adapter.AdapterError):
     pass
 
 
-class Backend:
+class Backend(adapter.Adapter):
+    """The board profile. Negotiation is lazy: `ready` stays one process (snapshot), and
+    capabilities are validated where they are consulted (has, passthrough, install, conformance).
+    """
+
+    error = BackendError
+
     def __init__(self, cfg: config.Config, name: str, path: Path, in_process: bool = False):
-        self.cfg, self.name, self.path, self.in_process = cfg, name, path, in_process
-        self._capabilities: dict | None = None
+        super().__init__(
+            cfg,
+            "board",
+            name,
+            path,
+            required=taskshape.VERBS,
+            results=RESULTS,
+            extra={"passthrough": bool},
+            negotiate=False,
+            timeout=TIMEOUT,
+        )
+        self.in_process = in_process
 
-    def call(self, verb: str, *args: str, payload: dict | None = None) -> dict:
-        """Run one verb and return its JSON result; BackendError when it fails."""
+    @property
+    def label(self) -> str:
+        return f"board backend {self.name}"
+
+    def exchange(self, verb: str, args: list[str], payload: dict | None) -> tuple[int, dict]:
         if self.in_process:
-            rc, out = backlog_md.handle(self.cfg, verb, list(args), payload)
-        else:
-            rc, out = self._spawn(verb, list(args), payload)
-        if rc:
-            raise BackendError(f"board backend {self.name}: {verb}: {out.get('error', 'failed')}")
-        return out
-
-    def _spawn(self, verb: str, args: list[str], payload: dict | None) -> tuple[int, dict]:
-        if not plugins.executable(self.path):
-            raise BackendError(
-                f"board backend {self.name}: {self.path} is missing or not executable"
-            )
-        with plugins.protocol_env(self.cfg) as env:
-            try:
-                done = subprocess.run(
-                    [str(self.path), verb, *args],
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    input=json.dumps(payload or {}),
-                    cwd=self.cfg.root,
-                    check=False,
-                )
-            except OSError as err:
-                raise BackendError(
-                    f"board backend {self.name}: cannot run {self.path}: {err.strerror}"
-                ) from None
-        try:
-            out = json.loads(done.stdout)
-        except json.JSONDecodeError:
-            detail = (done.stderr or done.stdout).strip()[:300]
-            raise BackendError(
-                f"board backend {self.name}: {verb}: output is not JSON: {detail}"
-            ) from None
-        if not isinstance(out, dict):
-            raise BackendError(f"board backend {self.name}: {verb}: output is not a JSON object")
-        return done.returncode, out
-
-    def capabilities(self) -> dict:
-        if self._capabilities is None:
-            self._capabilities = self.call("capabilities")
-        return self._capabilities
-
-    def has(self, verb: str) -> bool:
-        return verb in self.capabilities().get("verbs", [])
+            return backlog_md.handle(self.cfg, verb, args, payload)
+        return super().exchange(verb, args, payload)
 
     def passthrough(self, extra: list[str]) -> int:
         """`ravdo backlog <extra>`: the backend's own CLI, when it has one."""
         if self.in_process:
             return backlog_md.passthrough(self.cfg, extra)
-        if not self.capabilities().get("passthrough"):
+        if not self.capabilities(complete=False).get("passthrough"):  # a CLI needs no verbs
             print(f"ravdo: board backend {self.name} has no CLI passthrough", file=sys.stderr)
             return 1
         return plugins.run(self.path, ["cli", *extra], self.cfg)
@@ -90,14 +76,15 @@ def resolve(cfg: config.Config) -> Backend:
     value = cfg.get("board", "backend") or DEFAULT
     if value == DEFAULT:
         return Backend(cfg, DEFAULT, plugins.BUNDLED / f"ravdo-board-{DEFAULT}", in_process=True)
-    if "/" in value:
-        return Backend(cfg, value, plugins.override_path(cfg, value))
-    path = plugins.find(f"board-{value}", cfg)
-    if path is None:
+    try:
+        name, path = adapter.locate(cfg, "board", value)
+    except adapter.AdapterError:
         raise BackendError(
-            f"board backend {value!r}: no ravdo-board-{value} in {plugins.where(cfg)}"
-        )
-    return Backend(cfg, value, path)
+            f"board backend {value!r}: no ravdo-board-{value} in {plugins.where(cfg)}",
+            "board",
+            code="unavailable",
+        ) from None
+    return Backend(cfg, name, path)
 
 
 def for_root(root: Path) -> Backend:

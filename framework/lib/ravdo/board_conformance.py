@@ -2,8 +2,9 @@
 
 `ravdo board conformance [name|path]` runs every verb of a backend (default: the configured one)
 over the JSON protocol against a fresh scratch project, including concurrent creates, and exits
-1 on any failure. `ravdo board <verb> [args]` calls one verb and prints its JSON (stdin is the
-payload for create, records-sync and init).
+1 on any failure. The shared adapter checks (adapter_conformance) run first and last.
+`ravdo board <verb> [args]` calls one verb and prints its JSON (stdin is the payload for create,
+records-sync and init).
 """
 
 import json
@@ -13,33 +14,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import board_backend, config, plugins, taskshape
+from . import adapter_conformance, board_backend, config, plugins, taskshape
 
 PAYLOAD_VERBS = ("create", "records-sync", "init")
 RACERS = 4
 
 
-class Suite:
-    def __init__(self, backend: board_backend.Backend):
-        self.backend, self.made, self.results = backend, {}, []
-
-    def check(self, name: str, test) -> None:
-        try:
-            detail = test() or ""
-            self.results.append((name, True, detail))
-        except (AssertionError, board_backend.BackendError, KeyError, TypeError, ValueError) as err:
-            self.results.append((name, False, f"{type(err).__name__}: {err}"))
-
-    def call(self, verb: str, *args: str, payload: dict | None = None) -> dict:
-        return self.backend.call(verb, *args, payload=payload)
-
-    def fails(self, verb: str, *args: str, payload: dict | None = None) -> str:
-        try:
-            self.call(verb, *args, payload=payload)
-        except board_backend.BackendError as err:
-            return str(err)
-        raise AssertionError(f"{verb} {' '.join(args)} succeeded but must fail")
-
+class Suite(adapter_conformance.Suite):
     def shaped(self, task: dict) -> dict:
         bad = taskshape.problems(task)
         assert not bad, "; ".join(bad)
@@ -76,14 +57,6 @@ class Suite:
 
 
 def checks(s: Suite) -> None:
-    def capabilities():
-        caps = s.backend.capabilities()
-        assert caps.get("protocol") == plugins.PROTOCOL, f"protocol is {caps.get('protocol')!r}"
-        missing = [v for v in taskshape.VERBS if v not in caps.get("verbs", [])]
-        assert not missing, f"verbs missing: {', '.join(missing)}"
-        assert isinstance(caps.get("passthrough", False), bool), "passthrough must be true or false"
-        return caps.get("name", "")
-
     def init():
         if not s.backend.has("init"):
             return "no init verb (optional)"
@@ -204,11 +177,8 @@ def checks(s: Suite) -> None:
         assert got["milestones"] == s.call("milestones")["milestones"], "milestones differ"
         assert got["problems"] == s.call("validate")["problems"], "problems differ from validate"
 
-    def unknown_verb():
-        s.fails("no-such-verb")
-
+    adapter_conformance.first(s)
     for name, test in (
-        ("capabilities", capabilities),
         ("init", init),
         ("empty board", empty),
         ("milestones", milestones),
@@ -223,9 +193,9 @@ def checks(s: Suite) -> None:
         ("validate", validate),
         ("records-sync", records_sync),
         ("snapshot", snapshot),
-        ("unknown verb", unknown_verb),
     ):
         s.check(name, test)
+    adapter_conformance.last(s)
 
 
 def target(spec: str, cfg: config.Config | None) -> tuple[str, Path]:

@@ -1,11 +1,11 @@
 ---
 id: RV-11
 title: '[PRC-005] Wave and integration playbooks, shared lessons'
-status: In Progress
+status: Done
 assignee:
   - '@rv11'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 03:20'
+updated_date: '2026-10-31 03:23'
 labels:
   - P1
   - size-M
@@ -40,7 +40,13 @@ Doc test from PRC-001; the leak check (EN-001) over the new docs.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 wave.md and integration.md describe the loop with the exact ravdo commands
-- [ ] #2 lessons.md holds the generic lessons and none of the source project's names
-- [ ] #3 Project lessons stay in the project's docs/process/lessons.md
+- [x] #1 wave.md and integration.md describe the loop with the exact ravdo commands
+- [x] #2 lessons.md holds the generic lessons and none of the source project's names
+- [x] #3 Project lessons stay in the project's docs/process/lessons.md
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added wave.md, expanded integration.md, added shared lessons.md; project lessons stay in docs/process/lessons.md.
+<!-- SECTION:NOTES:END -->

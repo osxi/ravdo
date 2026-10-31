@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv34'
 created_date: '2026-10-30 21:50'
-updated_date: '2026-10-31 01:07'
+updated_date: '2026-10-31 01:16'
 labels:
   - P3
   - size-S
@@ -23,5 +23,11 @@ Only the debt gate is computed. Hint when needs-decision tasks are open.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ready prints a line naming open needs-decision tasks as a possible fork gate, covered by a test
+- [x] #1 ready prints a line naming open needs-decision tasks as a possible fork gate, covered by a test
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added one possible fork gate hint naming open needs-decision task IDs in numeric order. Tests cover open To Do/In Progress decisions across lane filters, exclusion of Done/archived decisions, and absence without open decisions. Captured RED, then board suite GREEN (17 tests); observed the hint through ready. Task remains In Progress for coordinator review.
+<!-- SECTION:NOTES:END -->

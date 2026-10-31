@@ -3,6 +3,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import support
 from ravdo import board
@@ -53,6 +54,37 @@ class BoardTest(unittest.TestCase):
             task(3),
         )
         self.assertEqual([t["id"] for t in board.decisions(b)], ["RV-1"])
+
+    def test_ready_hints_at_a_possible_fork_gate_with_open_decision_ids(self):
+        b = tasks(
+            task(12, status="In Progress", labels=["needs-decision", "lane-docs"]),
+            task(2, labels=["needs-decision"]),
+            task(3, status="Done", labels=["needs-decision"]),
+            {**task(4, labels=["needs-decision"]), "archived": True},
+            task(5, labels=["lane-core"]),
+        )
+        out = io.StringIO()
+        with patch.object(board, "load", return_value=b), patch.object(
+            board, "milestones", return_value={"m-1"}
+        ), contextlib.redirect_stdout(out):
+            result = board.main(["--lane", "core"], Path("."))
+        self.assertEqual(result, 0)
+        hints = [line for line in out.getvalue().splitlines() if "possible fork gate" in line]
+        self.assertEqual(hints, ["possible fork gate (needs-decision): RV-2, RV-12"])
+        self.assertIn("1 ready, 1 in progress, 1/4 done", out.getvalue())
+
+    def test_ready_has_no_fork_gate_hint_without_open_decisions(self):
+        b = tasks(
+            task(1),
+            task(2, status="Done", labels=["needs-decision"]),
+            {**task(3, labels=["needs-decision"]), "archived": True},
+        )
+        out = io.StringIO()
+        with patch.object(board, "load", return_value=b), patch.object(
+            board, "milestones", return_value={"m-1"}
+        ), contextlib.redirect_stdout(out):
+            self.assertEqual(board.main([], Path(".")), 0)
+        self.assertNotIn("fork gate", out.getvalue())
 
     def test_debt_counts_done_tasks_with_the_label_only(self):
         b = tasks(

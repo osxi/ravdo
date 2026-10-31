@@ -160,8 +160,11 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
     progress = [t for t in tasks.values() if t.get("status") == "In Progress"]
     for t in progress:
         print(f"{t['id']:>6}  (in progress) {t['title']}")
-    for t in decisions(tasks):
+    pending_decisions = decisions(tasks)
+    for t in pending_decisions:
         print(f"{t['id']:>6}  (needs your decision) {t['title']}")
+    if pending_decisions:
+        print("possible fork gate (needs-decision): " + ", ".join(t["id"] for t in pending_decisions))
     owed = debt(tasks, label)
     if owed:
         due = "HUMAN GATE DUE" if gate_due(tasks, label, threshold) else f"gate at {threshold}"

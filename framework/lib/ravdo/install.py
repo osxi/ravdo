@@ -10,14 +10,13 @@ it (--allow-dirty). `init --self` sets up the ravdo repo itself (init.py).
 import argparse
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from . import board_backend, config, init, lock, records
+from . import board_backend, config, init, init_questions, lock, plugins, records
 
 BLOCK_FILES = ("AGENTS.md", "CLAUDE.md", ".gitignore")
 PLUGINS_README = """# Project plugins
@@ -75,6 +74,13 @@ def parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--board-backend", help=f"board backend (default {board_backend.DEFAULT})")
     p.add_argument("--name", help="project name (default: the directory name)")
     p.add_argument("--prefix", help="task id prefix, 2-4 letters (default: from the name)")
+    p.add_argument("--stack", help="stack (default: detected from marker files, else generic)")
+    p.add_argument("--kind", help="game, app, cli or library (default: app; game for godot)")
+    p.add_argument("--agents", help="comma list of claude, codex (default: both)")
+    p.add_argument("--push", help="yes/no: push after integrating (default: no)")
+    p.add_argument("--spelling", help="off or en-US (default: off)")
+    p.add_argument("--license", help="open or closed (default: open)")
+    p.add_argument("-y", "--yes", action="store_true", help="accept every default; never prompt")
     return p.parse_args(argv)
 
 
@@ -174,24 +180,6 @@ def commit(root: Path, paths: list[str], message: str) -> None:
 # --- preflight ---
 
 
-def default_prefix(name: str) -> str:
-    words = re.findall(r"[A-Za-z]+", name)
-    initials = "".join(w[0] for w in words)
-    letters = "".join(words)
-    return (initials if len(initials) >= 2 else letters[:2] if len(letters) >= 2 else "AB")[
-        :4
-    ].upper()
-
-
-def choose_backend(flag: str | None) -> str:
-    if flag:
-        return flag
-    if sys.stdin.isatty():
-        answer = input(f"Board backend [{board_backend.DEFAULT}]: ").strip()
-        return answer or board_backend.DEFAULT
-    return board_backend.DEFAULT
-
-
 def preflight(target: Path, args: argparse.Namespace) -> tuple[bool, bool]:
     """Refuse unsafe writes. Returns (is a git repo, is an existing project)."""
     if target.exists() and not target.is_dir():
@@ -212,8 +200,6 @@ def preflight(target: Path, args: argparse.Namespace) -> tuple[bool, bool]:
             "init installs from a ravdo checkout (framework/ and scaffold/); "
             "run its framework/ravdo"
         )
-    if args.prefix is not None and not re.fullmatch(r"[A-Za-z]{2,4}", args.prefix):
-        raise Refused(f"prefix {args.prefix!r} must be 2-4 letters")
     top = git(probe, "rev-parse", "--show-toplevel", check=False)
     is_repo = top.returncode == 0
     if is_repo and Path(top.stdout.strip()).resolve() != target:
@@ -237,12 +223,28 @@ def preflight(target: Path, args: argparse.Namespace) -> tuple[bool, bool]:
     return is_repo, existing
 
 
+def discovered_backends(target: Path) -> list[str]:
+    """The board backends found in the bundled and project plugin directories, default first."""
+    cfg = config.Config(target, config.DEFAULTS)
+    names = {c[len("board-") :] for c, _, _ in plugins.discover(cfg) if c.startswith("board-")}
+    return [board_backend.DEFAULT, *sorted(names - {board_backend.DEFAULT})]
+
+
 def check_backend(target: Path, name: str) -> None:
+    """Whether `name` resolves (PATH and explicit paths included); raises Refused when not."""
     cfg = config.Config(target, config.merge(config.DEFAULTS, {"board": {"backend": name}}))
     try:
         board_backend.resolve(cfg).capabilities()
     except board_backend.BackendError as err:
         raise Refused(str(err)) from None
+
+
+def backend_exists(target: Path, name: str) -> bool:
+    try:
+        check_backend(target, name)
+    except Refused:
+        return False
+    return True
 
 
 # --- the install ---
@@ -263,7 +265,7 @@ def copy_framework(target: Path) -> list[str]:
     return out
 
 
-def config_text(name: str, prefix: str, backend: str) -> str:
+def config_text(a: init_questions.Answers) -> str:
     q = json.dumps  # a JSON string is a valid TOML basic string
     return f"""# ravdo project settings. Defaults and every key: .ravdo/lib/ravdo/config.py.
 
@@ -272,10 +274,12 @@ mode = "installed"
 protocol = 1
 
 [project]
-name = {q(name)}
-prefix = {q(prefix)}
-kind = "app"
-stack = "generic"
+name = {q(a.name)}
+prefix = {q(a.prefix)}
+kind = {q(a.kind)}
+stack = {q(a.stack)}
+agents = {q(a.agents)}
+spelling = {q(a.spelling)}
 
 [commands]
 # The project's own commands; `.ravdo/ravdo check` runs lint and test (empty ones are skipped).
@@ -284,7 +288,13 @@ lint = ""
 test = ""
 
 [board]
-backend = {q(backend)}
+backend = {q(a.backend)}
+
+[policy]
+push_after_integrate = {"true" if a.push else "false"}
+
+[licensing]
+mode = {q(a.license)}
 """
 
 
@@ -305,10 +315,13 @@ def seed_tasks(cfg: config.Config, existing: bool) -> list[str]:
 
 def install(target: Path, args: argparse.Namespace) -> int:
     is_repo, existing = preflight(target, args)
-    backend = choose_backend(args.board_backend)
-    check_backend(target, backend)
-    name = args.name or target.name
-    prefix = (args.prefix or default_prefix(name)).upper()
+    try:
+        answers = init_questions.collect(
+            target, args, discovered_backends(target), lambda name: backend_exists(target, name)
+        )
+    except init_questions.BadAnswer as err:
+        raise Refused(str(err)) from None
+    check_backend(target, answers.backend)
 
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:
@@ -316,7 +329,7 @@ def install(target: Path, args: argparse.Namespace) -> int:
     before = changed_paths(target)
     index_existed = (target / records.INDEX).exists()
     written = copy_framework(target)
-    (target / config.CONFIG_NAME).write_text(config_text(name, prefix, backend), encoding="utf-8")
+    (target / config.CONFIG_NAME).write_text(config_text(answers), encoding="utf-8")
     written.append(config.CONFIG_NAME)
     cfg = config.load(target)
     written += init.apply_blocks(target, cfg)

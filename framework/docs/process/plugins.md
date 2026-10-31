@@ -100,6 +100,7 @@ JSON object on stdout: exit 0 on success, or exit 1 with `{"error": "..."}`.
 | `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "criteria"?: [text], "body"?}` | `{"task": task}` |
 | `update-status <id> <status>` | | `{"task": task}` |
 | `validate` | | `{"problems": [text]}`: what only the backend can see |
+| `snapshot` (optional) | | `{"tasks", "milestones", "problems"}`: `list`, `milestones` and `validate` in one call; `ready` asks for it first and falls back to the three verbs when it fails |
 | `milestones` | | `{"milestones": [{"id", "title"}]}` |
 | `records-sync [--check]` | `{"records": [{"kind", "id", "number", "title", "path"}]}` | `{"changes": n}`, or with `--check` `{"problems": [text]}` |
 | `init` (optional) | `{"name", "prefix"}` | `{"created": [path]}`: the backend's own scaffold |

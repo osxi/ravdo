@@ -129,6 +129,46 @@ class SwitchBackendTest(unittest.TestCase):
         self.assertNotIn("[X-2]", out.stdout)
         self.assertIn("1 ready, 0 in progress, 0/2 done", out.stdout)
 
+    def counting_backend(self, root: Path, refuse: str = "") -> Path:
+        """A wrapper that logs each process start, then runs the reference backend (refusing `refuse`)."""
+        wrapper = root / "counting-board"
+        wrapper.write_text(
+            "#!/bin/sh\n"
+            f'echo "$1" >> "{root}/starts.log"\n'
+            f'if [ "$1" = "{refuse}" ]; then echo \'{{"error": "unknown verb"}}\'; exit 1; fi\n'
+            f'exec "{REFERENCE}" "$@"\n')
+        wrapper.chmod(0o755)
+        return wrapper
+
+    def starts(self, root: Path) -> list[str]:
+        return (root / "starts.log").read_text().split()
+
+    def test_ready_starts_one_backend_process(self):
+        root = project()
+        wrapper = self.counting_backend(root)
+        (root / "ravdo.toml").write_text((root / "ravdo.toml").read_text() + f'[board]\nbackend = "{wrapper}"\n')
+        backend = board_backend.resolve(config.load(root))
+        backend.call("init", payload={"name": "demo", "prefix": "AB"})
+        backend.call("create", payload={"title": "[X-1] One", "milestone": "m-1", "criteria": ["c"]})
+        (root / "starts.log").unlink()
+        out = ravdo(root, "ready")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("1 ready, 0 in progress, 0/1 done", out.stdout)
+        self.assertEqual(self.starts(root), ["snapshot"])
+
+    def test_ready_falls_back_when_the_backend_has_no_snapshot(self):
+        root = project()
+        wrapper = self.counting_backend(root, refuse="snapshot")
+        (root / "ravdo.toml").write_text((root / "ravdo.toml").read_text() + f'[board]\nbackend = "{wrapper}"\n')
+        backend = board_backend.resolve(config.load(root))
+        backend.call("init", payload={"name": "demo", "prefix": "AB"})
+        backend.call("create", payload={"title": "[X-1] One", "milestone": "m-1", "criteria": ["c"]})
+        (root / "starts.log").unlink()
+        out = ravdo(root, "ready")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("1 ready, 0 in progress, 0/1 done", out.stdout)
+        self.assertEqual(self.starts(root), ["snapshot", "list", "milestones", "validate"])
+
     def test_backlog_passthrough_needs_a_backend_that_offers_one(self):
         out = ravdo(project(f'[board]\nbackend = "{REFERENCE}"\n'), "backlog", "task", "list")
         self.assertEqual(out.returncode, 1)

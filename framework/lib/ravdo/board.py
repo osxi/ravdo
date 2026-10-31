@@ -29,6 +29,20 @@ def validate(root: Path) -> list[str]:
     return board_backend.for_root(root).call("validate")["problems"]
 
 
+def snapshot(root: Path) -> tuple[dict[str, dict], set[str], list[str]]:
+    """Tasks, milestone ids and backend problems in one backend call (one process for a subprocess backend).
+
+    The `snapshot` verb is optional: a backend without it makes three calls instead.
+    """
+    backend = board_backend.for_root(root)
+    try:
+        found = backend.call("snapshot")
+        tasks = {t["id"].upper(): t for t in found["tasks"]}
+        return tasks, {m["id"] for m in found["milestones"]}, found["problems"]
+    except (board_backend.BackendError, KeyError, TypeError):
+        return load(root), milestones(root), validate(root)
+
+
 DECISION = "needs-decision"  # waits on the human; listed apart from ready work
 DEBT = "review-debt"  # default label: Done, but something only a human can judge is unchecked
 GATE_DEBT = 3  # default: this many debts make a human gate due
@@ -117,7 +131,7 @@ def ready(tasks: dict[str, dict], lane: str | None = None) -> list[dict]:
 
 def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_DEBT) -> int:
     lane = argv[argv.index("--lane") + 1] if "--lane" in argv else None
-    everything = load(root)
+    everything, known, backend_problems = snapshot(root)
     tasks = {k: t for k, t in everything.items() if not t.get("archived")}
     rows = ready(tasks, lane)
     for t in rows:
@@ -138,7 +152,7 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
         f"{len(rows)} ready, {len(progress)} in progress, "
         f"{sum(t.get('status') == 'Done' for t in tasks.values())}/{len(tasks)} done"
     )
-    bad = problems(everything, milestones(root)) + validate(root)
+    bad = problems(everything, known) + backend_problems
     for line in bad:
         print(f"board problem: {line}")
     return 1 if bad else 0

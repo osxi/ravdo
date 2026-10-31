@@ -1,9 +1,11 @@
 ---
 id: RV-10
 title: '[PRC-004] Kickoff playbook and templates'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv10'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-31 01:21'
 labels:
   - P0
   - size-M

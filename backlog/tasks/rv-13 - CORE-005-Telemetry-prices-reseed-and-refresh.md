@@ -1,11 +1,11 @@
 ---
 id: RV-13
 title: '[CORE-005] Telemetry prices: reseed and refresh'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 04:05'
+updated_date: '2026-10-31 04:18'
 labels:
   - P2
   - size-M

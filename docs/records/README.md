@@ -12,7 +12,7 @@ when to write one: `docs/process/records.md`.
 - [ADR-0004: ravdo develops itself in self mode](adr/0004-ravdo-develops-itself-in-self-mode.md) (accepted)
 - [ADR-0005: Commands are executables behind a versioned protocol](adr/0005-commands-are-executables-behind-a-versioned-protocol.md) (accepted)
 - [ADR-0006: The board backend is a plugin; Backlog.md is the default](adr/0006-the-board-backend-is-a-plugin-backlog-md-is-the-default.md) (accepted)
-- [ADR-0007: Common contract for swappable adapters](adr/0007-common-contract-for-swappable-adapters.md) (proposed; waiting on the human)
+- [ADR-0007: Common contract for swappable adapters](adr/0007-common-contract-for-swappable-adapters.md) (accepted)
 
 
 ## Change decisions

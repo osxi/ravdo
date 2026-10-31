@@ -5,12 +5,11 @@ status: Done
 assignee:
   - '@rv49'
 created_date: '2026-10-31 00:47'
-updated_date: '2026-10-31 03:15'
+updated_date: '2026-10-31 03:51'
 labels:
   - P0
   - size-L
   - lane-core
-  - needs-decision
 milestone: m-9
 dependencies: []
 ordinal: 49000
@@ -31,7 +30,7 @@ Implementing the gaps (follow-ups).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ADR accepted that defines the common adapter contract
+- [x] #1 ADR accepted that defines the common adapter contract
 - [x] #2 Inventory table in docs lists each seam with default, BYO path and conformance status
 - [x] #3 One follow-up task per gap, each with acceptance criteria and a milestone; doctor shows active backends
 <!-- AC:END -->
@@ -40,4 +39,6 @@ Implementing the gaps (follow-ups).
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented seam inventory in framework/docs/process/adapters.md with defaults, current BYO paths, proposed profile verbs, conformance status and one follow-up per gap (RV-59 through RV-68, all m-9). Added doctor backend summary and three regression tests; RED captured (3 failures), then test --full passed all 166 tests. ADR-0007 is proposed: framework/templates/adr.md explicitly reserves acceptance for a human, so AC1 remains unchecked pending human acceptance. No missing adapters implemented. Final verification and CIR draft are in reports/rv-49-handoff.md.
+
+ADR-0007 accepted by the human on 2026-10-30; no changes requested.
 <!-- SECTION:NOTES:END -->

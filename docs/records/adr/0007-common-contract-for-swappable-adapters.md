@@ -2,12 +2,12 @@
 id: decision-adr-7
 title: 'ADR-0007: Common contract for swappable adapters'
 date: '2026-10-30'
-status: proposed
+status: accepted
 ---
 
 # ADR-0007: Common contract for swappable adapters
 
-Status: proposed
+Status: accepted
 
 **Context.** ADR-0005 makes public commands replaceable executables. ADR-0006 adds a
 real board adapter: normalized data, named/path resolution and an executable conformance
@@ -17,7 +17,7 @@ have no runtime implementation. Replacing a public command also does not replace
 made inside other bundled commands. The [seam inventory](../../../framework/docs/process/adapters.md)
 records the observed implementation and one follow-up for each gap.
 
-**Decision (proposed; requires human acceptance).** Use one executable transport and a
+**Decision.** Use one executable transport and a
 small profile per seam. This extends the design of ADR-0005 and ADR-0006 without changing
 their existing wire formats or claiming that unimplemented profiles work today.
 
@@ -102,6 +102,6 @@ only the audit and doctor visibility. RV-59 through RV-68 implement the missing 
 and conformance after acceptance. Doctor reports actual fixed stores, selected command
 overrides, shell configuration and unavailable features without invoking any adapter action.
 The additional subprocess cost is acceptable; the Python core stays standard-library only.
-Acceptance of this record remains a human decision under the records template.
+**Acceptance.** Accepted by the human on 2026-10-30 in the coordinator session, with no changes; recorded on RV-49. Follow-ups RV-59 through RV-68 are now unblocked.
 
 **Links.** ADR-0002, ADR-0005, ADR-0006, RV-49, RV-59 through RV-68.

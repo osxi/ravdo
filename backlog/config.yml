@@ -13,3 +13,10 @@ bypass_git_hooks: false
 check_active_branches: true
 active_branch_days: 30
 task_prefix: "rv"
+types: ["feature", "bug", "chore", "spike", "docs", "human"]
+definition_of_done:
+  - "check --full is green"
+  - "Privacy scan is clean"
+  - "Worker handoff read and CIR linked in Final Summary"
+  - "Docs updated if behavior changed"
+  - "Follow-ups filed as tasks"

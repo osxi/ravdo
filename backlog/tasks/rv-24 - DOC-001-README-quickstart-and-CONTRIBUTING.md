@@ -12,7 +12,7 @@ milestone: m-7
 dependencies:
   - RV-2
   - RV-10
-priority: medium
+priority: high
 ordinal: 24000
 ---
 

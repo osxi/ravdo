@@ -12,7 +12,7 @@ labels:
   - lane-process
 milestone: m-4
 dependencies: []
-priority: medium
+priority: high
 ordinal: 37000
 ---
 

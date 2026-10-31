@@ -14,7 +14,7 @@ milestone: m-4
 dependencies:
   - RV-7
   - RV-28
-priority: medium
+priority: high
 ordinal: 8000
 ---
 

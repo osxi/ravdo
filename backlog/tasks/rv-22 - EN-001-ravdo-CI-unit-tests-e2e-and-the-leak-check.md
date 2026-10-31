@@ -12,7 +12,7 @@ labels:
 milestone: m-7
 dependencies:
   - RV-2
-priority: medium
+priority: high
 ordinal: 22000
 ---
 

@@ -14,6 +14,7 @@ milestone: m-1
 dependencies:
   - RV-1
 ordinal: 32000
+priority: high
 ---
 
 ## Description

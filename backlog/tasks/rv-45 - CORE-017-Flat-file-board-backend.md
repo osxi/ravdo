@@ -14,6 +14,7 @@ milestone: m-9
 dependencies:
   - RV-29
 ordinal: 45000
+priority: high
 ---
 
 ## Description

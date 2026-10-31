@@ -14,6 +14,7 @@ milestone: m-8
 dependencies:
   - RV-28
 ordinal: 42000
+priority: high
 ---
 
 ## Description

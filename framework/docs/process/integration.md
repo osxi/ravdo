@@ -20,7 +20,8 @@ conflicts inside a worker's branch.
    (when you escalated) and `regression` (if a later slice finds one).
 7. Confirm a user can reach the work from a fresh start before marking Done. If not, file a
    follow-up and say so in the CIR.
-8. Check off the criteria and mark the task Done.
+8. Check off the criteria and the Definition of Done items, set the Final Summary to the CIR link
+   (step 9), and mark the task Done.
 9. Write the CIR (`.ravdo/ravdo records new cir "Title"`) from the handoff's draft, the
    integration notes, the model and effort, and what was not verified.
 10. File follow-ups, each with an acceptance criterion and a milestone (`-m m-N`). Apply

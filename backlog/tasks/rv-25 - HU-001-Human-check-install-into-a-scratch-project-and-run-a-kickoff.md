@@ -13,8 +13,9 @@ milestone: m-2
 dependencies:
   - RV-2
   - RV-10
-priority: medium
+priority: high
 ordinal: 25000
+type: human
 ---
 
 ## Description

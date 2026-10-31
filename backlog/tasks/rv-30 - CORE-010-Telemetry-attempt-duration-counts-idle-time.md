@@ -15,6 +15,7 @@ milestone: m-5
 dependencies:
   - RV-12
 ordinal: 30000
+priority: medium
 ---
 
 ## Description

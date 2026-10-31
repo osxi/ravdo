@@ -12,6 +12,7 @@ milestone: m-4
 dependencies:
   - RV-49
 ordinal: 51000
+priority: high
 ---
 
 ## Description

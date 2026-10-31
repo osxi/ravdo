@@ -26,7 +26,7 @@ Task ids and roadmap ids are separate: the CLI assigns the former.
 
 Pass the filled description with actual newlines as `--description`. Add each observable
 criterion with a separate `--ac`. Set `-m <milestone-id>`, `-l P1,size-S,lane-<configured-lane>`
-and `--priority medium` as appropriate. Add `--depends-on <returned-task-id>` for real
+`--priority <high|medium|low>` and `--type <type>` as appropriate. Add `--depends-on <returned-task-id>` for real
 prerequisites; omit for independent tasks. Create prerequisites first. Human-only judgment
 uses `lane-human`; unresolved choices also use `needs-decision` with a question and options.
 
@@ -35,6 +35,19 @@ Example shape (replace placeholders before running):
 ```text
 .ravdo/ravdo backlog task create "[<CATEGORY>-001] First usable outcome" --description "<filled description>" -m <milestone-id> -l P1,size-S,lane-<lane> --priority medium --ac "<observable result>" --ac "<verification result>"
 ```
+
+## Fields
+
+Fill every field that has something real to say; leave the rest empty rather than padding.
+
+| Field | Use |
+| ----- | --- |
+| Priority | Derived from the P-label: P0 and P1 are `high`, P2 `medium`, P3 `low`. The label stays the ordering the ready list uses. |
+| Type | One of `feature`, `bug`, `chore`, `spike`, `docs`, `human` (`human` for `lane-human`). |
+| Implementation Plan | Scope decisions and approach, written when the task is claimed (`--plan`). |
+| Implementation Notes | Running notes from the coordinator or worker: provider, model and effort at claim, deviations, hotspots (`--append-notes`). |
+| Final Summary | One line linking the CIR (`CIR-NNNN`) when the task is done, plus follow-up ids. |
+| Definition of Done | The project defaults in `backlog/config.yml`; tick each at Done. Add task-specific items only when they differ. |
 
 Read back with `.ravdo/ravdo backlog task <task-id> --plain`, then run `.ravdo/ravdo ready`.
 When claiming work, set status and assignee through `backlog task edit` and add the plan with

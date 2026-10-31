@@ -109,7 +109,12 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     steps = [
         ("privacy scan", lambda: privacy_scan.main(root, skip, allow)),
         ("records", lambda: records.main(["check"], root, cfg.prefix)),
-        ("board", lambda: board.main([], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))),
+        (
+            "board",
+            lambda: board.main(
+                [], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
+            ),
+        ),
     ]
     if cfg.get("licensing", "check"):
         steps.append(("licensing", lambda: licensing.main(root, cfg.get("licensing"))))
@@ -140,7 +145,9 @@ def main(cfg: Config, args: list[str]) -> int:
     return run(cfg, full=full, timeout=timeout, jobs=jobs)
 
 
-def run(cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None) -> int:
+def run(
+    cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None
+) -> int:
     start = time.monotonic()
     for name, fn in quick_steps(cfg):
         print(f"== {name}", flush=True)
@@ -179,7 +186,9 @@ def passthrough_main(cfg: Config, name: str, args: list[str]) -> int:
     return passthrough(cfg, name, rest, full, jobs)
 
 
-def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False, jobs: int | None = None) -> int:
+def passthrough(
+    cfg: Config, name: str, extra: list[str], full: bool = False, jobs: int | None = None
+) -> int:
     """Run the command [commands].<name> (test --full uses test_full) with the extra arguments."""
     cmd = command_for(cfg, name, full)
     if not cmd:
@@ -187,4 +196,6 @@ def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False, jo
         return 2
     tail = " " + shlex.join(extra) if extra else ""
     env = {**os.environ, "RAVDO_JOBS": str(jobs)} if jobs else None
-    return telemetry.timed(cfg, name, full, lambda: subprocess.call(cmd + tail, shell=True, cwd=cfg.root, env=env))
+    return telemetry.timed(
+        cfg, name, full, lambda: subprocess.call(cmd + tail, shell=True, cwd=cfg.root, env=env)
+    )

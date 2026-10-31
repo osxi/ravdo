@@ -1,4 +1,4 @@
-"""The command table (ADR-0005): [commands.override], built-in, project plugins, bundled plugins, PATH."""
+"""Command table (ADR-0005): overrides, built-in, project plugins, bundled plugins, PATH."""
 
 import shutil  # noqa: F401  (tests patch shutil.which and subprocess.call through this module)
 import subprocess  # noqa: F401
@@ -6,7 +6,23 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import board, board_backend, board_conformance, check, config, doctor, hotspots, init, install, plugins, privacy_scan, records, spelling, telemetry, worker
+from . import (
+    board,
+    board_backend,
+    board_conformance,
+    check,
+    config,
+    doctor,
+    hotspots,
+    init,
+    install,
+    plugins,
+    privacy_scan,
+    records,
+    spelling,
+    telemetry,
+    worker,
+)
 
 Handler = Callable[[config.Config | None, list[str]], int]
 
@@ -32,7 +48,7 @@ def cmd_config(cfg: config.Config, rest: list[str]) -> int:
 
 
 def cmd_backlog(cfg: config.Config, extra: list[str]) -> int:
-    """`ravdo backlog <args>`: the board backend's own CLI (backlog-md: Backlog.md at the pinned version)."""
+    """`ravdo backlog <args>`: backend CLI (backlog-md: Backlog.md at the pinned version)."""
     try:
         return board_backend.resolve(cfg).passthrough(extra)
     except board_backend.BackendError as err:
@@ -50,14 +66,18 @@ BUILTINS: dict[str, Builtin] = {
     "doctor": Builtin(lambda cfg, rest: doctor.main(cfg, frozenset(BUILTINS))),
     "config": Builtin(cmd_config),
     "ready": Builtin(
-        lambda cfg, rest: board.main(rest, cfg.root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))
+        lambda cfg, rest: board.main(
+            rest, cfg.root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
+        )
     ),
     "backlog": Builtin(cmd_backlog),
     "board": Builtin(lambda cfg, rest: board_conformance.main(cfg, rest)),
     "records": Builtin(lambda cfg, rest: records.main(rest, cfg.root, cfg.prefix)),
     "telemetry": Builtin(lambda cfg, rest: telemetry.main(rest, cfg)),
     "scan": Builtin(
-        lambda cfg, rest: privacy_scan.main(cfg.root, tuple(cfg.get("privacy", "skip_prefixes", default=[])))
+        lambda cfg, rest: privacy_scan.main(
+            cfg.root, tuple(cfg.get("privacy", "skip_prefixes", default=[]))
+        )
     ),
     "check": Builtin(lambda cfg, rest: check.main(cfg, rest)),
     "spelling": Builtin(lambda cfg, rest: spelling.main(cfg)),
@@ -68,7 +88,7 @@ BUILTINS: dict[str, Builtin] = {
 
 
 def dispatch(cmd: str, rest: list[str], cfg: config.Config | None) -> int | None:
-    """Run `cmd` from the first place that has it. None: nothing has it. cfg is None outside a project."""
+    """Run `cmd` from the first place that has it; None if absent. cfg is None outside a project."""
     builtin = BUILTINS.get(cmd)
     if cfg is None:
         if builtin and not builtin.needs_project:

@@ -7,7 +7,13 @@ from datetime import datetime
 from . import sources, store
 from .settings import Settings, git, label
 
-SIGNALS = {"check_full": bool, "corrections": int, "accepted": bool, "escalated_to": str, "regression": bool}
+SIGNALS = {
+    "check_full": bool,
+    "corrections": int,
+    "accepted": bool,
+    "escalated_to": str,
+    "regression": bool,
+}
 
 
 def seconds(a: str, b: str) -> int:
@@ -22,8 +28,15 @@ def diff_shape(cfg: Settings, branch: str) -> dict:
     """Subsystem names and a hotspot count for the branch; path names themselves are dropped."""
     out = git(cfg.root, "diff", "--name-only", f"{cfg.base_branch}...{branch}")
     files = [f for f in out.splitlines() if f]
-    names = sorted(n for n, prefixes in cfg.subsystems.items() if any(f.startswith(tuple(prefixes)) for f in files))
-    return {"subsystems": [label(n) for n in names], "hotspots_touched": sum(f in cfg.hotspots for f in files)}
+    names = sorted(
+        n
+        for n, prefixes in cfg.subsystems.items()
+        if any(f.startswith(tuple(prefixes)) for f in files)
+    )
+    return {
+        "subsystems": [label(n) for n in names],
+        "hotspots_touched": sum(f in cfg.hotspots for f in files),
+    }
 
 
 def attempt_record(cfg: Settings, sess: sources.Session) -> dict:
@@ -53,18 +66,29 @@ def git_outcomes(cfg: Settings, db: store.Store, task: str) -> None:
     if db.load(store.OUTCOMES).get(f"{task}:accepted", {}).get("source") == "manual":
         return
     subjects = git(cfg.root, "log", cfg.base_branch, "--format=%s").splitlines()
-    pats = [re.compile(p.replace("{id}", re.escape(task)), re.I) for p in (cfg.merge_re, cfg.done_re)]
+    pats = [
+        re.compile(p.replace("{id}", re.escape(task)), re.I) for p in (cfg.merge_re, cfg.done_re)
+    ]
     if any(p.search(s) for p in pats for s in subjects):
         db.append(store.OUTCOMES, outcome_record(task, "accepted", True, "git"))
 
 
 def outcome_record(task: str, signal: str, value, source: str = "manual") -> dict:
-    return {"id": f"{task}:{signal}", "kind": "outcome", "task": task, "signal": signal,
-            "value": value, "source": source, "at": store.now()}
+    return {
+        "id": f"{task}:{signal}",
+        "kind": "outcome",
+        "task": task,
+        "signal": signal,
+        "value": value,
+        "source": source,
+        "at": store.now(),
+    }
 
 
-def run(cfg: Settings, db: store.Store, task: str | None, claude=None, codex=None) -> tuple[int, int, int]:
-    """Harvest one task (or all when None). Returns (sessions seen, records written, lines skipped)."""
+def run(
+    cfg: Settings, db: store.Store, task: str | None, claude=None, codex=None
+) -> tuple[int, int, int]:
+    """Harvest a task (all when None). Returns (sessions seen, records written, lines skipped)."""
     seen = written = skipped = 0
     tasks: set[str] = set()
     for sess in sources.sessions(cfg.owns, claude, codex):

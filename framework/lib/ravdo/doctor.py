@@ -1,5 +1,6 @@
 """`ravdo doctor`: tools, configuration, plugins and overrides."""
 
+import importlib.util
 import shutil
 import sys
 
@@ -26,6 +27,8 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
+        status = "available" if importlib.util.find_spec("ruff") else "not installed"
+        print(f"info    ruff {status} (dev-only; requirements-dev.txt)")
     print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
     return 1 if bad else 0
 
@@ -40,7 +43,11 @@ def plugin_lines(cfg: config.Config, line, builtins: frozenset[str]) -> None:
         if not plugins.executable(path):
             line(False, f"{path.name} is not executable", required=False)
         if cmd in builtins:
-            line(False, f"{path.name} is shadowed by the built-in; use [commands.override]", required=False)
+            line(
+                False,
+                f"{path.name} is shadowed by the built-in; use [commands.override]",
+                required=False,
+            )
     for cmd, value in sorted(cfg.get("commands", "override", default={}).items()):
         line(plugins.executable(plugins.override_path(cfg, value)), f"override {cmd} -> {value}")
 
@@ -52,6 +59,13 @@ def board_lines(cfg: config.Config, line) -> None:
         line(False, str(err))
         return
     where = "bundled" if backend.in_process else str(backend.path)
-    line(backend.in_process or plugins.executable(backend.path), f"board backend {backend.name} ({where})")
+    line(
+        backend.in_process or plugins.executable(backend.path),
+        f"board backend {backend.name} ({where})",
+    )
     if backend.name == board_backend.DEFAULT:
-        line(shutil.which("npx") is not None, "npx (Node.js; only for `ravdo backlog`)", required=False)
+        line(
+            shutil.which("npx") is not None,
+            "npx (Node.js; only for `ravdo backlog`)",
+            required=False,
+        )

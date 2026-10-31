@@ -1,0 +1,3 @@
+# Ruff (Astral), MIT: https://github.com/astral-sh/ruff
+# Development of ravdo itself only; never required by consuming projects.
+ruff==0.14.3

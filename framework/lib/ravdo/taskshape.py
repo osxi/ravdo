@@ -7,10 +7,30 @@ PRIORITIES = ("high", "medium", "low")
 # Every task carries exactly these keys. lane, milestone, priority and size may be None;
 # criteria is a list of {"text", "done"}; archived tasks count only toward roadmap id uniqueness.
 FIELDS = (
-    "id", "title", "status", "lane", "labels", "milestone", "dependencies", "priority", "size",
-    "criteria", "body", "archived", "draft",
+    "id",
+    "title",
+    "status",
+    "lane",
+    "labels",
+    "milestone",
+    "dependencies",
+    "priority",
+    "size",
+    "criteria",
+    "body",
+    "archived",
+    "draft",
 )
-VERBS = ("capabilities", "list", "get", "create", "update-status", "validate", "milestones", "records-sync")
+VERBS = (
+    "capabilities",
+    "list",
+    "get",
+    "create",
+    "update-status",
+    "validate",
+    "milestones",
+    "records-sync",
+)
 
 
 def roadmap_id(title: str) -> str | None:
@@ -34,12 +54,24 @@ def problems(task) -> list[str]:
         return out
     name = task["id"]
     types = {
-        "id": str, "title": str, "status": str, "labels": list, "dependencies": list, "criteria": list,
-        "body": str, "archived": bool, "draft": bool,
+        "id": str,
+        "title": str,
+        "status": str,
+        "labels": list,
+        "dependencies": list,
+        "criteria": list,
+        "body": str,
+        "archived": bool,
+        "draft": bool,
     }
-    out += [f"{name}: {k} is not {t.__name__}" for k, t in types.items() if not isinstance(task[k], t)]
-    out += [f"{name}: {k} is not text or null" for k in ("lane", "milestone", "size")
-            if task[k] is not None and not isinstance(task[k], str)]
+    out += [
+        f"{name}: {k} is not {t.__name__}" for k, t in types.items() if not isinstance(task[k], t)
+    ]
+    out += [
+        f"{name}: {k} is not text or null"
+        for k in ("lane", "milestone", "size")
+        if task[k] is not None and not isinstance(task[k], str)
+    ]
     if task["status"] not in STATUSES:
         out.append(f"{name}: status {task['status']!r} is not one of {', '.join(STATUSES)}")
     if task["priority"] not in (*PRIORITIES, None):

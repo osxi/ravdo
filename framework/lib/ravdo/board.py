@@ -14,7 +14,7 @@ PRIO = {"high": 0, "medium": 1, "low": 2}
 
 
 def load(root: Path, *, include_drafts: bool = False) -> dict[str, dict]:
-    """Task id (upper case) -> normalized task, archived ones flagged, from the project's backend."""
+    """Task id (upper case) -> normalized task, archived ones flagged, from the backend."""
     args = ["--drafts"] if include_drafts else []
     return {t["id"].upper(): t for t in board_backend.for_root(root).call("list", *args)["tasks"]}
 
@@ -129,7 +129,9 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
     for t in pending_decisions:
         print(f"{t['id']:>6}  (needs your decision) {t['title']}")
     if pending_decisions:
-        print("possible fork gate (needs-decision): " + ", ".join(t["id"] for t in pending_decisions))
+        print(
+            "possible fork gate (needs-decision): " + ", ".join(t["id"] for t in pending_decisions)
+        )
     owed = debt(tasks, label)
     if owed:
         due = "HUMAN GATE DUE" if gate_due(tasks, label, threshold) else f"gate at {threshold}"

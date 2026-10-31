@@ -15,7 +15,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import support
 from ravdo import config, dispatch, worker
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -27,7 +26,9 @@ with open(os.path.join(state, "calls.jsonl"), "a") as fh:
 def out(result):
     print(json.dumps({"result": result}))
 if argv[:2] == ["workspace", "list"]:
-    out({"workspaces": [{"workspace_id": "w1", "focused": False}, {"workspace_id": "w2", "focused": True}]})
+    out({"workspaces": [
+        {"workspace_id": "w1", "focused": False}, {"workspace_id": "w2", "focused": True}
+    ]})
 elif argv[:2] == ["worktree", "create"]:
     wt = os.environ["FAKE_WT"]
     os.makedirs(wt, exist_ok=True)
@@ -74,7 +75,11 @@ case "$1 $2" in
 esac
 """
 
-TOML = '[project]\nname = "demo"\nprefix = "rv"\n[board]\nbackend = "./ravdo-board-fake"\n[models]\nallowed = ["opus", "sonnet", "gpt-x"]\n'
+TOML = (
+    '[project]\nname = "demo"\nprefix = "rv"\n'
+    '[board]\nbackend = "./ravdo-board-fake"\n'
+    '[models]\nallowed = ["opus", "sonnet", "gpt-x"]\n'
+)
 
 
 def git(cwd, *args):
@@ -99,15 +104,25 @@ class WorkerTestBase(unittest.TestCase):
         board.write_text(FAKE_BOARD)
         board.chmod(board.stat().st_mode | stat.S_IXUSR)
         self.cfg = config.load(self.root)
-        env = {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "FAKE_DIR": str(self.state),
-               "FAKE_WT": str(self.wt)}
+        env = {
+            "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
+            "FAKE_DIR": str(self.state),
+            "FAKE_WT": str(self.wt),
+        }
         patcher = patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
         settle = patch.object(worker, "SETTLE_SECONDS", 0)
         settle.start()
         self.addCleanup(settle.stop)
-        for var in ("HERDR_WS", "AGENT_NAME", "FAKE_TRUST_PROMPT", "FAKE_START_FAILS", "FAKE_START_TRUST", "FAKE_PANE"):
+        for var in (
+            "HERDR_WS",
+            "AGENT_NAME",
+            "FAKE_TRUST_PROMPT",
+            "FAKE_START_FAILS",
+            "FAKE_START_TRUST",
+            "FAKE_PANE",
+        ):
             os.environ.pop(var, None)
 
     def calls(self):
@@ -122,7 +137,14 @@ class WorkerTestBase(unittest.TestCase):
 
 
 class LaunchTest(WorkerTestBase):
-    def launch(self, kind="claude", model="sonnet", effort="medium", refs="ADR-0005", notes="Mind the seam."):
+    def launch(
+        self,
+        kind="claude",
+        model="sonnet",
+        effort="medium",
+        refs="ADR-0005",
+        notes="Mind the seam.",
+    ):
         return self.run_worker("launch", "8", "worker-cmd", kind, model, effort, refs, notes)
 
     def test_claude_launch_builds_worktree_permissions_agent_and_contract(self):
@@ -130,11 +152,37 @@ class LaunchTest(WorkerTestBase):
         self.assertEqual(rc, 0, err)
         calls = self.calls()
         create = next(c for c in calls if c[:2] == ["worktree", "create"])
-        self.assertEqual(create[2:], ["--workspace", "w2", "--branch", "feat/rv-8-worker-cmd",
-                                      "--base", "main", "--label", "rv-8"])  # focused workspace by default
+        self.assertEqual(
+            create[2:],
+            [
+                "--workspace",
+                "w2",
+                "--branch",
+                "feat/rv-8-worker-cmd",
+                "--base",
+                "main",
+                "--label",
+                "rv-8",
+            ],
+        )  # focused workspace by default
         start = next(c for c in calls if c[:2] == ["agent", "start"])
-        self.assertEqual(start, ["agent", "start", "rv8", "--kind", "claude", "--pane", "p1", "--",
-                                 "--model", "sonnet", "--effort", "medium"])
+        self.assertEqual(
+            start,
+            [
+                "agent",
+                "start",
+                "rv8",
+                "--kind",
+                "claude",
+                "--pane",
+                "p1",
+                "--",
+                "--model",
+                "sonnet",
+                "--effort",
+                "medium",
+            ],
+        )
         settings = json.loads((self.wt / ".claude" / "settings.local.json").read_text())
         self.assertIn("Bash(.ravdo/ravdo:*)", settings["permissions"]["allow"])
         self.assertIn("Bash(git push:*)", settings["permissions"]["deny"])
@@ -143,14 +191,25 @@ class LaunchTest(WorkerTestBase):
         prompt = next(c for c in calls if c[:2] == ["agent", "prompt"])
         self.assertEqual(prompt[2], "rv8")
         contract = prompt[3]
-        for phrase in ("RV-8 (Worker launch and watch)", "feat/rv-8-worker-cmd", "ADR-0005", "Mind the seam.",
-                       str(self.wt / "reports" / "rv-8-handoff.md"), ".ravdo/ravdo check",
-                       "HANDOFF COMPLETE", "Deviations"):
+        for phrase in (
+            "RV-8 (Worker launch and watch)",
+            "feat/rv-8-worker-cmd",
+            "ADR-0005",
+            "Mind the seam.",
+            str(self.wt / "reports" / "rv-8-handoff.md"),
+            ".ravdo/ravdo check",
+            "HANDOFF COMPLETE",
+            "Deviations",
+        ):
             self.assertIn(phrase, contract)
         self.assertNotIn("{", contract)
-        self.assertNotIn("do not ask", contract)  # the Codex-only extras stay out of a Claude contract
+        self.assertNotIn(
+            "do not ask", contract
+        )  # the Codex-only extras stay out of a Claude contract
         self.assertIn("launched rv8 (claude sonnet medium) on feat/rv-8-worker-cmd", out)
-        self.assertIn(f"watch: .ravdo/ravdo worker watch rv8 {self.wt} {self.wt}/reports/rv-8-handoff.md", out)
+        self.assertIn(
+            f"watch: .ravdo/ravdo worker watch rv8 {self.wt} {self.wt}/reports/rv-8-handoff.md", out
+        )
         self.assertIn('task edit RV-8 -s "In Progress"', out)  # the claim stays a reminder
 
     def test_codex_launch_flags_rules_file_and_extras(self):
@@ -158,15 +217,36 @@ class LaunchTest(WorkerTestBase):
         self.assertEqual(rc, 0, err)
         calls = self.calls()
         start = next(c for c in calls if c[:2] == ["agent", "start"])
-        self.assertEqual(start, ["agent", "start", "rv8", "--kind", "codex", "--pane", "p1", "--", "-m", "gpt-x",
-                                 "-c", "model_reasoning_effort=high", "-s", "workspace-write", "-a", "on-request"])
+        self.assertEqual(
+            start,
+            [
+                "agent",
+                "start",
+                "rv8",
+                "--kind",
+                "codex",
+                "--pane",
+                "p1",
+                "--",
+                "-m",
+                "gpt-x",
+                "-c",
+                "model_reasoning_effort=high",
+                "-s",
+                "workspace-write",
+                "-a",
+                "on-request",
+            ],
+        )
         rules = (self.wt / ".codex" / "rules" / "worker.local.rules").read_text()
         self.assertIn('pattern=["git", "add"], decision="allow"', rules)
         self.assertIn('pattern=["gh"], decision="forbidden"', rules)
         self.assertIn('".ravdo/ravdo"', rules)
         contract = next(c for c in calls if c[:2] == ["agent", "prompt"])[3]
         self.assertIn("You do not read CLAUDE.md", contract)
-        self.assertIn("Git status, diff, add and commit are allowed and required; do not ask", contract)
+        self.assertIn(
+            "Git status, diff, add and commit are allowed and required; do not ask", contract
+        )
         self.assertFalse((self.wt / ".claude").exists())
 
     def test_env_overrides_workspace_and_agent_name(self):
@@ -188,7 +268,10 @@ class LaunchTest(WorkerTestBase):
         self.assertEqual(names.count(["agent", "prompt"]), 2)
         self.assertIn(["agent", "read"], names)
         self.assertIn(["agent", "send-keys"], names)
-        self.assertLess(names.index(["agent", "send-keys"]), len(names) - 1 - names[::-1].index(["agent", "prompt"]))
+        self.assertLess(
+            names.index(["agent", "send-keys"]),
+            len(names) - 1 - names[::-1].index(["agent", "prompt"]),
+        )
         self.assertIn(["agent", "wait"], names)
 
     def test_trust_prompt_at_agent_start_is_confirmed_and_the_contract_still_sent(self):
@@ -196,8 +279,15 @@ class LaunchTest(WorkerTestBase):
         rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
         self.assertEqual(rc, 0, err)
         names = [c[:2] for c in self.calls()]
-        self.assertEqual(names.count(["agent", "start"]), 1)  # the agent is already running: no second start
-        for needed in (["agent", "read"], ["agent", "send-keys"], ["agent", "wait"], ["agent", "prompt"]):
+        self.assertEqual(
+            names.count(["agent", "start"]), 1
+        )  # the agent is already running: no second start
+        for needed in (
+            ["agent", "read"],
+            ["agent", "send-keys"],
+            ["agent", "wait"],
+            ["agent", "prompt"],
+        ):
             self.assertIn(needed, names)
         self.assertLess(names.index(["agent", "send-keys"]), names.index(["agent", "prompt"]))
 
@@ -225,8 +315,13 @@ class LaunchTest(WorkerTestBase):
 
     def test_unsupported_model_in_the_pane_fails_the_launch_with_the_agents_message(self):
         sol = "The 'sol' model is not supported when using Codex with a ChatGPT account"
-        for pane, message in ((f"banner\n■ {sol}\n", sol),
-                              ("error: unexpected argument '-m' found\nUsage: codex", "error: unexpected argument '-m' found")):
+        for pane, message in (
+            (f"banner\n■ {sol}\n", sol),
+            (
+                "error: unexpected argument '-m' found\nUsage: codex",
+                "error: unexpected argument '-m' found",
+            ),
+        ):
             with self.subTest(message=message):
                 os.environ["FAKE_PANE"] = pane
                 rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
@@ -245,11 +340,13 @@ class LaunchTest(WorkerTestBase):
         self.assertIn("worker", dispatch.BUILTINS)
         (self.root / "override.sh").write_text("#!/bin/sh\necho overridden\n")
         (self.root / "override.sh").chmod(0o755)
-        (self.root / "ravdo.toml").write_text(TOML + '[commands.override]\nworker = "override.sh"\n')
+        (self.root / "ravdo.toml").write_text(
+            TOML + '[commands.override]\nworker = "override.sh"\n'
+        )
         cfg = config.load(self.root)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            # the override is a subprocess; its stdout bypasses redirect_stdout, so check the exit code only
+            # The override's stdout bypasses redirect_stdout, so check the exit code only.
             rc = dispatch.dispatch("worker", ["launch"], cfg)
         self.assertEqual(rc, 0)
         self.assertEqual(self.calls(), [])  # the built-in never ran
@@ -281,7 +378,9 @@ class WatchTest(WorkerTestBase):
     def watch(self, *extra, idle_polls=40):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc = worker.watch("rv8", self.wt, self.handoff, *extra, interval=0, idle_polls=idle_polls)
+            rc = worker.watch(
+                "rv8", self.wt, self.handoff, *extra, interval=0, idle_polls=idle_polls
+            )
         return rc, out.getvalue().splitlines()
 
     def test_ready_needs_idle_final_line_commits_and_a_clean_tree(self):
@@ -297,7 +396,9 @@ class WatchTest(WorkerTestBase):
         self.status("blocked", "blocked", "working", "idle")
         rc, lines = self.watch()
         self.assertEqual(rc, 0)
-        self.assertEqual(lines, ["BLOCKED: needs approval (herdr agent read rv8)", "READY: 1 commits"])
+        self.assertEqual(
+            lines, ["BLOCKED: needs approval (herdr agent read rv8)", "READY: 1 commits"]
+        )
 
     def test_dirty_worktree_over_a_finished_handoff_is_flagged_once(self):
         self.commit()
@@ -322,7 +423,9 @@ class WatchTest(WorkerTestBase):
         self.commit("one.txt")
         self.handoff.write_text("old\nHANDOFF COMPLETE\n")
         self.status("idle", "idle", "idle")
-        rc, lines = self.watch("1", "Review fixes")  # one commit already seen; the phrase is missing
+        rc, lines = self.watch(
+            "1", "Review fixes"
+        )  # one commit already seen; the phrase is missing
         self.assertEqual((rc, lines), (1, ["agent gone"]))
         self.commit("two.txt")
         self.status("idle", "idle", "idle")
@@ -367,7 +470,9 @@ class WatchTest(WorkerTestBase):
         with patch.object(worker.time, "sleep", sleep):
             rc, lines = self.watch()
         self.assertEqual(rc, 0)
-        self.assertEqual(lines, ["BLOCKED: needs approval (herdr agent read rv8)", "READY: 1 commits"])
+        self.assertEqual(
+            lines, ["BLOCKED: needs approval (herdr agent read rv8)", "READY: 1 commits"]
+        )
 
 
 class ContractTest(unittest.TestCase):

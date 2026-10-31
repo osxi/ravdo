@@ -11,7 +11,8 @@ import subprocess
 from pathlib import Path
 
 PATH = ".ravdo/lock.json"
-LOCAL = "local"  # installed from a ravdo checkout; its path stays out of the lock (privacy, determinism)
+# Installed from a ravdo checkout; keep its path out of the lock (privacy, determinism).
+LOCAL = "local"
 
 
 def digest(path: Path) -> str:
@@ -23,23 +24,34 @@ def managed_files(root: Path) -> dict[str, str]:
     out = {}
     for path in sorted((root / ".ravdo").rglob("*")):
         rel = path.relative_to(root).as_posix()
-        if not path.is_file() or rel == PATH or "__pycache__" in path.parts or path.suffix == ".pyc":
+        if (
+            not path.is_file()
+            or rel == PATH
+            or "__pycache__" in path.parts
+            or path.suffix == ".pyc"
+        ):
             continue
         out[rel] = digest(path)
     return out
 
 
 def render(version: str, source: str, source_commit: str, files: dict[str, str]) -> str:
-    data = {"files": dict(sorted(files.items())), "source": source, "source_commit": source_commit,
-            "version": version}
+    data = {
+        "files": dict(sorted(files.items())),
+        "source": source,
+        "source_commit": source_commit,
+        "version": version,
+    }
     return json.dumps(data, sort_keys=True, indent=2) + "\n"
 
 
 def source_commit(repo: Path, paths: tuple[str, ...] = ("framework", "scaffold")) -> str:
-    """The checkout's HEAD commit, with -dirty when `paths` have uncommitted changes; "" outside git."""
+    """Checkout HEAD, with -dirty when `paths` have uncommitted changes; "" outside git."""
 
     def git(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+        return subprocess.run(
+            ["git", "-C", str(repo), *args], capture_output=True, text=True, check=False
+        )
 
     head = git("rev-parse", "HEAD")
     if head.returncode:
@@ -50,5 +62,7 @@ def source_commit(repo: Path, paths: tuple[str, ...] = ("framework", "scaffold")
 
 def write(root: Path, version: str, source: str, commit: str) -> str:
     """Write the lock for root/.ravdo; returns its project-relative path."""
-    (root / PATH).write_bytes(render(version, source, commit, managed_files(root)).encode("utf-8"))  # no newline translation
+    (root / PATH).write_bytes(
+        render(version, source, commit, managed_files(root)).encode("utf-8")
+    )  # no newline translation
     return PATH

@@ -9,8 +9,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import backlog_create, config  # noqa: E402
-from ravdo import dispatch  # noqa: E402
+from ravdo import (  # noqa: E402
+    backlog_create,
+    config,
+    dispatch,  # noqa: E402
+)
 
 
 class BacklogCreateTest(unittest.TestCase):

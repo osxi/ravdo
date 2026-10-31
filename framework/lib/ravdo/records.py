@@ -67,8 +67,13 @@ def records(kind: str, root: Path):
 
 def entry(kind: str, number: int, title: str, path: Path, root: Path) -> dict:
     """One record as the backend's records-sync verb receives it."""
-    return {"kind": kind, "id": f"{KINDS[kind]['prefix']}{number}", "number": number, "title": title,
-            "path": path.relative_to(root).as_posix()}
+    return {
+        "kind": kind,
+        "id": f"{KINDS[kind]['prefix']}{number}",
+        "number": number,
+        "title": title,
+        "path": path.relative_to(root).as_posix(),
+    }
 
 
 def tracker(root: Path, wanted: list[dict], check: bool) -> dict:
@@ -149,7 +154,7 @@ def index_text(root: Path) -> str:
 
 
 def sync(root: Path) -> int:
-    """Create missing links, replace wrong ones, remove stale ones, rewrite the index. Returns changes."""
+    """Sync links and rewrite the index. Returns the number of changes."""
     changes = 0
     index = root / INDEX
     text = index_text(root)
@@ -175,8 +180,10 @@ def new(kind: str, title: str, root: Path, today: str | None = None, prefix: str
     label = f"{kind.upper()}-{number:04d}"
     if kind == "cir":
         body = (
-            f"# {label}: {title}\n\nStatus: done {date} · Tasks: {prefix}-n · Decisions: ADR/CDR ids · Commits: abc1234\n\n"
-            "**Scope / outcome.**\n\n**Changes** (significant only).\n\n**Verification** (commands and real results; not verified: ...)\n\n"
+            f"# {label}: {title}\n\nStatus: done {date} · Tasks: {prefix}-n "
+            "· Decisions: ADR/CDR ids · Commits: abc1234\n\n"
+            "**Scope / outcome.**\n\n**Changes** (significant only).\n\n"
+            "**Verification** (commands and real results; not verified: ...)\n\n"
             "**Deviations.**\n\n**Discoveries and limits.**\n\n**Follow-ups** (task ids).\n\n"
             "## Implementation notes (worker)\n\n## Integration notes (coordinator)\n"
         )

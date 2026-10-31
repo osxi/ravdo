@@ -1,5 +1,7 @@
-"""Shared pieces of `ravdo init`: managed blocks and the project scaffold. Self mode serves the ravdo
-repo itself; install.py installs into any other directory."""
+"""Shared pieces of `ravdo init`: managed blocks and the project scaffold.
+
+Self mode serves the ravdo repo itself; install.py installs into any other directory.
+"""
 
 import sys
 from pathlib import Path
@@ -30,7 +32,10 @@ def apply_blocks(root: Path, cfg: config.Config) -> list[str]:
         "debt_label": cfg.get("gates", "debt_label"),
     }
     changed = []
-    title = f"# AGENTS.md\n\nRules for any AI agent or human working in {cfg.get('project', 'name')}.\n\n"
+    title = (
+        "# AGENTS.md\n\n"
+        f"Rules for any AI agent or human working in {cfg.get('project', 'name')}.\n\n"
+    )
     agents = root / "AGENTS.md"
     fresh = not agents.exists()
     if blocks.upsert(agents, blocks.MD, blocks.render(template("agents.md"), **values), title):
@@ -39,7 +44,10 @@ def apply_blocks(root: Path, cfg: config.Config) -> list[str]:
         with agents.open("a", encoding="utf-8") as fh:
             fh.write(scaffold("AGENTS.project.md"))
     if blocks.upsert(
-        root / "CLAUDE.md", blocks.MD, blocks.render(template("claude.md"), **values), "# CLAUDE.md\n\n"
+        root / "CLAUDE.md",
+        blocks.MD,
+        blocks.render(template("claude.md"), **values),
+        "# CLAUDE.md\n\n",
     ):
         changed.append("CLAUDE.md")
     if blocks.upsert(root / ".gitignore", blocks.HASH, template("gitignore.txt")):
@@ -67,7 +75,9 @@ def scaffold_project(root: Path, cfg: config.Config, sync_records: bool = True) 
     created = [rel for rel, text in files.items() if write_if_missing(root / rel, text)]
     backend = board_backend.resolve(cfg)
     if backend.has("init"):  # the board's own scaffold (backlog-md: backlog/config.yml, milestones)
-        created += backend.call("init", payload={"name": cfg.get("project", "name"), "prefix": cfg.prefix})["created"]
+        created += backend.call(
+            "init", payload={"name": cfg.get("project", "name"), "prefix": cfg.prefix}
+        )["created"]
     for kind in records.KINDS.values():
         (root / kind["dir"]).mkdir(parents=True, exist_ok=True)
     if sync_records:
@@ -84,7 +94,9 @@ def init_self(root: Path) -> int:
         print(f"ravdo: {root} is not the ravdo repo (no framework/VERSION)", file=sys.stderr)
         return 1
     if not (root / config.CONFIG_NAME).is_file():
-        print(f"ravdo: write {config.CONFIG_NAME} with [ravdo] mode = \"self\" first", file=sys.stderr)
+        print(
+            f'ravdo: write {config.CONFIG_NAME} with [ravdo] mode = "self" first', file=sys.stderr
+        )
         return 1
     link = root / ".ravdo"
     if not link.is_symlink() and not link.exists():

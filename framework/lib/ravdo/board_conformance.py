@@ -48,11 +48,25 @@ class Suite:
     def race(self, titles: list[str]) -> list[tuple[int, dict]]:
         """Run one create per title at the same time, each its own process."""
         with plugins.protocol_env(self.backend.cfg) as env:
-            procs = [subprocess.Popen([str(self.backend.path), "create"], stdin=subprocess.PIPE,
-                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env,
-                                      cwd=self.backend.cfg.root) for _ in titles]
-            outs = [p.communicate(json.dumps(self.payload(t)), timeout=120)[0] for p, t in zip(procs, titles)]
-        return [(p.returncode, json.loads(out or "{}")) for p, out in zip(procs, outs)]
+            procs = [
+                subprocess.Popen(
+                    [str(self.backend.path), "create"],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                    env=env,
+                    cwd=self.backend.cfg.root,
+                )
+                for _ in titles
+            ]
+            outs = [
+                p.communicate(json.dumps(self.payload(t)), timeout=120)[0]
+                for p, t in zip(procs, titles, strict=False)
+            ]
+        return [
+            (p.returncode, json.loads(out or "{}")) for p, out in zip(procs, outs, strict=False)
+        ]
 
     def payload(self, title: str, **extra) -> dict:
         base = {"title": title, "criteria": ["It works"]}
@@ -73,7 +87,9 @@ def checks(s: Suite) -> None:
     def init():
         if not s.backend.has("init"):
             return "no init verb (optional)"
-        assert isinstance(s.call("init", payload={"name": "conformance", "prefix": "CF"})["created"], list)
+        assert isinstance(
+            s.call("init", payload={"name": "conformance", "prefix": "CF"})["created"], list
+        )
 
     def empty():
         assert s.call("list")["tasks"] == [], "a fresh board must list no tasks"
@@ -85,8 +101,17 @@ def checks(s: Suite) -> None:
         return f"{len(found)} milestone(s)"
 
     def create():
-        task = s.shaped(s.call("create", payload=s.payload(
-            "[CF-001] First task", labels=["lane-core", "size-S"], priority="high", body="Synthetic body text."))["task"])
+        task = s.shaped(
+            s.call(
+                "create",
+                payload=s.payload(
+                    "[CF-001] First task",
+                    labels=["lane-core", "size-S"],
+                    priority="high",
+                    body="Synthetic body text.",
+                ),
+            )["task"]
+        )
         assert task["title"] == "[CF-001] First task" and task["status"] == "To Do", task
         assert {"lane-core", "size-S"} <= set(task["labels"]), task["labels"]
         assert (task["lane"], task["size"], task["priority"]) == ("core", "S", "high"), task
@@ -107,7 +132,9 @@ def checks(s: Suite) -> None:
 
     def dependency():
         first = s.made["first"]["id"]
-        task = s.shaped(s.call("create", payload=s.payload("[CF-002] Second", dependencies=[first]))["task"])
+        task = s.shaped(
+            s.call("create", payload=s.payload("[CF-002] Second", dependencies=[first]))["task"]
+        )
         assert [d.upper() for d in task["dependencies"]] == [first.upper()], task["dependencies"]
 
     def update_status():
@@ -124,9 +151,15 @@ def checks(s: Suite) -> None:
     def concurrent_same_id():
         results = s.race([f"[CF-010] Racer {n}" for n in range(RACERS)])
         winners = [out for rc, out in results if rc == 0]
-        assert len(winners) == 1, f"{len(winners)} of {RACERS} concurrent creates of CF-010 succeeded"
-        assert all("error" in out for rc, out in results if rc), "a refused create must return an error"
-        owners = [t for t in s.call("list")["tasks"] if taskshape.roadmap_id(t["title"]) == "CF-010"]
+        assert len(winners) == 1, (
+            f"{len(winners)} of {RACERS} concurrent creates of CF-010 succeeded"
+        )
+        assert all("error" in out for rc, out in results if rc), (
+            "a refused create must return an error"
+        )
+        owners = [
+            t for t in s.call("list")["tasks"] if taskshape.roadmap_id(t["title"]) == "CF-010"
+        ]
         assert len(owners) == 1, f"{len(owners)} tasks hold CF-010"
 
     def concurrent_distinct_ids():
@@ -143,9 +176,20 @@ def checks(s: Suite) -> None:
         root = s.backend.cfg.root
         record = root / "docs/records/adr/0001-pick-a-thing.md"
         record.parent.mkdir(parents=True, exist_ok=True)
-        record.write_text("---\nid: decision-adr-1\ntitle: 'ADR-0001: Pick a thing'\nstatus: accepted\n---\n")
-        wanted = {"records": [{"kind": "adr", "id": "decision-adr-1", "number": 1, "title": "ADR-0001: Pick a thing",
-                               "path": "docs/records/adr/0001-pick-a-thing.md"}]}
+        record.write_text(
+            "---\nid: decision-adr-1\ntitle: 'ADR-0001: Pick a thing'\nstatus: accepted\n---\n"
+        )
+        wanted = {
+            "records": [
+                {
+                    "kind": "adr",
+                    "id": "decision-adr-1",
+                    "number": 1,
+                    "title": "ADR-0001: Pick a thing",
+                    "path": "docs/records/adr/0001-pick-a-thing.md",
+                }
+            ]
+        }
         assert isinstance(s.call("records-sync", payload=wanted)["changes"], int)
         problems = s.call("records-sync", "--check", payload=wanted)["problems"]
         assert problems == [], problems
@@ -154,12 +198,21 @@ def checks(s: Suite) -> None:
         s.fails("no-such-verb")
 
     for name, test in (
-        ("capabilities", capabilities), ("init", init), ("empty board", empty), ("milestones", milestones),
-        ("create", create), ("get", get), ("duplicate roadmap id refused", duplicate),
-        ("create with a dependency", dependency), ("update-status", update_status), ("list", listing),
+        ("capabilities", capabilities),
+        ("init", init),
+        ("empty board", empty),
+        ("milestones", milestones),
+        ("create", create),
+        ("get", get),
+        ("duplicate roadmap id refused", duplicate),
+        ("create with a dependency", dependency),
+        ("update-status", update_status),
+        ("list", listing),
         ("concurrent creates of one roadmap id", concurrent_same_id),
-        ("concurrent creates of distinct ids", concurrent_distinct_ids), ("validate", validate),
-        ("records-sync", records_sync), ("unknown verb", unknown_verb),
+        ("concurrent creates of distinct ids", concurrent_distinct_ids),
+        ("validate", validate),
+        ("records-sync", records_sync),
+        ("unknown verb", unknown_verb),
     ):
         s.check(name, test)
 
@@ -167,7 +220,9 @@ def checks(s: Suite) -> None:
 def target(spec: str, cfg: config.Config | None) -> tuple[str, Path]:
     """(name, executable) for a backend name or path, resolved like [board] backend."""
     cfg = cfg or config.Config(Path.cwd(), config.DEFAULTS)
-    backend = board_backend.resolve(config.Config(cfg.root, config.merge(cfg.data, {"board": {"backend": spec}})))
+    backend = board_backend.resolve(
+        config.Config(cfg.root, config.merge(cfg.data, {"board": {"backend": spec}}))
+    )
     return backend.name, backend.path
 
 
@@ -176,8 +231,10 @@ def run(spec: str, cfg: config.Config | None = None) -> list[tuple[str, bool, st
     name, path = target(spec, cfg)
     root = Path(tempfile.mkdtemp(prefix="ravdo-conformance-")).resolve()
     try:
-        data = config.merge(config.DEFAULTS, {"project": {"name": "conformance", "prefix": "CF"},
-                                              "board": {"backend": str(path)}})
+        data = config.merge(
+            config.DEFAULTS,
+            {"project": {"name": "conformance", "prefix": "CF"}, "board": {"backend": str(path)}},
+        )
         suite = Suite(board_backend.Backend(config.Config(root, data), name, path))
         checks(suite)
         return suite.results
@@ -187,20 +244,36 @@ def run(spec: str, cfg: config.Config | None = None) -> list[tuple[str, bool, st
 
 def main(cfg: config.Config, argv: list[str]) -> int:
     if not argv:
-        print("usage: ravdo board conformance [name|path] | ravdo board <verb> [args]", file=sys.stderr)
+        print(
+            "usage: ravdo board conformance [name|path] | ravdo board <verb> [args]",
+            file=sys.stderr,
+        )
         return 2
     try:
         if argv[0] == "conformance":
             spec = argv[1] if len(argv) > 1 else cfg.get("board", "backend")
             results = run(spec, cfg)
             for check_name, ok, detail in results:
-                print(f"{'ok  ' if ok else 'FAIL'} {check_name}" + (f": {detail}" if detail else ""))
+                print(
+                    f"{'ok  ' if ok else 'FAIL'} {check_name}" + (f": {detail}" if detail else "")
+                )
             failed = sum(not ok for _, ok, _ in results)
-            print(f"conformance: all {len(results)} passed" if not failed
-                  else f"conformance: {failed} of {len(results)} failed")
+            print(
+                f"conformance: all {len(results)} passed"
+                if not failed
+                else f"conformance: {failed} of {len(results)} failed"
+            )
             return 1 if failed else 0
-        payload = json.loads(sys.stdin.read() or "{}") if argv[0] in PAYLOAD_VERBS and not sys.stdin.isatty() else None
-        print(json.dumps(board_backend.resolve(cfg).call(argv[0], *argv[1:], payload=payload), indent=2))
+        payload = (
+            json.loads(sys.stdin.read() or "{}")
+            if argv[0] in PAYLOAD_VERBS and not sys.stdin.isatty()
+            else None
+        )
+        print(
+            json.dumps(
+                board_backend.resolve(cfg).call(argv[0], *argv[1:], payload=payload), indent=2
+            )
+        )
         return 0
     except board_backend.BackendError as err:
         print(f"ravdo: {err}", file=sys.stderr)

@@ -5,7 +5,6 @@ Scans git-tracked and untracked-unignored files. Allow a line with `# privacy-ok
 
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 PATTERNS = {
@@ -45,7 +44,9 @@ def files(root: Path, skip_prefixes: tuple[str, ...] = ()) -> list[str]:
     ]
 
 
-def main(root: Path, skip_prefixes: tuple[str, ...] = (), allow_emails: tuple[str, ...] = ()) -> int:
+def main(
+    root: Path, skip_prefixes: tuple[str, ...] = (), allow_emails: tuple[str, ...] = ()
+) -> int:
     hits = 0
     for rel in files(root, skip_prefixes):
         path = root / rel

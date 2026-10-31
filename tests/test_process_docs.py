@@ -27,9 +27,16 @@ class ProcessDocsTest(unittest.TestCase):
             for section, key in KEY.findall(text(name)):
                 found.add((section, key))
                 self.assertIn(key, config.DEFAULTS[section], f"{name}: {section}.{key}")
-        for needed in (("models", "tiers"), ("models", "ask_first"), ("policy", "max_codex"),
-                       ("policy", "wait_on_limits"), ("policy", "approval_table"), ("policy", "codex_retry_cap"),
-                       ("gates", "debt_label"), ("gates", "threshold")):
+        for needed in (
+            ("models", "tiers"),
+            ("models", "ask_first"),
+            ("policy", "max_codex"),
+            ("policy", "wait_on_limits"),
+            ("policy", "approval_table"),
+            ("policy", "codex_retry_cap"),
+            ("gates", "debt_label"),
+            ("gates", "threshold"),
+        ):
             self.assertIn(needed, found)
 
     def test_licensing_doc_lists_the_default_allowlist(self):
@@ -48,16 +55,46 @@ class ProcessDocsTest(unittest.TestCase):
 
     def test_contract_has_standing_rules(self):
         body = text("worker-contract.md")
-        for phrase in ("Deviations", "pattern", "test --full", "check --jobs 4", "format",
-                       "budget", "acceptance criterion", "HANDOFF COMPLETE", "reports/",
-                       "Coordinator review:", "Review fixes", "not verified"):
+        for phrase in (
+            "Deviations",
+            "pattern",
+            "test --full",
+            "check --jobs 4",
+            "format",
+            "budget",
+            "acceptance criterion",
+            "HANDOFF COMPLETE",
+            "reports/",
+            "Coordinator review:",
+            "Review fixes",
+            "not verified",
+        ):
             self.assertIn(phrase, body)
 
     def test_delegation_has_parity_sections(self):
         body = text("delegation.md")
-        for key in ("hotspots.files", "policy.max_codex", "policy.wait_on_limits", "policy.codex_retry_cap"):
+        for key in (
+            "hotspots.files",
+            "policy.max_codex",
+            "policy.wait_on_limits",
+            "policy.codex_retry_cap",
+        ):
             self.assertIn(f"`{key}`", body)
-        for phrase in ("| Provider |", "Codex", "keep current model", "continue from where you left off",
-                       "BLOCKED", "READY", "HANDOFF COMPLETE", "Review fixes", "Context", "worker launch",
-                       "worker watch", "HERDR_WS", "AGENT_NAME", "agent_not_ready", "not a stable API"):
+        for phrase in (
+            "| Provider |",
+            "Codex",
+            "keep current model",
+            "continue from where you left off",
+            "BLOCKED",
+            "READY",
+            "HANDOFF COMPLETE",
+            "Review fixes",
+            "Context",
+            "worker launch",
+            "worker watch",
+            "HERDR_WS",
+            "AGENT_NAME",
+            "agent_not_ready",
+            "not a stable API",
+        ):
             self.assertIn(phrase, body)

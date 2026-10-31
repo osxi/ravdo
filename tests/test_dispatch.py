@@ -58,13 +58,19 @@ class CliRun(unittest.TestCase):
     def setUp(self):
         self.bin = Path(tempfile.mkdtemp())  # a PATH entry of our own
 
-    def ravdo(self, root: Path | None, *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    def ravdo(
+        self, root: Path | None, *args: str, cwd: Path | None = None
+    ) -> subprocess.CompletedProcess:
         env = {k: v for k, v in os.environ.items() if not k.startswith("RAVDO_")}
         env["PATH"] = f"{self.bin}{os.pathsep}{env.get('PATH', '')}"
         if root is not None:
             env["RAVDO_ROOT"] = str(root)
         return subprocess.run(
-            [str(RAVDO), *args], cwd=cwd or root or tempfile.mkdtemp(), env=env, capture_output=True, text=True
+            [str(RAVDO), *args],
+            cwd=cwd or root or tempfile.mkdtemp(),
+            env=env,
+            capture_output=True,
+            text=True,
         )
 
 
@@ -84,7 +90,9 @@ class PluginProtocolTest(CliRun):
         for override in (False, True):
             for rc in (0, 7):
                 with self.subTest(override=override, rc=rc):
-                    root = project('[commands.override]\nversion = "tools/custom"\n' if override else '')
+                    root = project(
+                        '[commands.override]\nversion = "tools/custom"\n' if override else ""
+                    )
                     name = "version" if override else "custom"
                     path = root / ("tools/custom" if override else ".ravdo-plugins/ravdo-custom")
                     write_exe(path, f"#!/bin/sh\nexit {rc}\n")
@@ -94,8 +102,10 @@ class PluginProtocolTest(CliRun):
                     rows = list(store.Store(root).load(store.TIMINGS).values())
                     self.assertEqual(len(rows), 1)
                     row = rows[0]
-                    self.assertEqual((row["name"], row["seconds"], row["ok"], row["full"]),
-                                     (name, 2.5, rc == 0, False))
+                    self.assertEqual(
+                        (row["name"], row["seconds"], row["ok"], row["full"]),
+                        (name, 2.5, rc == 0, False),
+                    )
                     self.assertNotIn(str(path), json.dumps(row))
                     self.assertNotIn("synthetic-argument", json.dumps(row))
 
@@ -160,7 +170,7 @@ class PluginProtocolTest(CliRun):
 class ResolutionOrderTest(CliRun):
     def test_override_beats_builtin_and_only_the_override_runs(self):
         root = project('[commands.override]\nversion = "tools/v.sh"\n')
-        write_exe(root / "tools" / "v.sh", "#!/bin/sh\necho overridden \"$@\"\nexit 3\n")
+        write_exe(root / "tools" / "v.sh", '#!/bin/sh\necho overridden "$@"\nexit 3\n')
         out = self.ravdo(root, "version", "x")
         self.assertEqual(out.returncode, 3, out.stderr)
         self.assertEqual(out.stdout.strip(), "overridden x")
@@ -207,7 +217,10 @@ class ResolutionOrderTest(CliRun):
         bundled = Path(tempfile.mkdtemp())
         cfg = config.load(root)
         on_path = write_exe(self.bin / "ravdo-t", "#!/bin/sh\n")
-        with patch.object(plugins, "BUNDLED", bundled), patch.dict("os.environ", {"PATH": str(self.bin)}):
+        with (
+            patch.object(plugins, "BUNDLED", bundled),
+            patch.dict("os.environ", {"PATH": str(self.bin)}),
+        ):
             self.assertEqual(plugins.find("t", cfg), on_path)
             in_bundle = write_exe(bundled / "ravdo-t", "#!/bin/sh\n")
             self.assertEqual(plugins.find("t", cfg), in_bundle)
@@ -218,8 +231,25 @@ class ResolutionOrderTest(CliRun):
 
 class BuiltinsTest(CliRun):
     def test_every_builtin_is_in_the_table(self):
-        for name in ("version", "init", "doctor", "config", "ready", "backlog", "records", "telemetry",
-                     "scan", "spelling", "hotspots", "check", "format", "lint", "test", "run", "shot"):
+        for name in (
+            "version",
+            "init",
+            "doctor",
+            "config",
+            "ready",
+            "backlog",
+            "records",
+            "telemetry",
+            "scan",
+            "spelling",
+            "hotspots",
+            "check",
+            "format",
+            "lint",
+            "test",
+            "run",
+            "shot",
+        ):
             self.assertIn(name, dispatch.BUILTINS)
 
     def test_version_and_help_work_without_a_project(self):
@@ -255,7 +285,10 @@ class ConfigJsonTest(CliRun):
 
     def test_config_json_is_deterministic_and_sorted(self):
         root = project(self.TOML)
-        first, second = self.ravdo(root, "config", "--json").stdout, self.ravdo(root, "config", "--json").stdout
+        first, second = (
+            self.ravdo(root, "config", "--json").stdout,
+            self.ravdo(root, "config", "--json").stdout,
+        )
         self.assertEqual(first, second)
         self.assertEqual(first, json.dumps(json.loads(first), sort_keys=True, indent=2) + "\n")
 
@@ -266,10 +299,37 @@ class ConfigJsonTest(CliRun):
 
 
 class DoctorPluginLineTest(unittest.TestCase):
+    def test_self_mode_reports_ruff_as_optional_developer_tool(self):
+        root = project('[ravdo]\nmode = "self"\n[project]\nname = "demo"\n')
+        (root / ".ravdo").mkdir()
+        for available in (True, False):
+            with (
+                self.subTest(available=available),
+                patch("importlib.util.find_spec", return_value=object() if available else None),
+            ):
+                rc, out = self.doctor(root)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("info    ruff", out)
+                self.assertIn("available" if available else "not installed", out)
+                self.assertIn("dev-only; requirements-dev.txt", out)
+                self.assertIn("doctor: clean", out)
+
+    def test_installed_projects_do_not_probe_or_report_ruff(self):
+        root = project()
+        (root / ".ravdo").mkdir()
+        with patch("importlib.util.find_spec") as probe:
+            rc, out = self.doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("ruff", out)
+        probe.assert_not_called()
+
     def doctor(self, root: Path) -> tuple[int, str]:
         cfg = config.load(root)
         buf = io.StringIO()
-        with contextlib.redirect_stdout(buf), patch.object(plugins, "BUNDLED", Path(tempfile.mkdtemp())):
+        with (
+            contextlib.redirect_stdout(buf),
+            patch.object(plugins, "BUNDLED", Path(tempfile.mkdtemp())),
+        ):
             rc = doctor.main(cfg, frozenset(dispatch.BUILTINS))
         return rc, buf.getvalue()
 
@@ -297,10 +357,23 @@ class DoctorPluginLineTest(unittest.TestCase):
 
 class PluginDocTest(unittest.TestCase):
     def test_contract_is_documented(self):
-        body = (support.REPO / "framework" / "docs" / "process" / "plugins.md").read_text(encoding="utf-8")
-        for phrase in ("RAVDO_ROOT", "RAVDO_PROTOCOL", "RAVDO_CONFIG", "config --json", "[commands.override]",
-                       "[plugins]", ".ravdo-plugins/", ".ravdo/plugins/", "PATH", "exit code", "Windows",
-                       "protocol = 1"):
+        body = (support.REPO / "framework" / "docs" / "process" / "plugins.md").read_text(
+            encoding="utf-8"
+        )
+        for phrase in (
+            "RAVDO_ROOT",
+            "RAVDO_PROTOCOL",
+            "RAVDO_CONFIG",
+            "config --json",
+            "[commands.override]",
+            "[plugins]",
+            ".ravdo-plugins/",
+            ".ravdo/plugins/",
+            "PATH",
+            "exit code",
+            "Windows",
+            "protocol = 1",
+        ):
             self.assertIn(phrase, body)
 
 

@@ -1,0 +1,6 @@
+line-length = 100
+target-version = "py311"
+extend-include = ["framework/ravdo", "framework/plugins/ravdo-board-backlog-md"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]

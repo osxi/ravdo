@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The bundled backlog-md board backend over the JSON protocol (ADR-0006; docs/process/plugins.md)."""
+"""Bundled backlog-md board backend over JSON (ADR-0006; docs/process/plugins.md)."""
 
 import sys
 from pathlib import Path

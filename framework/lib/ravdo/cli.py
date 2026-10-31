@@ -21,7 +21,7 @@ USAGE = """usage: ravdo <command> [args]
   records template spike  print the spike task template with the project prefix
   check [--full] [--timeout S] [--jobs N]
   format | lint | test [--full] [--jobs N] | run | shot | smoke   run the [commands] entry
-  telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)
+  telemetry harvest|outcome|report|prices   worker telemetry (see `ravdo telemetry`)
   worker launch|watch     start a Herdr worker on a task / watch it for events (see `ravdo worker`)
   scan                    privacy scan
   spelling | hotspots     US wording lint or configured file line budgets

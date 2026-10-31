@@ -9,13 +9,14 @@ import time
 import uuid
 
 from ..config import Config
-from . import harvest, report, settings, store
+from . import harvest, prices, report, settings, store
 
 USAGE = (
     "usage: ravdo telemetry <command>\n\n"
     "  harvest <ID>|--all                 one attempt record per session of this project\n"
     "  outcome <ID> <signal> <value>      signals: check_full, corrections, accepted, "
     "escalated_to, regression\n"
+    "  prices [--apply]                   propose price changes from the public pages (network)\n"
     "  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, "
     "period (default: all)\n"
 )
@@ -49,9 +50,11 @@ def timed(cfg: Config, name: str, full: bool, fn) -> int:
     return rc
 
 
-def main(argv: list[str], cfg: Config, claude=None, codex=None) -> int:
-    cfg_set, db = settings.load(cfg), store.Store(cfg.root)
+def main(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -> int:
     cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
+    if cmd == "prices":
+        return prices.main(rest, fetch)
+    cfg_set, db = settings.load(cfg), store.Store(cfg.root)
     if cmd == "harvest" and len(rest) == 1:
         task = None if rest[0] == "--all" else rest[0].upper()
         if task and not cfg_set.task_from_branch(f"feat/{task.lower()}"):

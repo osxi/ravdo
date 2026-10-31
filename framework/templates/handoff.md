@@ -23,6 +23,11 @@ say explicitly if RED was not captured. Include relevant full suites.>
 ## Follow-ups
 <Task id: next work. Acceptance criterion: one observable result per follow-up.>
 
+## CDR candidates
+<Each choice, rationale, alternatives, consequences, evidence and affected task; or None.
+The coordinator promotes or dismisses each with a reason. Promotion is a proposed ADR/CDR,
+not human acceptance.>
+
 ## CIR draft
 <Filled CIR template body; coordinator assigns number and integration notes.>
 

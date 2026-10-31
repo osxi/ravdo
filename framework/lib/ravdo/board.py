@@ -7,7 +7,7 @@ without a milestone the backend knows, or a problem the backend's validate repor
 
 from pathlib import Path
 
-from . import board_backend
+from . import board_backend, records
 from .taskshape import number, roadmap_id  # noqa: F401  (roadmap_id is part of this module's API)
 
 PRIO = {"high": 0, "medium": 1, "low": 2}
@@ -144,6 +144,11 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
         print(f"{t['id']:>6}  (needs your decision) {t['title']}")
     if pending_decisions:
         print("possible fork gate (needs-decision): " + ", ".join(t["id"] for t in pending_decisions))
+    waiting = records.proposed(root)
+    for record in waiting:
+        print(f"{record['id']} (waiting on the human) {record['title']} — {record['path']}")
+    if waiting:
+        print("possible fork gate (proposed records): " + ", ".join(r["id"] for r in waiting))
     owed = debt(tasks, label)
     if owed:
         due = "HUMAN GATE DUE" if gate_due(tasks, label, threshold) else f"gate at {threshold}"

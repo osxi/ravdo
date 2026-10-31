@@ -7,7 +7,8 @@ import support  # noqa: F401
 from ravdo import config  # noqa: E402
 
 DOCS = support.REPO / "framework" / "docs" / "process"
-NAMES = ("delegation.md", "worker-contract.md", "gates.md", "plugins.md", "licensing.md")
+NAMES = ("delegation.md", "worker-contract.md", "gates.md", "plugins.md", "licensing.md",
+         "decisions.md", "integration.md")
 KEY = re.compile(r"`(" + "|".join(config.DEFAULTS) + r")\.(?!toml)([a-z_]+)`")
 MODEL_WORDS = re.compile(r"\b(opus|sonnet|haiku|gpt[-\d.a-z]*|claude|gemini|o[134]-\w+)\b", re.I)
 
@@ -17,6 +18,17 @@ def text(name: str) -> str:
 
 
 class ProcessDocsTest(unittest.TestCase):
+    def test_decision_flow_is_wired_into_planning_and_handoffs(self):
+        body = text("decisions.md")
+        for phrase in ("time-boxed", "human accepts", "proposed", "acceptance", "follow-up",
+                       "before", "spike", "gates.md", "integration.md"):
+            self.assertIn(phrase, body)
+        for name in ("worker-contract.md", "integration.md"):
+            self.assertIn("CDR candidates", text(name))
+        handoff = (DOCS.parent.parent / "templates/handoff.md").read_text()
+        self.assertIn("## CDR candidates", handoff)
+        self.assertIn("decisions.md", text("kickoff.md"))
+
     def test_docs_exist(self):
         for name in NAMES:
             self.assertTrue((DOCS / name).is_file(), name)

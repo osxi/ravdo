@@ -1,9 +1,11 @@
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
 
 import support  # noqa: F401
-from ravdo import records  # noqa: E402
+from ravdo import board, records  # noqa: E402
 
 
 def tree() -> Path:
@@ -20,6 +22,43 @@ def tree() -> Path:
 
 
 class RecordsTest(unittest.TestCase):
+    def test_proposed_records_wait_in_index_and_ready_until_resolved(self):
+        d = tree()
+        (d / "backlog/milestones").mkdir()
+        pending = [records.new(kind, f"Choose {kind}", d) for kind in ("adr", "cdr")]
+        records.new("cir", "Completed slice", d)
+
+        def ready_output():
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(board.main(["--lane", "core"], d), 0)
+            return out.getvalue()
+
+        for path in pending:
+            self.assertIn(f"]({path.parent.name}/{path.name}) (proposed; waiting on the human)",
+                          (d / records.INDEX).read_text())
+        output = ready_output()
+        self.assertIn("ADR-0001 (waiting on the human)", output)
+        self.assertIn("CDR-0001 (waiting on the human)", output)
+        self.assertIn("possible fork gate (proposed records): ADR-0001, CDR-0001", output)
+        self.assertNotIn("CIR-0001", output)
+        for path, status in zip(pending, ("accepted", "rejected")):
+            path.write_text(path.read_text().replace("proposed", status))
+        records.sync(d)
+        self.assertNotIn("waiting on the human", (d / records.INDEX).read_text())
+        self.assertNotIn("proposed records", ready_output())
+
+    def test_records_tool_supplies_spike_task_template_with_project_prefix(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(records.main(["template", "spike"], tree(), prefix="RV"), 0)
+        body = out.getvalue()
+        self.assertIn("## Question", body)
+        self.assertIn("## Time box", body)
+        self.assertIn("## Record outcome", body)
+        self.assertIn("RV-n", body)
+        self.assertNotIn("{prefix}", body)
+
     def test_ravdo_repo_is_clean(self):
         self.assertEqual(records.validate(support.REPO), [])
 

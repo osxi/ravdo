@@ -20,6 +20,7 @@ Status: proposed
 **Decision.**
 **Consequences.**
 **Links.** <prefix>-n
+**Acceptance.** Pending human review; record the date, evidence and linked task outcome here.
 ```
 
 Use for consequential product, process, design or tooling choices. Explain the tradeoff and

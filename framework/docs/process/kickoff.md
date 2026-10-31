@@ -18,6 +18,11 @@ approval for a stack, paid service or release. Keep framework playbooks/template
 write project outcomes in `docs/`, `backlog/` and `ravdo.toml`. Do not customize managed files.
 Use synthetic examples, never credentials or private data.
 
+Use [decisions.md](decisions.md) during planning: draft ADRs/CDRs before splitting work into
+tasks, create time-boxed spikes for missing evidence, and keep proposals waiting for explicit
+human acceptance. At acceptance record the answer in the record and task and file follow-ups
+with criteria and milestones.
+
 ## New project
 
 1. Interview in the rounds above. Agree the first usable slice and explicit non-goals.

@@ -17,6 +17,7 @@ USAGE = """usage: ravdo <command> [args]
   board conformance [name|path]   run the board backend conformance suite ([board] backend)
   board <verb> [args]     call a board backend verb and print its JSON
   records sync|check|new <adr|cdr|cir> <title>
+  records template spike  print the spike task template with the project prefix
   check [--full] [--timeout S] [--jobs N]
   format | lint | test [--full] [--jobs N] | run | shot     run the command in ravdo.toml [commands]
   telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)

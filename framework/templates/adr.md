@@ -22,6 +22,7 @@ Status: proposed
 **Alternatives.**
 **Consequences.**
 **Links.** <prefix>-n
+**Acceptance.** Pending human review; record the date, evidence and linked task outcome here.
 ```
 
 For stack/layers, describe responsibilities and dependency direction. For retroactive

@@ -1,11 +1,11 @@
 ---
 id: RV-46
 title: '[CORE-018] CLI-bridge board backend and a backend SDK'
-status: In Progress
+status: Done
 assignee:
   - '@rv46'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-10-31 03:20'
+updated_date: '2026-10-31 03:26'
 labels:
   - P1
   - size-L
@@ -31,7 +31,13 @@ A sample backend written only in shell passes the conformance suite.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 cli-bridge maps all verbs to configured commands and reports clear errors
-- [ ] #2 SDK exposes a base class and a one-line way to run the conformance suite against a backend
-- [ ] #3 Docs contain a worked example in shell and one in Python
+- [x] #1 cli-bridge maps all verbs to configured commands and reports clear errors
+- [x] #2 SDK exposes a base class and a one-line way to run the conformance suite against a backend
+- [x] #3 Docs contain a worked example in shell and one in Python
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented: cli_bridge.py + plugins/ravdo-board-cli-bridge, board_sdk.py, examples/board/{shell-board,python-board}, docs/process/bring-your-own-board.md. Conformance passes for both examples.
+<!-- SECTION:NOTES:END -->

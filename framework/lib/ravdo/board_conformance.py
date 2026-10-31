@@ -184,13 +184,25 @@ def run(spec: str, cfg: config.Config | None = None) -> list[tuple[str, bool, st
     name, path = target(spec, cfg)
     root = Path(tempfile.mkdtemp(prefix="ravdo-conformance-")).resolve()
     try:
+        bridge = dict((cfg.get("board", "cli") if cfg else None) or {})  # cli-bridge: same commands, own scratch root
+        if bridge:
+            bridge.setdefault("base", str(cfg.root))
         data = config.merge(config.DEFAULTS, {"project": {"name": "conformance", "prefix": "CF"},
-                                              "board": {"backend": str(path)}})
+                                              "board": {"backend": str(path), "cli": bridge}})
         suite = Suite(board_backend.Backend(config.Config(root, data), name, path))
         checks(suite)
         return suite.results
     finally:
         shutil.rmtree(root, ignore_errors=True)
+
+
+def report(results: list[tuple[str, bool, str]]) -> int:
+    """Print one line per check and the summary; the exit code (1 on any failure)."""
+    for check_name, ok, detail in results:
+        print(f"{'ok  ' if ok else 'FAIL'} {check_name}" + (f": {detail}" if detail else ""))
+    failed = sum(not ok for _, ok, _ in results)
+    print(f"conformance: all {len(results)} passed" if not failed else f"conformance: {failed} of {len(results)} failed")
+    return 1 if failed else 0
 
 
 def main(cfg: config.Config, argv: list[str]) -> int:
@@ -200,13 +212,7 @@ def main(cfg: config.Config, argv: list[str]) -> int:
     try:
         if argv[0] == "conformance":
             spec = argv[1] if len(argv) > 1 else cfg.get("board", "backend")
-            results = run(spec, cfg)
-            for check_name, ok, detail in results:
-                print(f"{'ok  ' if ok else 'FAIL'} {check_name}" + (f": {detail}" if detail else ""))
-            failed = sum(not ok for _, ok, _ in results)
-            print(f"conformance: all {len(results)} passed" if not failed
-                  else f"conformance: {failed} of {len(results)} failed")
-            return 1 if failed else 0
+            return report(run(spec, cfg))
         payload = json.loads(sys.stdin.read() or "{}") if argv[0] in PAYLOAD_VERBS and not sys.stdin.isatty() else None
         print(json.dumps(board_backend.resolve(cfg).call(argv[0], *argv[1:], payload=payload), indent=2))
         return 0

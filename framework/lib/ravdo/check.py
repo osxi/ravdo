@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import board, privacy_scan, records, telemetry
+from . import board, licensing, privacy_scan, records, telemetry
 from .config import Config
 
 CHECK_LOGS = Path("reports/check")
@@ -106,11 +106,14 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     root = cfg.root
     skip = tuple(cfg.get("privacy", "skip_prefixes", default=[]))
     allow = tuple(e.lower() for e in cfg.get("privacy", "allow_emails", default=[]))
-    return [
+    steps = [
         ("privacy scan", lambda: privacy_scan.main(root, skip, allow)),
         ("records", lambda: records.main(["check"], root, cfg.prefix)),
         ("board", lambda: board.main([], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))),
     ]
+    if cfg.get("licensing", "check"):
+        steps.append(("licensing", lambda: licensing.main(root, cfg.get("licensing"))))
+    return steps
 
 
 def parse_args(args: list[str]) -> tuple[bool, int | None, int | None]:

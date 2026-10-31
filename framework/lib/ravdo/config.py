@@ -45,7 +45,14 @@ DEFAULTS: dict = {
         "codex_retry_cap": 6,  # capacity-error "continue" re-prompts, 10 minutes apart, before reporting
         "wait_on_limits": True,
     },
-    "licensing": {"mode": "open", "allowlist": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"]},
+    "licensing": {
+        "mode": "open",  # open | closed: how the project itself ships (docs/process/licensing.md)
+        "allowlist": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"],
+        "check": False,  # true adds the licensing step to `ravdo check`
+        "registry": "licenses/registry.toml",
+        "credits": "CREDITS.md",
+        "third_party": ["third_party/"],  # path prefixes whose files must be registered
+    },
     "telemetry": {
         "share": "ask",
         "base_branch": "main",

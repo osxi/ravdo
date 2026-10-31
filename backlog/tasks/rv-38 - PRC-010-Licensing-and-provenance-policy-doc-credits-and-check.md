@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv38'
 created_date: '2026-10-31 00:22'
-updated_date: '2026-10-31 01:21'
+updated_date: '2026-10-31 01:23'
 labels:
   - P1
   - size-M
@@ -37,7 +37,13 @@ Tests with fixture registries: an unlisted license, a missing hash, a file missi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 licensing.md exists, uses the configured allowlist and mode, and names no project
-- [ ] #2 A registry and credits convention exist and check fails on an unregistered or unallowed third-party file
-- [ ] #3 The check is off unless [licensing] enables it, and tests cover pass and each failure
+- [x] #1 licensing.md exists, uses the configured allowlist and mode, and names no project
+- [x] #2 A registry and credits convention exist and check fails on an unregistered or unallowed third-party file
+- [x] #3 The check is off unless [licensing] enables it, and tests cover pass and each failure
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added licensing.py, [licensing] check/registry/credits/third_party keys, licensing.md, tests/test_licensing.py.
+<!-- SECTION:NOTES:END -->

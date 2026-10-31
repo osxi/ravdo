@@ -19,7 +19,7 @@ USAGE = """usage: ravdo <command> [args]
   records sync|check|new <adr|cdr|cir> <title>
   records template spike  print the spike task template with the project prefix
   check [--full] [--timeout S] [--jobs N]
-  format | lint | test [--full] [--jobs N] | run | shot     run the command in ravdo.toml [commands]
+  format | lint | test [--full] [--jobs N] | run | shot | smoke     run the command in ravdo.toml [commands]
   telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)
   worker launch|watch     start a Herdr worker on a task / watch it for events (see `ravdo worker`)
   scan                    privacy scan

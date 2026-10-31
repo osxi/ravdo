@@ -1,5 +1,7 @@
 # Swappable parts: seam inventory
 
+Reading tier: worker reference (on demand).
+
 RV-49 audits the implementation at this slice. ADR-0007 (proposed, pending human acceptance)
 defines the common target contract, building on accepted ADR-0005 and ADR-0006. The table
 distinguishes today's BYO route from a proposed profile; a whole-command override does not

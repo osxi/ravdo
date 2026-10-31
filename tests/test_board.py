@@ -30,6 +30,12 @@ def tasks(*ts: dict) -> dict[str, dict]:
 
 
 class BoardTest(unittest.TestCase):
+    def setUp(self):
+        # ready also lists proposed records from the root; keep these tests off the real ones.
+        patcher = patch.object(board.records, "proposed", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_ready_leaves_out_tasks_waiting_on_the_human(self):
         b = tasks(task(1), task(2, labels=["needs-decision"]))
         self.assertEqual([t["id"] for t in board.ready(b)], ["RV-1"])

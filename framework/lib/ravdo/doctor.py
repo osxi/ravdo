@@ -23,11 +23,42 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
             exe = cmd.split()[0]
             line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
     board_lines(cfg, line)
+    backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
     print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
     return 1 if bad else 0
+
+
+def backend_lines(cfg: config.Config) -> None:
+    """Report current choices, not future adapter settings or availability probes.
+
+    A command override replaces a public entry point only. In particular, records
+    and telemetry stores remain fixed for callers inside the bundled commands.
+    """
+    def entry(seam: str, default: str, command: str | None = None) -> None:
+        override = plugins.override(command, cfg) if command else None
+        active = f"command override -> {override}" if override else default
+        print(f"info    {seam}: {active}")
+
+    entry("records store", "markdown-files (fixed)")
+    entry("telemetry store", "jsonl (fixed)")
+    entry("check runner", "bundled", "check")
+    for name, label in (("test", "test command"), ("test_full", "full test command"),
+                        ("format", "format command")):
+        fallback = name == "test_full" and not cfg.get("commands", name)
+        key = "test" if fallback else name
+        active = f"project shell ([commands].{key})" if cfg.get("commands", key) else "unconfigured"
+        if fallback:
+            active += " (falls back to test)"
+        entry(label, active, "test" if name == "test_full" else name)
+    entry("worker launcher", "herdr (fixed)", "worker")
+    entry("worker monitor", "herdr + git (fixed)", "worker")
+    entry("notifier", "unknown (worker command override)" if plugins.override("worker", cfg)
+          else "stdout (fixed worker events)")
+    entry("presets", "unavailable (not implemented)")
+    entry("release/publish", "unavailable (manual process)")
 
 
 def plugin_lines(cfg: config.Config, line, builtins: frozenset[str]) -> None:

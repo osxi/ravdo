@@ -28,6 +28,8 @@ without one.
 
 `ravdo doctor` prints the protocol, every plugin found in the project and bundled directories,
 and every override (a missing or non-executable override counts as a problem).
+It also lists current backend choices and unavailable seams. See the
+[adapter inventory](adapters.md) for defaults, BYO paths, conformance coverage and gap tasks.
 
 ## The protocol (v1)
 

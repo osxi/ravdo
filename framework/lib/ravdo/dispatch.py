@@ -6,7 +6,7 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import board, board_backend, board_conformance, check, config, doctor, hotspots, init, plugins, privacy_scan, records, spelling, telemetry, worker
+from . import board, board_backend, board_conformance, check, config, doctor, hotspots, init, install, plugins, privacy_scan, records, spelling, telemetry, worker
 
 Handler = Callable[[config.Config | None, list[str]], int]
 
@@ -46,7 +46,7 @@ def passthrough(name: str) -> Builtin:
 
 BUILTINS: dict[str, Builtin] = {
     "version": Builtin(cmd_version, needs_project=False),
-    "init": Builtin(lambda cfg, rest: init.main(rest), needs_project=False),
+    "init": Builtin(lambda cfg, rest: install.main(rest), needs_project=False),
     "doctor": Builtin(lambda cfg, rest: doctor.main(cfg, frozenset(BUILTINS))),
     "config": Builtin(cmd_config),
     "ready": Builtin(

@@ -1,4 +1,5 @@
-"""`ravdo init`: put the framework into a project. Self mode serves the ravdo repo itself."""
+"""Shared pieces of `ravdo init`: managed blocks and the project scaffold. Self mode serves the ravdo
+repo itself; install.py installs into any other directory."""
 
 import sys
 from pathlib import Path
@@ -54,6 +55,27 @@ def write_if_missing(path: Path, text: str) -> bool:
     return True
 
 
+def scaffold_project(root: Path, cfg: config.Config) -> list[str]:
+    """The project-owned starter files: charter, lessons, vision, the board's own scaffold and the
+    records folders and index. Writes only what is missing; returns the files it created."""
+    files = {
+        "docs/process/charter.md": scaffold("charter.md"),
+        "docs/process/lessons.md": scaffold("lessons.md"),
+        "docs/product/vision.md": scaffold("vision.md"),
+    }
+    created = [rel for rel, text in files.items() if write_if_missing(root / rel, text)]
+    backend = board_backend.resolve(cfg)
+    if backend.has("init"):  # the board's own scaffold (backlog-md: backlog/config.yml, milestones)
+        created += backend.call("init", payload={"name": cfg.get("project", "name"), "prefix": cfg.prefix})["created"]
+    for kind in records.KINDS.values():
+        (root / kind["dir"]).mkdir(parents=True, exist_ok=True)
+    index_existed = (root / records.INDEX).exists()
+    records.sync(root)
+    if not index_existed:
+        created.append(records.INDEX)
+    return created
+
+
 def init_self(root: Path) -> int:
     """The ravdo repo as a ravdo project: .ravdo is a relative symlink to framework/."""
     if not (root / "framework" / "VERSION").is_file():
@@ -69,32 +91,6 @@ def init_self(root: Path) -> int:
     if not cfg.is_self:
         print('ravdo: ravdo.toml needs [ravdo] mode = "self" for init --self', file=sys.stderr)
         return 1
-    created = apply_blocks(root, cfg)
-    name, prefix = cfg.get("project", "name"), cfg.prefix
-    files = {
-        "docs/process/charter.md": scaffold("charter.md"),
-        "docs/process/lessons.md": scaffold("lessons.md"),
-        "docs/product/vision.md": scaffold("vision.md"),
-    }
-    created += [rel for rel, text in files.items() if write_if_missing(root / rel, text)]
-    backend = board_backend.resolve(cfg)
-    if backend.has("init"):  # the board's own scaffold (backlog-md: backlog/config.yml, milestones)
-        created += backend.call("init", payload={"name": name, "prefix": prefix})["created"]
-    for kind in records.KINDS.values():
-        (root / kind["dir"]).mkdir(parents=True, exist_ok=True)
-    records.sync(root)
+    created = apply_blocks(root, cfg) + scaffold_project(root, cfg)
     print(f"ravdo: self-hosted at {root}; wrote {', '.join(created) or 'nothing new'}")
     return 0
-
-
-def main(argv: list[str]) -> int:
-    args = [a for a in argv if not a.startswith("--")]
-    root = Path(args[0]).resolve() if args else Path.cwd()
-    if "--self" in argv:
-        return init_self(root)
-    print(
-        "ravdo: installing into other projects is not built yet (board task INS-001); "
-        "only `init --self` works so far",
-        file=sys.stderr,
-    )
-    return 2

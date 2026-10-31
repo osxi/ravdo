@@ -11,4 +11,5 @@ reports/
 .env
 .env.*
 backlog/.roadmap-create.lock
+/.ravdo/**/__pycache__/
 # ravdo:end

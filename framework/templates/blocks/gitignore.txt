@@ -5,3 +5,4 @@ reports/
 .env
 .env.*
 backlog/.roadmap-create.lock
+/.ravdo/**/__pycache__/

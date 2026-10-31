@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import support
-from ravdo import config, init, records
+from ravdo import config, init, install, records
 
 
 def fake_repo() -> Path:
@@ -47,9 +47,11 @@ class InitSelfTest(unittest.TestCase):
             (root / "ravdo.toml").write_text('[project]\nname = "x"\n')
             self.assertEqual(init.init_self(root), 1)
 
-    def test_installing_elsewhere_is_not_built_yet(self):
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(init.main([str(Path(tempfile.mkdtemp()))]), 2)
+    def test_init_self_flag_routes_to_self_mode(self):
+        root = fake_repo()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(install.main([str(root), "--self"]), 0)
+        self.assertEqual((root / ".ravdo").readlink(), Path("framework"))
 
 
 class RepoIsSelfHostedTest(unittest.TestCase):

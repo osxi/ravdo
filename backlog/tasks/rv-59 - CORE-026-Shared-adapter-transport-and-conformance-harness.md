@@ -1,10 +1,11 @@
 ---
 id: RV-59
 title: '[CORE-026] Shared adapter transport and conformance harness'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-10-31 04:05'
 labels:
   - P1
   - size-M
@@ -25,3 +26,9 @@ Implement the common adapter profile proposed in ADR-0007 after acceptance. Pres
 <!-- AC:BEGIN -->
 - [ ] #1 Named and explicit-path adapters pass shared tests for capabilities, protocol mismatch, malformed JSON, unknown verbs, errors and no silent fallback; board conformance still passes.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude opus, default effort (wave 2026-10-30)
+<!-- SECTION:NOTES:END -->

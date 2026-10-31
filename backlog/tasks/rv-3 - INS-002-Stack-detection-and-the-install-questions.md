@@ -1,9 +1,11 @@
 ---
 id: RV-3
 title: '[INS-002] Stack detection and the install questions'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-30 03:10'
+updated_date: '2026-10-31 04:05'
 labels:
   - P1
   - size-M
@@ -42,3 +44,9 @@ Unit tests for detection (fixtures per stack, ambiguous and empty cases) and for
 - [ ] #4 Answers are written to ravdo.toml
 - [ ] #5 The backend question has a flag (--board-backend) and a default, and an unknown backend name is rejected with the list of discovered backends
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude sonnet, default effort (wave 2026-10-30)
+<!-- SECTION:NOTES:END -->

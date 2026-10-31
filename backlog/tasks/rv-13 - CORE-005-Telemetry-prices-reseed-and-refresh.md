@@ -1,9 +1,11 @@
 ---
 id: RV-13
 title: '[CORE-005] Telemetry prices: reseed and refresh'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-31 04:05'
 labels:
   - P2
   - size-M
@@ -43,3 +45,9 @@ Pricing pages change layout: fail loudly, never write a guess.
 - [ ] #2 A page that no longer parses fails with a clear message and writes nothing
 - [ ] #3 The seeded prices file has current sources and no source-project references
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude sonnet, default effort (wave 2026-10-30)
+<!-- SECTION:NOTES:END -->

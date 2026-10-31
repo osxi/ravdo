@@ -1,9 +1,11 @@
 ---
 id: RV-45
 title: '[CORE-017] Flat-file board backend'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-31 00:46'
+updated_date: '2026-10-31 04:05'
 labels:
   - P1
   - size-M
@@ -36,3 +38,9 @@ Passes the conformance suite including concurrent creates.
 - [ ] #2 init can scaffold a project with this backend and check, ready and gates work
 - [ ] #3 Documented as the minimal reference backend in plugins docs
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude sonnet, default effort (wave 2026-10-30)
+<!-- SECTION:NOTES:END -->

@@ -1,11 +1,11 @@
 ---
 id: RV-42
 title: '[CORE-015] Brief views: `ravdo handoff` and `--brief` for ready and task lists'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-10-31 04:11'
+updated_date: '2026-10-31 04:13'
 labels:
   - P1
   - size-M

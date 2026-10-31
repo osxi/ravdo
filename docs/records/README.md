@@ -29,3 +29,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0006: RV-10: kickoff playbook and templates](cir/0006-rv-10-kickoff-playbook-and-templates.md)
 - [CIR-0007: RV-29: board backend interface](cir/0007-rv-29-board-backend-interface.md)
 - [CIR-0008: RV-42: brief views](cir/0008-rv-42-brief-views.md)
+- [CIR-0009: RV-3: stack detection and install questions](cir/0009-rv-3-stack-detection-and-install-questions.md)

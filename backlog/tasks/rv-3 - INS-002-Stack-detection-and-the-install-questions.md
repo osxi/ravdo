@@ -1,11 +1,11 @@
 ---
 id: RV-3
 title: '[INS-002] Stack detection and the install questions'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-30 03:10'
-updated_date: '2026-10-31 04:05'
+updated_date: '2026-10-31 04:16'
 labels:
   - P1
   - size-M

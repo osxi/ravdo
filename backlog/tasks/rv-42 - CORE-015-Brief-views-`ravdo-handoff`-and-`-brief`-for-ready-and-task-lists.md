@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-10-31 04:05'
+updated_date: '2026-10-31 04:11'
 labels:
   - P1
   - size-M
@@ -31,9 +31,9 @@ Tests on sample handoffs, including malformed ones.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 handoff prints the five sections and warns on a missing or non-final HANDOFF COMPLETE
-- [ ] #2 ready --brief and the task list view print one line per task
-- [ ] #3 worker-contract.md names the handoff section headings the digest relies on
+- [x] #1 handoff prints the five sections and warns on a missing or non-final HANDOFF COMPLETE
+- [x] #2 ready --brief and the task list view print one line per task
+- [x] #3 worker-contract.md names the handoff section headings the digest relies on
 <!-- AC:END -->
 
 ## Implementation Notes

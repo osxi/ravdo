@@ -10,6 +10,7 @@ from . import (
     board,
     board_backend,
     board_conformance,
+    brief,
     check,
     config,
     docs_budget,
@@ -72,6 +73,8 @@ BUILTINS: dict[str, Builtin] = {
             rest, cfg.root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
         )
     ),
+    "handoff": Builtin(lambda cfg, rest: brief.handoff_main(rest), needs_project=False),
+    "tasks": Builtin(lambda cfg, rest: brief.tasks_main(rest, cfg.root)),
     "resume": Builtin(lambda cfg, rest: resume.main(cfg, rest)),
     "backlog": Builtin(cmd_backlog),
     "board": Builtin(lambda cfg, rest: board_conformance.main(cfg, rest)),

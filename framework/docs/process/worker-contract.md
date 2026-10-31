@@ -53,6 +53,10 @@ fresh start. Include a CDR candidates section (or "None"): choice, rationale, al
 consequences, evidence and affected task. Candidates await coordinator review and human
 acceptance through .ravdo/docs/process/decisions.md.
 
+The coordinator reads handoffs with `ravdo handoff <file>`, which relies on these `##` headings:
+`Changes (files)`, `Verification` (the check result line), `Not verified`, `Deviations`,
+`Follow-ups`, and a final `HANDOFF COMPLETE` line.
+
 Commit everything before replying. Only after the final check and commit, append HANDOFF COMPLETE
 as the last line of the handoff.
 ```

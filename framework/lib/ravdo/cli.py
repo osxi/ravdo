@@ -12,7 +12,9 @@ USAGE = """usage: ravdo <command> [args]
   init [dir] --self       set up the ravdo repo itself as a ravdo project
   doctor                  check tools, configuration, plugins and overrides
   config --json           the resolved ravdo.toml as JSON (for plugins)
-  ready [--lane X]        the ready list from the board (fails on board problems)
+  ready [--lane X] [--brief]   the ready list from the board (fails on board problems)
+  tasks [--brief] [--status S] [--lane X]   list board tasks (--brief: id, title, labels)
+  handoff <file>          digest of a worker handoff; warns without a final HANDOFF COMPLETE
   resume [--json] [--write]   one-screen state digest (--write: reports/resume.md)
   backlog <args>          the board backend's CLI (default backlog-md: Backlog.md via npx)
   board conformance [name|path]   run the board backend conformance suite ([board] backend)

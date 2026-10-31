@@ -20,7 +20,7 @@ USAGE = """usage: ravdo telemetry <command>
 
 
 def record_timing(cfg: Config, name: str, secs: float, ok: bool, full: bool = False) -> None:
-    """Append one timing record for a check/test run. Never raises: telemetry must not break a run."""
+    """Append one command timing record. Never raises: telemetry must not break a run."""
     try:
         cfg_set = settings.load(cfg)
         store.Store(cfg.root).append(store.TIMINGS, {

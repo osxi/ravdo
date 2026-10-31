@@ -79,8 +79,8 @@ def dispatch(cmd: str, rest: list[str], cfg: config.Config | None) -> int | None
         if not path.is_file():
             print(f"ravdo: [commands.override] {cmd} = {value!r}: no such file", file=sys.stderr)
             return 127
-        return plugins.run(path, rest, cfg)
+        return telemetry.timed(cfg, cmd, False, lambda: plugins.run(path, rest, cfg))
     if builtin:
         return builtin.run(cfg, rest)
     path = plugins.find(cmd, cfg)
-    return plugins.run(path, rest, cfg) if path else None
+    return telemetry.timed(cfg, cmd, False, lambda: plugins.run(path, rest, cfg)) if path else None

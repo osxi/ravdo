@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+import signal
 import stat
 import subprocess
 import tempfile
@@ -16,7 +17,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import config, dispatch, doctor, init, plugins
+from ravdo import config, dispatch, doctor, init, plugins, telemetry
+from ravdo.telemetry import store
 
 RAVDO = support.REPO / "framework" / "ravdo"
 
@@ -67,6 +69,36 @@ class CliRun(unittest.TestCase):
 
 
 class PluginProtocolTest(CliRun):
+    @unittest.skipUnless(os.name == "posix", "POSIX signal exit convention")
+    def test_signal_death_returns_128_plus_signal_and_records_failure(self):
+        root = project()
+        write_exe(root / ".ravdo-plugins" / "ravdo-signal", '#!/bin/sh\nkill -TERM "$$"\n')
+        out = self.ravdo(root, "signal")
+        self.assertEqual(out.returncode, 128 + signal.SIGTERM, out.stderr)
+        rows = list(store.Store(root).load(store.TIMINGS).values())
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "signal")
+        self.assertFalse(rows[0]["ok"])
+
+    def test_plugin_and_override_calls_record_elapsed_time_and_result(self):
+        for override in (False, True):
+            for rc in (0, 7):
+                with self.subTest(override=override, rc=rc):
+                    root = project('[commands.override]\nversion = "tools/custom"\n' if override else '')
+                    name = "version" if override else "custom"
+                    path = root / ("tools/custom" if override else ".ravdo-plugins/ravdo-custom")
+                    write_exe(path, f"#!/bin/sh\nexit {rc}\n")
+                    with patch.object(telemetry.time, "monotonic", side_effect=[10.0, 12.5]):
+                        result = dispatch.dispatch(name, ["synthetic-argument"], config.load(root))
+                    self.assertEqual(result, rc)
+                    rows = list(store.Store(root).load(store.TIMINGS).values())
+                    self.assertEqual(len(rows), 1)
+                    row = rows[0]
+                    self.assertEqual((row["name"], row["seconds"], row["ok"], row["full"]),
+                                     (name, 2.5, rc == 0, False))
+                    self.assertNotIn(str(path), json.dumps(row))
+                    self.assertNotIn("synthetic-argument", json.dumps(row))
+
     def test_shell_plugin_gets_args_env_and_its_exit_code_is_ravdos(self):
         root = project()
         write_exe(root / ".ravdo-plugins" / "ravdo-hello", SHELL_PLUGIN)

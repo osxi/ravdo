@@ -42,6 +42,9 @@ The default config records `protocol = 1` under `[ravdo]`. v1 is deliberately sm
 - **Result**: stdout, stderr and the exit code pass straight through; the plugin's exit code is
   ravdo's exit code (a signal death becomes 128+N). Commands with structured output accept
   `--json`.
+- **Timing**: plugin and override calls append a telemetry timing under the command name, with
+  elapsed seconds and success (exit 0). Paths and arguments are not recorded; `full` is false
+  because plugin arguments pass through unchanged.
 - **Errors from ravdo itself**: 126 when the file is not executable or cannot start (no shebang,
   missing interpreter), 127 when an override points at a missing file.
 

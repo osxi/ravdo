@@ -1,6 +1,7 @@
 """Ready list, gates and board checks, computed on the normalized task shape (ADR-0006).
 
-Tasks come from the configured board backend (board_backend.py). Usage: ravdo ready [--lane X].
+Tasks come from the configured board backend (board_backend.py).
+Usage: ravdo ready [--lane X] [--brief].
 Exits 1 on a duplicate roadmap id (archived tasks included), an open task without criteria, a task
 without a milestone the backend knows, or a problem the backend's validate reports.
 """
@@ -65,6 +66,11 @@ def gate_due(tasks: dict[str, dict], label: str = DEBT, threshold: int = GATE_DE
 
 def _by_id(ts) -> list[dict]:
     return sorted(ts, key=lambda t: number(t["id"]))
+
+
+def brief_line(t: dict) -> str:
+    """id, title, labels on one line."""
+    return f"{t['id']}  {t['title']}  {','.join(t['labels']) or '-'}"
 
 
 def lanes(t: dict) -> list[str]:
@@ -135,6 +141,13 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
     everything, known, backend_problems = snapshot(root)
     tasks = {k: t for k, t in everything.items() if not t.get("archived")}
     rows = ready(tasks, lane)
+    if "--brief" in argv:
+        for t in rows:
+            print(brief_line(t))
+        bad = problems(everything, known) + backend_problems
+        for line in bad:
+            print(f"board problem: {line}")
+        return 1 if bad else 0
     for t in rows:
         print(f"{t['id']:>6}  {t.get('priority') or '-':<6} {','.join(lanes(t)):<14} {t['title']}")
     progress = [t for t in tasks.values() if t.get("status") == "In Progress"]

@@ -41,7 +41,9 @@ Handoff: write {handoff} (it lives in the gitignored reports/ directory, which i
 and keeps "worktree clean" a reliable done-signal). It holds: changes (files), real verification
 results (the exact check line), not verified, deviations, follow-ups each with a one-line
 acceptance criterion, a CIR draft for the slice, and whether a user can reach the work from a
-fresh start.
+fresh start. Include a CDR candidates section (or "None"): choice, rationale, alternatives,
+consequences, evidence and affected task. Candidates await coordinator review and human
+acceptance through .ravdo/docs/process/decisions.md.
 
 Commit everything before replying. Only after the final check and commit, append HANDOFF COMPLETE
 as the last line of the handoff.

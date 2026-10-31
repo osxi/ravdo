@@ -20,11 +20,12 @@ A gate is due when any of these holds:
 1. **Debt**: `gates.threshold` or more Done tasks carry the `gates.debt_label` label, or any one
    Done slice changes something core that a human must feel (the project decides what is core).
 2. **Foundation**: the next planned slice builds on something no human has tried.
-3. **Fork**: a decision waits on how something behaves (a spike, or a `needs-decision` task).
+3. **Fork**: a decision waits on how something behaves (a spike, a `needs-decision` task, or
+   a proposed ADR/CDR waiting on the human). Follow [decisions.md](decisions.md).
 4. **New ground**: a new mode or flow just became reachable.
 
-Only the debt count is computed by `ready`. The coordinator checks the other three whenever
-planning the next wave.
+`ready` computes the debt count and hints at forks from `needs-decision` tasks and proposed
+records. The coordinator checks all four conditions whenever planning the next wave.
 
 ## What happens at a gate
 

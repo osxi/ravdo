@@ -11,6 +11,11 @@ configuration. Use the [task](../../templates/task.md) and
 [handoff](../../templates/handoff.md) templates manually. Start a project with
 [kickoff.md](kickoff.md).
 
+Use [decisions.md](decisions.md) for spikes, planning proposals and human acceptance.
+`.ravdo/ravdo records template spike` prints the [spike template](../../templates/spike.md)
+with the project prefix for task creation. Proposed ADRs/CDRs appear as waiting on the human
+in the index and `ready`; acceptance is recorded in both the record and its task.
+
 - **ADR** (Architecture Decision Record): boundaries, persistence, consequential dependencies.
   Rare. Context, decision, alternatives, consequences.
 - **CDR** (Change Decision Record): a design, product, tooling or policy choice someone could

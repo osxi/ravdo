@@ -1,9 +1,11 @@
 ---
 id: RV-37
 title: '[PRC-009] Spikes and the proposed-decision flow'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@worker'
 created_date: '2026-10-31 00:22'
+updated_date: '2026-10-31 02:43'
 labels:
   - P1
   - size-M
@@ -35,8 +37,20 @@ Doc test for config keys and model-neutral wording; a records test that a propos
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 decisions.md defines the spike task, the proposed-to-accepted flow and who accepts
-- [ ] #2 worker-contract.md handoff has a CDR candidates section and the integration steps promote or dismiss each
-- [ ] #3 A spike task template exists and the records tool uses it
-- [ ] #4 ready lists proposed records as waiting on the human, covered by a test
+- [x] #1 decisions.md defines the spike task, the proposed-to-accepted flow and who accepts
+- [x] #2 worker-contract.md handoff has a CDR candidates section and the integration steps promote or dismiss each
+- [x] #3 A spike task template exists and the records tool uses it
+- [x] #4 ready lists proposed records as waiting on the human, covered by a test
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Add regression tests for proposed records in the index and ready, the spike template command, and decision-flow docs; capture RED. Implement waiting visibility and template output; document planning, spikes, acceptance, handoff candidates and integration review. Run full tests, inspect CLI output, update task, format and fast check, commit and write worker handoff.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented decisions.md, a decision-review integration section for RV-11 to extend, candidate handoff wiring, records template spike, acceptance fields, and proposed-record waiting visibility in ready/index. RED: test --full failed with 3 failures and 3 errors for missing docs/template/waiting labels. GREEN: test --full ran 166 tests, OK. Inspected spike template and ready through the CLI, including a synthetic proposed-record fixture. In-scope choices: template output is read-only and board creation stays in backlog task create; integration.md contains only the RV-37 decision steps, leaving the wider procedure to RV-11. Human acceptance and consuming-project installation remain unverified; final format/check result is in the worker handoff. Status stays In Progress for coordinator review.
+<!-- SECTION:NOTES:END -->

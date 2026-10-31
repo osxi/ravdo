@@ -143,9 +143,24 @@ def index_text(root: Path) -> str:
         for _number, path in records(kind, root):
             meta, _ = parse(path.read_text(encoding="utf-8"))
             status = f" ({meta['status']})" if meta.get("status") else ""
+            if kind != "cir" and meta.get("status") == "proposed":
+                status = " (proposed; waiting on the human)"
             out.append(f"- [{meta.get('title', path.name)}]({kind}/{path.name}){status}")
         out.append("")
     return "\n".join(out)
+
+
+def proposed(root: Path) -> list[dict]:
+    """Pending human decisions, independent of the board's task labels or lane filter."""
+    waiting = []
+    for kind in ("adr", "cdr"):
+        for number, path in records(kind, root):
+            meta, _ = parse(path.read_text(encoding="utf-8"))
+            if number >= 0 and meta.get("status") == "proposed":
+                waiting.append({"id": f"{kind.upper()}-{number:04d}",
+                                "title": meta.get("title", path.stem),
+                                "path": path.relative_to(root).as_posix()})
+    return waiting
 
 
 def sync(root: Path) -> int:
@@ -186,6 +201,7 @@ def new(kind: str, title: str, root: Path, today: str | None = None, prefix: str
         body = (
             f"# {label}: {title}\n\nStatus: proposed\n\n**Context.** \n**Decision.** \n{alt}"
             f"**Consequences.** \n**Links.** {prefix}-n\n"
+            "**Acceptance.** Pending human review; record the date, evidence and linked task outcome here.\n"
         )
         head = header(kind, number, f"{label}: {title}", "proposed", date)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -195,6 +211,10 @@ def new(kind: str, title: str, root: Path, today: str | None = None, prefix: str
 
 
 def main(argv: list[str], root: Path, prefix: str = "AB") -> int:
+    if argv == ["template", "spike"]:
+        template = Path(__file__).resolve().parents[2] / "templates" / "spike.md"
+        print(template.read_text(encoding="utf-8").replace("{prefix}", prefix), end="")
+        return 0
     if argv[:1] == ["sync"]:
         print(f"records: {sync(root)} link change(s)")
         return 0
@@ -207,5 +227,5 @@ def main(argv: list[str], root: Path, prefix: str = "AB") -> int:
     if len(argv) >= 3 and argv[0] == "new" and argv[1] in KINDS:
         print(new(argv[1], " ".join(argv[2:]), root, prefix=prefix).relative_to(root))
         return 0
-    print("usage: ravdo records sync | check | new <adr|cdr|cir> <title...>")
+    print("usage: ravdo records sync | check | new <adr|cdr|cir> <title...> | template spike")
     return 2

@@ -1,5 +1,7 @@
 # Licensing and provenance
 
+Reading tier: worker reference (on demand).
+
 Third-party material is a deliberate act with a paper trail. The check enforces the trail; it
 does not give legal advice and does not choose a license for your project.
 

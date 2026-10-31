@@ -39,6 +39,12 @@ threshold = 3
 [hotspots.files]
 "framework/lib/ravdo/cli.py" = 250
 
+[docs_budget]
+entry = 1200
+handoff = 1500
+cir = 1200
+task_description = 1500
+
 [models]
 # Claude models plus the Codex model gpt-6.1-sol (human rule 2026-10-21, widened 2026-10-31).
 allowed = ["opus", "sonnet", "haiku", "gpt-6.1-sol"]

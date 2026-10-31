@@ -1,11 +1,11 @@
 ---
 id: RV-43
 title: '[PRC-013] Reading tiers and size budgets for agent-facing docs'
-status: In Progress
+status: Done
 assignee:
   - '@rv43'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-10-31 02:42'
+updated_date: '2026-10-31 03:13'
 labels:
   - P1
   - size-M
@@ -30,7 +30,13 @@ Lint tests; the generated AGENTS block stays within budget.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Worker contract lists the only docs a worker must read; coordinator-only docs are marked
-- [ ] #2 [docs_budget] keys exist with defaults and a check job reports overruns
-- [ ] #3 ravdo's own AGENTS.md, CLAUDE.md, handoffs and CIRs pass the lint
+- [x] #1 Worker contract lists the only docs a worker must read; coordinator-only docs are marked
+- [x] #2 [docs_budget] keys exist with defaults and a check job reports overruns
+- [x] #3 ravdo's own AGENTS.md, CLAUDE.md, handoffs and CIRs pass the lint
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker reading is enumerated in the contract and managed AGENTS block; all process docs carry tiers. Added docs-budget command and mandatory check step with word-count defaults and tests for boundaries, ignored handoffs, task bodies, invalid settings and backend/read failures. RED captured before implementation; targeted full budget suite passes (8 tests). Repository docs-budget reports clean. Final verification and CIR draft are in reports/rv-43-handoff.md; coordinator retains Done transition.
+<!-- SECTION:NOTES:END -->

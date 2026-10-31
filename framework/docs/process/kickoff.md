@@ -1,5 +1,7 @@
 # Kickoff
 
+Reading tier: coordinator.
+
 Run this playbook when a person says “run the kickoff”. This is an agent-led conversation,
 not a CLI subcommand. After installation read `AGENTS.md`, `ravdo.toml`, the records index
 and applicable decisions; run `.ravdo/ravdo doctor` and `.ravdo/ravdo ready`.

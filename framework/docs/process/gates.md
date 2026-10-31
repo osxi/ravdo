@@ -1,5 +1,7 @@
 # Human gates
 
+Reading tier: coordinator.
+
 Tests prove rules; only a human proves feel, taste and fit. A pile of unchecked work compounds.
 A gate is the point where the work stops and a human tries what was built.
 

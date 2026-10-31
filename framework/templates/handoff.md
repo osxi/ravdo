@@ -1,8 +1,9 @@
 # Handoff template
 
 Write to the coordinator-supplied path under gitignored `reports/`; never force-add it.
-Fill every section with facts or an explicit “None”. Use the
-[worker contract](../docs/process/worker-contract.md) for the complete standing rules.
+Fill every section with facts or an explicit “None”. The coordinator supplies the standing
+rules from the [worker contract](../docs/process/worker-contract.md); workers need not read
+that coordinator playbook separately. Keep this file within `docs_budget.handoff` words.
 
 ```markdown
 # <task-id>: <slice title>

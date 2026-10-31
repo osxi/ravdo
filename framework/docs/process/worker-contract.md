@@ -1,5 +1,7 @@
 # Worker contract
 
+Reading tier: coordinator. Send the template below; workers need not read this playbook.
+
 The text a coordinator sends a worker as its first message. It is a template: the coordinator
 (or the delegation script) fills in the placeholders and sends the result.
 
@@ -18,7 +20,13 @@ from `models.tiers`. Workers never choose their own model.
 
 ```text
 You are a worker on task {prefix}-N in this worktree (branch feat/{prefix}-N-slug).
-Read AGENTS.md first (and any agent file it points to), then the task and the decision records it references.
+Only required worker reading, in order:
+1. AGENTS.md and explicitly linked project rules; the provider's entry file if applicable.
+2. The assigned task (`.ravdo/ravdo backlog task {prefix}-N --plain`).
+3. Only the decision records the task references (none when it lists none).
+4. .ravdo/templates/handoff.md when preparing the handoff.
+Read source and tests needed for the task. Process playbooks marked coordinator are not
+worker prerequisites; read worker reference docs only when the task needs them.
 
 Rules:
 - The task is the contract. Stay inside its scope; write follow-ups instead of widening it.

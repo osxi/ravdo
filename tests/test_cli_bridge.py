@@ -14,7 +14,17 @@ from ravdo import board_backend, board_conformance, config
 EXAMPLES = support.REPO / "framework" / "examples" / "board"
 SHELL = EXAMPLES / "shell-board"
 PYTHON = EXAMPLES / "python-board"
-VERBS = ("list", "get", "create", "update-status", "validate", "milestones", "records-sync", "init", "snapshot")
+VERBS = (
+    "list",
+    "get",
+    "create",
+    "update-status",
+    "validate",
+    "milestones",
+    "records-sync",
+    "init",
+    "snapshot",
+)
 
 
 def project(toml: str = "") -> Path:
@@ -24,7 +34,9 @@ def project(toml: str = "") -> Path:
 
 
 def mapping(command: str, verbs=VERBS) -> str:
-    return '[board]\nbackend = "cli-bridge"\n[board.cli]\n' + "".join(f'{v} = "{command} {v}"\n' for v in verbs)
+    return '[board]\nbackend = "cli-bridge"\n[board.cli]\n' + "".join(
+        f'{v} = "{command} {v}"\n' for v in verbs
+    )
 
 
 def bridge(toml: str) -> board_backend.Backend:
@@ -40,8 +52,13 @@ class ShellExampleTest(unittest.TestCase):
 
     def test_conformance_runs_from_the_cli_against_the_configured_mapping(self):
         root = project(mapping(str(SHELL)))
-        out = subprocess.run([str(support.REPO / ".ravdo" / "ravdo"), "board", "conformance"], cwd=root,
-                             capture_output=True, text=True, timeout=120)
+        out = subprocess.run(
+            [str(support.REPO / ".ravdo" / "ravdo"), "board", "conformance"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("conformance: all", out.stdout)
 
@@ -49,7 +66,9 @@ class ShellExampleTest(unittest.TestCase):
         root = project(mapping("tools/board"))
         (root / "tools").mkdir()
         (root / "tools/board").symlink_to(SHELL)
-        failed = [n for n, ok, _ in board_conformance.run("cli-bridge", config.load(root)) if not ok]
+        failed = [
+            n for n, ok, _ in board_conformance.run("cli-bridge", config.load(root)) if not ok
+        ]
         self.assertEqual(failed, [])
 
 
@@ -59,13 +78,29 @@ class PythonExampleTest(unittest.TestCase):
         self.assertEqual(failed, [])
 
     def test_the_one_line_conformance_entry_point(self):
-        out = subprocess.run([str(PYTHON), "--conformance"], capture_output=True, text=True, timeout=120)
+        out = subprocess.run(
+            [str(PYTHON), "--conformance"], capture_output=True, text=True, timeout=120
+        )
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("conformance: all", out.stdout)
 
     def test_a_python_backend_can_also_be_a_bridge_command(self):
-        cfg = config.load(project(mapping(str(PYTHON), verbs=("list", "get", "create", "update-status", "validate",
-                                                               "milestones", "records-sync"))))
+        cfg = config.load(
+            project(
+                mapping(
+                    str(PYTHON),
+                    verbs=(
+                        "list",
+                        "get",
+                        "create",
+                        "update-status",
+                        "validate",
+                        "milestones",
+                        "records-sync",
+                    ),
+                )
+            )
+        )
         failed = [f"{n}: {d}" for n, ok, d in board_conformance.run("cli-bridge", cfg) if not ok]
         self.assertEqual(failed, [])
 
@@ -115,8 +150,10 @@ class BridgeErrorsTest(unittest.TestCase):
 
     def test_the_command_gets_the_payload_args_and_protocol_env(self):
         script = project() / "echo-back"
-        script.write_text('#!/bin/sh\ncat > "$RAVDO_ROOT/stdin.json"\n'
-                          'printf \'{"args": "%s", "verb": "%s"}\' "$*" "$RAVDO_BOARD_VERB"\n')
+        script.write_text(
+            '#!/bin/sh\ncat > "$RAVDO_ROOT/stdin.json"\n'
+            'printf \'{"args": "%s", "verb": "%s"}\' "$*" "$RAVDO_BOARD_VERB"\n'
+        )
         script.chmod(0o755)
         backend = bridge(mapping(f"{script} --flag", verbs=("create",)))
         out = backend.call("create", "x", payload={"title": "T"})
@@ -125,9 +162,14 @@ class BridgeErrorsTest(unittest.TestCase):
 
     def test_passthrough_runs_the_cli_command(self):
         root = project('[board]\nbackend = "cli-bridge"\n[board.cli]\ncli = "echo vendor"\n')
-        out = subprocess.run([str(support.REPO / ".ravdo" / "ravdo"), "backlog", "task", "list"], cwd=root,
-                             capture_output=True, text=True, timeout=60, env={k: v for k, v in os.environ.items()
-                                                                               if k != "RAVDO_ROOT"})
+        out = subprocess.run(
+            [str(support.REPO / ".ravdo" / "ravdo"), "backlog", "task", "list"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            env={k: v for k, v in os.environ.items() if k != "RAVDO_ROOT"},
+        )
         self.assertEqual((out.returncode, out.stdout.strip()), (0, "vendor task list"), out.stderr)
 
 

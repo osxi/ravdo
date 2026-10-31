@@ -1,14 +1,14 @@
 """Append-only JSONL store in telemetry/ (gitignored); the last line per id wins."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ATTEMPTS, OUTCOMES, TIMINGS = "attempts", "outcomes", "timings"
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 class Store:

@@ -110,7 +110,12 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     steps = [
         ("privacy scan", lambda: privacy_scan.main(root, skip, allow)),
         ("records", lambda: records.main(["check"], root, cfg.prefix)),
-        ("board", lambda: board.main([], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold"))),
+        (
+            "board",
+            lambda: board.main(
+                [], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
+            ),
+        ),
         ("docs budget", lambda: docs_budget.main(cfg)),
     ]
     if cfg.get("licensing", "check"):
@@ -147,12 +152,17 @@ def record_result(cfg: Config, failed: list[str], full: bool) -> None:
     path = cfg.root / CHECK_LOGS / "result.json"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"passed": not failed, "failed": failed, "full": full}) + "\n", encoding="utf-8")
+        path.write_text(
+            json.dumps({"passed": not failed, "failed": failed, "full": full}) + "\n",
+            encoding="utf-8",
+        )
     except OSError:
         pass
 
 
-def run(cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None) -> int:
+def run(
+    cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None
+) -> int:
     start = time.monotonic()
     for name, fn in quick_steps(cfg):
         print(f"== {name}", flush=True)
@@ -193,7 +203,9 @@ def passthrough_main(cfg: Config, name: str, args: list[str]) -> int:
     return passthrough(cfg, name, rest, full, jobs)
 
 
-def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False, jobs: int | None = None) -> int:
+def passthrough(
+    cfg: Config, name: str, extra: list[str], full: bool = False, jobs: int | None = None
+) -> int:
     """Run the command [commands].<name> (test --full uses test_full) with the extra arguments."""
     cmd = command_for(cfg, name, full)
     if not cmd:
@@ -201,4 +213,6 @@ def passthrough(cfg: Config, name: str, extra: list[str], full: bool = False, jo
         return 2
     tail = " " + shlex.join(extra) if extra else ""
     env = {**os.environ, "RAVDO_JOBS": str(jobs)} if jobs else None
-    return telemetry.timed(cfg, name, full, lambda: subprocess.call(cmd + tail, shell=True, cwd=cfg.root, env=env))
+    return telemetry.timed(
+        cfg, name, full, lambda: subprocess.call(cmd + tail, shell=True, cwd=cfg.root, env=env)
+    )

@@ -29,8 +29,11 @@ def entry(**over) -> str:
     return "[[file]]\n" + "".join(f'{k} = "{v}"\n' for k, v in fields.items() if v is not None)
 
 
-def project(registry: str | None, credits: str | None = "- third_party/lib.txt: Example Author, MIT\n",
-            files: dict[str, bytes] | None = None) -> Path:
+def project(
+    registry: str | None,
+    credits: str | None = "- third_party/lib.txt: Example Author, MIT\n",
+    files: dict[str, bytes] | None = None,
+) -> Path:
     root = Path(tempfile.mkdtemp())
     for rel, data in (files if files is not None else {"third_party/lib.txt": BODY}).items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -44,8 +47,15 @@ def project(registry: str | None, credits: str | None = "- third_party/lib.txt: 
 
 
 def run(root: Path, **over) -> tuple[int, str]:
-    lic = {"mode": "open", "allowlist": ALLOW, "check": True, "registry": "licenses/registry.toml",
-           "credits": "CREDITS.md", "third_party": ["third_party/"], **over}
+    lic = {
+        "mode": "open",
+        "allowlist": ALLOW,
+        "check": True,
+        "registry": "licenses/registry.toml",
+        "credits": "CREDITS.md",
+        "third_party": ["third_party/"],
+        **over,
+    }
     with contextlib.redirect_stdout(io.StringIO()) as out:
         rc = licensing.main(root, lic)
     return rc, out.getvalue()

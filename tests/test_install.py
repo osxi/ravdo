@@ -1,4 +1,4 @@
-"""e2e: `ravdo init <dir>` installs into a missing, empty, git-init'ed or existing directory (INS-001)."""
+"""e2e: init installs into missing, empty, git-init'ed or existing directories (INS-001)."""
 
 import hashlib
 import json
@@ -8,8 +8,8 @@ import subprocess
 import tempfile
 import tomllib
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 import support
 from ravdo import init, install
@@ -17,7 +17,9 @@ from ravdo import init, install
 SOURCE_CLI = support.REPO / "framework" / "ravdo"
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
 SUBJECT = f"Install ravdo v{init.version()}"
-GITCONFIG = "[user]\n\tname = ravdo test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n"
+GITCONFIG = (
+    "[user]\n\tname = ravdo test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n"
+)
 
 
 class Sandbox:
@@ -27,14 +29,19 @@ class Sandbox:
         self.base = Path(tempfile.mkdtemp(prefix="ravdo-install-"))
         (self.base / "gitconfig").write_text(GITCONFIG)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("RAVDO_", "GIT_"))}
-        self.env.update(GIT_CONFIG_GLOBAL=str(self.base / "gitconfig"), GIT_CONFIG_NOSYSTEM="1",
-                        RAVDO_BACKLOG_CLI=str(FAKE_BACKLOG))
+        self.env.update(
+            GIT_CONFIG_GLOBAL=str(self.base / "gitconfig"),
+            GIT_CONFIG_NOSYSTEM="1",
+            RAVDO_BACKLOG_CLI=str(FAKE_BACKLOG),
+        )
 
     def cleanup(self):
         shutil.rmtree(self.base, ignore_errors=True)
 
     def run(self, args, cwd):
-        return subprocess.run(args, cwd=cwd, env=self.env, capture_output=True, text=True, check=False)
+        return subprocess.run(
+            args, cwd=cwd, env=self.env, capture_output=True, text=True, check=False
+        )
 
     def git(self, target, *args):
         done = self.run(["git", *args], target)
@@ -76,11 +83,19 @@ class InstallTestCase(unittest.TestCase):
         return set(self.box.git(target, "show", "--name-only", "--format=", "HEAD").splitlines())
 
     def assert_installed(self, target, before=0):
-        """One install commit with only ravdo's files; doctor and check pass; the tree stays clean."""
+        """One install commit with ravdo's files; doctor/check pass; the tree stays clean."""
         self.assertEqual(self.commits(target), [SUBJECT] + self.commits(target)[1:])
         self.assertEqual(len(self.commits(target)), before + 1)
-        ravdo_paths = (".ravdo/", ".ravdo-plugins/", "docs/", "backlog/", "ravdo.toml", "AGENTS.md",
-                       "CLAUDE.md", ".gitignore")
+        ravdo_paths = (
+            ".ravdo/",
+            ".ravdo-plugins/",
+            "docs/",
+            "backlog/",
+            "ravdo.toml",
+            "AGENTS.md",
+            "CLAUDE.md",
+            ".gitignore",
+        )
         stray = [p for p in self.committed(target) if not p.startswith(ravdo_paths)]
         self.assertEqual(stray, [])
         self.assertTrue(self.box.git(target, "ls-files", "-s", ".ravdo/ravdo").startswith("100755"))
@@ -143,7 +158,9 @@ class SafetyTest(InstallTestCase):
         self.box.git(target, "commit", "-q", "-m", "Board")
         # The real Backlog.md CLI fills defaults into a short config.yml when it creates a task.
         wrapper = self.box.base / "rewriting-backlog"
-        wrapper.write_text(f'#!/bin/sh\necho "labels: []" >> backlog/config.yml\nexec "{FAKE_BACKLOG}" "$@"\n')
+        wrapper.write_text(
+            f'#!/bin/sh\necho "labels: []" >> backlog/config.yml\nexec "{FAKE_BACKLOG}" "$@"\n'
+        )
         wrapper.chmod(0o755)
         self.box.env["RAVDO_BACKLOG_CLI"] = str(wrapper)
         done = self.install_ok(target, "--prefix", "EX")
@@ -151,8 +168,12 @@ class SafetyTest(InstallTestCase):
             self.assertEqual((target / rel).read_text(), text)
             self.assertNotIn(rel, self.committed(target))
         self.assertIn("backlog/config.yml", done.stderr)  # the restore is reported
-        self.assertIn("[EN-001]", " ".join(p.read_text() for p in (target / "backlog/tasks").glob("*.md")))
-        ids = [p for p in (target / "backlog/milestones").glob("*.md") if "id: m-1\n" in p.read_text()]
+        self.assertIn(
+            "[EN-001]", " ".join(p.read_text() for p in (target / "backlog/tasks").glob("*.md"))
+        )
+        ids = [
+            p for p in (target / "backlog/milestones").glob("*.md") if "id: m-1\n" in p.read_text()
+        ]
         self.assertEqual(len(ids), 1, "the template must not add a second m-1")
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
@@ -243,12 +264,17 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertEqual(lock["version"], init.version())
         self.assertTrue(lock["source"])
         self.assertRegex(lock["source_commit"], r"^[0-9a-f]{40}(-dirty)?$")
-        on_disk = sorted(p.relative_to(target).as_posix() for p in (target / ".ravdo").rglob("*")
-                         if p.is_file() and p.name != "lock.json")
+        on_disk = sorted(
+            p.relative_to(target).as_posix()
+            for p in (target / ".ravdo").rglob("*")
+            if p.is_file() and p.name != "lock.json"
+        )
         self.assertEqual(sorted(lock["files"]), on_disk)
         self.assertIn(".ravdo/ravdo", lock["files"])
         for rel, digest in lock["files"].items():
-            self.assertEqual(digest, "sha256:" + hashlib.sha256((target / rel).read_bytes()).hexdigest())
+            self.assertEqual(
+                digest, "sha256:" + hashlib.sha256((target / rel).read_bytes()).hexdigest()
+            )
         self.assertFalse(any("__pycache__" in rel for rel in lock["files"]))
         self.assertTrue(raw.endswith(b"}\n"))
         self.assertEqual(raw, (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode())
@@ -257,7 +283,9 @@ class ConfigLockAndTasksTest(InstallTestCase):
         one, two = self.box.base / "one", self.box.base / "elsewhere" / "two"
         self.install_ok(one)
         self.install_ok(two)
-        self.assertEqual((one / ".ravdo/lock.json").read_bytes(), (two / ".ravdo/lock.json").read_bytes())
+        self.assertEqual(
+            (one / ".ravdo/lock.json").read_bytes(), (two / ".ravdo/lock.json").read_bytes()
+        )
         self.assertTrue((one / ".ravdo-plugins").is_dir())
         self.assertIn(".ravdo-plugins/README.md", self.committed(one))
         lock = json.loads((one / ".ravdo/lock.json").read_text())
@@ -280,11 +308,20 @@ class ConfigLockAndTasksTest(InstallTestCase):
 
 class BackendQuestionTest(unittest.TestCase):
     def test_asks_on_a_tty_and_defaults_to_backlog_md(self):
-        with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value=""):
+        with (
+            mock.patch("sys.stdin.isatty", return_value=True),
+            mock.patch("builtins.input", return_value=""),
+        ):
             self.assertEqual(install.choose_backend(None), "backlog-md")
-        with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value="flat"):
+        with (
+            mock.patch("sys.stdin.isatty", return_value=True),
+            mock.patch("builtins.input", return_value="flat"),
+        ):
             self.assertEqual(install.choose_backend(None), "flat")
-        with mock.patch("sys.stdin.isatty", return_value=False), mock.patch("builtins.input") as ask:
+        with (
+            mock.patch("sys.stdin.isatty", return_value=False),
+            mock.patch("builtins.input") as ask,
+        ):
             self.assertEqual(install.choose_backend(None), "backlog-md")
             self.assertEqual(install.choose_backend("flat"), "flat")
         ask.assert_not_called()

@@ -14,7 +14,9 @@ def fake_repo() -> Path:
     root = Path(tempfile.mkdtemp())
     (root / "framework").mkdir()
     (root / "framework/VERSION").write_text("0.0.1\n")
-    (root / "ravdo.toml").write_text('[ravdo]\nmode = "self"\n[project]\nname = "demo"\nprefix = "dm"\n')
+    (root / "ravdo.toml").write_text(
+        '[ravdo]\nmode = "self"\n[project]\nname = "demo"\nprefix = "dm"\n'
+    )
     return root
 
 
@@ -59,11 +61,16 @@ class RepoIsSelfHostedTest(unittest.TestCase):
         cfg = config.load(support.REPO)
         self.assertTrue(cfg.is_self)
         self.assertEqual(cfg.prefix, "RV")
-        self.assertEqual((support.REPO / ".ravdo").resolve(), (support.REPO / "framework").resolve())
+        self.assertEqual(
+            (support.REPO / ".ravdo").resolve(), (support.REPO / "framework").resolve()
+        )
 
     def test_the_cli_runs_from_the_ravdo_symlink(self):
         out = subprocess.run(
-            [str(support.REPO / ".ravdo" / "ravdo"), "version"], capture_output=True, text=True, check=True
+            [str(support.REPO / ".ravdo" / "ravdo"), "version"],
+            capture_output=True,
+            text=True,
+            check=True,
         )
         self.assertEqual(out.stdout.strip(), init.version())
 

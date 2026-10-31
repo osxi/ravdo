@@ -25,8 +25,14 @@ def project(toml: str = "") -> Path:
 
 def ravdo(root: Path, *args: str) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if k not in ("RAVDO_ROOT", "RAVDO_JOBS")}
-    return subprocess.run([str(support.REPO / ".ravdo" / "ravdo"), *args], cwd=root, env=env,
-                          capture_output=True, text=True, timeout=60)
+    return subprocess.run(
+        [str(support.REPO / ".ravdo" / "ravdo"), *args],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
 
 
 class ResolveTest(unittest.TestCase):
@@ -40,7 +46,9 @@ class ResolveTest(unittest.TestCase):
         (root / ".ravdo-plugins").mkdir()
         (root / ".ravdo-plugins/ravdo-board-ref").symlink_to(REFERENCE)
         backend = board_backend.resolve(config.load(root))
-        self.assertEqual((backend.name, backend.path), ("ref", root / ".ravdo-plugins/ravdo-board-ref"))
+        self.assertEqual(
+            (backend.name, backend.path), ("ref", root / ".ravdo-plugins/ravdo-board-ref")
+        )
         self.assertEqual(backend.call("capabilities")["name"], "reference")
 
     def test_a_path_resolves_relative_to_the_project_root(self):
@@ -67,18 +75,33 @@ class BacklogMdShapeTest(unittest.TestCase):
         root = Path(tempfile.mkdtemp())
         (root / "backlog/tasks").mkdir(parents=True)
         (root / "backlog/tasks/ab-3 - t.md").write_text(
-            "---\nid: AB-3\ntitle: '[X-1] Thing'\nstatus: In Progress\npriority: high\nmilestone: m-2\n"
-            "labels:\n  - lane-core\n  - size-M\ndependencies:\n  - AB-1\n---\n\n## Description\n\nWords\n\n"
-            "## Acceptance Criteria\n<!-- AC:BEGIN -->\n- [x] #1 First\n- [ ] #2 Second\n<!-- AC:END -->\n"
+            "---\nid: AB-3\ntitle: '[X-1] Thing'\nstatus: In Progress\n"
+            "priority: high\nmilestone: m-2\n"
+            "labels:\n  - lane-core\n  - size-M\ndependencies:\n  - AB-1\n---\n\n"
+            "## Description\n\nWords\n\n"
+            "## Acceptance Criteria\n<!-- AC:BEGIN -->\n"
+            "- [x] #1 First\n- [ ] #2 Second\n<!-- AC:END -->\n"
         )
         task = board_backend.for_root(root).call("get", "ab-3")["task"]
         self.assertEqual(set(task), set(board_backend.FIELDS))
         self.assertEqual(
-            {k: task[k] for k in ("id", "status", "lane", "size", "priority", "milestone", "dependencies")},
-            {"id": "AB-3", "status": "In Progress", "lane": "core", "size": "M", "priority": "high",
-             "milestone": "m-2", "dependencies": ["AB-1"]},
+            {
+                k: task[k]
+                for k in ("id", "status", "lane", "size", "priority", "milestone", "dependencies")
+            },
+            {
+                "id": "AB-3",
+                "status": "In Progress",
+                "lane": "core",
+                "size": "M",
+                "priority": "high",
+                "milestone": "m-2",
+                "dependencies": ["AB-1"],
+            },
         )
-        self.assertEqual(task["criteria"], [{"text": "First", "done": True}, {"text": "Second", "done": False}])
+        self.assertEqual(
+            task["criteria"], [{"text": "First", "done": True}, {"text": "Second", "done": False}]
+        )
         self.assertIn("Words", task["body"])
 
     def test_board_load_is_the_normalized_list(self):
@@ -119,10 +142,25 @@ class SwitchBackendTest(unittest.TestCase):
         root = project(f'[board]\nbackend = "{REFERENCE}"\n')
         backend = board_backend.resolve(config.load(root))
         backend.call("init", payload={"name": "demo", "prefix": "AB"})
-        first = backend.call("create", payload={"title": "[X-1] From the reference", "milestone": "m-1",
-                                                "labels": ["lane-core"], "criteria": ["c"], "priority": "high"})
-        backend.call("create", payload={"title": "[X-2] Waits", "milestone": "m-1", "criteria": ["c"],
-                                        "dependencies": [first["task"]["id"]]})
+        first = backend.call(
+            "create",
+            payload={
+                "title": "[X-1] From the reference",
+                "milestone": "m-1",
+                "labels": ["lane-core"],
+                "criteria": ["c"],
+                "priority": "high",
+            },
+        )
+        backend.call(
+            "create",
+            payload={
+                "title": "[X-2] Waits",
+                "milestone": "m-1",
+                "criteria": ["c"],
+                "dependencies": [first["task"]["id"]],
+            },
+        )
         out = ravdo(root, "ready")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("AB-1  high   core           [X-1] From the reference", out.stdout)
@@ -130,13 +168,17 @@ class SwitchBackendTest(unittest.TestCase):
         self.assertIn("1 ready, 0 in progress, 0/2 done", out.stdout)
 
     def counting_backend(self, root: Path, refuse: str = "") -> Path:
-        """A wrapper that logs each process start, then runs the reference backend (refusing `refuse`)."""
+        """A wrapper that logs each process start, then runs the reference backend.
+
+        It refuses the verbs named in `refuse`.
+        """
         wrapper = root / "counting-board"
         wrapper.write_text(
             "#!/bin/sh\n"
             f'echo "$1" >> "{root}/starts.log"\n'
             f'if [ "$1" = "{refuse}" ]; then echo \'{{"error": "unknown verb"}}\'; exit 1; fi\n'
-            f'exec "{REFERENCE}" "$@"\n')
+            f'exec "{REFERENCE}" "$@"\n'
+        )
         wrapper.chmod(0o755)
         return wrapper
 
@@ -146,10 +188,14 @@ class SwitchBackendTest(unittest.TestCase):
     def test_ready_starts_one_backend_process(self):
         root = project()
         wrapper = self.counting_backend(root)
-        (root / "ravdo.toml").write_text((root / "ravdo.toml").read_text() + f'[board]\nbackend = "{wrapper}"\n')
+        (root / "ravdo.toml").write_text(
+            (root / "ravdo.toml").read_text() + f'[board]\nbackend = "{wrapper}"\n'
+        )
         backend = board_backend.resolve(config.load(root))
         backend.call("init", payload={"name": "demo", "prefix": "AB"})
-        backend.call("create", payload={"title": "[X-1] One", "milestone": "m-1", "criteria": ["c"]})
+        backend.call(
+            "create", payload={"title": "[X-1] One", "milestone": "m-1", "criteria": ["c"]}
+        )
         (root / "starts.log").unlink()
         out = ravdo(root, "ready")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
@@ -159,10 +205,14 @@ class SwitchBackendTest(unittest.TestCase):
     def test_ready_falls_back_when_the_backend_has_no_snapshot(self):
         root = project()
         wrapper = self.counting_backend(root, refuse="snapshot")
-        (root / "ravdo.toml").write_text((root / "ravdo.toml").read_text() + f'[board]\nbackend = "{wrapper}"\n')
+        (root / "ravdo.toml").write_text(
+            (root / "ravdo.toml").read_text() + f'[board]\nbackend = "{wrapper}"\n'
+        )
         backend = board_backend.resolve(config.load(root))
         backend.call("init", payload={"name": "demo", "prefix": "AB"})
-        backend.call("create", payload={"title": "[X-1] One", "milestone": "m-1", "criteria": ["c"]})
+        backend.call(
+            "create", payload={"title": "[X-1] One", "milestone": "m-1", "criteria": ["c"]}
+        )
         (root / "starts.log").unlink()
         out = ravdo(root, "ready")
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
@@ -179,10 +229,13 @@ class TelemetryTaskMetaTest(unittest.TestCase):
     def test_category_and_size_come_from_the_backend(self):
         from ravdo.telemetry import settings
 
-        root = project(f'[board]\nbackend = "{REFERENCE}"\n[board.roadmap_categories]\nCORE = "core"\n')
+        root = project(
+            f'[board]\nbackend = "{REFERENCE}"\n[board.roadmap_categories]\nCORE = "core"\n'
+        )
         cfg = config.load(root)
         made = board_backend.resolve(cfg).call(
-            "create", payload={"title": "[CORE-001] Thing", "labels": ["size-M"], "criteria": ["c"]})
+            "create", payload={"title": "[CORE-001] Thing", "labels": ["size-M"], "criteria": ["c"]}
+        )
         meta = settings.load(cfg).task_meta(made["task"]["id"])
         self.assertEqual((meta["category"], meta["size"]), ("CORE", "M"))
 
@@ -193,8 +246,15 @@ class BacklogMdCreateVerbTest(unittest.TestCase):
         with patch.dict(os.environ, FAKE_CLI), contextlib.redirect_stdout(io.StringIO()):
             backend = board_backend.for_root(root)
             backend.call("init", payload={"name": "demo", "prefix": "AB"})
-            made = backend.call("create", payload={"title": "[X-1] New", "labels": ["lane-docs"],
-                                                   "milestone": "m-1", "criteria": ["Works"]})["task"]
+            made = backend.call(
+                "create",
+                payload={
+                    "title": "[X-1] New",
+                    "labels": ["lane-docs"],
+                    "milestone": "m-1",
+                    "criteria": ["Works"],
+                },
+            )["task"]
         self.assertEqual((made["id"], made["lane"], made["milestone"]), ("AB-1", "docs", "m-1"))
         self.assertEqual(made["criteria"], [{"text": "Works", "done": False}])
         self.assertFalse((root / "backlog" / backlog_md.LOCK).exists())

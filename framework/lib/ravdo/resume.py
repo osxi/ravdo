@@ -25,14 +25,18 @@ MARKER = "HANDOFF COMPLETE"
 
 def latest_note(body: str) -> str:
     """The last non-empty line of the task's Implementation Notes (empty when there are none)."""
-    m = re.search(r"<!-- SECTION:NOTES:BEGIN -->\n(.*?)(?:<!-- SECTION:NOTES:END -->|\Z)", body, re.S)
+    m = re.search(
+        r"<!-- SECTION:NOTES:BEGIN -->\n(.*?)(?:<!-- SECTION:NOTES:END -->|\Z)", body, re.S
+    )
     lines = [ln.strip() for ln in m.group(1).splitlines() if ln.strip()] if m else []
     return lines[-1] if lines else ""
 
 
 def git(root: Path, *args: str) -> str:
     try:
-        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+        done = subprocess.run(
+            ["git", "-C", str(root), *args], capture_output=True, text=True, check=False
+        )
     except OSError:
         return ""
     return done.stdout if done.returncode == 0 else ""
@@ -43,7 +47,9 @@ def worktrees(root: Path) -> list[dict]:
     for line in git(root, "worktree", "list", "--porcelain").splitlines() + [""]:
         if not line:
             if cur:
-                found.append({"name": Path(cur["worktree"]).name, "branch": cur.get("branch", "(detached)")})
+                found.append(
+                    {"name": Path(cur["worktree"]).name, "branch": cur.get("branch", "(detached)")}
+                )
             cur = {}
             continue
         key, _, value = line.partition(" ")
@@ -52,7 +58,11 @@ def worktrees(root: Path) -> list[dict]:
 
 
 def paths_of_worktrees(root: Path) -> list[Path]:
-    return [Path(ln[9:]) for ln in git(root, "worktree", "list", "--porcelain").splitlines() if ln.startswith("worktree ")]
+    return [
+        Path(ln[9:])
+        for ln in git(root, "worktree", "list", "--porcelain").splitlines()
+        if ln.startswith("worktree ")
+    ]
 
 
 def handoffs(root: Path) -> list[dict]:
@@ -77,7 +87,9 @@ def check_result(root: Path) -> dict | None:
 
 
 def commits(root: Path, count: int) -> list[dict]:
-    rows = [ln.split("\t", 1) for ln in git(root, "log", f"-{count}", "--format=%h\t%s").splitlines()]
+    rows = [
+        ln.split("\t", 1) for ln in git(root, "log", f"-{count}", "--format=%h\t%s").splitlines()
+    ]
     return [{"hash": r[0], "subject": r[1]} for r in rows if len(r) == 2]
 
 
@@ -88,7 +100,12 @@ def cap(items: list, key: str, more: dict) -> list:
 
 def collect(cfg: Config) -> dict:
     root, more = cfg.root, {}
-    gates: dict = {"due": False, "threshold": cfg.get("gates", "threshold"), "debt": [], "decisions": []}
+    gates: dict = {
+        "due": False,
+        "threshold": cfg.get("gates", "threshold"),
+        "debt": [],
+        "decisions": [],
+    }
     progress: list[dict] = []
     try:
         everything, _, _ = board.snapshot(root)
@@ -152,7 +169,12 @@ def render(data: dict) -> str:
     elif result.get("passed"):
         out.append(f"Last check: passed{' (full)' if result.get('full') else ''}")
     else:
-        out.append(clip(f"Last check: FAILED {', '.join(result.get('failed', []))} (logs in {check.CHECK_LOGS})"))
+        out.append(
+            clip(
+                f"Last check: FAILED {', '.join(result.get('failed', []))} "
+                f"(logs in {check.CHECK_LOGS})"
+            )
+        )
     g = data["gates"]
     if "error" in g:
         out.append(clip(f"Gates: board unavailable: {g['error']}"))

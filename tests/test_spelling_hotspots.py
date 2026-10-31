@@ -5,7 +5,7 @@ import io
 import unittest
 
 import support  # noqa: F401
-from ravdo import check, dispatch
+from ravdo import dispatch
 from test_check import project, run
 
 
@@ -26,7 +26,11 @@ class SpellingTest(unittest.TestCase):
 
     def test_matching_reports_word_line_and_us_replacement(self):
         cfg = self.project()
-        self.write(cfg, "src/view.py", "# clean\nCOLOUR = 'colours'\nfavourite_colour = 1\n")  # spelling-ok
+        self.write(
+            cfg,
+            "src/view.py",
+            "# clean\nCOLOUR = 'colours'\nfavourite_colour = 1\n",  # spelling-ok
+        )  # spelling-ok
         rc, out = call(cfg, "spelling")
         self.assertEqual(rc, 1, out)
         self.assertIn("src/view.py:2: COLOUR -> color", out)  # spelling-ok
@@ -35,7 +39,9 @@ class SpellingTest(unittest.TestCase):
 
     def test_whole_words_us_words_and_line_exemption(self):
         cfg = self.project()
-        self.write(cfg, "src/view.py", "color = 'colorful discolouration analyses'\n# colour spelling-ok\n")  # spelling-ok
+        self.write(
+            cfg, "src/view.py", "color = 'colorful discolouration analyses'\n# colour spelling-ok\n"
+        )  # spelling-ok
         self.assertEqual(call(cfg, "spelling")[0], 0)
 
     def test_scanning_a_directory_does_not_include_a_sibling_prefix(self):
@@ -54,7 +60,11 @@ class SpellingTest(unittest.TestCase):
 
     def test_records_backlog_ignored_files_binary_and_symlinks_are_exempt(self):
         cfg = self.project()
-        for rel in ("docs/records/cir/colour.md", "backlog/tasks/colour.md", "reports/colour.md"):  # spelling-ok
+        for rel in (
+            "docs/records/cir/colour.md",  # spelling-ok
+            "backlog/tasks/colour.md",  # spelling-ok
+            "reports/colour.md",  # spelling-ok
+        ):  # spelling-ok
             self.write(cfg, rel, "colour\n")  # spelling-ok
         self.write(cfg, ".gitignore", "reports/\n")
         (cfg.root / "binary.dat").write_bytes(b"\xff\x00")
@@ -91,7 +101,7 @@ class HotspotsTest(unittest.TestCase):
         self.assertIn("missing.py: cannot read hotspot", out)
 
     def test_empty_budgets_pass_and_do_not_add_a_check_step(self):
-        cfg = project('[check]\njobs = []\n')
+        cfg = project("[check]\njobs = []\n")
         self.assertEqual(call(cfg, "hotspots")[0], 0)
         self.assertNotIn("== hotspots", run(cfg)[1])
 

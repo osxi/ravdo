@@ -35,14 +35,16 @@ class RecordsTest(unittest.TestCase):
             return out.getvalue()
 
         for path in pending:
-            self.assertIn(f"]({path.parent.name}/{path.name}) (proposed; waiting on the human)",
-                          (d / records.INDEX).read_text())
+            self.assertIn(
+                f"]({path.parent.name}/{path.name}) (proposed; waiting on the human)",
+                (d / records.INDEX).read_text(),
+            )
         output = ready_output()
         self.assertIn("ADR-0001 (waiting on the human)", output)
         self.assertIn("CDR-0001 (waiting on the human)", output)
         self.assertIn("possible fork gate (proposed records): ADR-0001, CDR-0001", output)
         self.assertNotIn("CIR-0001", output)
-        for path, status in zip(pending, ("accepted", "rejected")):
+        for path, status in zip(pending, ("accepted", "rejected"), strict=True):
             path.write_text(path.read_text().replace("proposed", status))
         records.sync(d)
         self.assertNotIn("waiting on the human", (d / records.INDEX).read_text())

@@ -37,8 +37,12 @@ class TestScan(unittest.TestCase):
         self.assertIn("email address", out.getvalue())
         self.assertIn("home path", out.getvalue())
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(privacy_scan.main(root, allow_emails=("@corp.test",)), 1)  # path remains
-        ok = self.repo("b.txt", "a@example.com /home/user/x  # fine\nsomeone@corp.test  # privacy-ok\n")
+            self.assertEqual(
+                privacy_scan.main(root, allow_emails=("@corp.test",)), 1
+            )  # path remains
+        ok = self.repo(
+            "b.txt", "a@example.com /home/user/x  # fine\nsomeone@corp.test  # privacy-ok\n"
+        )
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(privacy_scan.main(ok), 0)
 

@@ -41,8 +41,11 @@ def table(env: dict) -> dict:
 def argv_for(verb: str, args: list[str], mapping: dict, env: dict) -> list[str]:
     template = mapping.get(verb)
     if not template:
-        raise Failure(f'{verb} is not mapped: add [board.cli] {verb} = "<command>" to ravdo.toml'
-                      if mapping else f'no [board.cli] table in ravdo.toml: add [board.cli] {verb} = "<command>"')
+        raise Failure(
+            f'{verb} is not mapped: add [board.cli] {verb} = "<command>" to ravdo.toml'
+            if mapping
+            else f'no [board.cli] table in ravdo.toml: add [board.cli] {verb} = "<command>"'
+        )
     try:
         words = shlex.split(str(template))
     except ValueError as err:
@@ -57,15 +60,24 @@ def argv_for(verb: str, args: list[str], mapping: dict, env: dict) -> list[str]:
 def run_verb(verb: str, args: list[str], payload: str, mapping: dict, env: dict) -> dict:
     argv = argv_for(verb, args, mapping, env)
     try:
-        done = subprocess.run(argv, input=payload, capture_output=True, text=True, cwd=env["RAVDO_ROOT"],
-                              env={**env, "RAVDO_BOARD_VERB": verb}, timeout=float(mapping.get("timeout") or TIMEOUT),
-                              check=False)
+        done = subprocess.run(
+            argv,
+            input=payload,
+            capture_output=True,
+            text=True,
+            cwd=env["RAVDO_ROOT"],
+            env={**env, "RAVDO_BOARD_VERB": verb},
+            timeout=float(mapping.get("timeout") or TIMEOUT),
+            check=False,
+        )
     except FileNotFoundError:
         raise Failure(f"{verb}: command not found: {argv[0]}") from None
     except OSError as err:
         raise Failure(f"{verb}: cannot run {argv[0]}: {err.strerror}") from None
     except subprocess.TimeoutExpired:
-        raise Failure(f"{verb}: {argv[0]} timed out after {mapping.get('timeout') or TIMEOUT}s") from None
+        raise Failure(
+            f"{verb}: {argv[0]} timed out after {mapping.get('timeout') or TIMEOUT}s"
+        ) from None
     try:
         out = json.loads(done.stdout)
     except json.JSONDecodeError:
@@ -74,9 +86,13 @@ def run_verb(verb: str, args: list[str], payload: str, mapping: dict, env: dict)
         if isinstance(out, dict) and out.get("error"):
             raise Failure(f"{verb}: {out['error']}")
         detail = (done.stderr or done.stdout).strip()[:300]
-        raise Failure(f"{verb}: {argv[0]} exit {done.returncode}" + (f": {detail}" if detail else ""))
+        raise Failure(
+            f"{verb}: {argv[0]} exit {done.returncode}" + (f": {detail}" if detail else "")
+        )
     if out is None:
-        raise Failure(f"{verb}: {argv[0]} output is not JSON: {(done.stderr or done.stdout).strip()[:300]}")
+        raise Failure(
+            f"{verb}: {argv[0]} output is not JSON: {(done.stderr or done.stdout).strip()[:300]}"
+        )
     if not isinstance(out, dict):
         raise Failure(f"{verb}: {argv[0]} output is not a JSON object")
     return out
@@ -97,9 +113,17 @@ def handle(verb: str, args: list[str], stdin: str, env: dict) -> tuple[int, dict
     mapping = table(env)
     try:
         if verb == "capabilities":
-            verbs = [v for v in (*taskshape.VERBS, "init", "snapshot") if v == "capabilities" or mapping.get(v)]
-            return 0, {"protocol": int(env["RAVDO_PROTOCOL"]), "name": NAME, "verbs": verbs,
-                       "passthrough": bool(mapping.get("cli"))}
+            verbs = [
+                v
+                for v in (*taskshape.VERBS, "init", "snapshot")
+                if v == "capabilities" or mapping.get(v)
+            ]
+            return 0, {
+                "protocol": int(env["RAVDO_PROTOCOL"]),
+                "name": NAME,
+                "verbs": verbs,
+                "passthrough": bool(mapping.get("cli")),
+            }
         if verb not in (*taskshape.VERBS, "init", "snapshot"):
             raise Failure(f"unknown verb {verb!r}")
         return 0, run_verb(verb, args, stdin if verb in PAYLOAD_VERBS else "{}", mapping, env)

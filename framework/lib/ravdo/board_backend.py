@@ -39,18 +39,31 @@ class Backend:
 
     def _spawn(self, verb: str, args: list[str], payload: dict | None) -> tuple[int, dict]:
         if not plugins.executable(self.path):
-            raise BackendError(f"board backend {self.name}: {self.path} is missing or not executable")
+            raise BackendError(
+                f"board backend {self.name}: {self.path} is missing or not executable"
+            )
         with plugins.protocol_env(self.cfg) as env:
             try:
-                done = subprocess.run([str(self.path), verb, *args], env=env, capture_output=True, text=True,
-                                      input=json.dumps(payload or {}), cwd=self.cfg.root, check=False)
+                done = subprocess.run(
+                    [str(self.path), verb, *args],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    input=json.dumps(payload or {}),
+                    cwd=self.cfg.root,
+                    check=False,
+                )
             except OSError as err:
-                raise BackendError(f"board backend {self.name}: cannot run {self.path}: {err.strerror}") from None
+                raise BackendError(
+                    f"board backend {self.name}: cannot run {self.path}: {err.strerror}"
+                ) from None
         try:
             out = json.loads(done.stdout)
         except json.JSONDecodeError:
             detail = (done.stderr or done.stdout).strip()[:300]
-            raise BackendError(f"board backend {self.name}: {verb}: output is not JSON: {detail}") from None
+            raise BackendError(
+                f"board backend {self.name}: {verb}: output is not JSON: {detail}"
+            ) from None
         if not isinstance(out, dict):
             raise BackendError(f"board backend {self.name}: {verb}: output is not a JSON object")
         return done.returncode, out
@@ -81,7 +94,9 @@ def resolve(cfg: config.Config) -> Backend:
         return Backend(cfg, value, plugins.override_path(cfg, value))
     path = plugins.find(f"board-{value}", cfg)
     if path is None:
-        raise BackendError(f"board backend {value!r}: no ravdo-board-{value} in {plugins.where(cfg)}")
+        raise BackendError(
+            f"board backend {value!r}: no ravdo-board-{value} in {plugins.where(cfg)}"
+        )
     return Backend(cfg, value, path)
 
 

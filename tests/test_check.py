@@ -103,14 +103,19 @@ class CheckTest(unittest.TestCase):
 
     def test_default_runs_every_job_at_once(self):
         # each job waits until all three have started, so it only passes when they overlap
-        wait = "touch started-$$; for i in $(seq 100); do [ $(ls started-* | wc -l) -ge 3 ] && exit 0; sleep 0.1; done; exit 1"
+        wait = (
+            "touch started-$$; for i in $(seq 100); "
+            "do [ $(ls started-* | wc -l) -ge 3 ] && exit 0; sleep 0.1; done; exit 1"
+        )
         toml = f'[commands]\nlint = "{wait}"\ntest = "{wait}"\n[check.extra]\nthird = "{wait}"\n'
         rc, out = run(project(toml))
         self.assertEqual(rc, 0, out)
 
     def test_parse_check_args(self):
         self.assertEqual(check.parse_args([]), (False, None, None))
-        self.assertEqual(check.parse_args(["--full", "--jobs", "4", "--timeout", "9"]), (True, 9, 4))
+        self.assertEqual(
+            check.parse_args(["--full", "--jobs", "4", "--timeout", "9"]), (True, 9, 4)
+        )
         with self.assertRaises(SystemExit):
             check.parse_args(["--jobs", "0"])
         with self.assertRaises(SystemExit):

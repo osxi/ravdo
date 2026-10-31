@@ -16,11 +16,14 @@ class DocsBudgetTest(unittest.TestCase):
         path.write_text(body, encoding="utf-8")
 
     def test_all_document_kinds_boundary_and_overrun(self):
-        for key, rel in (("entry", "AGENTS.md"), ("entry", "CLAUDE.md"),
-                         ("handoff", "reports/rv-1-handoff.md"),
-                         ("cir", "docs/records/cir/0001-example.md")):
+        for key, rel in (
+            ("entry", "AGENTS.md"),
+            ("entry", "CLAUDE.md"),
+            ("handoff", "reports/rv-1-handoff.md"),
+            ("cir", "docs/records/cir/0001-example.md"),
+        ):
             with self.subTest(rel=rel):
-                cfg = project(f'[docs_budget]\n{key} = 2\n')
+                cfg = project(f"[docs_budget]\n{key} = 2\n")
                 self.write(cfg, ".gitignore", "reports/\n")
                 self.write(cfg, rel, "one\n two")
                 self.assertEqual(call(cfg, "docs-budget")[0], 0)
@@ -31,15 +34,18 @@ class DocsBudgetTest(unittest.TestCase):
 
     def test_task_bodies_use_normalized_backend_including_drafts(self):
         from ravdo import docs_budget
-        cfg = project('[docs_budget]\ntask_description = 2\n')
-        with patch.object(docs_budget.board, "load", return_value={"AB-1": {"body": "one two three"}}) as load:
+
+        cfg = project("[docs_budget]\ntask_description = 2\n")
+        with patch.object(
+            docs_budget.board, "load", return_value={"AB-1": {"body": "one two three"}}
+        ) as load:
             rc, out = call(cfg, "docs-budget")
         load.assert_called_once_with(cfg.root, include_drafts=True)
         self.assertEqual(rc, 1, out)
         self.assertIn("AB-1: 3 words exceeds task_description budget 2", out)
 
     def test_check_reports_overrun_and_unrelated_reports_are_not_handoffs(self):
-        cfg = project('[check]\njobs = []\n[docs_budget]\nentry = 0\nhandoff = 0\n')
+        cfg = project("[check]\njobs = []\n[docs_budget]\nentry = 0\nhandoff = 0\n")
         self.write(cfg, "reports/check/test.log", "unbounded diagnostic")
         self.assertEqual(call(cfg, "docs-budget")[0], 0)
         self.write(cfg, "AGENTS.md", "oversize")
@@ -57,11 +63,14 @@ class DocsBudgetTest(unittest.TestCase):
 
     def test_bad_table_backend_failure_and_unreadable_document_fail_clearly(self):
         from ravdo import board_backend, docs_budget
+
         cfg = project("")
         cfg.data["docs_budget"] = False
         self.assertEqual(call(cfg, "docs-budget"), (1, "docs budget: expected a table\n"))
         cfg = project("")
-        with patch.object(docs_budget.board, "load", side_effect=board_backend.BackendError("unavailable")):
+        with patch.object(
+            docs_budget.board, "load", side_effect=board_backend.BackendError("unavailable")
+        ):
             rc, out = call(cfg, "docs-budget")
         self.assertEqual(rc, 1, out)
         self.assertIn("docs budget: unavailable", out)
@@ -71,16 +80,19 @@ class DocsBudgetTest(unittest.TestCase):
         self.assertIn("AGENTS.md: cannot read document", out)
 
     def test_symlink_entry_is_skipped(self):
-        cfg = project('[docs_budget]\nentry = 0\n')
+        cfg = project("[docs_budget]\nentry = 0\n")
         self.write(cfg, "external.md", "linked content")
         (cfg.root / "AGENTS.md").symlink_to("external.md")
         self.assertEqual(call(cfg, "docs-budget")[0], 0)
 
     def test_repository_and_generated_agents_fit_defaults(self):
         from ravdo import blocks, init
+
         cfg = config.load(support.REPO)
         self.assertEqual(call(cfg, "docs-budget")[0], 0)
-        generated = blocks.render(init.template("agents.md"), version="0.0.1", prefix="AB", debt_label="review-debt")
+        generated = blocks.render(
+            init.template("agents.md"), version="0.0.1", prefix="AB", debt_label="review-debt"
+        )
         self.assertLessEqual(len(generated.split()), config.DEFAULTS["docs_budget"]["entry"])
 
     def test_reading_tiers_are_explicit(self):

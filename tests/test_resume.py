@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import support
+import support  # noqa: F401
 from ravdo import config, resume
 
 
@@ -18,11 +18,20 @@ def sh(root: Path, *args: str) -> None:
 
 
 def task(n: int, status: str = "In Progress", labels=(), body: str = "") -> dict:
-    return {"id": f"RV-{n}", "title": f"t{n}", "status": status, "labels": list(labels), "body": body,
-            "archived": False}
+    return {
+        "id": f"RV-{n}",
+        "title": f"t{n}",
+        "status": status,
+        "labels": list(labels),
+        "body": body,
+        "archived": False,
+    }
 
 
-NOTES = "## Implementation Notes\n\n<!-- SECTION:NOTES:BEGIN -->\nfirst\n\nlatest note\n<!-- SECTION:NOTES:END -->\n"
+NOTES = (
+    "## Implementation Notes\n\n<!-- SECTION:NOTES:BEGIN -->\nfirst\n\nlatest note\n"
+    "<!-- SECTION:NOTES:END -->\n"
+)
 
 
 class ResumeTest(unittest.TestCase):
@@ -37,8 +46,13 @@ class ResumeTest(unittest.TestCase):
             sh(self.root, "add", ".")
             sh(self.root, "commit", "-q", "-m", f"commit {i}")
         self.cfg = config.load(self.root)
-        self.tasks = {t["id"]: t for t in (task(1, body=NOTES), task(2, "To Do"), task(3, "Done", ["review-debt"]))}
-        patcher = patch.object(resume.board, "snapshot", side_effect=lambda root: (self.tasks, set(), []))
+        self.tasks = {
+            t["id"]: t
+            for t in (task(1, body=NOTES), task(2, "To Do"), task(3, "Done", ["review-debt"]))
+        }
+        patcher = patch.object(
+            resume.board, "snapshot", side_effect=lambda root: (self.tasks, set(), [])
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -50,12 +64,16 @@ class ResumeTest(unittest.TestCase):
     def test_collects_every_section(self):
         self.reports("rv-1-handoff.md", "# x\nHANDOFF COMPLETE\n")
         self.reports("rv-2-handoff.md", "# y\nstill going\n")
-        self.reports("check/result.json", json.dumps({"passed": False, "failed": ["test"], "full": False}))
+        self.reports(
+            "check/result.json", json.dumps({"passed": False, "failed": ["test"], "full": False})
+        )
         data = resume.collect(self.cfg)
         self.assertEqual([t["id"] for t in data["in_progress"]], ["RV-1"])
         self.assertEqual(data["in_progress"][0]["note"], "latest note")
-        self.assertEqual({h["name"]: h["complete"] for h in data["handoffs"]},
-                         {"rv-1-handoff.md": True, "rv-2-handoff.md": False})
+        self.assertEqual(
+            {h["name"]: h["complete"] for h in data["handoffs"]},
+            {"rv-1-handoff.md": True, "rv-2-handoff.md": False},
+        )
         self.assertEqual([c["subject"] for c in data["commits"]][:2], ["commit 6", "commit 5"])
         self.assertEqual(len(data["commits"]), 5)
         self.assertEqual(data["worktrees"][0]["branch"], "main")
@@ -77,14 +95,27 @@ class ResumeTest(unittest.TestCase):
     def test_json_keys_are_stable(self):
         data = resume.collect(self.cfg)
         self.assertEqual(data["version"], 1)
-        self.assertEqual(sorted(data), ["check", "commits", "gates", "handoffs", "in_progress", "more",
-                                        "version", "worktrees"])
+        self.assertEqual(
+            sorted(data),
+            [
+                "check",
+                "commits",
+                "gates",
+                "handoffs",
+                "in_progress",
+                "more",
+                "version",
+                "worktrees",
+            ],
+        )
 
     def test_main_prints_text_json_and_writes_the_file(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(resume.main(self.cfg, ["--write"]), 0)
-        self.assertEqual((self.root / "reports" / "resume.md").read_text(encoding="utf-8"), out.getvalue())
+        self.assertEqual(
+            (self.root / "reports" / "resume.md").read_text(encoding="utf-8"), out.getvalue()
+        )
         self.assertIn("RV-1", out.getvalue())
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -96,7 +127,9 @@ class ResumeTest(unittest.TestCase):
             self.assertEqual(resume.main(self.cfg, ["--nope"]), 2)
 
     def test_board_failure_is_reported_not_raised(self):
-        with patch.object(resume.board, "snapshot", side_effect=resume.board_backend.BackendError("down")):
+        with patch.object(
+            resume.board, "snapshot", side_effect=resume.board_backend.BackendError("down")
+        ):
             data = resume.collect(self.cfg)
         self.assertIn("down", data["gates"]["error"])
         self.assertIn("board unavailable", resume.render(data))

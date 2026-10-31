@@ -13,7 +13,9 @@ from . import config
 
 PROTOCOL = 1  # the protocol this ravdo speaks; a change needs a migration and a CHANGELOG entry
 BUNDLED = Path(__file__).resolve().parents[2] / "plugins"  # .ravdo/plugins/, replaced on upgrade
-NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")  # no path parts: lookups stay in the known places
+NAME = re.compile(
+    r"[A-Za-z0-9][A-Za-z0-9._-]*\Z"
+)  # no path parts: lookups stay in the known places
 
 
 def project_dir(cfg: config.Config) -> Path:
@@ -50,11 +52,14 @@ def find(cmd: str, cfg: config.Config) -> Path | None:
 def discover(cfg: config.Config) -> list[tuple[str, Path, str]]:
     """(command, path, label) for every ravdo-* file in the project and bundled directories."""
     out = []
-    for folder, label in ((project_dir(cfg), cfg.get("plugins", "dir").rstrip("/")), (BUNDLED, ".ravdo/plugins")):
+    for folder, label in (
+        (project_dir(cfg), cfg.get("plugins", "dir").rstrip("/")),
+        (BUNDLED, ".ravdo/plugins"),
+    ):
         if folder.is_dir():
             for path in sorted(folder.glob("ravdo-*")):
                 if path.is_file():
-                    out.append((path.name[len("ravdo-"):], path, label))
+                    out.append((path.name[len("ravdo-") :], path, label))
     return out
 
 
@@ -69,13 +74,18 @@ def protocol_env(cfg: config.Config):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(config.to_json(cfg))
-        yield {**os.environ, "RAVDO_ROOT": str(cfg.root), "RAVDO_PROTOCOL": str(PROTOCOL), "RAVDO_CONFIG": tmp}
+        yield {
+            **os.environ,
+            "RAVDO_ROOT": str(cfg.root),
+            "RAVDO_PROTOCOL": str(PROTOCOL),
+            "RAVDO_CONFIG": tmp,
+        }
     finally:
         os.unlink(tmp)
 
 
 def run(path: Path, args: list[str], cfg: config.Config) -> int:
-    """Run a plugin with the protocol env; its exit code is the result. RAVDO_CONFIG is removed after."""
+    """Run with the protocol env and return the exit code. Remove RAVDO_CONFIG afterward."""
     if not path.is_file():
         print(f"ravdo: {path}: no such file", file=sys.stderr)
         return 127

@@ -18,7 +18,9 @@ def label(value) -> str:
 
 def git(root: Path, *args: str) -> str:
     try:
-        res = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=30)
+        res = subprocess.run(
+            ["git", "-C", str(root), *args], capture_output=True, text=True, timeout=30
+        )
     except (OSError, subprocess.SubprocessError):
         return ""
     return res.stdout if res.returncode == 0 else ""

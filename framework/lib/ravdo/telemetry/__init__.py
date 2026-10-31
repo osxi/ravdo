@@ -11,28 +11,33 @@ import uuid
 from ..config import Config
 from . import harvest, report, settings, store
 
-USAGE = """usage: ravdo telemetry <command>
-
-  harvest <ID>|--all                 one attempt record per session of this project
-  outcome <ID> <signal> <value>      signals: check_full, corrections, accepted, escalated_to, regression
-  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, period (default: all)
-"""
+USAGE = (
+    "usage: ravdo telemetry <command>\n\n"
+    "  harvest <ID>|--all                 one attempt record per session of this project\n"
+    "  outcome <ID> <signal> <value>      signals: check_full, corrections, accepted, "
+    "escalated_to, regression\n"
+    "  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, "
+    "period (default: all)\n"
+)
 
 
 def record_timing(cfg: Config, name: str, secs: float, ok: bool, full: bool = False) -> None:
     """Append one command timing record. Never raises: telemetry must not break a run."""
     try:
         cfg_set = settings.load(cfg)
-        store.Store(cfg.root).append(store.TIMINGS, {
-            "id": f"{name}:{store.now()}:{uuid.uuid4().hex[:8]}",
-            "kind": "timing",
-            "name": settings.label(name),
-            "seconds": round(secs, 1),
-            "ok": ok,
-            "full": full,
-            "task": cfg_set.current_task(),
-            "at": store.now(),
-        })
+        store.Store(cfg.root).append(
+            store.TIMINGS,
+            {
+                "id": f"{name}:{store.now()}:{uuid.uuid4().hex[:8]}",
+                "kind": "timing",
+                "name": settings.label(name),
+                "seconds": round(secs, 1),
+                "ok": ok,
+                "full": full,
+                "task": cfg_set.current_task(),
+                "at": store.now(),
+            },
+        )
     except Exception:  # noqa: BLE001
         pass
 
@@ -60,7 +65,10 @@ def main(argv: list[str], cfg: Config, claude=None, codex=None) -> int:
     if cmd == "outcome" and len(rest) == 3:
         task, signal, raw = rest[0].upper(), rest[1], rest[2]
         if not cfg_set.task_from_branch(f"feat/{task.lower()}") or signal not in harvest.SIGNALS:
-            print(f"ravdo: need a {cfg.prefix}-N id and a signal in {', '.join(harvest.SIGNALS)}", file=sys.stderr)
+            print(
+                f"ravdo: need a {cfg.prefix}-N id and a signal in {', '.join(harvest.SIGNALS)}",
+                file=sys.stderr,
+            )
             return 2
         try:
             value = harvest.parse_value(signal, raw)
@@ -73,7 +81,7 @@ def main(argv: list[str], cfg: Config, claude=None, codex=None) -> int:
     if cmd == "report":
         dims = report.DIMENSIONS
         if "--by" in rest:
-            dims = (rest[rest.index("--by") + 1 : rest.index("--by") + 2] or ("",))
+            dims = rest[rest.index("--by") + 1 : rest.index("--by") + 2] or ("",)
             if dims[0] not in report.DIMENSIONS:
                 print(USAGE, file=sys.stderr)
                 return 2

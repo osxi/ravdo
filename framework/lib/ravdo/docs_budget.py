@@ -9,8 +9,11 @@ def main(cfg: Config) -> int:
     if not isinstance(budgets, dict):
         print("docs budget: expected a table")
         return 1
-    invalid = [key for key, value in budgets.items()
-               if not isinstance(value, int) or isinstance(value, bool) or value < 0]
+    invalid = [
+        key
+        for key, value in budgets.items()
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0
+    ]
     for key in invalid:
         print(f"{key}: docs budget must be a nonnegative integer")
     if invalid:

@@ -106,7 +106,9 @@ def load(root: Path, *, include_drafts: bool = False) -> dict[str, dict]:
         parsed = _frontmatter(path.read_text(encoding="utf-8"))
         if parsed and "id" in parsed[0]:
             meta, body = parsed
-            task = normalize(meta, body, archived=folder == "archive/tasks", draft=folder == "drafts")
+            task = normalize(
+                meta, body, archived=folder == "archive/tasks", draft=folder == "drafts"
+            )
             tasks[task["id"].upper()] = task
     return tasks
 
@@ -124,9 +126,9 @@ def milestones(root: Path) -> list[dict]:
 
 
 def validate(root: Path) -> list[str]:
-    """Backlog-level problems core cannot see: unreadable task files, statuses outside the fixed set."""
+    """Problems core cannot see: unreadable task files, statuses outside the fixed set."""
     out = []
-    for folder, path in _files(root, include_drafts=False):
+    for _folder, path in _files(root, include_drafts=False):
         parsed = _frontmatter(path.read_text(encoding="utf-8"))
         rel = path.relative_to(root).as_posix()
         if not parsed or "id" not in parsed[0]:
@@ -136,7 +138,7 @@ def validate(root: Path) -> list[str]:
     return out
 
 
-# --- creating: the lock and the roadmap id reservation ---------------------------------------------
+# --- creating: the lock and the roadmap id reservation ---
 
 
 def title_from(args: list[str]) -> str | None:
@@ -177,7 +179,11 @@ def create_lock(root: Path):
 def reserve(root: Path, rid: str):
     """Hold the create lock while no task (drafts and archived included) uses roadmap id `rid`."""
     with create_lock(root):
-        owners = [t["id"] for t in load(root, include_drafts=True).values() if roadmap_id(t["title"]) == rid]
+        owners = [
+            t["id"]
+            for t in load(root, include_drafts=True).values()
+            if roadmap_id(t["title"]) == rid
+        ]
         if owners:
             raise Failure(f"roadmap id {rid} is already used by {', '.join(owners)}")
         yield
@@ -201,7 +207,7 @@ def create(args: list[str], root: Path, run) -> int:
         return 1
 
 
-# --- the Backlog.md CLI --------------------------------------------------------------------------------
+# --- the Backlog.md CLI ---
 
 
 def cli(cfg: config.Config) -> list[str] | None:
@@ -231,9 +237,13 @@ def _cli_run(cfg: config.Config, args: list[str]) -> None:
     command = cli(cfg)
     if command is None:
         raise Failure("npx (Node.js) is required for the backlog CLI")
-    done = subprocess.run([*command, *args], cwd=cfg.root, capture_output=True, text=True, check=False)
+    done = subprocess.run(
+        [*command, *args], cwd=cfg.root, capture_output=True, text=True, check=False
+    )
     if done.returncode:
-        raise Failure(f"backlog {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}")
+        raise Failure(
+            f"backlog {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}"
+        )
 
 
 def _get(root: Path, task_id: str) -> dict:
@@ -252,9 +262,13 @@ def create_task(cfg: config.Config, payload: dict) -> dict:
     if status not in STATUSES:
         raise Failure(f"unknown status {status!r}")
     args = ["task", "create", title, "--plain", "-s", status]
-    pairs = (("-l", ",".join(payload.get("labels", []))), ("-m", payload.get("milestone")),
-             ("--dep", ",".join(payload.get("dependencies", []))), ("--priority", payload.get("priority")),
-             ("-d", payload.get("body")))
+    pairs = (
+        ("-l", ",".join(payload.get("labels", []))),
+        ("-m", payload.get("milestone")),
+        ("--dep", ",".join(payload.get("dependencies", []))),
+        ("--priority", payload.get("priority")),
+        ("-d", payload.get("body")),
+    )
     args += [x for flag, value in pairs if value for x in (flag, value)]
     args += [x for c in payload.get("criteria", []) for x in ("--ac", c)]
     try:
@@ -276,7 +290,7 @@ def update_status(cfg: config.Config, task_id: str, status: str) -> dict:
     return _get(cfg.root, task_id)
 
 
-# --- records and scaffold ------------------------------------------------------------------------------
+# --- records and scaffold ---
 
 
 def _wanted(root: Path, records: list[dict]) -> dict[Path, Path]:
@@ -294,14 +308,18 @@ def records_sync(root: Path, records: list[dict], check: bool) -> dict:
     folders = [root / f for f in sorted(set(LINK_DIRS.values()))]
     if check:
         problems = [
-            f"missing Backlog link {link.relative_to(root).as_posix()} (run: .ravdo/ravdo records sync)"
+            f"missing Backlog link {link.relative_to(root).as_posix()} "
+            "(run: .ravdo/ravdo records sync)"
             for link, target in wanted.items()
             if not link.is_symlink() or link.resolve() != target.resolve()
         ]
         problems += [
-            f"stale Backlog link {link.relative_to(root).as_posix()} (run: .ravdo/ravdo records sync)"
-            for folder in folders if folder.is_dir()
-            for link in sorted(folder.glob("*")) if link.is_symlink() and link not in wanted
+            f"stale Backlog link {link.relative_to(root).as_posix()} "
+            "(run: .ravdo/ravdo records sync)"
+            for folder in folders
+            if folder.is_dir()
+            for link in sorted(folder.glob("*"))
+            if link.is_symlink() and link not in wanted
         ]
         return {"problems": problems}
     changes = 0
@@ -316,7 +334,9 @@ def records_sync(root: Path, records: list[dict], check: bool) -> dict:
         link.parent.mkdir(parents=True, exist_ok=True)
         if link.is_symlink() or link.exists():
             link.unlink()
-        link.symlink_to(Path(*[".."] * len(link.parent.relative_to(root).parts)) / target.relative_to(root))
+        link.symlink_to(
+            Path(*[".."] * len(link.parent.relative_to(root).parts)) / target.relative_to(root)
+        )
         changes += 1
     return {"changes": changes}
 
@@ -324,8 +344,13 @@ def records_sync(root: Path, records: list[dict], check: bool) -> dict:
 def scaffold(root: Path, name: str, prefix: str) -> list[str]:
     """backlog/config.yml, the starter milestones and the record link folders. Never overwrites, and
     skips a starter milestone whose id an existing milestone already has."""
-    files = {"backlog/config.yml": blocks.render((TEMPLATES / "config.yml").read_text(encoding="utf-8"),
-                                                 name=name, prefix_lower=prefix.lower())}
+    files = {
+        "backlog/config.yml": blocks.render(
+            (TEMPLATES / "config.yml").read_text(encoding="utf-8"),
+            name=name,
+            prefix_lower=prefix.lower(),
+        )
+    }
     taken = {m["id"] for m in milestones(root)}
     for path in sorted((TEMPLATES / "milestones").glob("*.md")):
         text = path.read_text(encoding="utf-8")
@@ -343,15 +368,22 @@ def scaffold(root: Path, name: str, prefix: str) -> list[str]:
     return created
 
 
-# --- the verbs -------------------------------------------------------------------------------------------
+# --- the verbs ---
 
 
-def handle(cfg: config.Config, verb: str, args: list[str], payload: dict | None) -> tuple[int, dict]:
+def handle(
+    cfg: config.Config, verb: str, args: list[str], payload: dict | None
+) -> tuple[int, dict]:
     """One verb: (0, result) or (1, {"error": message})."""
     root, payload = cfg.root, payload or {}
     try:
         if verb == "capabilities":
-            return 0, {"protocol": 1, "name": NAME, "verbs": [*VERBS, "init", "snapshot"], "passthrough": True}
+            return 0, {
+                "protocol": 1,
+                "name": NAME,
+                "verbs": [*VERBS, "init", "snapshot"],
+                "passthrough": True,
+            }
         if verb == "list":
             return 0, {"tasks": list(load(root, include_drafts="--drafts" in args).values())}
         if verb == "get" and len(args) == 1:
@@ -361,8 +393,11 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict | None)
         if verb == "update-status" and len(args) == 2:
             return 0, {"task": update_status(cfg, *args)}
         if verb == "snapshot":
-            return 0, {"tasks": list(load(root).values()), "milestones": milestones(root),
-                       "problems": validate(root)}
+            return 0, {
+                "tasks": list(load(root).values()),
+                "milestones": milestones(root),
+                "problems": validate(root),
+            }
         if verb == "validate":
             return 0, {"problems": validate(root)}
         if verb == "milestones":
@@ -370,7 +405,9 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict | None)
         if verb == "records-sync":
             return 0, records_sync(root, payload.get("records", []), "--check" in args)
         if verb == "init":
-            return 0, {"created": scaffold(root, payload.get("name", ""), payload.get("prefix", "AB"))}
+            return 0, {
+                "created": scaffold(root, payload.get("name", ""), payload.get("prefix", "AB"))
+            }
     except Failure as error:
         return 1, {"error": str(error)}
     return 1, {"error": f"unknown verb or arguments: {' '.join([verb, *args])}"}
@@ -383,7 +420,11 @@ def protocol_main(argv: list[str]) -> int:
         with open(os.environ["RAVDO_CONFIG"], encoding="utf-8") as fh:
             cfg = config.Config(root, json.load(fh))
     else:
-        cfg = config.load(root) if (root / config.CONFIG_NAME).is_file() else config.Config(root, config.DEFAULTS)
+        cfg = (
+            config.load(root)
+            if (root / config.CONFIG_NAME).is_file()
+            else config.Config(root, config.DEFAULTS)
+        )
     verb, args = (argv[0], argv[1:]) if argv else ("", [])
     if verb == "cli":
         return passthrough(cfg, args)

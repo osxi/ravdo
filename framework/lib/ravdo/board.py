@@ -14,7 +14,7 @@ PRIO = {"high": 0, "medium": 1, "low": 2}
 
 
 def load(root: Path, *, include_drafts: bool = False) -> dict[str, dict]:
-    """Task id (upper case) -> normalized task, archived ones flagged, from the project's backend."""
+    """Task id (upper case) -> normalized task, archived ones flagged, from the backend."""
     args = ["--drafts"] if include_drafts else []
     return {t["id"].upper(): t for t in board_backend.for_root(root).call("list", *args)["tasks"]}
 
@@ -30,7 +30,8 @@ def validate(root: Path) -> list[str]:
 
 
 def snapshot(root: Path) -> tuple[dict[str, dict], set[str], list[str]]:
-    """Tasks, milestone ids and backend problems in one backend call (one process for a subprocess backend).
+    """Tasks, milestone ids and backend problems in one backend call
+    (one process for a subprocess backend).
 
     The `snapshot` verb is optional: a backend without it makes three calls instead.
     """
@@ -143,7 +144,9 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
     for t in pending_decisions:
         print(f"{t['id']:>6}  (needs your decision) {t['title']}")
     if pending_decisions:
-        print("possible fork gate (needs-decision): " + ", ".join(t["id"] for t in pending_decisions))
+        print(
+            "possible fork gate (needs-decision): " + ", ".join(t["id"] for t in pending_decisions)
+        )
     waiting = records.proposed(root)
     for record in waiting:
         print(f"{record['id']} (waiting on the human) {record['title']} — {record['path']}")

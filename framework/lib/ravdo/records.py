@@ -67,8 +67,13 @@ def records(kind: str, root: Path):
 
 def entry(kind: str, number: int, title: str, path: Path, root: Path) -> dict:
     """One record as the backend's records-sync verb receives it."""
-    return {"kind": kind, "id": f"{KINDS[kind]['prefix']}{number}", "number": number, "title": title,
-            "path": path.relative_to(root).as_posix()}
+    return {
+        "kind": kind,
+        "id": f"{KINDS[kind]['prefix']}{number}",
+        "number": number,
+        "title": title,
+        "path": path.relative_to(root).as_posix(),
+    }
 
 
 def tracker(root: Path, wanted: list[dict], check: bool) -> dict:
@@ -157,14 +162,18 @@ def proposed(root: Path) -> list[dict]:
         for number, path in records(kind, root):
             meta, _ = parse(path.read_text(encoding="utf-8"))
             if number >= 0 and meta.get("status") == "proposed":
-                waiting.append({"id": f"{kind.upper()}-{number:04d}",
-                                "title": meta.get("title", path.stem),
-                                "path": path.relative_to(root).as_posix()})
+                waiting.append(
+                    {
+                        "id": f"{kind.upper()}-{number:04d}",
+                        "title": meta.get("title", path.stem),
+                        "path": path.relative_to(root).as_posix(),
+                    }
+                )
     return waiting
 
 
 def sync(root: Path) -> int:
-    """Create missing links, replace wrong ones, remove stale ones, rewrite the index. Returns changes."""
+    """Sync links and rewrite the index. Returns the number of changes."""
     changes = 0
     index = root / INDEX
     text = index_text(root)
@@ -190,8 +199,10 @@ def new(kind: str, title: str, root: Path, today: str | None = None, prefix: str
     label = f"{kind.upper()}-{number:04d}"
     if kind == "cir":
         body = (
-            f"# {label}: {title}\n\nStatus: done {date} · Tasks: {prefix}-n · Decisions: ADR/CDR ids · Commits: abc1234\n\n"
-            "**Scope / outcome.**\n\n**Changes** (significant only).\n\n**Verification** (commands and real results; not verified: ...)\n\n"
+            f"# {label}: {title}\n\nStatus: done {date} · Tasks: {prefix}-n "
+            "· Decisions: ADR/CDR ids · Commits: abc1234\n\n"
+            "**Scope / outcome.**\n\n**Changes** (significant only).\n\n"
+            "**Verification** (commands and real results; not verified: ...)\n\n"
             "**Deviations.**\n\n**Discoveries and limits.**\n\n**Follow-ups** (task ids).\n\n"
             "## Implementation notes (worker)\n\n## Integration notes (coordinator)\n"
         )
@@ -201,7 +212,8 @@ def new(kind: str, title: str, root: Path, today: str | None = None, prefix: str
         body = (
             f"# {label}: {title}\n\nStatus: proposed\n\n**Context.** \n**Decision.** \n{alt}"
             f"**Consequences.** \n**Links.** {prefix}-n\n"
-            "**Acceptance.** Pending human review; record the date, evidence and linked task outcome here.\n"
+            "**Acceptance.** Pending human review; "
+            "record the date, evidence and linked task outcome here.\n"
         )
         head = header(kind, number, f"{label}: {title}", "proposed", date)
     path.parent.mkdir(parents=True, exist_ok=True)

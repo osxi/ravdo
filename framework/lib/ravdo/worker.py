@@ -20,27 +20,37 @@ FRAMEWORK = Path(__file__).resolve().parents[2]
 FILES = FRAMEWORK / "worker"
 CONTRACT_DOC = FRAMEWORK / "docs" / "process" / "worker-contract.md"
 
-LAUNCH_USAGE = """usage: ravdo worker launch <N> <slug> <claude|codex> <model> <effort> "<refs>" "<notes>"
-  N      task number (<prefix>-N)      slug   branch suffix: feat/<prefix>-N-<slug>
-  refs   records to read, e.g. "ADR-0012, CIR-0073"
-  notes  one or two lines of slice notes not in the task (may be empty)
-  env    HERDR_WS: workspace to open from (default: the focused one)
-         AGENT_NAME: agent name (default <prefix>N; set it when two parts of one task run at once)"""
-WATCH_USAGE = """usage: ravdo worker watch <agent> <worktree> <handoff-file> [min-commits] [must-contain]
-  Speaks only on BLOCKED, READY, a finished handoff over a dirty worktree, ~10 min idle, and gone."""
+LAUNCH_USAGE = (
+    'usage: ravdo worker launch <N> <slug> <claude|codex> <model> <effort> "<refs>" "<notes>"\n'
+    "  N      task number (<prefix>-N)      slug   branch suffix: feat/<prefix>-N-<slug>\n"
+    '  refs   records to read, e.g. "ADR-0012, CIR-0073"\n'
+    "  notes  one or two lines of slice notes not in the task (may be empty)\n"
+    "  env    HERDR_WS: workspace to open from (default: the focused one)\n"
+    "         AGENT_NAME: agent name (default <prefix>N; "
+    "set it when two parts of one task run at once)"
+)
+WATCH_USAGE = (
+    "usage: ravdo worker watch <agent> <worktree> <handoff-file> [min-commits] [must-contain]\n"
+    "  Speaks only on BLOCKED, READY, a finished handoff over a dirty worktree, "
+    "~10 min idle, and gone."
+)
 USAGE = f"{LAUNCH_USAGE}\n{WATCH_USAGE}"
 
 CODEX_EXTRAS = (
-    " You do not read CLAUDE.md: use only .ravdo/ravdo, never pipe its output, and if a headless run "
-    "hangs run suites one at a time. Git status, diff, add and commit are allowed and required; do not ask."
+    " You do not read CLAUDE.md: use only .ravdo/ravdo, never pipe its output, "
+    "and if a headless run hangs run suites one at a time. "
+    "Git status, diff, add and commit are allowed and required; do not ask."
 )
 POLL_SECONDS = 15
 IDLE_POLLS = 40  # 40 polls of 15 s: about 10 minutes
 START_DELAY = 20  # let a fresh agent settle before the first poll
 TRUST_WAIT_MS = 60_000
 SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
-REJECTED = re.compile(r"not supported|unsupported model|unknown model|invalid model|model .*not found"
-                      r"|unexpected argument|unrecognized (?:option|arguments?)|^\s*usage:", re.I)
+REJECTED = re.compile(
+    r"not supported|unsupported model|unknown model|invalid model|model .*not found"
+    r"|unexpected argument|unrecognized (?:option|arguments?)|^\s*usage:",
+    re.I,
+)
 
 
 def fail(message: str, code: int = 2) -> int:
@@ -55,7 +65,9 @@ def herdr(*args: str) -> subprocess.CompletedProcess:
 def herdr_json(*args: str) -> dict:
     done = herdr(*args)
     if done.returncode:
-        raise RuntimeError(f"herdr {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}")
+        raise RuntimeError(
+            f"herdr {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}"
+        )
     return json.loads(done.stdout)["result"]
 
 
@@ -77,15 +89,30 @@ def task_title(cfg: config.Config, task_id: str) -> str | None:
     return title.strip() if isinstance(title, str) and title.strip() else None
 
 
-def render_contract(cfg: config.Config, task_id: str, branch: str, handoff: Path, title: str, refs: str,
-                    notes: str, kind: str) -> str:
+def render_contract(
+    cfg: config.Config,
+    task_id: str,
+    branch: str,
+    handoff: Path,
+    title: str,
+    refs: str,
+    notes: str,
+    kind: str,
+) -> str:
     prefix = cfg.prefix
     text = contract_template()
-    text = text.replace(f"feat/{{prefix}}-N-slug", branch).replace("{prefix}-N", task_id)
-    text = text.replace("{prefix}", prefix).replace("{check}", f"{cfg.cli} check").replace("{handoff}", str(handoff))
+    text = text.replace("feat/{prefix}-N-slug", branch).replace("{prefix}-N", task_id)
+    text = (
+        text.replace("{prefix}", prefix)
+        .replace("{check}", f"{cfg.cli} check")
+        .replace("{handoff}", str(handoff))
+    )
     text = text.replace(f"task {task_id} in", f"task {task_id} ({title}) in", 1)
-    extra = (f"\nThe task: `{cfg.cli} backlog task {task_id} --plain`. Records to read: {refs or 'none'}. "
-             f"Check: `{cfg.cli} check --jobs 4`.")
+    extra = (
+        f"\nThe task: `{cfg.cli} backlog task {task_id} --plain`. "
+        f"Records to read: {refs or 'none'}. "
+        f"Check: `{cfg.cli} check --jobs 4`."
+    )
     if notes:
         extra += f"\n{notes}"
     return text + extra + (CODEX_EXTRAS if kind == "codex" else "")
@@ -105,7 +132,16 @@ def install_permissions(cfg: config.Config, wt: Path, kind: str) -> None:
 def agent_args(kind: str, model: str, effort: str) -> list[str]:
     if kind == "claude":
         return ["--model", model, "--effort", effort]
-    return ["-m", model, "-c", f"model_reasoning_effort={effort}", "-s", "workspace-write", "-a", "on-request"]
+    return [
+        "-m",
+        model,
+        "-c",
+        f"model_reasoning_effort={effort}",
+        "-s",
+        "workspace-write",
+        "-a",
+        "on-request",
+    ]
 
 
 def confirm_trust(name: str) -> None:
@@ -162,22 +198,47 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
     try:
         ws = os.environ.get("HERDR_WS") or next(
-            w["workspace_id"] for w in herdr_json("workspace", "list")["workspaces"] if w["focused"])
-        made = herdr_json("worktree", "create", "--workspace", ws, "--branch", branch, "--base", "main",
-                          "--label", label)
+            w["workspace_id"] for w in herdr_json("workspace", "list")["workspaces"] if w["focused"]
+        )
+        made = herdr_json(
+            "worktree",
+            "create",
+            "--workspace",
+            ws,
+            "--branch",
+            branch,
+            "--base",
+            "main",
+            "--label",
+            label,
+        )
         wt, pane = Path(made["worktree"]["path"]), made["root_pane"]["pane_id"]
         (wt / "reports").mkdir(parents=True, exist_ok=True)
         install_permissions(cfg, wt, kind)
-        started = herdr("agent", "start", name, "--kind", kind, "--pane", pane, "--", *agent_args(kind, model, effort))
+        started = herdr(
+            "agent",
+            "start",
+            name,
+            "--kind",
+            kind,
+            "--pane",
+            pane,
+            "--",
+            *agent_args(kind, model, effort),
+        )
         if not_ready(started):  # the agent is running, parked on its trust prompt
             confirm_trust(name)
         elif started.returncode:
             raise RuntimeError(f"agent start failed: {(started.stderr or started.stdout).strip()}")
         handoff = wt / "reports" / f"{label}-handoff.md"
-        send_contract(name, render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind))
+        send_contract(
+            name, render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind)
+        )
         rejected = rejection(name)
         if rejected:
-            raise RuntimeError(f"{name} rejected its launch (check the model and flags): {rejected}")
+            raise RuntimeError(
+                f"{name} rejected its launch (check the model and flags): {rejected}"
+            )
     except (RuntimeError, StopIteration, KeyError, json.JSONDecodeError) as err:
         return fail(str(err) or "no focused Herdr workspace (set HERDR_WS)", 1)
     print(f"launched {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
@@ -197,7 +258,9 @@ def agent_status(agent: str) -> str:
 
 
 def git_out(wt: Path, *args: str) -> str:
-    done = subprocess.run(["git", "-C", str(wt), *args], capture_output=True, text=True, check=False)
+    done = subprocess.run(
+        ["git", "-C", str(wt), *args], capture_output=True, text=True, check=False
+    )
     return done.stdout if done.returncode == 0 else ""
 
 
@@ -209,8 +272,18 @@ def last_line(path: Path) -> str:
     return lines[-1] if lines else ""
 
 
-def watch(agent: str, wt: Path, handoff: Path, min_commits: int | str = 0, must: str = "", *, base: str = "main",
-          interval: float = POLL_SECONDS, idle_polls: int = IDLE_POLLS, delay: float = 0) -> int:
+def watch(
+    agent: str,
+    wt: Path,
+    handoff: Path,
+    min_commits: int | str = 0,
+    must: str = "",
+    *,
+    base: str = "main",
+    interval: float = POLL_SECONDS,
+    idle_polls: int = IDLE_POLLS,
+    delay: float = 0,
+) -> int:
     """One line per event worth acting on. 0 when ready, 1 when the agent is gone.
 
     Ready: agent not working, the handoff's last line is HANDOFF COMPLETE, more than `min_commits`
@@ -231,10 +304,13 @@ def watch(agent: str, wt: Path, handoff: Path, min_commits: int | str = 0, must:
             blocked = False
         count = git_out(wt, "rev-list", "--count", f"{base}..HEAD").strip()
         commits = int(count) if count.isdigit() else 0
-        dirt = [line for line in git_out(wt, "status", "--porcelain").splitlines() if line != "?? .aws"]
+        dirt = [
+            line for line in git_out(wt, "status", "--porcelain").splitlines() if line != "?? .aws"
+        ]
         done_line = last_line(handoff) == "HANDOFF COMPLETE"
-        has_phrase = not must or must in (handoff.read_text(encoding="utf-8", errors="replace")
-                                          if handoff.is_file() else "")
+        has_phrase = not must or must in (
+            handoff.read_text(encoding="utf-8", errors="replace") if handoff.is_file() else ""
+        )
         if status != "working" and done_line and commits > min_commits and has_phrase:
             if not dirt:
                 print(f"READY: {commits} commits", flush=True)
@@ -255,6 +331,12 @@ def main(cfg: config.Config, args: list[str]) -> int:
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:
-        return watch(args[1], Path(args[2]), Path(args[3]), *args[4:], base=cfg.get("telemetry", "base_branch"),
-                     delay=START_DELAY)
+        return watch(
+            args[1],
+            Path(args[2]),
+            Path(args[3]),
+            *args[4:],
+            base=cfg.get("telemetry", "base_branch"),
+            delay=START_DELAY,
+        )
     return fail(USAGE)

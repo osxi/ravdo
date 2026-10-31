@@ -19,7 +19,10 @@ class DoctorBackendsTest(unittest.TestCase):
             data = config.merge(config.DEFAULTS, {"project": {"name": "synthetic"}})
             cfg = config.Config(root, config.merge(data, extra or {}))
             output = io.StringIO()
-            with contextlib.redirect_stdout(output), patch.object(doctor.shutil, "which", return_value="tool"):
+            with (
+                contextlib.redirect_stdout(output),
+                patch.object(doctor.shutil, "which", return_value="tool"),
+            ):
                 rc = doctor.main(cfg)
             return rc, output.getvalue()
 
@@ -43,16 +46,31 @@ class DoctorBackendsTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
     def test_command_overrides_do_not_claim_to_replace_internal_stores(self):
-        rc, out = self.report({"commands": {
-            "test": "synthetic-test", "test_full": "synthetic-full", "format": "synthetic-format",
-            "override": {"records": "tools/records", "telemetry": "tools/telemetry",
-                         "worker": "tools/worker", "check": "tools/check", "test": "tools/test"},
-        }})
+        rc, out = self.report(
+            {
+                "commands": {
+                    "test": "synthetic-test",
+                    "test_full": "synthetic-full",
+                    "format": "synthetic-format",
+                    "override": {
+                        "records": "tools/records",
+                        "telemetry": "tools/telemetry",
+                        "worker": "tools/worker",
+                        "check": "tools/check",
+                        "test": "tools/test",
+                    },
+                }
+            }
+        )
         self.assertIn("records store: markdown-files (fixed)", out)
         self.assertIn("telemetry store: jsonl (fixed)", out)
-        for seam, command in (("check runner", "check"), ("test command", "test"),
-                              ("full test command", "test"), ("worker launcher", "worker"),
-                              ("worker monitor", "worker")):
+        for seam, command in (
+            ("check runner", "check"),
+            ("test command", "test"),
+            ("full test command", "test"),
+            ("worker launcher", "worker"),
+            ("worker monitor", "worker"),
+        ):
             self.assertIn(f"{seam}: command override -> tools/{command}", out)
         self.assertIn("format command: project shell ([commands].format)", out)
         self.assertIn("notifier: unknown (worker command override)", out)
@@ -61,7 +79,9 @@ class DoctorBackendsTest(unittest.TestCase):
     def test_full_command_fallback_and_separate_command(self):
         _, out = self.report({"commands": {"test": "synthetic-test"}})
         self.assertIn("test command: project shell ([commands].test)", out)
-        self.assertIn("full test command: project shell ([commands].test) (falls back to test)", out)
+        self.assertIn(
+            "full test command: project shell ([commands].test) (falls back to test)", out
+        )
         _, out = self.report({"commands": {"test_full": "synthetic-full"}})
         self.assertIn("full test command: project shell ([commands].test_full)", out)
 

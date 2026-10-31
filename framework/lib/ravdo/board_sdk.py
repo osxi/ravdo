@@ -28,8 +28,14 @@ from . import board_conformance, plugins
 
 PAYLOAD_VERBS = ("create", "records-sync", "init")
 METHODS = {  # verb -> Board method
-    "list": "list_tasks", "get": "get_task", "create": "create_task", "update-status": "update_status",
-    "validate": "validate", "milestones": "milestones", "records-sync": "records_sync", "init": "init",
+    "list": "list_tasks",
+    "get": "get_task",
+    "create": "create_task",
+    "update-status": "update_status",
+    "validate": "validate",
+    "milestones": "milestones",
+    "records-sync": "records_sync",
+    "init": "init",
 }
 
 
@@ -94,20 +100,32 @@ class Board:
         return []
 
     def snapshot(self) -> dict:
-        return {"tasks": self.list_tasks(), "milestones": self.milestones(), "problems": self.validate()}
+        return {
+            "tasks": self.list_tasks(),
+            "milestones": self.milestones(),
+            "problems": self.validate(),
+        }
 
     def verbs(self) -> list[str]:
         """The verbs this board serves: the ones it overrides, plus the defaulted ones."""
         defaulted = ("validate", "milestones", "records-sync")
-        served = [v for v, m in METHODS.items()
-                  if v in defaulted or getattr(type(self), m) is not getattr(Board, m)]
+        served = [
+            v
+            for v, m in METHODS.items()
+            if v in defaulted or getattr(type(self), m) is not getattr(Board, m)
+        ]
         if "list" in served:
             served.append("snapshot")
         return ["capabilities", *served]
 
     def call(self, verb: str, args: list[str], payload: dict) -> dict:
         if verb == "capabilities":
-            return {"protocol": plugins.PROTOCOL, "name": self.name, "verbs": self.verbs(), "passthrough": False}
+            return {
+                "protocol": plugins.PROTOCOL,
+                "name": self.name,
+                "verbs": self.verbs(),
+                "passthrough": False,
+            }
         if verb not in self.verbs():
             raise Failure(f"unknown verb {verb!r}")
         if verb == "list":

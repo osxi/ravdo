@@ -13,14 +13,14 @@ USAGE = """usage: ravdo <command> [args]
   doctor                  check tools, configuration, plugins and overrides
   config --json           the resolved ravdo.toml as JSON (for plugins)
   ready [--lane X]        the ready list from the board (fails on board problems)
-  resume [--json] [--write]   one-screen state digest for a fresh session (--write: reports/resume.md)
+  resume [--json] [--write]   one-screen state digest (--write: reports/resume.md)
   backlog <args>          the board backend's CLI (default backlog-md: Backlog.md via npx)
   board conformance [name|path]   run the board backend conformance suite ([board] backend)
   board <verb> [args]     call a board backend verb and print its JSON
   records sync|check|new <adr|cdr|cir> <title>
   records template spike  print the spike task template with the project prefix
   check [--full] [--timeout S] [--jobs N]
-  format | lint | test [--full] [--jobs N] | run | shot | smoke     run the command in ravdo.toml [commands]
+  format | lint | test [--full] [--jobs N] | run | shot | smoke   run the [commands] entry
   telemetry harvest|outcome|report   worker telemetry (see `ravdo telemetry`)
   worker launch|watch     start a Herdr worker on a task / watch it for events (see `ravdo worker`)
   scan                    privacy scan

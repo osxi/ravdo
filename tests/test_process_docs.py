@@ -7,8 +7,17 @@ import support  # noqa: F401
 from ravdo import config  # noqa: E402
 
 DOCS = support.REPO / "framework" / "docs" / "process"
-NAMES = ("delegation.md", "worker-contract.md", "gates.md", "plugins.md", "licensing.md",
-         "decisions.md", "integration.md", "wave.md", "lessons.md")
+NAMES = (
+    "delegation.md",
+    "worker-contract.md",
+    "gates.md",
+    "plugins.md",
+    "licensing.md",
+    "decisions.md",
+    "integration.md",
+    "wave.md",
+    "lessons.md",
+)
 KEY = re.compile(r"`(" + "|".join(config.DEFAULTS) + r")\.(?!toml)([a-z_]+)`")
 MODEL_WORDS = re.compile(r"\b(opus|sonnet|haiku|gpt[-\d.a-z]*|claude|gemini|o[134]-\w+)\b", re.I)
 
@@ -20,8 +29,17 @@ def text(name: str) -> str:
 class ProcessDocsTest(unittest.TestCase):
     def test_decision_flow_is_wired_into_planning_and_handoffs(self):
         body = text("decisions.md")
-        for phrase in ("time-boxed", "human accepts", "proposed", "acceptance", "follow-up",
-                       "before", "spike", "gates.md", "integration.md"):
+        for phrase in (
+            "time-boxed",
+            "human accepts",
+            "proposed",
+            "acceptance",
+            "follow-up",
+            "before",
+            "spike",
+            "gates.md",
+            "integration.md",
+        ):
             self.assertIn(phrase, body)
         for name in ("worker-contract.md", "integration.md"):
             self.assertIn("CDR candidates", text(name))
@@ -43,8 +61,17 @@ class ProcessDocsTest(unittest.TestCase):
 
     def test_smoke_rule_stays_outside_check(self):
         body = text("integration.md")
-        for phrase in ("## Smoke run", "`ravdo smoke`", "[commands] smoke", "timeout",
-                       "disposable", "never", "[check] jobs", "[check.extra]", "before a release"):
+        for phrase in (
+            "## Smoke run",
+            "`ravdo smoke`",
+            "[commands] smoke",
+            "timeout",
+            "disposable",
+            "never",
+            "[check] jobs",
+            "[check.extra]",
+            "before a release",
+        ):
             self.assertIn(phrase, body)
 
     def test_docs_exist(self):
@@ -57,9 +84,16 @@ class ProcessDocsTest(unittest.TestCase):
             for section, key in KEY.findall(text(name)):
                 found.add((section, key))
                 self.assertIn(key, config.DEFAULTS[section], f"{name}: {section}.{key}")
-        for needed in (("models", "tiers"), ("models", "ask_first"), ("policy", "max_codex"),
-                       ("policy", "wait_on_limits"), ("policy", "approval_table"), ("policy", "codex_retry_cap"),
-                       ("gates", "debt_label"), ("gates", "threshold")):
+        for needed in (
+            ("models", "tiers"),
+            ("models", "ask_first"),
+            ("policy", "max_codex"),
+            ("policy", "wait_on_limits"),
+            ("policy", "approval_table"),
+            ("policy", "codex_retry_cap"),
+            ("gates", "debt_label"),
+            ("gates", "threshold"),
+        ):
             self.assertIn(needed, found)
 
     def test_licensing_doc_lists_the_default_allowlist(self):
@@ -78,43 +112,114 @@ class ProcessDocsTest(unittest.TestCase):
 
     def test_contract_has_standing_rules(self):
         body = text("worker-contract.md")
-        for phrase in ("Deviations", "pattern", "test --full", "check --jobs 4", "format",
-                       "budget", "acceptance criterion", "HANDOFF COMPLETE", "reports/",
-                       "Coordinator review:", "Review fixes", "not verified"):
+        for phrase in (
+            "Deviations",
+            "pattern",
+            "test --full",
+            "check --jobs 4",
+            "format",
+            "budget",
+            "acceptance criterion",
+            "HANDOFF COMPLETE",
+            "reports/",
+            "Coordinator review:",
+            "Review fixes",
+            "not verified",
+        ):
             self.assertIn(phrase, body)
 
     def test_delegation_has_parity_sections(self):
         body = text("delegation.md")
-        for key in ("hotspots.files", "policy.max_codex", "policy.wait_on_limits", "policy.codex_retry_cap"):
+        for key in (
+            "hotspots.files",
+            "policy.max_codex",
+            "policy.wait_on_limits",
+            "policy.codex_retry_cap",
+        ):
             self.assertIn(f"`{key}`", body)
-        for phrase in ("| Provider |", "Codex", "keep current model", "continue from where you left off",
-                       "BLOCKED", "READY", "HANDOFF COMPLETE", "Review fixes", "Context", "worker launch",
-                       "worker watch", "HERDR_WS", "AGENT_NAME", "agent_not_ready", "not a stable API"):
+        for phrase in (
+            "| Provider |",
+            "Codex",
+            "keep current model",
+            "continue from where you left off",
+            "BLOCKED",
+            "READY",
+            "HANDOFF COMPLETE",
+            "Review fixes",
+            "Context",
+            "worker launch",
+            "worker watch",
+            "HERDR_WS",
+            "AGENT_NAME",
+            "agent_not_ready",
+            "not a stable API",
+        ):
             self.assertIn(phrase, body)
 
     def test_wave_has_the_loop(self):
         body = text("wave.md")
-        for phrase in ("ready", "disjoint", "| Tier | Model | Effort |", "wait for the go", "task edit",
-                       "worker launch", "worker watch", "Review fixes", "integration.md", "one line",
-                       "policy.approval_table", "policy.max_workers", "hotspots.files"):
+        for phrase in (
+            "ready",
+            "disjoint",
+            "| Tier | Model | Effort |",
+            "wait for the go",
+            "task edit",
+            "worker launch",
+            "worker watch",
+            "Review fixes",
+            "integration.md",
+            "one line",
+            "policy.approval_table",
+            "policy.max_workers",
+            "hotspots.files",
+        ):
             self.assertIn(phrase, body)
 
     def test_integration_has_the_order(self):
         body = text("integration.md")
-        steps = ("merge --no-ff", "git diff --name-only --diff-filter=U", "keep main", "format",
-                 "check --full", "telemetry outcome", "check_full", "corrections", "first_pass",
-                 "after_rework", "rejected", "escalated_to", "regression", "fresh start", "Done",
-                 "CIR", "acceptance criterion", "gates.debt_label", "telemetry harvest",
-                 "worktree", "push_after_integrate", "CI run")
+        steps = (
+            "merge --no-ff",
+            "git diff --name-only --diff-filter=U",
+            "keep main",
+            "format",
+            "check --full",
+            "telemetry outcome",
+            "check_full",
+            "corrections",
+            "first_pass",
+            "after_rework",
+            "rejected",
+            "escalated_to",
+            "regression",
+            "fresh start",
+            "Done",
+            "CIR",
+            "acceptance criterion",
+            "gates.debt_label",
+            "telemetry harvest",
+            "worktree",
+            "push_after_integrate",
+            "CI run",
+        )
         for phrase in steps:
             self.assertIn(phrase, body)
-        for early, late in (("merge --no-ff", "check --full"), ("check --full", "telemetry harvest"),
-                            ("telemetry harvest", "push_after_integrate")):
+        for early, late in (
+            ("merge --no-ff", "check --full"),
+            ("check --full", "telemetry harvest"),
+            ("telemetry harvest", "push_after_integrate"),
+        ):
             self.assertLess(body.index(early), body.index(late))
         self.assertIn("Exit the worker", body)
 
     def test_lessons_cover_the_generic_rules(self):
         body = text("lessons.md")
-        for phrase in ("check | tail", "two", "test --full", "allowlist", "pattern", "/clear",
-                       "docs/process/lessons.md"):
+        for phrase in (
+            "check | tail",
+            "two",
+            "test --full",
+            "allowlist",
+            "pattern",
+            "/clear",
+            "docs/process/lessons.md",
+        ):
             self.assertIn(phrase, body)

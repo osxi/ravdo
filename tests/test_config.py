@@ -14,7 +14,9 @@ class ConfigTest(unittest.TestCase):
         return root
 
     def test_defaults_fill_in_and_tables_merge(self):
-        cfg = config.load(self.project('[project]\nname = "x"\nprefix = "ab"\n[policy]\nmax_workers = 2\n'))
+        cfg = config.load(
+            self.project('[project]\nname = "x"\nprefix = "ab"\n[policy]\nmax_workers = 2\n')
+        )
         self.assertEqual(cfg.prefix, "AB")
         self.assertEqual(cfg.get("policy", "max_workers"), 2)
         self.assertEqual(cfg.get("policy", "max_codex"), 1)  # default kept
@@ -45,7 +47,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(cfg.get("commands", "override"), {})
 
     def test_to_json_is_sorted_and_turns_dates_into_text(self):
-        cfg = config.load(self.project('[b]\nwhen = 2026-01-02\n[a]\nx = 1\n'))
+        cfg = config.load(self.project("[b]\nwhen = 2026-01-02\n[a]\nx = 1\n"))
         text = config.to_json(cfg)
         self.assertLess(text.index('"a"'), text.index('"b"'))
         self.assertIn('"when": "2026-01-02"', text)

@@ -31,13 +31,16 @@ KICKOFF = {
     "labels": ["P0", "size-M", "lane-human"],
     "milestone": "m-2",
     "priority": "high",
-    "body": "## Objective\nRun the kickoff with the human: say \"run the kickoff\" to an agent, which follows "
-            "`.ravdo/docs/process/kickoff.md` (new or existing project).\n\n## Why (user value)\n"
-            "Everything after it needs agreed goals, a stack decision and a first slice on the board.\n",
+    "body": '## Objective\nRun the kickoff with the human: say "run the kickoff" '
+    "to an agent, which follows "
+    "`.ravdo/docs/process/kickoff.md` (new or existing project).\n\n## Why (user value)\n"
+    "Everything after it needs agreed goals, a stack decision and a first slice on the board.\n",
     "criteria": [
-        "docs/product/vision.md and docs/process/charter.md are filled in and reviewed by the human",
+        "docs/product/vision.md and docs/process/charter.md are filled in "
+        "and reviewed by the human",
         "The stack and layers ADR exists and the human accepted or amended it",
-        "The first tasks are on the board with milestones and acceptance criteria; `.ravdo/ravdo ready` lists them",
+        "The first tasks are on the board with milestones and acceptance criteria; "
+        "`.ravdo/ravdo ready` lists them",
     ],
 }
 MAKE_CHECK_GREEN = {
@@ -45,9 +48,10 @@ MAKE_CHECK_GREEN = {
     "labels": ["P0", "size-S"],
     "milestone": "m-1",
     "priority": "high",
-    "body": "## Objective\nPut the project's real format, lint and test commands in `ravdo.toml [commands]` "
-            "and make `.ravdo/ravdo check` pass with them.\n\n## Why (user value)\nWorkers and the "
-            "coordinator gate every commit and merge on check; it has to test the code that exists.\n",
+    "body": "## Objective\nPut the project's real format, lint and test commands "
+    "in `ravdo.toml [commands]` "
+    "and make `.ravdo/ravdo check` pass with them.\n\n## Why (user value)\nWorkers and the "
+    "coordinator gate every commit and merge on check; it has to test the code that exists.\n",
     "criteria": [
         "ravdo.toml [commands] names the project's format, lint and test commands",
         "`.ravdo/ravdo check` prints All checks passed. and runs lint and test (none skipped)",
@@ -62,8 +66,12 @@ class Refused(Exception):
 def parse(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="ravdo init", description="Install ravdo into a directory.")
     p.add_argument("dir", nargs="?", default=".", help="target directory (created when missing)")
-    p.add_argument("--self", dest="self_mode", action="store_true", help="set up the ravdo repo itself")
-    p.add_argument("--allow-dirty", action="store_true", help="install into a tree with uncommitted changes")
+    p.add_argument(
+        "--self", dest="self_mode", action="store_true", help="set up the ravdo repo itself"
+    )
+    p.add_argument(
+        "--allow-dirty", action="store_true", help="install into a tree with uncommitted changes"
+    )
     p.add_argument("--board-backend", help=f"board backend (default {board_backend.DEFAULT})")
     p.add_argument("--name", help="project name (default: the directory name)")
     p.add_argument("--prefix", help="task id prefix, 2-4 letters (default: from the name)")
@@ -82,15 +90,19 @@ def main(argv: list[str]) -> int:
         return 1
 
 
-# --- git -------------------------------------------------------------------------------------------
+# --- git ---
 
 
-def git(root: Path, *args: str, env: dict | None = None, data: str | None = None,
-        check: bool = True) -> subprocess.CompletedProcess:
-    done = subprocess.run(["git", *args], cwd=root, env=env, input=data, capture_output=True, text=True,
-                          check=False)
+def git(
+    root: Path, *args: str, env: dict | None = None, data: str | None = None, check: bool = True
+) -> subprocess.CompletedProcess:
+    done = subprocess.run(
+        ["git", *args], cwd=root, env=env, input=data, capture_output=True, text=True, check=False
+    )
     if check and done.returncode:
-        raise Refused(f"git {' '.join(args[:2])} failed in {root}: {(done.stderr or done.stdout).strip()}")
+        raise Refused(
+            f"git {' '.join(args[:2])} failed in {root}: {(done.stderr or done.stdout).strip()}"
+        )
     return done
 
 
@@ -110,15 +122,18 @@ def changed_paths(root: Path) -> dict[str, str]:
 def restore_tracked(root: Path, before: dict[str, str]) -> list[str]:
     """Put back every tracked file the install changed (a board tool may rewrite its own files while
     seeding), except the block files ravdo appends to. Returns the restored paths."""
-    changed = [path for path, xy in changed_paths(root).items()
-               if path not in before and xy != "??" and path not in BLOCK_FILES]
+    changed = [
+        path
+        for path, xy in changed_paths(root).items()
+        if path not in before and xy != "??" and path not in BLOCK_FILES
+    ]
     if changed:
         git(root, "--literal-pathspecs", "checkout", "-q", "--", *changed)
     return sorted(changed)
 
 
 def commit(root: Path, paths: list[str], message: str) -> None:
-    """Commit exactly `paths` on top of HEAD (or as the first commit) with hooks, through a temp index;
+    """Commit `paths` on top of HEAD (or as the first commit) with hooks, through a temp index;
     then the real index takes the committed version of those paths and keeps everything else."""
     gitdir = Path(git(root, "rev-parse", "--absolute-git-dir").stdout.strip())
     has_head = git(root, "rev-parse", "-q", "--verify", "HEAD", check=False).returncode == 0
@@ -130,24 +145,42 @@ def commit(root: Path, paths: list[str], message: str) -> None:
     try:
         if has_head:
             git(root, "read-tree", "HEAD", env=env)
-        git(root, "--literal-pathspecs", "add", "-f", "--pathspec-from-file=-", "--pathspec-file-nul",
-            env=env, data=spec)
+        git(
+            root,
+            "--literal-pathspecs",
+            "add",
+            "-f",
+            "--pathspec-from-file=-",
+            "--pathspec-file-nul",
+            env=env,
+            data=spec,
+        )
         git(root, "commit", "-q", "-m", message, env=env)
     finally:
         for leftover in (index, index + ".lock"):
             if os.path.exists(leftover):
                 os.unlink(leftover)
-    git(root, "--literal-pathspecs", "reset", "-q", "--pathspec-from-file=-", "--pathspec-file-nul", data=spec)
+    git(
+        root,
+        "--literal-pathspecs",
+        "reset",
+        "-q",
+        "--pathspec-from-file=-",
+        "--pathspec-file-nul",
+        data=spec,
+    )
 
 
-# --- preflight -------------------------------------------------------------------------------------
+# --- preflight ---
 
 
 def default_prefix(name: str) -> str:
     words = re.findall(r"[A-Za-z]+", name)
     initials = "".join(w[0] for w in words)
     letters = "".join(words)
-    return (initials if len(initials) >= 2 else letters[:2] if len(letters) >= 2 else "AB")[:4].upper()
+    return (initials if len(initials) >= 2 else letters[:2] if len(letters) >= 2 else "AB")[
+        :4
+    ].upper()
 
 
 def choose_backend(flag: str | None) -> str:
@@ -160,31 +193,46 @@ def choose_backend(flag: str | None) -> str:
 
 
 def preflight(target: Path, args: argparse.Namespace) -> tuple[bool, bool]:
-    """Refuse anything unsafe before the first write. Returns (is a git repo, is an existing project)."""
+    """Refuse unsafe writes. Returns (is a git repo, is an existing project)."""
     if target.exists() and not target.is_dir():
         raise Refused(f"{target} is not a directory")
     probe = target
     while not probe.exists():  # a missing target inside a repo would become a nested repo
         probe = probe.parent
-    if (target / ".ravdo").exists() or (target / ".ravdo").is_symlink() or (target / config.CONFIG_NAME).exists():
-        raise Refused(f"ravdo is already installed in {target}; run `.ravdo/ravdo upgrade` there instead")
+    if (
+        (target / ".ravdo").exists()
+        or (target / ".ravdo").is_symlink()
+        or (target / config.CONFIG_NAME).exists()
+    ):
+        raise Refused(
+            f"ravdo is already installed in {target}; run `.ravdo/ravdo upgrade` there instead"
+        )
     if not (init.REPO / "scaffold").is_dir():
-        raise Refused("init installs from a ravdo checkout (framework/ and scaffold/); run its framework/ravdo")
+        raise Refused(
+            "init installs from a ravdo checkout (framework/ and scaffold/); "
+            "run its framework/ravdo"
+        )
     if args.prefix is not None and not re.fullmatch(r"[A-Za-z]{2,4}", args.prefix):
         raise Refused(f"prefix {args.prefix!r} must be 2-4 letters")
     top = git(probe, "rev-parse", "--show-toplevel", check=False)
     is_repo = top.returncode == 0
     if is_repo and Path(top.stdout.strip()).resolve() != target:
-        raise Refused(f"{target} is inside the git repository at {top.stdout.strip()}; install at its root")
+        raise Refused(
+            f"{target} is inside the git repository at {top.stdout.strip()}; install at its root"
+        )
     if is_repo:
         dirty = changed_paths(target)
         if dirty and not args.allow_dirty:
-            raise Refused(f"{target} has uncommitted changes; commit or stash them, or pass --allow-dirty "
-                          "(the install commit then holds only ravdo's files)")
+            raise Refused(
+                f"{target} has uncommitted changes; commit or stash them, or pass --allow-dirty "
+                "(the install commit then holds only ravdo's files)"
+            )
         blocked = sorted(set(dirty) & set(BLOCK_FILES))
         if blocked:
-            raise Refused(f"{', '.join(blocked)} has uncommitted changes and ravdo adds a block to it; "
-                          "commit or stash it first")
+            raise Refused(
+                f"{', '.join(blocked)} has uncommitted changes and ravdo adds a block to it; "
+                "commit or stash it first"
+            )
     existing = target.is_dir() and any(p.name != ".git" for p in target.iterdir())
     return is_repo, existing
 
@@ -197,7 +245,7 @@ def check_backend(target: Path, name: str) -> None:
         raise Refused(str(err)) from None
 
 
-# --- the install -----------------------------------------------------------------------------------
+# --- the install ---
 
 
 def copy_framework(target: Path) -> list[str]:
@@ -241,14 +289,17 @@ backend = {q(backend)}
 
 
 def seed_tasks(cfg: config.Config, existing: bool) -> list[str]:
-    """Create the first tasks through the board backend. A failure is a warning, not a failed install."""
+    """Create initial tasks through the backend. Failure warns without failing the install."""
     warnings = []
     backend = board_backend.resolve(cfg)
     for task in [KICKOFF] + ([MAKE_CHECK_GREEN] if existing else []):
         try:
             backend.call("create", payload={**task, "status": "To Do"})
         except board_backend.BackendError as err:
-            warnings.append(f"skipped {task['title']} ({err}); create it with `.ravdo/ravdo backlog task create`")
+            warnings.append(
+                f"skipped {task['title']} ({err}); "
+                "create it with `.ravdo/ravdo backlog task create`"
+            )
     return warnings
 
 
@@ -276,10 +327,14 @@ def install(target: Path, args: argparse.Namespace) -> int:
     written += init.scaffold_project(target, cfg, sync_records=not index_existed)
     warnings = seed_tasks(cfg, existing)
     if index_existed:
-        warnings.append(f"kept the existing {records.INDEX}; `.ravdo/ravdo records sync` replaces it with "
-                        "ravdo's records index (check reports it stale until then)")
-    warnings += [f"restored {path}: it changed during the install and is not ravdo's to change"
-                 for path in restore_tracked(target, before)]
+        warnings.append(
+            f"kept the existing {records.INDEX}; `.ravdo/ravdo records sync` replaces it with "
+            "ravdo's records index (check reports it stale until then)"
+        )
+    warnings += [
+        f"restored {path}: it changed during the install and is not ravdo's to change"
+        for path in restore_tracked(target, before)
+    ]
     written.append(lock.write(target, init.version(), lock.LOCAL, lock.source_commit(init.REPO)))
 
     paths = sorted(set(written) | (set(changed_paths(target)) - set(before)))
@@ -287,6 +342,8 @@ def install(target: Path, args: argparse.Namespace) -> int:
     commit(target, paths, message)
     for warning in warnings:
         print(f"ravdo: warning: {warning}", file=sys.stderr)
-    print(f"ravdo: installed v{init.version()} in {target} ({len(paths)} files, commit '{message}')")
-    print("next: cd there, run `.ravdo/ravdo doctor`, then ask an agent to \"run the kickoff\"")
+    print(
+        f"ravdo: installed v{init.version()} in {target} ({len(paths)} files, commit '{message}')"
+    )
+    print('next: cd there, run `.ravdo/ravdo doctor`, then ask an agent to "run the kickoff"')
     return 0

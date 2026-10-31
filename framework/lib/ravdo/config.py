@@ -19,13 +19,20 @@ DEFAULTS: dict = {
         "spelling": "off",  # "en-US" turns the British-spelling lint on
     },
     "commands": {
-        "format": "", "lint": "", "test": "", "test_full": "", "run": "", "shot": "", "smoke": "",
+        "format": "",
+        "lint": "",
+        "test": "",
+        "test_full": "",
+        "run": "",
+        "shot": "",
+        "smoke": "",
         "override": {},  # <cmd> = "<path to an executable>" replaces that command (ADR-0005)
     },
     "plugins": {"dir": ".ravdo-plugins"},  # where project plugins (ravdo-<cmd>) live
     "check": {"jobs": ["lint", "test"], "timeout": 900, "extra": {}},
     "board": {
-        "backend": "backlog-md",  # bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006)
+        # Bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006).
+        "backend": "backlog-md",
         "backlog_version": "1.53.0",  # read by the backlog-md backend only
         "lanes": [],
         "roadmap_categories": {"EN": "engineering", "HU": "human check"},
@@ -45,7 +52,8 @@ DEFAULTS: dict = {
         "approval_table": True,
         "max_workers": 3,
         "max_codex": 1,
-        "codex_retry_cap": 6,  # capacity-error "continue" re-prompts, 10 minutes apart, before reporting
+        # Capacity-error "continue" re-prompts, 10 minutes apart, before reporting.
+        "codex_retry_cap": 6,
         "wait_on_limits": True,
     },
     "licensing": {
@@ -60,7 +68,7 @@ DEFAULTS: dict = {
         "share": "ask",
         "base_branch": "main",
         "subsystems": {},  # name -> list of repo path prefixes
-        # Optional overrides: branch_regex (named group n), merge_subject / done_subject ({id} placeholder).
+        # Optional: branch_regex (named group n), merge_subject / done_subject ({id} placeholder).
     },
 }
 

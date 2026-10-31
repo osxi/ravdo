@@ -4,8 +4,8 @@ import json
 import subprocess
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 import support  # noqa: F401
 from ravdo import check, config, telemetry
@@ -15,8 +15,11 @@ SECRET = "SECRET-PROMPT-TEXT"  # privacy-ok
 
 
 def git(root, *args):
-    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
-                   check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+        check=True,
+        capture_output=True,
+    )
 
 
 def make_project() -> config.Config:
@@ -48,29 +51,84 @@ def write(path: Path, lines: list[dict]) -> None:
 
 
 def claude_session(base: Path, name: str, cwd: str, branch: str) -> None:
-    usage = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 7}
-    write(base / "proj" / f"{name}.jsonl", [
-        {"type": "user", "cwd": cwd, "gitBranch": branch, "timestamp": "2026-10-01T10:00:00Z",
-         "sessionId": "acct-1234", "message": {"role": "user", "content": SECRET}},
-        {"type": "assistant", "cwd": cwd, "timestamp": "2026-10-01T10:10:00Z",
-         "message": {"id": "m1", "model": "claude-sonnet-5-5", "usage": usage,
-                     "content": [{"type": "tool_use", "input": {"file_path": "/secret/path"}}]}},
-        {"type": "assistant", "cwd": cwd, "timestamp": "2026-10-01T10:10:01Z",
-         "message": {"id": "m1", "model": "claude-sonnet-5-5", "usage": usage, "content": []}},
-    ])
+    usage = {
+        "input_tokens": 10,
+        "output_tokens": 5,
+        "cache_read_input_tokens": 100,
+        "cache_creation_input_tokens": 7,
+    }
+    write(
+        base / "proj" / f"{name}.jsonl",
+        [
+            {
+                "type": "user",
+                "cwd": cwd,
+                "gitBranch": branch,
+                "timestamp": "2026-10-01T10:00:00Z",
+                "sessionId": "acct-1234",
+                "message": {"role": "user", "content": SECRET},
+            },
+            {
+                "type": "assistant",
+                "cwd": cwd,
+                "timestamp": "2026-10-01T10:10:00Z",
+                "message": {
+                    "id": "m1",
+                    "model": "claude-sonnet-5-5",
+                    "usage": usage,
+                    "content": [{"type": "tool_use", "input": {"file_path": "/secret/path"}}],
+                },
+            },
+            {
+                "type": "assistant",
+                "cwd": cwd,
+                "timestamp": "2026-10-01T10:10:01Z",
+                "message": {
+                    "id": "m1",
+                    "model": "claude-sonnet-5-5",
+                    "usage": usage,
+                    "content": [],
+                },
+            },
+        ],
+    )
 
 
 def codex_session(base: Path, name: str, cwd: str, branch: str) -> None:
-    write(base / "2026/10/01" / f"rollout-{name}.jsonl", [
-        {"timestamp": "2026-10-01T11:00:00Z", "type": "session_meta",
-         "payload": {"id": "acct-9", "cwd": cwd, "git": {"branch": branch}}},
-        {"timestamp": "2026-10-01T11:01:00Z", "type": "turn_context",
-         "payload": {"cwd": cwd, "model": "gpt-5-codex", "effort": "high"}},
-        {"timestamp": "2026-10-01T11:02:00Z", "type": "response_item", "payload": {"text": SECRET}},
-        {"timestamp": "2026-10-01T11:30:00Z", "type": "event_msg",
-         "payload": {"type": "token_count", "info": {"total_token_usage": {
-             "input_tokens": 1000, "cached_input_tokens": 400, "output_tokens": 50}}}},
-    ])
+    write(
+        base / "2026/10/01" / f"rollout-{name}.jsonl",
+        [
+            {
+                "timestamp": "2026-10-01T11:00:00Z",
+                "type": "session_meta",
+                "payload": {"id": "acct-9", "cwd": cwd, "git": {"branch": branch}},
+            },
+            {
+                "timestamp": "2026-10-01T11:01:00Z",
+                "type": "turn_context",
+                "payload": {"cwd": cwd, "model": "gpt-5-codex", "effort": "high"},
+            },
+            {
+                "timestamp": "2026-10-01T11:02:00Z",
+                "type": "response_item",
+                "payload": {"text": SECRET},
+            },
+            {
+                "timestamp": "2026-10-01T11:30:00Z",
+                "type": "event_msg",
+                "payload": {
+                    "type": "token_count",
+                    "info": {
+                        "total_token_usage": {
+                            "input_tokens": 1000,
+                            "cached_input_tokens": 400,
+                            "output_tokens": 50,
+                        }
+                    },
+                },
+            },
+        ],
+    )
 
 
 def run(cfg, argv, **kw):
@@ -104,14 +162,18 @@ class TelemetryTest(unittest.TestCase):
         by = {a["provider"]: a for a in attempts.values()}
         self.assertEqual(set(by), {"claude", "codex"})
         self.assertEqual(by["claude"]["task"], "AB-7")
-        self.assertEqual(by["claude"]["tokens"], {"input": 10, "output": 5, "cache_read": 100, "cache_write": 7})
+        self.assertEqual(
+            by["claude"]["tokens"], {"input": 10, "output": 5, "cache_read": 100, "cache_write": 7}
+        )
         self.assertEqual(by["claude"]["duration_s"], 601)
         self.assertEqual(by["claude"]["turns"], 1)
         self.assertEqual((by["claude"]["category"], by["claude"]["size"]), ("CORE", "M"))
         self.assertEqual(by["claude"]["subsystems"], ["lib"])
         self.assertEqual(by["claude"]["hotspots_touched"], 1)
         self.assertEqual((by["codex"]["model"], by["codex"]["effort"]), ("gpt-5-codex", "high"))
-        self.assertEqual(by["codex"]["tokens"], {"input": 600, "output": 50, "cache_read": 400, "cache_write": 0})
+        self.assertEqual(
+            by["codex"]["tokens"], {"input": 600, "output": 50, "cache_read": 400, "cache_write": 0}
+        )
 
     def test_harvest_is_idempotent_and_filters_by_task(self):
         self.harvest()
@@ -130,18 +192,45 @@ class TelemetryTest(unittest.TestCase):
         self.harvest()
         run(self.cfg, ["outcome", "AB-7", "accepted", "true"])
         text = "".join(p.read_text() for p in self.db.dir.glob("*.jsonl"))
-        for forbidden in (SECRET, "/secret/path", "acct-1234", "acct-9", "/somewhere", self.root, "s1"):
+        for forbidden in (
+            SECRET,
+            "/secret/path",
+            "acct-1234",
+            "acct-9",
+            "/somewhere",
+            self.root,
+            "s1",
+        ):
             self.assertNotIn(forbidden, text)
 
     def test_outcomes_fold_last_value_wins_and_validate(self):
-        for args in (["accepted", "false"], ["accepted", "true"], ["corrections", "2"], ["corrections", "3"],
-                     ["escalated_to", "opus"], ["check_full", "yes"], ["regression", "no"]):
+        for args in (
+            ["accepted", "false"],
+            ["accepted", "true"],
+            ["corrections", "2"],
+            ["corrections", "3"],
+            ["escalated_to", "opus"],
+            ["check_full", "yes"],
+            ["regression", "no"],
+        ):
             self.assertEqual(run(self.cfg, ["outcome", "AB-7", *args])[0], 0)
-        self.assertEqual(report.fold_outcomes(self.db)["AB-7"],
-                         {"accepted": True, "corrections": 3, "escalated_to": "opus",
-                          "check_full": True, "regression": False})
-        for bad in (["AB-7", "mood", "1"], ["XX-7", "accepted", "true"], ["AB-7", "corrections", "x"],
-                    ["AB-7", "accepted", "maybe"], ["AB-7", "escalated_to", "/home/me"]):
+        self.assertEqual(
+            report.fold_outcomes(self.db)["AB-7"],
+            {
+                "accepted": True,
+                "corrections": 3,
+                "escalated_to": "opus",
+                "check_full": True,
+                "regression": False,
+            },
+        )
+        for bad in (
+            ["AB-7", "mood", "1"],
+            ["XX-7", "accepted", "true"],
+            ["AB-7", "corrections", "x"],
+            ["AB-7", "accepted", "maybe"],
+            ["AB-7", "escalated_to", "/home/me"],
+        ):
             self.assertEqual(run(self.cfg, ["outcome", *bad])[0], 2)
 
     def test_merge_commit_marks_accepted_unless_set_by_hand(self):
@@ -169,7 +258,10 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(run(self.cfg, ["report", "--by", "nope"])[0], 2)
 
     def test_check_and_test_runs_append_timing_records(self):
-        with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(check, "quick_steps", return_value=[]):
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            mock.patch.object(check, "quick_steps", return_value=[]),
+        ):
             check.run(self.cfg)
             check.passthrough(self.cfg, "test", [])
         names = sorted(r["name"] for r in self.db.load(store.TIMINGS).values())
@@ -191,7 +283,9 @@ class TelemetryTest(unittest.TestCase):
         (root / ".gitignore").write_text(block)
 
         def ignored(rel):
-            return subprocess.run(["git", "-C", str(root), "check-ignore", "-q", rel]).returncode == 0
+            return (
+                subprocess.run(["git", "-C", str(root), "check-ignore", "-q", rel]).returncode == 0
+            )
 
         self.assertTrue(ignored("telemetry/attempts.jsonl"))
         self.assertFalse(ignored("framework/lib/ravdo/telemetry/store.py"))

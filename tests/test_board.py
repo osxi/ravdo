@@ -70,9 +70,10 @@ class BoardTest(unittest.TestCase):
             task(5, labels=["lane-core"]),
         )
         out = io.StringIO()
-        with patch.object(
-            board, "snapshot", return_value=(b, {"m-1"}, [])
-        ), contextlib.redirect_stdout(out):
+        with (
+            patch.object(board, "snapshot", return_value=(b, {"m-1"}, [])),
+            contextlib.redirect_stdout(out),
+        ):
             result = board.main(["--lane", "core"], Path("."))
         self.assertEqual(result, 0)
         hints = [line for line in out.getvalue().splitlines() if "possible fork gate" in line]
@@ -86,9 +87,10 @@ class BoardTest(unittest.TestCase):
             {**task(3, labels=["needs-decision"]), "archived": True},
         )
         out = io.StringIO()
-        with patch.object(
-            board, "snapshot", return_value=(b, {"m-1"}, [])
-        ), contextlib.redirect_stdout(out):
+        with (
+            patch.object(board, "snapshot", return_value=(b, {"m-1"}, [])),
+            contextlib.redirect_stdout(out),
+        ):
             self.assertEqual(board.main([], Path(".")), 0)
         self.assertNotIn("fork gate", out.getvalue())
 
@@ -169,6 +171,7 @@ class BoardTest(unittest.TestCase):
                     f"---\nid: RV-{n}\ntitle: '[X-{n}] t'\nstatus: Done\nmilestone: m-1\n"
                     "labels:\n  - feel-debt\n---\n"
                 )
+
             def run(threshold):
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):

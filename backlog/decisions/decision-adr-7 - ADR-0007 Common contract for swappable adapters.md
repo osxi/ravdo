@@ -1,0 +1,1 @@
+../../docs/records/adr/0007-common-contract-for-swappable-adapters.md

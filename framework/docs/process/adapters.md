@@ -1,0 +1,54 @@
+# Swappable parts: seam inventory
+
+RV-49 audits the implementation at this slice. ADR-0007 (proposed, pending human acceptance)
+defines the common target contract, building on accepted ADR-0005 and ADR-0006. The table
+distinguishes today's BYO route from a proposed profile; a whole-command override does not
+replace internal callers. Follow-ups are in milestone m-9. No missing adapter is implemented
+by this inventory.
+
+| Seam and interface evidence | Bundled default today | BYO path today | Conformance status and gap |
+| --- | --- | --- | --- |
+| Board: `board_backend.Backend.call`, `resolve`; fixed JSON verbs and normalized task shape | `backlog-md`, in process; executable `ravdo-board-backlog-md` | `[board] backend`: name resolves `ravdo-board-<name>` in project, bundled, PATH order, or explicit executable path | Existing `ravdo board conformance [name\|path]`, `tests/test_board_backend.py`; shared transport negotiation/error/timeout coverage still needs RV-59 |
+| Records store: `records.records`, `new`, `validate`, `sync`; board `records-sync` handles tracker views only | Markdown in `docs/records/{adr,cdr,cir}`, generated index | `[commands.override] records` replaces that public command only; `check` and `init` still call the fixed implementation | `tests/test_records.py` are unit tests, no store conformance; RV-60 |
+| Telemetry store: `telemetry/store.py:Store.load/append`; direct construction in `telemetry/__init__.py` | Append-only `telemetry/*.jsonl`, latest record per id wins | `[commands.override] telemetry` replaces its CLI only; command/check timings still construct JSONL Store | `tests/test_telemetry.py` are unit tests, no store conformance; RV-61 (RV-14 concerns user storage/sharing, not store selection) |
+| Check runner: `check.run`, `quick_steps`, `wait_jobs` | Python quick gates then bounded parallel shell jobs, logs and timing | `[commands.override] check`; configure `[check] jobs`, `timeout`, `extra` | `tests/test_check.py` test bundled behavior, no runner conformance; RV-62 |
+| Test/format commands: `check.command_for`, `passthrough` | No default tool; project shell strings in `[commands] test`, `test_full`, `format`; full falls back to test | Set those strings or override public `test`/`format` commands; check jobs call shell settings directly and bypass command overrides | `tests/test_check.py`, `tests/test_dispatch.py` cover bundled paths, no reusable command conformance; RV-63 |
+| Worker launcher: `worker.launch`, permission files and rendered contract | Herdr creates worktree/pane and starts agent | Override entire `worker` command; plain git worktrees are manual in `delegation.md`; tmux has no adapter | `tests/test_worker.py` fake Herdr, no launcher conformance; RV-64 |
+| Worker monitor: `worker.watch`, `agent_status`, `git_out` | Herdr status plus git commit/dirt checks and handoff last line | Override entire `worker` command; no independent monitor selector for plain git or tmux | `tests/test_worker.py` fake statuses/git, no monitor conformance; RV-65 |
+| Notifier: `worker.watch` event prints | stdout for BLOCKED, READY, dirty handoff, idle and gone | Redirect stdout manually or replace `worker`; no event sink selector | Assertions on printed events in `tests/test_worker.py`, no notifier conformance; RV-66 |
+| Presets: planned in RV-16; no runtime loader/selector | Unavailable; planned generic TOML preset | No implemented preset path; generic command plugins do not supply preset semantics | No preset suite; RV-67 adds profile/conformance alongside RV-16 implementation and RV-56 license findings |
+| Release/publish step: ADR-0004, RV-26 and human policy | Manual VERSION/CHANGELOG/tag workflow; no runtime publisher | Manual project tooling or a new command plugin, no release selector | No release adapter suite; RV-68 adds profile/conformance, RV-26 still owns the human release decision |
+
+## Proposed profiles (not implemented)
+
+All structured profiles share `capabilities`, protocol 1 environment, JSON objects and
+error semantics from ADR-0007. These are starting contracts for the linked implementation
+tasks; selectors and complete field schemas must ship with those tasks.
+
+| Profile | Domain verbs / payload and result | Required semantic conformance | Gap task |
+| --- | --- | --- | --- |
+| Shared transport / board | Keep all existing board verbs and shapes in `plugins.md`; negotiate `capabilities` before required operations | Existing board semantics plus transport validation, timeout cleanup and no fallback | RV-59 |
+| Records store | `list` (kind -> record metadata), `get` (id -> metadata/body), `create` (kind/title/body -> record), `validate` (-> problems), `sync` (-> changes/index metadata) | Unique numbering, status validation, generated index and normalized tracker view without requiring the remote store to expose local Markdown paths | RV-60 |
+| Telemetry store | `load` (collection -> records keyed by id), `append` (collection/record -> written boolean) | Latest-id-wins, duplicate append is a no-op, counts only; timing failure remains nonfatal | RV-61 |
+| Check runner | `run` (full/timeout/jobs and resolved job specs -> success and job results) | Quick gates before jobs, full selection, concurrency cap, logs, failed-job status and child cleanup | RV-62 |
+| Project commands | Host command profile over existing shell strings/overrides; no JSON requirement for raw tools | Extra arguments, root cwd, exit status, `test_full` fallback, `RAVDO_JOBS`, explicit internal-vs-public dispatch policy | RV-63 |
+| Worker launcher | `launch` (task/branch/provider/model/effort/contract -> worker id/worktree/handoff locator) | Permissions and contract delivered, launch rejection reported, plain git/tmux implementations need no Herdr | RV-64 |
+| Worker monitor | `status` (worker locator -> working/idle/done/blocked/gone) | Backend status is normalized; core still owns READY policy over commits, handoff and clean worktree | RV-65 |
+| Notifier | `notify` (event/worker/task plus safe summary -> delivered boolean) | Event shape, duplicate suppression, failure visibility and no effect on readiness; stdout default, external sinks opt-in | RV-66 |
+| Presets | `describe` (preset name -> config values/project rules/license findings) | Known keys and valid commands, defaults < preset < answers, preserve project-owned files | RV-67 |
+| Release/publish | `plan` (version/target -> proposed actions), `publish` (approved plan -> result) | Local plan-only default, explicit authorization before effects, no network in conformance | RV-68 |
+
+## Observing a project
+
+Run `.ravdo/ravdo doctor`. The board line reports the resolved backend and its executable
+health. Additional `info` lines list the actual stores, runner, test/full-test/format
+command sources, launcher, monitor, notifier, presets and release/publish status. They
+are descriptive, not capability probes: doctor does not launch workers, send events or
+publish. Unavailable future features do not make doctor fail. Existing plugin/override
+validation still flags missing configured executables.
+
+Command overrides appear for the entry points they replace. Store lines stay fixed even
+when `records` or `telemetry` is overridden: bundled `check`, `init` and timing callers
+continue to use their existing stores. Likewise the notifier line describes the bundled
+worker; a whole-worker override makes the notifier unknown because its internals are unknown.
+Inspect the override lines as well as the seam summary.

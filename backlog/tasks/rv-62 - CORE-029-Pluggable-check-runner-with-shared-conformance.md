@@ -1,0 +1,27 @@
+---
+id: RV-62
+title: '[CORE-029] Pluggable check runner with shared conformance'
+status: To Do
+assignee: []
+created_date: '2026-10-31 02:43'
+updated_date: '2026-10-31 02:44'
+labels:
+  - P1
+  - size-M
+  - lane-core
+milestone: m-9
+dependencies:
+  - RV-59
+ordinal: 62000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+RV-49 check-runner gap: define the run profile per ADR-0007 after acceptance. Preserve quick gates, full-test selection, job cap, timeout cleanup, logs and exit status; a whole-command override alone is not conformance.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Bundled and synthetic BYO runners pass the same full/fast, concurrency-cap, timeout, failed-job and quick-gate tests; doctor reports the effective runner.
+<!-- AC:END -->

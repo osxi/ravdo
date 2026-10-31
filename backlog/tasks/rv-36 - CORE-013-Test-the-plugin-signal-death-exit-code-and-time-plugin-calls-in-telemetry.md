@@ -3,9 +3,11 @@ id: RV-36
 title: >-
   [CORE-013] Test the plugin signal-death exit code and time plugin calls in
   telemetry
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv36'
 created_date: '2026-10-30 21:58'
+updated_date: '2026-10-31 01:46'
 labels:
   - P3
   - size-S

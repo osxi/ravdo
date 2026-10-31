@@ -1,9 +1,11 @@
 ---
 id: RV-52
 title: '[CORE-022] Test isolation: test_test_jobs ignores an inherited RAVDO_JOBS'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv52'
 created_date: '2026-10-31 01:17'
+updated_date: '2026-10-31 01:46'
 labels:
   - P3
   - size-S

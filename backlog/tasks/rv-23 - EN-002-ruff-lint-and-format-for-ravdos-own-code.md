@@ -1,9 +1,11 @@
 ---
 id: RV-23
 title: '[EN-002] ruff lint and format for ravdo''s own code'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv23'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-31 01:46'
 labels:
   - P3
   - size-S

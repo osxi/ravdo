@@ -1,9 +1,11 @@
 ---
 id: RV-6
 title: '[CORE-002] Spelling lint and hotspot budgets'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv6'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-10-31 01:46'
 labels:
   - P2
   - size-S

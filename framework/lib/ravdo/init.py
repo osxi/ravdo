@@ -78,13 +78,9 @@ def scaffold_project(root: Path, cfg: config.Config, sync_records: bool = True) 
         created += backend.call(
             "init", payload={"name": cfg.get("project", "name"), "prefix": cfg.prefix}
         )["created"]
-    for kind in records.KINDS.values():
-        (root / kind["dir"]).mkdir(parents=True, exist_ok=True)
     if sync_records:
-        index_existed = (root / records.INDEX).exists()
-        records.sync(root)
-        if not index_existed:
-            created.append(records.INDEX)
+        result = records.synchronize(root, cfg)
+        created += result.get("created", [])
     return created
 
 

@@ -4,7 +4,7 @@ import importlib.util
 import shutil
 import sys
 
-from . import adapter, board_backend, check_runner, config, plugins
+from . import adapter, board_backend, check_runner, config, plugins, records_store
 
 
 def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
@@ -25,6 +25,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
             line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
     board_lines(cfg, line)
     runner_lines(cfg, line)
+    records_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
@@ -36,18 +37,13 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
 
 
 def backend_lines(cfg: config.Config) -> None:
-    """Report current choices, not future adapter settings or availability probes.
-
-    A command override replaces a public entry point only. In particular, records
-    and telemetry stores remain fixed for callers inside the bundled commands.
-    """
+    """Report current choices, not future adapter settings or availability probes."""
 
     def entry(seam: str, default: str, command: str | None = None) -> None:
         override = plugins.override(command, cfg) if command else None
         active = f"command override -> {override}" if override else default
         print(f"info    {seam}: {active}")
 
-    entry("records store", "markdown-files (fixed)")
     entry("telemetry store", "jsonl (fixed)")
     entry("check runner", runner_text(cfg), "check")
     for name, label in (
@@ -72,6 +68,18 @@ def backend_lines(cfg: config.Config) -> None:
     )
     entry("presets", "unavailable (not implemented)")
     entry("release/publish", "unavailable (manual process)")
+
+
+def records_lines(cfg, line):
+    try:
+        store = records_store.resolve(cfg)
+        where = "bundled" if store.in_process else str(store.path)
+        line(
+            store.in_process or plugins.executable(store.path),
+            f"records store {store.name} ({where})",
+        )
+    except adapter.AdapterError as err:
+        line(False, str(err))
 
 
 def plugin_lines(cfg: config.Config, line, builtins: frozenset[str]) -> None:

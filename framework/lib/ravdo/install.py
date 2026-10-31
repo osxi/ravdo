@@ -330,11 +330,12 @@ def install(target: Path, args: argparse.Namespace) -> int:
     if not is_repo:
         git(target, "init", "-q")
     before = changed_paths(target)
-    index_existed = (target / records.INDEX).exists()
     written = copy_framework(target)
     (target / config.CONFIG_NAME).write_text(config_text(answers), encoding="utf-8")
     written.append(config.CONFIG_NAME)
     cfg = config.load(target)
+    index = records.index_path(cfg)
+    index_existed = bool(index and (target / index).exists())
     written += init.apply_blocks(target, cfg)
     plugins_readme = Path(cfg.get("plugins", "dir")) / "README.md"
     if init.write_if_missing(target / plugins_readme, PLUGINS_README):
@@ -344,7 +345,7 @@ def install(target: Path, args: argparse.Namespace) -> int:
     warnings = seed_tasks(cfg, existing)
     if index_existed:
         warnings.append(
-            f"kept the existing {records.INDEX}; `.ravdo/ravdo records sync` replaces it with "
+            f"kept the existing {index}; `.ravdo/ravdo records sync` replaces it with "
             "ravdo's records index (check reports it stale until then)"
         )
     warnings += [

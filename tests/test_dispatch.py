@@ -338,9 +338,12 @@ class DoctorPluginLineTest(unittest.TestCase):
     def doctor(self, root: Path) -> tuple[int, str]:
         cfg = config.load(root)
         buf = io.StringIO()
+        bundled = Path(tempfile.mkdtemp())
+        # Doctor only inspects the selected store's executable; it must not invoke it.
+        write_exe(bundled / "ravdo-records-markdown-files", "#!/bin/sh\nexit 1\n")
         with (
             contextlib.redirect_stdout(buf),
-            patch.object(plugins, "BUNDLED", Path(tempfile.mkdtemp())),
+            patch.object(plugins, "BUNDLED", bundled),
         ):
             rc = doctor.main(cfg, frozenset(dispatch.BUILTINS))
         return rc, buf.getvalue()
@@ -363,7 +366,7 @@ class DoctorPluginLineTest(unittest.TestCase):
         (root / ".ravdo").mkdir()
         rc, out = self.doctor(root)
         self.assertIn("MISSING override scan -> tools/gone.sh", out)
-        self.assertIn("plugins: none", out)
+        self.assertIn("plugins: ravdo-records-markdown-files (.ravdo/plugins)", out)
         self.assertEqual(rc, 1)
 
 

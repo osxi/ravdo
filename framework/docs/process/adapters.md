@@ -13,7 +13,7 @@ by this inventory.
 | Seam and interface evidence | Bundled default today | BYO path today | Conformance status and gap |
 | --- | --- | --- | --- |
 | Board: `board_backend.Backend.call`, `resolve`; fixed JSON verbs and normalized task shape | `backlog-md`, in process; executable `ravdo-board-backlog-md` | `[board] backend`: name resolves `ravdo-board-<name>` in project, bundled, PATH order, or explicit executable path; bundled `cli-bridge` and `ravdo.board_sdk` ([guide](bring-your-own-board.md)) | `ravdo board conformance [name\|path]` (board checks plus the shared ones), `tests/test_board_backend.py`; host transport, negotiation, error, timeout and no-fallback tests in `tests/test_adapter.py` (RV-59) |
-| Records store: `records.records`, `new`, `validate`, `sync`; board `records-sync` handles tracker views only | Markdown in `docs/records/{adr,cdr,cir}`, generated index | `[commands.override] records` replaces that public command only; `check` and `init` still call the fixed implementation | `tests/test_records.py` are unit tests, no store conformance; RV-60 |
+| Records store: `records_store.Store.call`, `resolve`; `records` routes new/validate/sync/proposed; board `records-sync` handles tracker views | `markdown-files`, Markdown records and generated index | `[records] store`: `ravdo-records-<name>` in project, bundled, PATH order, or executable path; internal callers use the selection ([profile](records.md)) | `ravdo records conformance [name\|path]`, shared harness plus records semantics; `tests/test_records_store.py` gates bundled and independent synthetic JSON stores (RV-60) |
 | Telemetry store: `telemetry/store.py:Store.load/append`; direct construction in `telemetry/__init__.py` | Append-only `telemetry/*.jsonl`, latest record per id wins | `[commands.override] telemetry` replaces its CLI only; command/check timings still construct JSONL Store | `tests/test_telemetry.py` are unit tests, no store conformance; RV-61 (RV-14 concerns user storage/sharing, not store selection) |
 | Check runner: `check.run`, `check.execute`, `check_runner.run` | Python quick gates, then the bundled `shell` runner (in process; executable `ravdo-check-shell`): bounded parallel shell jobs, logs, timeout | `[check] runner`: a name (`ravdo-check-<name>`) or an executable path, no fallback; `[commands.override] check` replaces the whole command | `ravdo check conformance [name\|path]` (shared checks plus the `run` profile), `tests/test_check_runner.py` runs the same tests on the bundled runner (in process and as an executable) and a synthetic BYO one (RV-62) |
 | Test/format commands: `check.command_for`, `passthrough` | No default tool; project shell strings in `[commands] test`, `test_full`, `format`; full falls back to test | Set those strings or override public `test`/`format` commands; check jobs call shell settings directly and bypass command overrides (decided, RV-63) | `ravdo command conformance` (arguments, root cwd, exit status, `test_full` fallback, `RAVDO_JOBS`, public-override and check boundary), `tests/test_command_conformance.py` (RV-63) |
@@ -23,19 +23,19 @@ by this inventory.
 | Presets: planned in RV-16; no runtime loader/selector | Unavailable; planned generic TOML preset | No implemented preset path; generic command plugins do not supply preset semantics | No preset suite; RV-67 adds profile/conformance alongside RV-16 implementation and RV-56 license findings |
 | Release/publish step: ADR-0004, RV-26 and human policy | Manual VERSION/CHANGELOG/tag workflow; no runtime publisher | Manual project tooling or a new command plugin, no release selector | No release adapter suite; RV-68 adds profile/conformance, RV-26 still owns the human release decision |
 
-## Proposed profiles (not implemented)
+## Profiles and remaining gaps
 
 All structured profiles share `capabilities`, protocol 1 environment, JSON objects and
 error semantics from ADR-0007, through `adapter.Adapter` (`adapter.resolve(cfg, seam, value)`
 finds `ravdo-<seam>-<name>` or a path, with no fallback). A seam suite runs
-`adapter_conformance.first` and `last` around its profile checks. The shared transport/board
-row below is implemented (RV-59). These are starting contracts for the linked implementation
+`adapter_conformance.first` and `last` around its profile checks. Shared transport/board
+and records are implemented (RV-59, RV-60). The other rows are starting contracts for the linked implementation
 tasks; selectors and complete field schemas must ship with those tasks.
 
 | Profile | Domain verbs / payload and result | Required semantic conformance | Gap task |
 | --- | --- | --- | --- |
 | Shared transport / board (implemented) | Keep all existing board verbs and shapes in `plugins.md`; board negotiates `capabilities` where it reads them, so `ready` stays one process | Existing board semantics plus transport validation, timeout cleanup and no fallback | RV-59 |
-| Records store | `list` (kind -> record metadata), `get` (id -> metadata/body), `create` (kind/title/body -> record), `validate` (-> problems), `sync` (-> changes/index metadata) | Unique numbering, status validation, generated index and normalized tracker view without requiring the remote store to expose local Markdown paths | RV-60 |
+| Records store (implemented) | `list`, `get`, `create`, `validate`, `sync`; full schema in [records.md](records.md) | Unique numbering, status validation, store index and normalized tracker view; pathless stores get disposable local views | RV-60 |
 | Telemetry store | `load` (collection -> records keyed by id), `append` (collection/record -> written boolean) | Latest-id-wins, duplicate append is a no-op, counts only; timing failure remains nonfatal | RV-61 |
 | Check runner (implemented) | `run` (`{specs: [{name, cmd, log}], timeout, jobs, full}` -> `{success, jobs: [{name, rc, secs, log}]}`); see [plugins.md](plugins.md#check-runners) | Quick gates (host) before jobs, `test_full` selection (host), concurrency cap, logs at the given path, failed-job status, timeout from job start with child cleanup | RV-62 |
 | Project commands (implemented) | Host command profile over existing shell strings/overrides; no JSON requirement for raw tools. `ravdo test`/`format` append the extra arguments (shell-quoted), run in the project root, pass the exit status, and `--jobs N` sets `RAVDO_JOBS` (unset otherwise). `--full` selects `test_full`, else `test`. A public `[commands.override]` replaces the command and runs in the caller's directory (ADR-0005). `check` jobs never go through dispatch: they run the `[commands]`/`[check.extra]` strings directly, so an override does not change them, and `check --jobs` caps the runner without setting `RAVDO_JOBS` | Extra arguments, root cwd, exit status, `test_full` fallback, `RAVDO_JOBS`, public-override vs check boundary: `ravdo command conformance` | RV-63 |
@@ -47,15 +47,15 @@ tasks; selectors and complete field schemas must ship with those tasks.
 
 ## Observing a project
 
-Run `.ravdo/ravdo doctor`. The board line reports the resolved backend and its executable
+Run `.ravdo/ravdo doctor`. The board and records lines report the resolved adapters and executable
 health. Additional `info` lines list the actual stores, runner, test/full-test/format
 command sources, launcher, monitor, notifier, presets and release/publish status. They
 are descriptive, not capability probes: doctor does not launch workers, send events or
 publish. Unavailable future features do not make doctor fail. Existing plugin/override
 validation still flags missing configured executables.
 
-Command overrides appear for the entry points they replace. Store lines stay fixed even
-when `records` or `telemetry` is overridden: bundled `check`, `init` and timing callers
-continue to use their existing stores. Likewise the notifier line describes the bundled
+Command overrides appear for the entry points they replace. `[commands.override] records`
+does not affect `[records] store`, which bundled `check`, `init` and `ready` use.
+The telemetry store stays fixed even when its public command is overridden. Likewise the notifier line describes the bundled
 worker; a whole-worker override makes the notifier unknown because its internals are unknown.
 Inspect the override lines as well as the seam summary.

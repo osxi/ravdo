@@ -29,7 +29,7 @@ class DoctorBackendsTest(unittest.TestCase):
     def test_defaults_distinguish_fixed_unconfigured_and_absent_seams(self):
         rc, out = self.report()
         for line in (
-            "records store: markdown-files (fixed)",
+            "records store markdown-files (bundled)",
             "telemetry store: jsonl (fixed)",
             "check runner: bundled",
             "test command: unconfigured",
@@ -62,7 +62,7 @@ class DoctorBackendsTest(unittest.TestCase):
                 }
             }
         )
-        self.assertIn("records store: markdown-files (fixed)", out)
+        self.assertIn("records store markdown-files (bundled)", out)
         self.assertIn("telemetry store: jsonl (fixed)", out)
         for seam, command in (
             ("check runner", "check"),

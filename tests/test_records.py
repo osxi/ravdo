@@ -6,6 +6,7 @@ from pathlib import Path
 
 import support  # noqa: F401
 from ravdo import board, records  # noqa: E402
+from ravdo.markdown_records import INDEX  # noqa: E402
 
 
 def tree() -> Path:
@@ -37,7 +38,7 @@ class RecordsTest(unittest.TestCase):
         for path in pending:
             self.assertIn(
                 f"]({path.parent.name}/{path.name}) (proposed; waiting on the human)",
-                (d / records.INDEX).read_text(),
+                (d / INDEX).read_text(),
             )
         output = ready_output()
         self.assertIn("ADR-0001 (waiting on the human)", output)
@@ -47,7 +48,7 @@ class RecordsTest(unittest.TestCase):
         for path, status in zip(pending, ("accepted", "rejected"), strict=True):
             path.write_text(path.read_text().replace("proposed", status))
         records.sync(d)
-        self.assertNotIn("waiting on the human", (d / records.INDEX).read_text())
+        self.assertNotIn("waiting on the human", (d / INDEX).read_text())
         self.assertNotIn("proposed records", ready_output())
 
     def test_records_tool_supplies_spike_task_template_with_project_prefix(self):
@@ -70,7 +71,7 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(p.name, "0001-use-thing-because.md")
         self.assertEqual(records.validate(d), [])
         self.assertEqual(len(list((d / "backlog/decisions").glob("decision-cdr-1 - *.md"))), 1)
-        self.assertIn("cdr/0001-use-thing-because.md", (d / records.INDEX).read_text())
+        self.assertIn("cdr/0001-use-thing-because.md", (d / INDEX).read_text())
         self.assertEqual(records.new("cdr", "Second", d).name, "0002-second.md")
 
     def test_templates_carry_the_project_prefix(self):
@@ -83,7 +84,7 @@ class RecordsTest(unittest.TestCase):
     def test_stale_index_detected(self):
         d = tree()
         records.new("adr", "x", d)
-        (d / records.INDEX).write_text("hand edited\n")
+        (d / INDEX).write_text("hand edited\n")
         self.assertTrue(any("stale" in p for p in records.validate(d)))
         records.sync(d)
         self.assertEqual(records.validate(d), [])

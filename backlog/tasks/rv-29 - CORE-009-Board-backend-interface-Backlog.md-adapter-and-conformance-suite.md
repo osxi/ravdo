@@ -1,11 +1,11 @@
 ---
 id: RV-29
 title: '[CORE-009] Board backend interface, Backlog.md adapter and conformance suite'
-status: In Progress
+status: Done
 assignee:
   - '@rv29'
 created_date: '2026-10-30 03:47'
-updated_date: '2026-10-31 01:33'
+updated_date: '2026-10-31 01:35'
 labels:
   - P0
   - size-L

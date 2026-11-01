@@ -21,13 +21,16 @@ FILES = FRAMEWORK / "worker"
 CONTRACT_DOC = FRAMEWORK / "docs" / "process" / "worker-contract.md"
 
 LAUNCH_USAGE = (
-    'usage: ravdo worker launch <N> <slug> <claude|codex> <model> <effort> "<refs>" "<notes>"\n'
+    "usage: ravdo worker launch [--allow-repo-mismatch] <N> <slug> <claude|codex> "
+    '<model> <effort> "<refs>" "<notes>"\n'
     "  N      task number (<prefix>-N)      slug   branch suffix: feat/<prefix>-N-<slug>\n"
     '  refs   records to read, e.g. "ADR-0012, CIR-0073"\n'
     "  notes  one or two lines of slice notes not in the task (may be empty)\n"
     "  env    HERDR_WS: workspace to open from (default: the focused one)\n"
     "         AGENT_NAME: agent name (default <prefix>N; "
-    "set it when two parts of one task run at once)"
+    "set it when two parts of one task run at once)\n"
+    "  repo   worktrees use that workspace's repo; it must match the current project's repo\n"
+    "         --allow-repo-mismatch explicitly permits a different workspace repo"
 )
 WATCH_USAGE = (
     "usage: ravdo worker watch <agent> <worktree> <handoff-file> [min-commits] [must-contain]\n"
@@ -176,6 +179,9 @@ def rejection(name: str) -> str | None:
 
 
 def launch(cfg: config.Config, args: list[str]) -> int:
+    allow_mismatch = args[:1] == ["--allow-repo-mismatch"]
+    if allow_mismatch:
+        args = args[1:]
     if len(args) != 7:
         return fail(LAUNCH_USAGE)
     num, slug, kind, model, effort, refs, notes = args
@@ -197,9 +203,23 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     branch, label = f"feat/{low}-{num}-{slug}", f"{low}-{num}"
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
     try:
-        ws = os.environ.get("HERDR_WS") or next(
-            w["workspace_id"] for w in herdr_json("workspace", "list")["workspaces"] if w["focused"]
+        selected = os.environ.get("HERDR_WS")
+        workspaces = herdr_json("workspace", "list")["workspaces"]
+        workspace = next(
+            (w for w in workspaces if w["workspace_id"] == selected)
+            if selected
+            else (w for w in workspaces if w["focused"]),
+            None,
         )
+        if workspace is None:
+            raise RuntimeError(
+                f"Herdr workspace {selected!r} not found"
+                if selected
+                else "no focused Herdr workspace (set HERDR_WS)"
+            )
+        ws = workspace["workspace_id"]
+        if not allow_mismatch:
+            check_repository(cfg.root, workspace)
         made = herdr_json(
             "worktree",
             "create",
@@ -245,6 +265,20 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     print(f'claim on main: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
     print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
     return 0
+
+
+def check_repository(project: Path, workspace: dict) -> None:
+    """Compare Git identities so linked worktrees and symlink paths still match."""
+    repo = (workspace.get("worktree") or {}).get("repo_root")
+    if not repo:
+        raise RuntimeError(f"workspace {workspace['workspace_id']} has no repository root")
+    common = git_out(project, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    target = git_out(Path(repo), "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+    if not common or not target or Path(common).resolve() != Path(target).resolve():
+        raise RuntimeError(
+            f"workspace repo {repo} does not match project {project}; "
+            "select a matching HERDR_WS or pass --allow-repo-mismatch"
+        )
 
 
 def agent_status(agent: str) -> str:

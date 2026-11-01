@@ -1,11 +1,11 @@
 ---
 id: RV-4
 title: '[INS-003] `ravdo upgrade`: lock, hashes, migrations, changelog'
-status: In Progress
+status: Done
 assignee:
   - '@rv4'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 18:04'
+updated_date: '2026-11-01 18:19'
 labels:
   - P0
   - size-L
@@ -53,3 +53,9 @@ Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/opus/medium.
 
 Worker (feat/rv-4-upgrade): upgrade.py + dispatch/cli wiring, using RV-101's migrations, changelog and versions modules; e2e in tests/test_upgrade.py. Handoff: reports/rv-4-handoff.md.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. ravdo upgrade with hash lock, migrations, changelog, --check and --force. See CIR-0020. Follow-up RV-103.
+<!-- SECTION:FINAL_SUMMARY:END -->

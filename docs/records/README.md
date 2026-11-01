@@ -40,3 +40,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0017: RV-24: README quickstart and CONTRIBUTING](cir/0017-rv-24-readme-quickstart-and-contributing.md)
 - [CIR-0018: RV-101: migration runner, changelog reader, config shape check](cir/0018-rv-101-migration-runner-changelog-reader-config-shape-check.md)
 - [CIR-0019: RV-22: CI workflow and repository leak check](cir/0019-rv-22-ci-workflow-and-repository-leak-check.md)
+- [CIR-0020: RV-4: ravdo upgrade](cir/0020-rv-4-ravdo-upgrade.md)

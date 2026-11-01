@@ -72,8 +72,17 @@ Day to day: `.ravdo/ravdo resume` prints where things stand, `.ravdo/ravdo tasks
 
 ## Upgrade
 
-Not available yet. `.ravdo/` is a managed copy that an upgrade command will replace while leaving
-`ravdo.toml`, `docs/` and `backlog/` alone. It is tracked on ravdo's own board.
+```sh
+.ravdo/ravdo upgrade --check
+.ravdo/ravdo upgrade [--to vX.Y.Z] [--from path-or-url] [--force]
+```
+
+`--check` reports the installed and available versions, any managed files you edited and the
+changelog entries in between, and changes nothing. A real upgrade needs a clean tree. It replaces
+`.ravdo/`, refreshes the managed blocks, runs the migrations newer than your version in order, rewrites
+the lock and commits `Upgrade ravdo vA -> vB`. Your `ravdo.toml`, `docs/` and `backlog/` are left alone.
+If you edited a managed file the upgrade stops and lists it; `--force` overrides. In ravdo's own
+repo it prints `self-hosted: nothing to upgrade`.
 
 ## FAQ
 

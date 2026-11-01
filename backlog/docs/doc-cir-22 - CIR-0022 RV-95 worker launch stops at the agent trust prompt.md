@@ -1,0 +1,1 @@
+../../docs/records/cir/0022-rv-95-worker-launch-stops-at-the-agent-trust-prompt.md

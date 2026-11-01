@@ -1,11 +1,11 @@
 ---
 id: RV-95
 title: '[CORE-059] Worker launch handles the agent trust prompt in a new project'
-status: In Progress
+status: Done
 assignee:
   - '@rv95'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-01 18:55'
+updated_date: '2026-11-01 18:59'
 labels:
   - P2
   - size-S
@@ -48,3 +48,9 @@ Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medi
 
 Captured RED before implementation; full worker suite GREEN (24 tests). Chose manual trust: no install-time trust record exists, so agent_not_ready sends no keys, closes only the new worker pane, and reports manual recovery in the retained checkout. Cleanup failures include the exact pane-close command. README and worker folder-trust docs updated. Full test and final check results in reports/rv-95-handoff.md; status remains In Progress for coordinator review.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. Launch stops at an unready agent instead of pressing Enter, closes its pane and prints recovery. See CIR-0022.
+<!-- SECTION:FINAL_SUMMARY:END -->

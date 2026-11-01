@@ -1,9 +1,11 @@
 ---
 id: RV-96
 title: '[CORE-060] Worker launch bases worktrees on the repo''s default branch'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv96'
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-01 18:57'
 labels:
   - P2
   - size-S
@@ -38,3 +40,9 @@ The launcher passes --base main. In a project whose branch is master, or anythin
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
+<!-- SECTION:NOTES:END -->

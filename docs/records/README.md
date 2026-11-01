@@ -42,3 +42,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0019: RV-22: CI workflow and repository leak check](cir/0019-rv-22-ci-workflow-and-repository-leak-check.md)
 - [CIR-0020: RV-4: ravdo upgrade](cir/0020-rv-4-ravdo-upgrade.md)
 - [CIR-0021: RV-94: worker launch targets the project it runs in](cir/0021-rv-94-worker-launch-targets-the-project-it-runs-in.md)
+- [CIR-0022: RV-95: worker launch stops at the agent trust prompt](cir/0022-rv-95-worker-launch-stops-at-the-agent-trust-prompt.md)

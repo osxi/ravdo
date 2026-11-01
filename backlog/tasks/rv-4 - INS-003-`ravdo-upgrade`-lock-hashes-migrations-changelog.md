@@ -25,7 +25,7 @@ ordinal: 4000
 Fixes and process lessons reach every project that uses ravdo, safely.
 
 ## Scope
-Needs a clean tree. Fetch the target tag (shallow clone to a temp dir) or a local path. Compare managed-file hashes with the lock; refuse and list the files when they differ (unless --force). Replace .ravdo/, re-render managed blocks, run migrations newer than the old version in order (idempotent apply(project)), rewrite the lock, print the CHANGELOG entries in between, commit 'Upgrade ravdo vA -> vB'. `--check` only reports. Self mode: print 'self-hosted: nothing to upgrade'. Migration runner and a CI check that a changed ravdo.toml shape comes with a migration and a CHANGELOG line.
+Needs a clean tree. Fetch the target tag (shallow clone to a temp dir) or a local path. Compare managed-file hashes with the lock; refuse and list the files when they differ (unless --force). Replace .ravdo/, re-render managed blocks, run migrations newer than the old version in order (idempotent apply(project)), rewrite the lock, print the CHANGELOG entries in between, commit 'Upgrade ravdo vA -> vB'. `--check` only reports. Self mode: print 'self-hosted: nothing to upgrade'. Split 2026-11-01: the migration runner, changelog reader and the CI shape check are RV-101. This task wires them: call `ravdo.migrations.run(project, old, new)` and `ravdo.changelog.entries(text, old, new)` (contract in RV-101). If RV-101 has not merged yet, test against a minimal local stand-in that RV-101's merge replaces; do not implement them here.
 
 ## Out of scope
 Publishing releases (the human decides when).

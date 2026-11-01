@@ -1,0 +1,70 @@
+# Contributing
+
+ravdo develops itself. This repository is a ravdo project in *self mode*: `.ravdo` is a symlink to
+`framework/`, the board is in `backlog/`, and ravdo's own decisions are in `docs/records/`. You
+contribute the way ravdo users work, so you also test the process.
+
+## Set up
+
+Python 3.11+, git, Node.js for the board:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements-dev.txt
+.ravdo/ravdo doctor
+```
+
+Ruff is a development dependency of this repository only; consuming projects need just Python.
+
+## Find work
+
+```sh
+.ravdo/ravdo ready
+.ravdo/ravdo backlog task RV-N --plain
+```
+
+The task is the contract: objective, scope, acceptance criteria. Stay inside it and file a
+follow-up task for anything else. Tasks labelled `lane-human` and `needs-decision` wait for the
+maintainer. Read `AGENTS.md` and any decision record the task names (`docs/records/README.md`).
+Do not contradict an accepted ADR or CDR; propose a superseding one.
+
+## Change something
+
+1. Write the failing test first and run it, then make it pass. Tests are `unittest` under `tests/`.
+2. Keep changes small. Hotspot files have line budgets in `ravdo.toml [hotspots]`.
+3. Finish with:
+
+   ```sh
+   .ravdo/ravdo format
+   .ravdo/ravdo check --jobs 4
+   ```
+
+   Read the last line; it must be `All checks passed.` The coordinator runs `check --full`
+   before every merge.
+4. Use synthetic data only: no secrets, emails, personal names or home paths. `.ravdo/ravdo scan`
+   runs inside `check`.
+5. Third-party code or dependencies need a license on the allowlist in `ravdo.toml [licensing]`.
+
+Commit on a branch with a clear message. Do not push to the main branch directly.
+
+## Run waves on this repo
+
+The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wave.md`: pick
+disjoint ready tasks, get approval, claim each (`.ravdo/ravdo backlog task edit RV-N -s "In
+Progress" -a @name`), then `.ravdo/ravdo worker launch ...`. Each worker gets its own Herdr
+worktree and branch, writes a handoff in the ignored `reports/` directory, and commits. The
+coordinator reviews with `.ravdo/ravdo handoff`, runs `check --full`, merges one slice at a time
+and writes a CIR with `.ravdo/ravdo records new cir "Title"`. Delegation rules are in
+`.ravdo/docs/process/delegation.md`.
+
+## Decisions and records
+
+Consequential choices become ADRs or CDRs (`.ravdo/ravdo records new adr "Title"`). They stay
+*proposed* until the maintainer accepts. After changing a record's status run
+`.ravdo/ravdo records sync` so the index in `docs/records/README.md` matches.
+
+## Documentation
+
+The README quickstart is tested: `tests/test_readme.py` runs every `.ravdo/ravdo` command in its
+`sh` blocks past the dispatch table. When you add or rename a command, update the README too.

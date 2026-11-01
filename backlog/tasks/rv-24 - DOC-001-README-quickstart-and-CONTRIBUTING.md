@@ -4,7 +4,7 @@ title: '[DOC-001] README quickstart and CONTRIBUTING'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 15:56'
+updated_date: '2026-11-01 18:00'
 labels:
   - P1
   - size-M
@@ -38,10 +38,10 @@ A doc test extracts the README's commands and checks each names a real ravdo com
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 README quickstart works from a clean directory
-- [ ] #2 CONTRIBUTING explains the self-hosted workflow
-- [ ] #3 A test checks README commands exist
-- [ ] #4 Quickstart says how to run ravdo from a fresh install (it is not on PATH; the entry is framework/ravdo or .ravdo/ravdo) and the first commands in order (init, doctor, kickoff)
+- [x] #1 README quickstart works from a clean directory
+- [x] #2 CONTRIBUTING explains the self-hosted workflow
+- [x] #3 A test checks README commands exist
+- [x] #4 Quickstart says how to run ravdo from a fresh install (it is not on PATH; the entry is framework/ravdo or .ravdo/ravdo) and the first commands in order (init, doctor, kickoff)
 <!-- AC:END -->
 
 ## Implementation Notes

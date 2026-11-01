@@ -18,6 +18,9 @@ test = "python3 -m unittest discover -s tests"
 [check]
 jobs = ["lint", "test"]
 
+[check.extra]
+leak = "python3 framework/lib/ravdo/leak_check.py"
+
 [board]
 lanes = ["core", "install", "process", "presets", "docs"]
 

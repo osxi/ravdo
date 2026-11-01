@@ -1,11 +1,11 @@
 ---
 id: RV-22
 title: '[EN-001] ravdo CI: unit tests, e2e and the leak check'
-status: In Progress
+status: Done
 assignee:
   - '@rv22'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 17:58'
+updated_date: '2026-11-01 18:08'
 labels:
   - P1
   - size-M
@@ -54,3 +54,9 @@ Implemented a Python 3.11-3.14 Actions matrix running the full check (unittest d
 
 Verification: full test passed (345 tests before the last two regressions); final workflow command check --full --jobs 4 passed with 347 tests and result All checks passed. (123s). The final targeted leak suite passed all 14 tests. Local Python is 3.14; other matrix runtimes and GitHub execution remain unverified. The actual leak job explicitly skips because private patterns are absent.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. CI matrix and leak gate built and tested with synthetic patterns. Criterion 3 (real audit) moved to RV-102 (human). See CIR-0019.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -4,6 +4,7 @@ import copy
 import datetime
 import json
 import os
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -55,6 +56,7 @@ DEFAULTS: dict = {
         "tiers": {"cheap": "haiku", "standard": "sonnet", "strong": "opus"},
     },
     "policy": {
+        "base_branch": "",  # empty: detect the repository's default branch
         "push_after_integrate": False,
         "approval_table": True,
         "max_workers": 3,
@@ -78,6 +80,38 @@ DEFAULTS: dict = {
         # Optional: branch_regex (named group n), merge_subject / done_subject ({id} placeholder).
     },
 }
+
+
+def default_branch(root: Path) -> str:
+    """Use origin's local HEAD metadata, conventional branches, then the primary HEAD.
+
+    No network access is needed. The primary branch also works before the first commit.
+    Init records the result so later launches from feature branches keep the same base.
+    """
+
+    def git(*args: str) -> str:
+        done = subprocess.run(
+            ["git", "-C", str(root), *args], capture_output=True, text=True, check=False
+        )
+        return done.stdout.strip() if done.returncode == 0 else ""
+
+    remote = git("symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    if remote.startswith("refs/remotes/origin/"):
+        return remote.removeprefix("refs/remotes/origin/")
+    for branch in ("main", "master"):
+        if git("rev-parse", "--verify", f"refs/heads/{branch}"):
+            return branch
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    current = (
+        git(f"--git-dir={common}", "symbolic-ref", "--quiet", "--short", "HEAD") if common else ""
+    )
+    if current:
+        return current
+    raise RuntimeError("cannot detect the default branch; set [policy].base_branch in ravdo.toml")
+
+
+def worker_base(cfg: "Config", root: Path | None = None) -> str:
+    return cfg.get("policy", "base_branch") or default_branch(root or cfg.root)
 
 
 def merge(base: dict, over: dict) -> dict:

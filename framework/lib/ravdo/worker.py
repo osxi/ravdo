@@ -229,6 +229,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         ws = workspace["workspace_id"]
         if not allow_mismatch:
             check_repository(cfg.root, workspace)
+        base = config.worker_base(cfg, Path(workspace["worktree"]["repo_root"]))
         made = herdr_json(
             "worktree",
             "create",
@@ -237,7 +238,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
             "--branch",
             branch,
             "--base",
-            "main",
+            base,
             "--label",
             label,
         )
@@ -275,7 +276,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     except (RuntimeError, StopIteration, KeyError, json.JSONDecodeError) as err:
         return fail(str(err) or "no focused Herdr workspace (set HERDR_WS)", 1)
     print(f"launched {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
-    print(f'claim on main: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
+    print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
     print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
     return 0
 
@@ -326,7 +327,7 @@ def watch(
     min_commits: int | str = 0,
     must: str = "",
     *,
-    base: str = "main",
+    base: str | None = None,
     interval: float = POLL_SECONDS,
     idle_polls: int = IDLE_POLLS,
     delay: float = 0,
@@ -337,6 +338,7 @@ def watch(
     commits on the branch, a clean worktree and (if given) `must` in the handoff. Codex's sandbox
     leaves an empty read-only `.aws` placeholder; an untracked `.aws` is not dirt.
     """
+    base = base or config.default_branch(wt)
     min_commits = int(min_commits)
     idle = 0
     blocked = dirty_said = False
@@ -378,12 +380,16 @@ def main(cfg: config.Config, args: list[str]) -> int:
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:
+        try:
+            base = config.worker_base(cfg, Path(args[2]))
+        except RuntimeError as err:
+            return fail(str(err), 1)
         return watch(
             args[1],
             Path(args[2]),
             Path(args[3]),
             *args[4:],
-            base=cfg.get("telemetry", "base_branch"),
+            base=base,
             delay=START_DELAY,
         )
     return fail(USAGE)

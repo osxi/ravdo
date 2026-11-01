@@ -37,6 +37,7 @@
     "models.tiers.strong",
     "plugins.dir",
     "policy.approval_table",
+    "policy.base_branch",
     "policy.codex_retry_cap",
     "policy.max_codex",
     "policy.max_workers",

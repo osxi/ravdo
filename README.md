@@ -62,7 +62,12 @@ your yes. For each approved task it runs:
 .ravdo/ravdo worker launch 3 parser claude sonnet medium "ADR-0001" ""
 ```
 
-which opens a Herdr worktree on `feat/<prefix>-3-parser`. If an agent needs folder trust, launch
+which opens a Herdr worktree on `feat/<prefix>-3-parser`. Launch and watch use
+`[policy].base_branch`, recorded by init. With no setting, they detect origin's default branch
+from local Git metadata, then a local `main` or `master`, then the primary worktree's current
+branch. Set the policy
+explicitly for other local defaults before launching from a feature branch. No fetch is needed.
+If an agent needs folder trust, launch
 stops and closes its worker pane; the human grants trust manually in that checkout. See
 [worker folder trust](framework/worker/README.md) for recovery steps. Workers test first, run
 `.ravdo/ravdo check --jobs 4`, commit and write a handoff. You read it with

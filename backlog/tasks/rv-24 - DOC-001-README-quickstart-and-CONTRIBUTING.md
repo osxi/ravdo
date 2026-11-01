@@ -1,11 +1,11 @@
 ---
 id: RV-24
 title: '[DOC-001] README quickstart and CONTRIBUTING'
-status: In Progress
+status: Done
 assignee:
   - '@rv24'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 18:00'
+updated_date: '2026-11-01 18:03'
 labels:
   - P1
   - size-M
@@ -50,3 +50,9 @@ A doc test extracts the README's commands and checks each names a real ravdo com
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/sonnet/medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. README and CONTRIBUTING written with a command test. See CIR-0017.
+<!-- SECTION:FINAL_SUMMARY:END -->

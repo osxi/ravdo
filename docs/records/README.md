@@ -37,3 +37,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0014: RV-62: pluggable check runner with shared conformance](cir/0014-rv-62-pluggable-check-runner-with-shared-conformance.md)
 - [CIR-0015: RV-63: project command adapter conformance](cir/0015-rv-63-project-command-adapter-conformance.md)
 - [CIR-0016: RV-60: pluggable records store](cir/0016-rv-60-pluggable-records-store.md)
+- [CIR-0017: RV-24: README quickstart and CONTRIBUTING](cir/0017-rv-24-readme-quickstart-and-contributing.md)

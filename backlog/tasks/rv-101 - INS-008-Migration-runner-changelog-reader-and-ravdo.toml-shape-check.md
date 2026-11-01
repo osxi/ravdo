@@ -1,11 +1,11 @@
 ---
 id: RV-101
 title: '[INS-008] Migration runner, changelog reader and ravdo.toml shape check'
-status: In Progress
+status: Done
 assignee:
   - '@rv101'
 created_date: '2026-11-01 17:51'
-updated_date: '2026-11-01 17:53'
+updated_date: '2026-11-01 18:05'
 labels:
   - P0
   - size-M
@@ -47,10 +47,10 @@ See RV-4 and the install lock design in framework/lib/ravdo/lock.py.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 pending and run apply migrations with old < VERSION <= new once, in order; re-running is a no-op
-- [ ] #2 changelog entries between two versions are returned newest first
-- [ ] #3 A changed ravdo.toml defaults shape without a migration and a CHANGELOG line fails the check
-- [ ] #4 Unit tests cover the paths above
+- [x] #1 pending and run apply migrations with old < VERSION <= new once, in order; re-running is a no-op
+- [x] #2 changelog entries between two versions are returned newest first
+- [x] #3 A changed ravdo.toml defaults shape without a migration and a CHANGELOG line fails the check
+- [x] #4 Unit tests cover the paths above
 <!-- AC:END -->
 
 ## Definition of Done
@@ -67,3 +67,9 @@ See RV-4 and the install lock design in framework/lib/ravdo/lock.py.
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/sonnet/medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. Runner, changelog reader and shape check done. See CIR-0018.
+<!-- SECTION:FINAL_SUMMARY:END -->

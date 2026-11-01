@@ -1,0 +1,1 @@
+../../docs/records/cir/0018-rv-101-migration-runner-changelog-reader-config-shape-check.md

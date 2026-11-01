@@ -38,3 +38,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0015: RV-63: project command adapter conformance](cir/0015-rv-63-project-command-adapter-conformance.md)
 - [CIR-0016: RV-60: pluggable records store](cir/0016-rv-60-pluggable-records-store.md)
 - [CIR-0017: RV-24: README quickstart and CONTRIBUTING](cir/0017-rv-24-readme-quickstart-and-contributing.md)
+- [CIR-0018: RV-101: migration runner, changelog reader, config shape check](cir/0018-rv-101-migration-runner-changelog-reader-config-shape-check.md)

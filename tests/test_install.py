@@ -106,6 +106,17 @@ class InstallTestCase(unittest.TestCase):
 
 
 class DirectoryCasesTest(InstallTestCase):
+    def test_init_records_a_non_main_default_even_from_a_feature_branch(self):
+        target = self.box.existing_repo()
+        self.box.git(target, "branch", "-m", "trunk")
+        self.box.git(
+            target, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk"
+        )
+        self.box.git(target, "checkout", "-qb", "feature")
+        self.install_ok(target)
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data["policy"]["base_branch"], "trunk")
+
     def test_missing_directory(self):
         target = self.box.base / "brand" / "new"
         self.install_ok(target)

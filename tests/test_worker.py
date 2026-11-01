@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import support  # noqa: F401
 from ravdo import config, dispatch, worker
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -149,6 +150,59 @@ class WorkerTestBase(unittest.TestCase):
 
 
 class LaunchTest(WorkerTestBase):
+    def test_non_main_launch_creates_a_real_worktree_and_watch_counts_its_commits(self):
+        git(self.root, "symbolic-ref", "HEAD", "refs/heads/trunk")
+        git(self.root, "config", "user.name", "t")
+        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
+        (self.root / ".gitignore").write_text("reports/\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "base")
+        self.cfg = config.load(self.root)
+        original = worker.herdr_json
+
+        def create(*args):
+            if args[:2] == ("worktree", "create"):
+                git(
+                    self.root,
+                    "worktree",
+                    "add",
+                    "-qb",
+                    args[args.index("--branch") + 1],
+                    str(self.wt),
+                    args[args.index("--base") + 1],
+                )
+            return original(*args)
+
+        with patch.object(worker, "herdr_json", side_effect=create):
+            rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        git(self.wt, "add", "-A")
+        git(self.wt, "commit", "--allow-empty", "-qm", "worker change")
+        handoff = self.wt / "reports" / "rv-8-handoff.md"
+        handoff.write_text("HANDOFF COMPLETE\n")
+        with (
+            patch.object(worker, "agent_status", side_effect=["idle", "gone"]),
+            patch.object(worker.time, "sleep"),
+        ):
+            rc, out, err = self.run_worker("watch", "rv8", str(self.wt), str(handoff))
+        self.assertEqual(rc, 0, err)
+        self.assertIn("READY: 1 commits", out)
+
+    def test_non_main_default_and_policy_override(self):
+        git(self.root, "symbolic-ref", "HEAD", "refs/heads/trunk")
+        for override, expected in (
+            ("", "trunk"),
+            ('[policy]\nbase_branch = "release"\n', "release"),
+        ):
+            with self.subTest(base=expected):
+                (self.root / "ravdo.toml").write_text(TOML + override)
+                self.cfg = config.load(self.root)
+                rc, out, err = self.launch()
+                self.assertEqual(rc, 0, err)
+                create = next(c for c in reversed(self.calls()) if c[:2] == ["worktree", "create"])
+                self.assertEqual(create[create.index("--base") + 1], expected)
+                self.assertIn(f"claim on {expected}:", out)
+
     def launch(
         self,
         kind="claude",
@@ -290,7 +344,10 @@ class LaunchTest(WorkerTestBase):
                 self.assertFalse(any(c[:2] == ["worktree", "create"] for c in self.calls()))
 
     def test_explicit_override_allows_a_different_repo(self):
-        os.environ["FAKE_WS_REPO"] = str(self.tmp / "other-repo")
+        other = self.tmp / "other-repo"
+        other.mkdir()
+        git(other, "init", "-q", "-b", "main")
+        os.environ["FAKE_WS_REPO"] = str(other)
         rc, out, err = self.run_worker(
             "launch",
             "--allow-repo-mismatch",
@@ -466,6 +523,18 @@ class WatchTest(WorkerTestBase):
         self.handoff.write_text("notes\nHANDOFF COMPLETE\n")
         rc, lines = self.watch()
         self.assertEqual((rc, lines), (0, ["READY: 1 commits"]))
+
+    def test_watch_command_uses_the_launch_base_instead_of_telemetry(self):
+        git(self.wt, "branch", "-m", "main", "trunk")
+        git(self.wt, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+        for override in ("", '[policy]\nbase_branch = "trunk"\n'):
+            with self.subTest(override=override):
+                (self.root / "ravdo.toml").write_text(TOML + override)
+                self.cfg = config.load(self.root)
+                with patch.object(worker, "watch", return_value=0) as watch:
+                    rc, out, err = self.run_worker("watch", "rv8", str(self.wt), str(self.handoff))
+                self.assertEqual(rc, 0, err)
+                self.assertEqual(watch.call_args.kwargs["base"], "trunk")
 
     def test_blocked_is_said_once_per_stretch_then_ready(self):
         self.commit()

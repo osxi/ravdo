@@ -268,7 +268,7 @@ def copy_framework(target: Path) -> list[str]:
     return out
 
 
-def config_text(a: init_questions.Answers) -> str:
+def config_text(a: init_questions.Answers, base_branch: str) -> str:
     q = json.dumps  # a JSON string is a valid TOML basic string
     return f"""# ravdo project settings. Defaults and every key: .ravdo/lib/ravdo/config.py.
 
@@ -294,6 +294,7 @@ test = ""
 backend = {q(a.backend)}
 
 [policy]
+base_branch = {q(base_branch)}
 push_after_integrate = {"true" if a.push else "false"}
 
 [licensing]
@@ -331,7 +332,9 @@ def install(target: Path, args: argparse.Namespace) -> int:
         git(target, "init", "-q")
     before = changed_paths(target)
     written = copy_framework(target)
-    (target / config.CONFIG_NAME).write_text(config_text(answers), encoding="utf-8")
+    (target / config.CONFIG_NAME).write_text(
+        config_text(answers, config.default_branch(target)), encoding="utf-8"
+    )
     written.append(config.CONFIG_NAME)
     cfg = config.load(target)
     index = records.index_path(cfg)

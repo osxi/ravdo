@@ -1,9 +1,11 @@
 ---
 id: RV-95
 title: '[CORE-059] Worker launch handles the agent trust prompt in a new project'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv95'
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-01 18:52'
 labels:
   - P2
   - size-S
@@ -38,3 +40,9 @@ The first launch in a fresh project parks the worker on Claude's folder-trust pr
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
+<!-- SECTION:NOTES:END -->

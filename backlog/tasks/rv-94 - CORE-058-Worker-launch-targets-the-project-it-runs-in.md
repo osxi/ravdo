@@ -1,9 +1,11 @@
 ---
 id: RV-94
 title: '[CORE-058] Worker launch targets the project it runs in'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-01 18:45'
 labels:
   - P1
   - size-S
@@ -25,16 +27,22 @@ Found in the RV-25 scratch run (2026-10-31).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Launch refuses, naming both paths, when the workspace's repo root differs from the project root (the cwd's repo) unless an explicit override is given
-- [ ] #2 A test covers the mismatch and the matching case
-- [ ] #3 worker.py usage text says which repo is used
+- [x] #1 Launch refuses, naming both paths, when the workspace's repo root differs from the project root (the cwd's repo) unless an explicit override is given
+- [x] #2 A test covers the mismatch and the matching case
+- [x] #3 worker.py usage text says which repo is used
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
+- [x] #2 Privacy scan is clean
 - [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
+- [x] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented repository identity guard before Herdr worktree creation, including explicit workspace selection. Added --allow-repo-mismatch as an explicit leading override; HERDR_WS alone does not bypass validation. Linked Git worktrees match their main repository. Regression RED captured; full worker suite passes (24 tests). Usage documents repository selection and override. Handoff: reports/rv-94-handoff.md. Coordinator retains Done and integration gates.
+<!-- SECTION:NOTES:END -->

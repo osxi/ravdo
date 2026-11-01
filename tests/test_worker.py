@@ -26,8 +26,11 @@ with open(os.path.join(state, "calls.jsonl"), "a") as fh:
 def out(result):
     print(json.dumps({"result": result}))
 if argv[:2] == ["workspace", "list"]:
+    repo = os.environ["FAKE_REPO"]
+    target = os.environ.get("FAKE_WS_REPO", repo)
     out({"workspaces": [
-        {"workspace_id": "w1", "focused": False}, {"workspace_id": "w2", "focused": True}
+        {"workspace_id": "w1", "focused": False, "worktree": {"repo_root": target}},
+        {"workspace_id": "w2", "focused": True, "worktree": {"repo_root": target}}
     ]})
 elif argv[:2] == ["worktree", "create"]:
     wt = os.environ["FAKE_WT"]
@@ -99,6 +102,7 @@ class WorkerTestBase(unittest.TestCase):
         self.wt = self.tmp / "wt"
         self.root = self.tmp / "repo"
         self.root.mkdir()
+        git(self.root, "init", "-q", "-b", "main")
         (self.root / "ravdo.toml").write_text(TOML)
         board = self.root / "ravdo-board-fake"
         board.write_text(FAKE_BOARD)
@@ -108,6 +112,7 @@ class WorkerTestBase(unittest.TestCase):
             "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             "FAKE_DIR": str(self.state),
             "FAKE_WT": str(self.wt),
+            "FAKE_REPO": str(self.root),
         }
         patcher = patch.dict(os.environ, env)
         patcher.start()
@@ -122,6 +127,7 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_START_FAILS",
             "FAKE_START_TRUST",
             "FAKE_PANE",
+            "FAKE_WS_REPO",
         ):
             os.environ.pop(var, None)
 
@@ -255,10 +261,72 @@ class LaunchTest(WorkerTestBase):
         rc, out, err = self.launch()
         self.assertEqual(rc, 0, err)
         calls = self.calls()
-        self.assertFalse(any(c[:2] == ["workspace", "list"] for c in calls))  # no focus lookup
+        self.assertIn(["workspace", "list"], calls)  # explicit workspaces are checked too
         self.assertIn("w1", next(c for c in calls if c[:2] == ["worktree", "create"]))
         self.assertEqual(next(c for c in calls if c[:2] == ["agent", "start"])[2], "rv8-b")
         self.assertIn("worker watch rv8-b", out)
+
+    def test_repo_mismatch_refuses_before_creating_a_worktree(self):
+        other = self.tmp / "other-repo"
+        other.mkdir()
+        git(other, "init", "-q", "-b", "main")
+        os.environ["FAKE_WS_REPO"] = str(other)
+        for ws in (None, "w1"):
+            with self.subTest(workspace=ws):
+                if ws:
+                    os.environ["HERDR_WS"] = ws
+                rc, out, err = self.launch()
+                self.assertEqual(rc, 1)
+                self.assertIn(str(other), err)
+                self.assertIn(str(self.root), err)
+                self.assertIn("--allow-repo-mismatch", err)
+                self.assertNotIn("launched", out)
+                self.assertFalse(any(c[:2] == ["worktree", "create"] for c in self.calls()))
+
+    def test_explicit_override_allows_a_different_repo(self):
+        os.environ["FAKE_WS_REPO"] = str(self.tmp / "other-repo")
+        rc, out, err = self.run_worker(
+            "launch",
+            "--allow-repo-mismatch",
+            "8",
+            "worker-cmd",
+            "claude",
+            "sonnet",
+            "medium",
+            "",
+            "",
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertIn("launched", out)
+
+    def test_linked_project_worktree_matches_its_main_repo(self):
+        git(
+            self.root,
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",  # privacy-ok
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "base",
+        )
+        linked = self.tmp / "linked"
+        git(self.root, "worktree", "add", "-qb", "linked", str(linked))
+        (linked / "ravdo.toml").write_text(TOML)
+        board = linked / "ravdo-board-fake"
+        board.write_text(FAKE_BOARD)
+        board.chmod(0o755)
+        self.cfg = config.load(linked)
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+
+    def test_unknown_workspace_refuses_before_creating_a_worktree(self):
+        os.environ["HERDR_WS"] = "missing"
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 1)
+        self.assertIn("missing", err)
+        self.assertFalse(any(c[:2] == ["worktree", "create"] for c in self.calls()))
 
     def test_trust_prompt_is_read_confirmed_and_retried(self):
         os.environ["FAKE_TRUST_PROMPT"] = "1"

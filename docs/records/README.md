@@ -41,3 +41,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0018: RV-101: migration runner, changelog reader, config shape check](cir/0018-rv-101-migration-runner-changelog-reader-config-shape-check.md)
 - [CIR-0019: RV-22: CI workflow and repository leak check](cir/0019-rv-22-ci-workflow-and-repository-leak-check.md)
 - [CIR-0020: RV-4: ravdo upgrade](cir/0020-rv-4-ravdo-upgrade.md)
+- [CIR-0021: RV-94: worker launch targets the project it runs in](cir/0021-rv-94-worker-launch-targets-the-project-it-runs-in.md)

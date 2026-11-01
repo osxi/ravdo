@@ -1,11 +1,11 @@
 ---
 id: RV-94
 title: '[CORE-058] Worker launch targets the project it runs in'
-status: In Progress
+status: Done
 assignee:
   - '@rv94'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-01 18:45'
+updated_date: '2026-11-01 18:52'
 labels:
   - P1
   - size-S
@@ -48,3 +48,9 @@ Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medi
 
 Implemented repository identity guard before Herdr worktree creation, including explicit workspace selection. Added --allow-repo-mismatch as an explicit leading override; HERDR_WS alone does not bypass validation. Linked Git worktrees match their main repository. Regression RED captured; full worker suite passes (24 tests). Usage documents repository selection and override. Handoff: reports/rv-94-handoff.md. Coordinator retains Done and integration gates.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. Launch refuses a workspace from another repository unless --allow-repo-mismatch. See CIR-0021.
+<!-- SECTION:FINAL_SUMMARY:END -->

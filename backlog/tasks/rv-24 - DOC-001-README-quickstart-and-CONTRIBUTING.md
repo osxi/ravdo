@@ -1,10 +1,11 @@
 ---
 id: RV-24
 title: '[DOC-001] README quickstart and CONTRIBUTING'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv24'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 15:56'
+updated_date: '2026-11-01 17:53'
 labels:
   - P1
   - size-M
@@ -47,5 +48,5 @@ A doc test extracts the README's commands and checks each names a real ravdo com
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-RV-25 scratch run 2026-10-31: ravdo is not on PATH after install and nothing says what to type first.
+Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/sonnet/medium.
 <!-- SECTION:NOTES:END -->

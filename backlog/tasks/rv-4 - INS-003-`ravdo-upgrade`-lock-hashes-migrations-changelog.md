@@ -1,9 +1,11 @@
 ---
 id: RV-4
 title: '[INS-003] `ravdo upgrade`: lock, hashes, migrations, changelog'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv4'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-01 17:53'
 labels:
   - P0
   - size-L
@@ -43,3 +45,9 @@ e2e: install from a v0.1.0 fixture, upgrade to a local v0.1.1 with one migration
 - [ ] #5 Self mode reports 'self-hosted' and exits 0
 - [ ] #6 e2e tests cover the paths above
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/opus/medium.
+<!-- SECTION:NOTES:END -->

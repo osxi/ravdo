@@ -1,9 +1,11 @@
 ---
 id: RV-101
 title: '[INS-008] Migration runner, changelog reader and ravdo.toml shape check'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv101'
 created_date: '2026-11-01 17:51'
+updated_date: '2026-11-01 17:53'
 labels:
   - P0
   - size-M
@@ -59,3 +61,9 @@ See RV-4 and the install lock design in framework/lib/ravdo/lock.py.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/sonnet/medium.
+<!-- SECTION:NOTES:END -->

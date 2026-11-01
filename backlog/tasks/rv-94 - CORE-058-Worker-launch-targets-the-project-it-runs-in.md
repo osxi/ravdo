@@ -1,9 +1,11 @@
 ---
 id: RV-94
 title: '[CORE-058] Worker launch targets the project it runs in'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv94'
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-01 17:53'
 labels:
   - P1
   - size-S
@@ -38,3 +40,9 @@ Found in the RV-25 scratch run (2026-10-31).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
+<!-- SECTION:NOTES:END -->

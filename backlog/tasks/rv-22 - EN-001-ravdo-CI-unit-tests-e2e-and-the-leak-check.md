@@ -1,10 +1,11 @@
 ---
 id: RV-22
 title: '[EN-001] ravdo CI: unit tests, e2e and the leak check'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv22'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-30 03:11'
+updated_date: '2026-11-01 17:53'
 labels:
   - P1
   - size-M
@@ -45,5 +46,5 @@ Run the workflow commands locally; seed a leak and see the check fail.
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-The history-clean rule: no source-project identifying word may be committed, including in task text, records and this check's own configuration. Scan commit messages and paths as well as files (`git log --all`).
+Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
 <!-- SECTION:NOTES:END -->

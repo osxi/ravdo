@@ -1,10 +1,11 @@
 ---
 id: RV-22
 title: '[EN-001] ravdo CI: unit tests, e2e and the leak check'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-30 03:11'
+updated_date: '2026-11-01 17:58'
 labels:
   - P1
   - size-M
@@ -37,8 +38,8 @@ Run the workflow commands locally; seed a leak and see the check fail.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ci.yml runs the unit tests on Python 3.11 and the newest
-- [ ] #2 The leak check reads its patterns from the untracked leak-patterns.local.txt, runs inside `ravdo check`, fails on a seeded leak and skips cleanly when the file is absent
+- [x] #1 ci.yml runs the unit tests on Python 3.11 and the newest
+- [x] #2 The leak check reads its patterns from the untracked leak-patterns.local.txt, runs inside `ravdo check`, fails on a seeded leak and skips cleanly when the file is absent
 - [ ] #3 The patterns file is never tracked and no pattern word appears in any tracked file or commit
 <!-- AC:END -->
 
@@ -46,4 +47,8 @@ Run the workflow commands locally; seed a leak and see the check fail.
 
 <!-- SECTION:NOTES:BEGIN -->
 The history-clean rule: no source-project identifying word may be committed, including in task text, records and this check's own configuration. Scan commit messages and paths as well as files (`git log --all`).
+
+Implemented a Python 3.11-3.14 Actions matrix running the full check (unittest discovery including installation e2e, privacy scan and leak job). Synthetic RED/GREEN coverage exercises tracked files, staged blobs, paths, all-ref history, invalid patterns and absent-file skipping. Real identifying patterns are unavailable in this worktree, so the actual source-identifier history audit remains unverified; criterion 3 stays open. No patterns file is tracked or introduced by this slice.
+
+Verification: full test passed (345 tests before the last two regressions); final workflow command check --full --jobs 4 passed with 347 tests and result All checks passed. (123s). The final targeted leak suite passed all 14 tests. Local Python is 3.14; other matrix runtimes and GitHub execution remain unverified. The actual leak job explicitly skips because private patterns are absent.
 <!-- SECTION:NOTES:END -->

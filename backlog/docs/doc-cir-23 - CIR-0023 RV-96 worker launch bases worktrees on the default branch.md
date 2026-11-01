@@ -1,0 +1,1 @@
+../../docs/records/cir/0023-rv-96-worker-launch-bases-worktrees-on-the-default-branch.md

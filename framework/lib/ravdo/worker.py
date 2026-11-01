@@ -47,7 +47,6 @@ CODEX_EXTRAS = (
 POLL_SECONDS = 15
 IDLE_POLLS = 40  # 40 polls of 15 s: about 10 minutes
 START_DELAY = 20  # let a fresh agent settle before the first poll
-TRUST_WAIT_MS = 60_000
 SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
 REJECTED = re.compile(
     r"not supported|unsupported model|unknown model|invalid model|model .*not found"
@@ -147,24 +146,34 @@ def agent_args(kind: str, model: str, effort: str) -> list[str]:
     ]
 
 
-def confirm_trust(name: str) -> None:
-    """A first-launch trust prompt: read the pane, confirm it and wait for the agent to go idle."""
-    print(herdr("agent", "read", name).stdout.strip(), file=sys.stderr)
-    print(f"ravdo: worker: {name} not ready (trust prompt?); confirming", file=sys.stderr)
-    herdr("agent", "send-keys", name, "enter")
-    herdr("agent", "wait", name, "--until", "idle", "--timeout", str(TRUST_WAIT_MS))
+def stop_not_ready(name: str, pane: str, wt: Path, kind: str) -> None:
+    """Trust belongs to the human; an unready agent must receive no keyboard input."""
+    closed = herdr("pane", "close", pane)
+    message = (
+        f"{name} not ready (possible folder-trust prompt); no keys sent. "
+        f"Open the retained worktree {wt}, run {kind} there yourself, review and "
+        "approve its folder-trust prompt if appropriate, then continue the task manually. "
+        "The branch and checkout remain; do not repeat launch with the same slug."
+    )
+    if closed.returncode:
+        message += (
+            f" Cleanup failed: {(closed.stderr or closed.stdout).strip()}; "
+            f"close the worker pane with: herdr pane close {pane}"
+        )
+    else:
+        message += " The worker pane was closed."
+    raise RuntimeError(message)
 
 
 def not_ready(done: subprocess.CompletedProcess) -> bool:
     return done.returncode != 0 and "agent_not_ready" in done.stdout + done.stderr
 
 
-def send_contract(name: str, contract: str) -> None:
-    """Send the contract; a trust prompt that blocks it is confirmed and the send retried once."""
+def send_contract(name: str, contract: str, pane: str, wt: Path, kind: str) -> None:
+    """Send once; stop without answering any prompt that blocks submission."""
     done = herdr("agent", "prompt", name, contract)
     if not_ready(done):
-        confirm_trust(name)
-        done = herdr("agent", "prompt", name, contract)
+        stop_not_ready(name, pane, wt, kind)
     if done.returncode:
         raise RuntimeError(f"agent prompt failed: {(done.stderr or done.stdout).strip()}")
 
@@ -246,13 +255,17 @@ def launch(cfg: config.Config, args: list[str]) -> int:
             "--",
             *agent_args(kind, model, effort),
         )
-        if not_ready(started):  # the agent is running, parked on its trust prompt
-            confirm_trust(name)
+        if not_ready(started):
+            stop_not_ready(name, pane, wt, kind)
         elif started.returncode:
             raise RuntimeError(f"agent start failed: {(started.stderr or started.stdout).strip()}")
         handoff = wt / "reports" / f"{label}-handoff.md"
         send_contract(
-            name, render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind)
+            name,
+            render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind),
+            pane,
+            wt,
+            kind,
         )
         rejected = rejection(name)
         if rejected:

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv95'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-01 18:52'
+updated_date: '2026-11-01 18:55'
 labels:
   - P2
   - size-S
@@ -27,17 +27,17 @@ The first launch in a fresh project parks the worker on Claude's folder-trust pr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fresh worktree never has its trust prompt answered 'No' by the launcher
-- [ ] #2 When trust is missing the launch stops with an actionable message and leaves no half-started worker
-- [ ] #3 init or the worker docs say how trust is granted for worker worktrees
+- [x] #1 A fresh worktree never has its trust prompt answered 'No' by the launcher
+- [x] #2 When trust is missing the launch stops with an actionable message and leaves no half-started worker
+- [x] #3 init or the worker docs say how trust is granted for worker worktrees
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
+- [x] #2 Privacy scan is clean
 - [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
+- [x] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
@@ -45,4 +45,6 @@ The first launch in a fresh project parks the worker on Claude's folder-trust pr
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
+
+Captured RED before implementation; full worker suite GREEN (24 tests). Chose manual trust: no install-time trust record exists, so agent_not_ready sends no keys, closes only the new worker pane, and reports manual recovery in the retained checkout. Cleanup failures include the exact pane-close command. README and worker folder-trust docs updated. Full test and final check results in reports/rv-95-handoff.md; status remains In Progress for coordinator review.
 <!-- SECTION:NOTES:END -->

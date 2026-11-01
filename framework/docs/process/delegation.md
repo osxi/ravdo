@@ -98,15 +98,16 @@ the agent (the kinds are in the command's usage) with an explicit model and effo
 `models.allowed`. It prints the claim command (claiming stays your step, on the main branch) and the
 watch line to arm a Monitor with. Env overrides: `HERDR_WS` (the workspace to open from; a closed
 workspace moves focus to another project and breaks `--base main`) and `AGENT_NAME` (two parts of
-one task at once). A first-launch trust prompt returns `agent_not_ready`: the launcher reads the
-pane, confirms it and retries once.
+one task at once). On `agent_not_ready`, launch sends no keys and closes its new worker pane.
+The human must review and grant folder trust manually in the retained worktree; installing ravdo
+does not grant trust. See [worker folder trust](../../worker/README.md) for recovery steps.
 
 `.ravdo/ravdo worker watch <agent> <worktree> <handoff> [min-commits] [must-contain]` is the monitor
 below. Both run through the command table, so a project can replace either with an override.
 
 Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `workspace list`
 (`result.workspaces[].workspace_id`, `focused`), `worktree create` (`result.worktree.path`,
-`result.root_pane.pane_id`), `agent start|prompt|read|send-keys|wait`, and `agent get`
+`result.root_pane.pane_id`), `agent start|prompt|read`, `pane close`, and `agent get`
 (`result.agent.agent_status`: working, idle, blocked, done). Re-check these after a Herdr update.
 
 ### Herdr monitor

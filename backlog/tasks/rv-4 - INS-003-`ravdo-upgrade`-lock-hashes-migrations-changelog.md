@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv4'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 17:53'
+updated_date: '2026-11-01 18:04'
 labels:
   - P0
   - size-L
@@ -38,16 +38,18 @@ e2e: install from a v0.1.0 fixture, upgrade to a local v0.1.1 with one migration
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Upgrade replaces .ravdo/ and the managed blocks and leaves every project file byte-identical
-- [ ] #2 Local edits to managed files are detected by hash and block the upgrade, listing the files; --force overrides
-- [ ] #3 Migrations newer than the installed version run once, in order; re-running upgrade is a no-op
-- [ ] #4 --check reports the available version and changes nothing; changelog entries are printed
-- [ ] #5 Self mode reports 'self-hosted' and exits 0
-- [ ] #6 e2e tests cover the paths above
+- [x] #1 Upgrade replaces .ravdo/ and the managed blocks and leaves every project file byte-identical
+- [x] #2 Local edits to managed files are detected by hash and block the upgrade, listing the files; --force overrides
+- [x] #3 Migrations newer than the installed version run once, in order; re-running upgrade is a no-op
+- [x] #4 --check reports the available version and changes nothing; changelog entries are printed
+- [x] #5 Self mode reports 'self-hosted' and exits 0
+- [x] #6 e2e tests cover the paths above
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/opus/medium.
+
+Worker (feat/rv-4-upgrade): upgrade.py + dispatch/cli wiring, using RV-101's migrations, changelog and versions modules; e2e in tests/test_upgrade.py. Handoff: reports/rv-4-handoff.md.
 <!-- SECTION:NOTES:END -->

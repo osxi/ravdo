@@ -1,0 +1,218 @@
+"""e2e: `ravdo upgrade` moves an installed project from a v0.1.0 fixture to a v0.1.1 (INS-003)."""
+
+import contextlib
+import io
+import json
+import re
+import shutil
+import unittest
+
+import support
+from ravdo import cli
+from test_install import InstallTestCase
+
+MIGRATION = """VERSION = "0.1.1"
+
+
+def apply(project):
+    runs = project / "reports" / "migration-runs.log"
+    runs.parent.mkdir(exist_ok=True)
+    with runs.open("a") as fh:
+        fh.write("0001\\n")
+    marker = project / "docs" / "migrated.txt"
+    if not marker.exists():
+        marker.write_text("migrated by 0001\\n")
+"""
+CHANGELOG = (
+    "# Changelog\n\n## 0.1.1\n\n- Fixture release with one migration.\n\n## 0.1.0\n\n- First.\n"
+)
+BLOCK = re.compile(r"(<!-- ravdo:begin -->|# ravdo:begin).*?(<!-- ravdo:end -->|# ravdo:end)", re.S)
+DROPPED = "framework/examples/board/shell-board"
+ADDED = "framework/docs/process/new-in-0.1.1.md"
+
+
+class UpgradeTestCase(InstallTestCase):
+    def source(self, version, *, migration=False, tag=False):
+        """A ravdo checkout (framework/ and scaffold/) at `version`."""
+        src = self.box.base / f"src-{version}"
+        for part in ("framework", "scaffold"):
+            shutil.copytree(
+                support.REPO / part,
+                src / part,
+                symlinks=True,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+            )
+        (src / "framework" / "VERSION").write_text(version + "\n")
+        if migration:
+            (src / "framework" / "migrations").mkdir(exist_ok=True)
+            (src / "framework" / "migrations" / "0001_fixture.py").write_text(MIGRATION)
+            (src / "framework" / "CHANGELOG.md").write_text(CHANGELOG)
+            (src / DROPPED).unlink()
+            (src / ADDED).write_text("# New in 0.1.1\n")
+        if tag:
+            self.box.git(src, "init", "-q")
+            self.box.git(src, "add", "-A")
+            self.box.git(src, "commit", "-q", "-m", f"Release v{version}")
+            self.box.git(src, "tag", f"v{version}")
+        return src
+
+    def installed(self):
+        """An existing repo with ravdo v0.1.0 installed from a fixture checkout."""
+        old = self.source("0.1.0")
+        target = self.box.existing_repo()
+        done = self.box.run(
+            [str(old / "framework" / "ravdo"), "init", str(target), "--yes"], self.box.base
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return target
+
+    def upgrade(self, target, *args, ok=True):
+        done = self.box.ravdo(target, "upgrade", *args)
+        if ok is not None:
+            self.assertEqual(done.returncode == 0, ok, done.stdout + done.stderr)
+        return done
+
+    def snapshot(self, target):
+        """Tracked project bytes, with .ravdo/ and the managed block bodies left out."""
+        out = {}
+        for rel in self.box.git(target, "ls-files").splitlines():
+            if rel.startswith(".ravdo/"):
+                continue
+            data = (target / rel).read_bytes()
+            if rel in ("AGENTS.md", "CLAUDE.md", ".gitignore"):
+                data = BLOCK.sub("BLOCK", data.decode()).encode()
+            out[rel] = data
+        return out
+
+    def lock(self, target):
+        return json.loads((target / ".ravdo" / "lock.json").read_text())
+
+
+class UpgradeTest(UpgradeTestCase):
+    def test_upgrade_replaces_framework_runs_migration_once_and_keeps_project_files(self):
+        target = self.installed()
+        before = self.snapshot(target)
+        new = self.source("0.1.1", migration=True)
+        done = self.upgrade(target, "--from", str(new))
+        self.assertIn("Fixture release with one migration.", done.stdout)
+        self.assertIn("0001_fixture", done.stdout)
+        self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+        after = self.snapshot(target)
+        self.assertEqual(after.pop("docs/migrated.txt"), b"migrated by 0001\n")
+        self.assertEqual(after, before)
+        self.assertIn("ravdo 0.1.1", (target / "AGENTS.md").read_text())
+        self.assertEqual((target / "reports" / "migration-runs.log").read_text(), "0001\n")
+
+        installed = sorted(
+            p.relative_to(target / ".ravdo").as_posix()
+            for p in (target / ".ravdo").rglob("*")
+            if p.is_file() and "__pycache__" not in p.parts and p.name != "lock.json"
+        )
+        shipped = sorted(
+            p.relative_to(new / "framework").as_posix()
+            for p in (new / "framework").rglob("*")
+            if p.is_file() and "__pycache__" not in p.parts
+        )
+        self.assertEqual(installed, shipped)
+        self.assertFalse((target / ".ravdo" / "examples/board/shell-board").exists())
+        status = self.box.git(target, "show", "--name-status", "--format=", "HEAD")
+        self.assertIn("D\t.ravdo/examples/board/shell-board", status)
+        self.assertIn("A\t.ravdo/docs/process/new-in-0.1.1.md", status)
+        self.assertTrue(self.box.git(target, "ls-files", "-s", ".ravdo/ravdo").startswith("100755"))
+
+        lock = self.lock(target)
+        self.assertEqual((lock["version"], lock["source"]), ("0.1.1", "local"))
+        self.assertIn(".ravdo/migrations/0001_fixture.py", lock["files"])
+        self.assertNotIn(".ravdo/examples/board/shell-board", lock["files"])
+
+        again = self.upgrade(target, "--from", str(new))
+        self.assertIn("up to date", again.stdout)
+        self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
+        self.assertEqual((target / "reports" / "migration-runs.log").read_text(), "0001\n")
+        check = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertIn("All checks passed.", check.stdout, check.stdout + check.stderr)
+
+    def test_edited_managed_file_blocks_the_upgrade_until_force(self):
+        target = self.installed()
+        new = self.source("0.1.1", migration=True)
+        edited = target / ".ravdo" / "templates" / "task.md"
+        edited.write_text(edited.read_text() + "local tweak\n")
+        self.box.git(target, "commit", "-qam", "Tweak the task template")
+
+        refused = self.upgrade(target, "--from", str(new), ok=False)
+        self.assertIn(".ravdo/templates/task.md", refused.stderr)
+        self.assertIn("--force", refused.stderr)
+        self.assertEqual(self.commits(target)[0], "Tweak the task template")
+        self.assertEqual(self.lock(target)["version"], "0.1.0")
+
+        self.upgrade(target, "--from", str(new), "--force")
+        self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
+        self.assertNotIn("local tweak", edited.read_text())
+
+    def test_dirty_tree_is_refused(self):
+        target = self.installed()
+        new = self.source("0.1.1", migration=True)
+        (target / "README.md").write_text("# changed\n")
+        refused = self.upgrade(target, "--from", str(new), "--force", ok=False)
+        self.assertIn("uncommitted changes", refused.stderr)
+        self.assertEqual(self.lock(target)["version"], "0.1.0")
+
+    def test_check_reports_and_changes_nothing(self):
+        target = self.installed()
+        new = self.source("0.1.1", migration=True)
+        head = self.box.git(target, "rev-parse", "HEAD")
+        before = {
+            p: p.read_bytes()
+            for p in target.rglob("*")
+            if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts
+        }
+        done = self.upgrade(target, "--check", "--from", str(new))
+        self.assertIn("v0.1.0", done.stdout)
+        self.assertIn("v0.1.1", done.stdout)
+        self.assertIn("Fixture release with one migration.", done.stdout)
+        after = {
+            p: p.read_bytes()
+            for p in target.rglob("*")
+            if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts
+        }
+        self.assertEqual(after, before)
+        self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_tag_from_a_git_url_is_shallow_cloned(self):
+        target = self.installed()
+        new = self.source("0.1.1", migration=True, tag=True)
+        url = new.as_uri()
+        self.upgrade(target, "--from", url, "--to", "v0.1.1")
+        self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
+        lock = self.lock(target)
+        self.assertEqual(lock["source"], url)
+        self.assertEqual(lock["source_commit"], self.box.git(new, "rev-parse", "HEAD").strip())
+        # The lock remembers the url, so a later upgrade needs no --from.
+        self.assertIn("up to date", self.upgrade(target, "--check").stdout)
+
+    def test_older_target_is_refused(self):
+        target = self.installed()
+        older = self.source("0.0.9")
+        refused = self.upgrade(target, "--from", str(older), ok=False)
+        self.assertIn("older", refused.stderr)
+
+    def test_without_a_source_it_asks_for_from(self):
+        target = self.installed()
+        refused = self.upgrade(target, ok=False)
+        self.assertIn("--from", refused.stderr)
+
+
+class SelfModeTest(unittest.TestCase):
+    def test_self_hosted_has_nothing_to_upgrade(self):
+        out = io.StringIO()
+        with contextlib.chdir(support.REPO), contextlib.redirect_stdout(out):
+            rc = cli.main(["upgrade", "--check"])
+        self.assertEqual(rc, 0)
+        self.assertIn("self-hosted: nothing to upgrade", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

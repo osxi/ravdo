@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import changelog, config, init, install, lock, migrations
+from . import changelog, config, init, install, lock, migrations, versions
 
 Refused = install.Refused
 
@@ -53,11 +53,12 @@ def is_target(cfg: config.Config) -> bool:
     return init.FRAMEWORK != (cfg.root / ".ravdo").resolve()
 
 
-def version_key(version: str) -> tuple[int, ...] | None:
+def is_release(version: str) -> bool:
     try:
-        return tuple(int(p) for p in version.strip().removeprefix("v").split("."))
+        versions.parse(version)
     except ValueError:
-        return None
+        return False
+    return True
 
 
 def read_lock(root: Path) -> dict:
@@ -65,7 +66,7 @@ def read_lock(root: Path) -> dict:
         data = json.loads((root / lock.PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
         raise Refused(f"cannot read {lock.PATH}: {err}") from None
-    if not isinstance(data, dict) or not version_key(str(data.get("version", ""))):
+    if not isinstance(data, dict) or not is_release(str(data.get("version", ""))):
         raise Refused(f"{lock.PATH} has no valid version")
     return data
 
@@ -110,10 +111,10 @@ def fetch(source: str, tag: str | None, tmp: Path) -> tuple[Path, str]:
 def newest_tag(url: str, tmp: Path) -> str:
     out = install.git(tmp, "ls-remote", "--tags", "--refs", url).stdout
     tags = [line.rpartition("refs/tags/")[2] for line in out.splitlines()]
-    tags = [t for t in tags if t.startswith("v") and version_key(t)]
+    tags = [t for t in tags if t.startswith("v") and is_release(t[1:])]
     if not tags:
         raise Refused(f"{url} has no vX.Y.Z release tags; pass --to")
-    return max(tags, key=version_key)
+    return max(tags, key=lambda t: versions.parse(t[1:]))
 
 
 # --- the target side: this code is the release being installed ---
@@ -136,9 +137,10 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     root, label = cfg.root, args.label or lock.LOCAL
     recorded = read_lock(root)
     old, new = str(recorded["version"]), init.version()
-    if version_key(new) < version_key(old):
+    order = versions.compare(new, old)
+    if order < 0:
         raise Refused(f"v{new} is older than the installed v{old}; upgrade does not downgrade")
-    if version_key(new) == version_key(old):
+    if order == 0:
         print(f"ravdo: up to date (v{old})")
         return 0
     edited = drift(root, recorded.get("files", {}))
@@ -160,7 +162,13 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     shutil.rmtree(root / ".ravdo")
     install.copy_framework(root)
     init.apply_blocks(root, cfg)
-    applied = migrations.run(root, old, new)
+    try:
+        applied = migrations.run(root, old, new)
+    except ValueError as err:  # a malformed migration; the tree was clean, so git undoes it all
+        raise Refused(
+            f"migration failed: {err}; nothing was committed. "
+            "Undo with `git restore . && git clean -fd`"
+        ) from None
     lock.write(root, new, label, lock.source_commit(init.REPO))
     paths = sorted(install.changed_paths(root))
     message = f"Upgrade ravdo v{old} -> v{new}"

@@ -193,6 +193,15 @@ class UpgradeTest(UpgradeTestCase):
         # The lock remembers the url, so a later upgrade needs no --from.
         self.assertIn("up to date", self.upgrade(target, "--check").stdout)
 
+    def test_malformed_migration_is_refused_without_a_commit(self):
+        target = self.installed()
+        new = self.source("0.1.1", migration=True)
+        (new / "framework" / "migrations" / "0001_fixture.py").write_text('VERSION = "0.1.1"\n')
+        refused = self.upgrade(target, "--from", str(new), ok=False)
+        self.assertIn("migration failed", refused.stderr)
+        self.assertNotIn("Traceback", refused.stderr)
+        self.assertEqual(self.commits(target)[0], "Install ravdo v0.1.0")
+
     def test_older_target_is_refused(self):
         target = self.installed()
         older = self.source("0.0.9")

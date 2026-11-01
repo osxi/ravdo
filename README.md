@@ -62,7 +62,9 @@ your yes. For each approved task it runs:
 .ravdo/ravdo worker launch 3 parser claude sonnet medium "ADR-0001" ""
 ```
 
-which opens a Herdr worktree on `feat/<prefix>-3-parser`. Workers test first, run
+which opens a Herdr worktree on `feat/<prefix>-3-parser`. If an agent needs folder trust, launch
+stops and closes its worker pane; the human grants trust manually in that checkout. See
+[worker folder trust](framework/worker/README.md) for recovery steps. Workers test first, run
 `.ravdo/ravdo check --jobs 4`, commit and write a handoff. You read it with
 `.ravdo/ravdo handoff reports/<file>.md`. The coordinator reviews, runs `check --full`, merges
 one slice at a time and records what was learned. See `.ravdo/docs/process/wave.md`.

@@ -51,6 +51,11 @@ elif argv[:2] == ["agent", "prompt"]:
         print('{"error": {"code": "agent_not_ready"}}')
         sys.exit(1)
     out({})
+elif argv[:2] == ["pane", "close"]:
+    if os.environ.get("FAKE_CLOSE_FAILS"):
+        print("close failed", file=sys.stderr)
+        sys.exit(1)
+    out({})
 elif argv[:2] == ["agent", "send-keys"]:
     open(os.path.join(state, "trusted"), "w").close()
     out({})
@@ -128,6 +133,7 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_START_TRUST",
             "FAKE_PANE",
             "FAKE_WS_REPO",
+            "FAKE_CLOSE_FAILS",
         ):
             os.environ.pop(var, None)
 
@@ -328,36 +334,39 @@ class LaunchTest(WorkerTestBase):
         self.assertIn("missing", err)
         self.assertFalse(any(c[:2] == ["worktree", "create"] for c in self.calls()))
 
-    def test_trust_prompt_is_read_confirmed_and_retried(self):
-        os.environ["FAKE_TRUST_PROMPT"] = "1"
-        rc, out, err = self.launch()
-        self.assertEqual(rc, 0, err)
-        names = [c[:2] for c in self.calls()]
-        self.assertEqual(names.count(["agent", "prompt"]), 2)
-        self.assertIn(["agent", "read"], names)
-        self.assertIn(["agent", "send-keys"], names)
-        self.assertLess(
-            names.index(["agent", "send-keys"]),
-            len(names) - 1 - names[::-1].index(["agent", "prompt"]),
-        )
-        self.assertIn(["agent", "wait"], names)
-
-    def test_trust_prompt_at_agent_start_is_confirmed_and_the_contract_still_sent(self):
-        os.environ["FAKE_START_TRUST"] = "1"
-        rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
-        self.assertEqual(rc, 0, err)
-        names = [c[:2] for c in self.calls()]
-        self.assertEqual(
-            names.count(["agent", "start"]), 1
-        )  # the agent is already running: no second start
-        for needed in (
-            ["agent", "read"],
-            ["agent", "send-keys"],
-            ["agent", "wait"],
-            ["agent", "prompt"],
+    def test_not_ready_stops_without_answering_the_prompt(self):
+        for kind, model, trigger in (
+            ("claude", "sonnet", "FAKE_START_TRUST"),
+            ("claude", "sonnet", "FAKE_TRUST_PROMPT"),
+            ("codex", "gpt-x", "FAKE_START_TRUST"),
+            ("codex", "gpt-x", "FAKE_TRUST_PROMPT"),
         ):
-            self.assertIn(needed, names)
-        self.assertLess(names.index(["agent", "send-keys"]), names.index(["agent", "prompt"]))
+            with self.subTest(kind=kind, trigger=trigger):
+                (self.state / "calls.jsonl").unlink(missing_ok=True)
+                with patch.dict(os.environ, {trigger: "1"}):
+                    rc, out, err = self.launch(kind=kind, model=model)
+                self.assertEqual(rc, 1)
+                self.assertNotIn("launched", out)
+                self.assertIn("not ready", err)
+                self.assertIn(str(self.wt), err)
+                self.assertIn(kind, err)
+                self.assertIn("trust", err)
+                calls = self.calls()
+                self.assertIn(["pane", "close", "p1"], calls)
+                self.assertFalse(any(c[:2] == ["agent", "send-keys"] for c in calls))
+                self.assertFalse(any(c[:2] == ["agent", "wait"] for c in calls))
+                self.assertEqual(
+                    sum(c[:2] == ["agent", "prompt"] for c in calls),
+                    int(trigger == "FAKE_TRUST_PROMPT"),
+                )
+
+    def test_cleanup_failure_tells_the_human_which_pane_to_close(self):
+        os.environ.update(FAKE_START_TRUST="1", FAKE_CLOSE_FAILS="1")
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 1)
+        self.assertIn("herdr pane close p1", err)
+        self.assertIn("close failed", err)
+        self.assertNotIn("launched", out)
 
     def test_bad_arguments_fail_before_touching_herdr(self):
         for args, message in (

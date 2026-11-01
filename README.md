@@ -5,28 +5,94 @@ AI coding agents: a backlog where each task is the contract, decision and implem
 `check` gate, a coordinator that delegates slices to Claude or Codex workers, human gates, and
 lessons written down as they happen.
 
-> Status: **pre-release (0.0.1)**. ravdo develops itself; the installer, upgrade command, process
-> playbooks, telemetry and stack presets are on its own board (`.ravdo/ravdo ready`). The README
-> quickstart is task DOC-001 and arrives with the first release.
+> Status: **pre-release (0.0.1)**. ravdo develops itself. Everything below works today except
+> `upgrade`, which is not built yet (see [Upgrade](#upgrade)).
 
-Start with `docs/product/vision.md`, `AGENTS.md` and `docs/records/README.md`.
+## What you need
 
-MIT licensed; see `LICENSE`.
+- Python 3.11+ and git.
+- Node.js (`npx`), only for the default Backlog.md board (`ravdo backlog ...`).
+- To run a wave: Herdr (the terminal multiplexer workers run in) plus Claude Code or Codex. The kickoff needs only an agent.
 
-## Developing ravdo
+## Install in one minute
 
-Use Python 3.11+ and install the pinned development tools in a virtual environment:
+ravdo is not on your `PATH` and has no package to install. You run it from a clone, once, to
+install it *into* your project. After that the project carries its own copy.
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r requirements-dev.txt
-.ravdo/ravdo format
-.ravdo/ravdo check --jobs 4
+git clone <this repository's URL> ravdo
+ravdo/framework/ravdo init my-project --yes
+cd my-project
 ```
 
-`format` uses Ruff's formatter; `lint` and the check gate run Ruff's E/F/W/I/B/UP rules.
-To apply safe lint fixes, run `.ravdo/ravdo lint --fix`, then format again.
-Ruff is a development dependency of this repository only. Consuming projects still need only
-Python and choose their own lint and format commands. In self mode, `doctor` reports whether Ruff
-is available as information; a missing development tool does not make doctor fail.
+`init` creates `my-project` if needed, copies the framework into `.ravdo/`, adds `ravdo.toml`, a
+seeded board and a managed block in `AGENTS.md` and `CLAUDE.md`, and commits it all as
+`Install ravdo`. Drop `--yes` on a terminal to be asked about name, task prefix, stack and agents.
+It never overwrites a file you have.
+
+From here on, inside the project, the entry is `.ravdo/ravdo`. Type that every time; there is no
+bare `ravdo` command unless you add `.ravdo` to your `PATH` yourself.
+
+## Kickoff
+
+Run these in order:
+
+```sh
+.ravdo/ravdo doctor
+.ravdo/ravdo ready
+.ravdo/ravdo check
+```
+
+`doctor` checks tools and configuration and should end with `doctor: clean`. `ready` shows the
+board; a new project has one task, the kickoff. `check` is the single gate; it passes trivially until you
+set real commands in `ravdo.toml [commands]` (the seeded `[EN-001] Make check green` task covers that).
+
+Then open your agent (Claude Code or Codex) in the project and say **"run the kickoff"**. The
+agent leads: it interviews you in short rounds, then writes the vision and charter, drafts the stack
+decision (ADR-0001), and seeds the first tasks. You answer and accept. The script is
+`.ravdo/docs/process/kickoff.md`. It ends when `.ravdo/ravdo ready` lists real work.
+
+## A wave
+
+A wave is one round of parallel work. In the agent session (the coordinator), say
+"run a wave". It picks disjoint ready tasks, shows you a table of who works on what and waits for
+your yes. For each approved task it runs:
+
+```sh
+.ravdo/ravdo worker launch 3 parser claude sonnet medium "ADR-0001" ""
+```
+
+which opens a Herdr worktree on `feat/<prefix>-3-parser`. Workers test first, run
+`.ravdo/ravdo check --jobs 4`, commit and write a handoff. You read it with
+`.ravdo/ravdo handoff reports/<file>.md`. The coordinator reviews, runs `check --full`, merges
+one slice at a time and records what was learned. See `.ravdo/docs/process/wave.md`.
+
+Day to day: `.ravdo/ravdo resume` prints where things stand, `.ravdo/ravdo tasks --brief` lists the board,
+`.ravdo/ravdo records new adr "Title"` starts a decision.
+
+## Upgrade
+
+Not available yet. `.ravdo/` is a managed copy that an upgrade command will replace while leaving
+`ravdo.toml`, `docs/` and `backlog/` alone. It is tracked on ravdo's own board.
+
+## FAQ
+
+**`ravdo: command not found`.** Use `.ravdo/ravdo` from the project root, or `ravdo/framework/ravdo`
+from the clone.
+
+**`doctor` says npx is missing.** Install Node.js, or choose another board backend with
+`init --board-backend`.
+
+**`check` says `skip lint` / `skip test`.** No command is set in `ravdo.toml [commands]`. A skipped
+gate is not a pass; set the commands.
+
+**Can I use my own board, check runner or records store?** Yes. Each is a plugin seam; see
+`.ravdo/docs/process/plugins.md`.
+
+**Is anything sent anywhere?** Not by default. Worker telemetry stays in your project (`telemetry prices` is the one command that reads public pages, and only when you run it); `reports/` is ignored by
+git. `.ravdo/ravdo scan` keeps secrets and personal data out of the repo and runs inside `check`.
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to work on ravdo itself. MIT licensed; see `LICENSE`.
+For the why, read `docs/product/vision.md`.

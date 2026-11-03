@@ -21,7 +21,7 @@ by this inventory.
 | Worker monitor: `worker.watch`, `agent_status`, `git_out` | Herdr status plus git commit/dirt checks and handoff last line | Override entire `worker` command; no independent monitor selector for plain git or tmux | `tests/test_worker.py` fake statuses/git, no monitor conformance; RV-65 |
 | Notifier: `worker.watch` event prints | stdout for BLOCKED, READY, dirty handoff, idle and gone | Redirect stdout manually or replace `worker`; no event sink selector | Assertions on printed events in `tests/test_worker.py`, no notifier conformance; RV-66 |
 | Presets: planned in RV-16; no runtime loader/selector | Unavailable; planned generic TOML preset | No implemented preset path; generic command plugins do not supply preset semantics | No preset suite; RV-67 adds profile/conformance alongside RV-16 implementation and RV-56 license findings |
-| Release/publish step: ADR-0004, RV-26 and human policy | Manual VERSION/CHANGELOG/tag workflow; no runtime publisher | Manual project tooling or a new command plugin, no release selector | No release adapter suite; RV-68 adds profile/conformance, RV-26 still owns the human release decision |
+| Release/publish: `release.resolve`, `Release.call` | `local`, in process or executable `ravdo-release-local`; read-only manual plan, publication unavailable | Optional `[release] adapter`: `ravdo-release-<name>` or executable path; explicit human authorization for the approved plan ([profile](release-adapters.md)) | `ravdo release conformance [name\|path]`, `tests/test_release.py` gates bundled and synthetic BYO adapters (RV-68); RV-26 still owns the human release decision |
 
 ## Profiles and remaining gaps
 
@@ -43,7 +43,7 @@ tasks; selectors and complete field schemas must ship with those tasks.
 | Worker monitor | `status` (worker locator -> working/idle/done/blocked/gone) | Backend status is normalized; core still owns READY policy over commits, handoff and clean worktree | RV-65 |
 | Notifier | `notify` (event/worker/task plus safe summary -> delivered boolean) | Event shape, duplicate suppression, failure visibility and no effect on readiness; stdout default, external sinks opt-in | RV-66 |
 | Presets | `describe` (preset name -> config values/project rules/license findings) | Known keys and valid commands, defaults < preset < answers, preserve project-owned files | RV-67 |
-| Release/publish | `plan` (version/target -> proposed actions), `publish` (approved plan -> result) | Local plan-only default, explicit authorization before effects, no network in conformance | RV-68 |
+| Release/publish (implemented) | `plan` (version/target -> proposed actions), `publish` (approved plan plus explicit authorization -> result); [complete profile](release-adapters.md) | Local plan-only default; host and executable reject unauthorized effects; synthetic local success/failure and result validation | RV-68 |
 
 ## Observing a project
 

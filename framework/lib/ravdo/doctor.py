@@ -4,7 +4,16 @@ import importlib.util
 import shutil
 import sys
 
-from . import adapter, board_backend, check_runner, config, launcher, plugins, records_store
+from . import (
+    adapter,
+    board_backend,
+    check_runner,
+    config,
+    launcher,
+    plugins,
+    records_store,
+    release,
+)
 from .telemetry import store as telemetry_store
 
 
@@ -29,6 +38,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     records_lines(cfg, line)
     telemetry_lines(cfg, line)
     launcher_lines(cfg, line)
+    release_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
@@ -69,7 +79,28 @@ def backend_lines(cfg: config.Config) -> None:
         else "stdout (fixed worker events)",
     )
     entry("presets", "unavailable (not implemented)")
-    entry("release/publish", "unavailable (manual process)")
+    entry("release/publish", release_text(cfg), "release")
+
+
+def release_text(cfg):
+    value = cfg.get("release", "adapter", default=release.DEFAULT)
+    try:
+        selected = release.resolve(cfg)
+        return (
+            f"{value} (bundled, plan-only)" if selected.in_process else f"{value} ({selected.path})"
+        )
+    except adapter.AdapterError:
+        return f"{value} (not found)"
+
+
+def release_lines(cfg, line):
+    try:
+        selected = release.resolve(cfg)
+        line(
+            plugins.executable(selected.path), f"release adapter {selected.name} ({selected.path})"
+        )
+    except adapter.AdapterError as err:
+        line(False, str(err))
 
 
 def records_lines(cfg, line):

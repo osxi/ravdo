@@ -22,6 +22,7 @@ from . import (
     plugins,
     privacy_scan,
     records,
+    release,
     resume,
     spelling,
     telemetry,
@@ -82,6 +83,7 @@ BUILTINS: dict[str, Builtin] = {
     "backlog": Builtin(cmd_backlog),
     "board": Builtin(lambda cfg, rest: board_conformance.main(cfg, rest)),
     "records": Builtin(lambda cfg, rest: records.main(rest, cfg.root, cfg.prefix)),
+    "release": Builtin(lambda cfg, rest: release.main(cfg, rest)),
     "telemetry": Builtin(lambda cfg, rest: telemetry.main(rest, cfg)),
     "scan": Builtin(
         lambda cfg, rest: privacy_scan.main(

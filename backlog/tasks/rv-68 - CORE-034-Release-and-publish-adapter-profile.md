@@ -1,11 +1,11 @@
 ---
 id: RV-68
 title: '[CORE-034] Release and publish adapter profile'
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-03 02:03'
+updated_date: '2026-11-03 02:06'
 labels:
   - P1
   - size-M

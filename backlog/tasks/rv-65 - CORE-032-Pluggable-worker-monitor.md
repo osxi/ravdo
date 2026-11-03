@@ -3,9 +3,9 @@ id: RV-65
 title: '[CORE-032] Pluggable worker monitor'
 status: In Progress
 assignee:
-  - '@claude'
+  - '@codex'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-03 01:57'
+updated_date: '2026-11-03 02:09'
 labels:
   - P1
   - size-M
@@ -25,11 +25,13 @@ RV-49 monitor gap: separate Herdr status probing from core readiness policy unde
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Bundled Herdr and synthetic plain-git/tmux monitors pass shared status/event tests; readiness still requires the handoff marker, commits and clean worktree, and doctor reports the selected monitor.
+- [x] #1 Bundled Herdr and synthetic plain-git/tmux monitors pass shared status/event tests; readiness still requires the handoff marker, commits and clean worktree, and doctor reports the selected monitor.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Worker: codex gpt-6.1-sol effort high (wave 3, 2026-11-02)
+
+Implemented selectable worker monitors under ADR-0007: optional [worker] monitor defaults to Herdr; worker watch retains core Git/handoff readiness and event policy. Shared conformance gates Herdr plus synthetic Git/tmux probes; doctor reports selection without calls. Full monitor, worker, launcher and doctor-backend suites passed. Git probe failures now fail visibly instead of allowing false cleanliness. Worker handoff: reports/rv-65-handoff.md; coordinator retains completion and integration gates.
 <!-- SECTION:NOTES:END -->

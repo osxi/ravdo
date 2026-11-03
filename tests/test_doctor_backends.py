@@ -37,7 +37,7 @@ class DoctorBackendsTest(unittest.TestCase):
             "format command: unconfigured",
             "smoke command: unconfigured",
             "worker launcher: herdr (bundled)",
-            "worker monitor: herdr + git (fixed)",
+            "worker monitor: herdr (bundled)",
             "notifier: stdout (fixed worker events)",
             "presets: unavailable (not implemented)",
             "release/publish: unavailable (manual process)",

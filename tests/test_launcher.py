@@ -57,7 +57,7 @@ else:
     def test_missing_selection_is_reported_without_launching_herdr(self):
         with (
             patch.object(worker, "task_title", return_value="Synthetic slice"),
-            patch.object(worker, "herdr") as herdr,
+            patch.object(launcher_herdr, "herdr") as herdr,
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):
             rc = worker.launch(

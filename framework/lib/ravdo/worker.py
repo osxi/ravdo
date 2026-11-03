@@ -1,10 +1,9 @@
-"""`ravdo worker launch|watch`: launch through a selected adapter; watch Herdr worker events.
+"""`ravdo worker launch|watch`: selectable launch/status adapters, core readiness policy.
 
 The contract text is the template in docs/process/worker-contract.md; the permission files are in
 framework/worker/. Launch adapters implement the profile in docs/process/worker-launchers.md.
 """
 
-import json
 import os
 import re
 import subprocess
@@ -12,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import adapter, board_backend, config, launcher
+from . import adapter, board_backend, config, launcher, monitor
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
 FILES = FRAMEWORK / "worker"
@@ -35,7 +34,10 @@ WATCH_USAGE = (
     "  Speaks only on BLOCKED, READY, a finished handoff over a dirty worktree, "
     "~10 min idle, and gone."
 )
-USAGE = f"{LAUNCH_USAGE}\n{WATCH_USAGE}\nusage: ravdo worker conformance [name|path]"
+USAGE = (
+    f"{LAUNCH_USAGE}\n{WATCH_USAGE}\nusage: ravdo worker conformance [name|path]\n"
+    "usage: ravdo worker monitor conformance [name|path]"
+)
 
 CODEX_EXTRAS = (
     " You do not read CLAUDE.md: use only .ravdo/ravdo, never pipe its output, "
@@ -50,10 +52,6 @@ START_DELAY = 20  # let a fresh agent settle before the first poll
 def fail(message: str, code: int = 2) -> int:
     print(f"ravdo: worker: {message}", file=sys.stderr)
     return code
-
-
-def herdr(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["herdr", *args], capture_output=True, text=True, check=False)
 
 
 def contract_template() -> str:
@@ -179,21 +177,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     return 0
 
 
-def agent_status(agent: str) -> str:
-    done = herdr("agent", "get", agent)
-    if done.returncode:
-        return "gone"
-    try:
-        return json.loads(done.stdout)["result"]["agent"]["agent_status"]
-    except (json.JSONDecodeError, KeyError):
-        return "gone"
-
-
 def git_out(wt: Path, *args: str) -> str:
     done = subprocess.run(
-        ["git", "-C", str(wt), *args], capture_output=True, text=True, check=False
+        ["git", "-C", str(wt), *args], capture_output=True, text=True, check=False, timeout=10
     )
-    return done.stdout if done.returncode == 0 else ""
+    if done.returncode:
+        raise RuntimeError(f"git {args[0]} failed: {done.stderr.strip()}")
+    return done.stdout
 
 
 def last_line(path: Path) -> str:
@@ -205,6 +195,7 @@ def last_line(path: Path) -> str:
 
 
 def watch(
+    cfg: config.Config,
     agent: str,
     wt: Path,
     handoff: Path,
@@ -222,16 +213,19 @@ def watch(
     commits on the branch, a clean worktree and (if given) `must` in the handoff. Codex's sandbox
     leaves an empty read-only `.aws` placeholder; an untracked `.aws` is not dirt.
     """
-    base = base or config.default_branch(wt)
+    selected = monitor.resolve(cfg)
+    base = base or config.worker_base(cfg, wt)
     min_commits = int(min_commits)
     idle = 0
     blocked = dirty_said = False
     time.sleep(delay)
     while True:
-        status = agent_status(agent)
+        result = selected.call("status", payload={"worker": agent, "worktree": str(wt.resolve())})
+        status = result["status"]
         if status == "blocked":
             if not blocked:
-                print(f"BLOCKED: needs approval (herdr agent read {agent})", flush=True)
+                hint = f" ({result['hint']})" if result.get("hint") else ""
+                print(f"BLOCKED: needs approval{hint}", flush=True)
             blocked = True
         else:
             blocked = False
@@ -261,6 +255,10 @@ def watch(
 
 
 def main(cfg: config.Config, args: list[str]) -> int:
+    if args[:2] == ["monitor", "conformance"]:
+        from . import monitor_conformance
+
+        return monitor_conformance.main(cfg, args[2:])
     if args[:1] == ["conformance"]:
         from . import launcher_conformance
 
@@ -269,15 +267,23 @@ def main(cfg: config.Config, args: list[str]) -> int:
         return launch(cfg, args[1:])
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:
         try:
+            monitor.resolve(cfg)  # Fail a missing selection before probing Git or waiting.
             base = config.worker_base(cfg, Path(args[2]))
-        except RuntimeError as err:
+            return watch(
+                cfg,
+                args[1],
+                Path(args[2]),
+                Path(args[3]),
+                *args[4:],
+                base=base,
+                delay=START_DELAY,
+            )
+        except (
+            adapter.AdapterError,
+            RuntimeError,
+            OSError,
+            ValueError,
+            subprocess.SubprocessError,
+        ) as err:
             return fail(str(err), 1)
-        return watch(
-            args[1],
-            Path(args[2]),
-            Path(args[3]),
-            *args[4:],
-            base=base,
-            delay=START_DELAY,
-        )
     return fail(USAGE)

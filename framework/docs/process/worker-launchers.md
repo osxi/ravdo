@@ -70,9 +70,9 @@ successfully creating a session alone does not prove agent startup or contract d
 for exercising both routes. Their tmux test double runs the command synchronously so failures
 are observable. They are not production interactive launchers. No Herdr imports are required.
 
-The worker monitor remains Herdr-specific (RV-65). The printed `worker watch` suggestion works
-for Herdr; BYO launchers need their own monitoring until RV-65 provides that seam. READY policy
-and worker capacity/approval policy are unchanged.
+The printed `worker watch` suggestion uses the selected [worker monitor](worker-monitors.md).
+For a BYO launcher, set `[worker] monitor` to its matching lifecycle probe. Core retains READY
+policy over Git and the handoff; worker capacity/approval policy is unchanged.
 
 ## Conformance
 

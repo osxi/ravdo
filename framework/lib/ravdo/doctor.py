@@ -4,7 +4,16 @@ import importlib.util
 import shutil
 import sys
 
-from . import adapter, board_backend, check_runner, config, launcher, plugins, records_store
+from . import (
+    adapter,
+    board_backend,
+    check_runner,
+    config,
+    launcher,
+    monitor,
+    plugins,
+    records_store,
+)
 from .telemetry import store as telemetry_store
 
 
@@ -29,6 +38,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     records_lines(cfg, line)
     telemetry_lines(cfg, line)
     launcher_lines(cfg, line)
+    monitor_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
@@ -61,7 +71,7 @@ def backend_lines(cfg: config.Config) -> None:
             active += " (falls back to test)"
         entry(label, active, "test" if name == "test_full" else name)
     entry("worker launcher", launcher_text(cfg), "worker")
-    entry("worker monitor", "herdr + git (fixed)", "worker")
+    entry("worker monitor", monitor_text(cfg), "worker")
     entry(
         "notifier",
         "unknown (worker command override)"
@@ -108,6 +118,23 @@ def launcher_lines(cfg, line):
         line(
             plugins.executable(selected.path), f"worker launcher {selected.name} ({selected.path})"
         )
+    except adapter.AdapterError as err:
+        line(False, str(err))
+
+
+def monitor_text(cfg):
+    value = cfg.get("worker", "monitor", default=monitor.DEFAULT)
+    try:
+        selected = monitor.resolve(cfg)
+        return f"{value} (bundled)" if selected.in_process else f"{value} ({selected.path})"
+    except adapter.AdapterError:
+        return f"{value} (not found)"
+
+
+def monitor_lines(cfg, line):
+    try:
+        selected = monitor.resolve(cfg)
+        line(plugins.executable(selected.path), f"worker monitor {selected.name} ({selected.path})")
     except adapter.AdapterError as err:
         line(False, str(err))
 

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-01 19:39'
-updated_date: '2026-11-03 01:47'
+updated_date: '2026-11-03 02:01'
 labels:
   - P1
   - size-M
@@ -40,10 +40,10 @@ Run the suite twice; the temp directory entry count is unchanged. A seeded leak 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 No test leaves entries in the system temp directory after a full run
-- [ ] #2 A guard fails the run and names leaked entries when any remain
-- [ ] #3 Tests run under a per-run TMPDIR that is removed afterward
-- [ ] #4 Two consecutive full runs leave the temp entry count unchanged
+- [x] #1 No test leaves entries in the system temp directory after a full run
+- [x] #2 A guard fails the run and names leaked entries when any remain
+- [x] #3 Tests run under a per-run TMPDIR that is removed afterward
+- [x] #4 Two consecutive full runs leave the temp entry count unchanged
 <!-- AC:END -->
 
 ## Definition of Done
@@ -59,4 +59,6 @@ Run the suite twice; the temp directory entry count is unchanged. A seeded leak 
 
 <!-- SECTION:NOTES:BEGIN -->
 Worker: claude sonnet effort high (wave 3, 2026-11-02)
+
+Worker result: tests/run.py gives each module a private TMPDIR under one per-run dir (ravdo-tests-*), fails a module that leaves entries and names them, then removes the per-run dir. Tests use support.mkdtemp() (module cleanup). Verified: two full runs under a private tmpfs /tmp left 0 entries. Open: command_conformance.scratch() leaks in product code (follow-up in reports/rv-105-handoff.md).
 <!-- SECTION:NOTES:END -->

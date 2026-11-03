@@ -1,10 +1,11 @@
 ---
 id: RV-66
 title: '[CORE-033] Pluggable notifier'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-11-03 02:13'
 labels:
   - P1
   - size-M
@@ -12,8 +13,8 @@ labels:
 milestone: m-9
 dependencies:
   - RV-59
-ordinal: 66000
 priority: high
+ordinal: 66000
 ---
 
 ## Description
@@ -26,3 +27,9 @@ RV-49 notifier gap: route worker BLOCKED, READY, dirty-handoff, idle and gone ev
 <!-- AC:BEGIN -->
 - [ ] #1 Stdout and a synthetic BYO notifier pass event-shape, duplicate-event and failure tests; no external destination is enabled by default, and doctor reports the selected notifier.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude sonnet effort high (2026-11-02)
+<!-- SECTION:NOTES:END -->

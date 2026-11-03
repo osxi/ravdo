@@ -9,6 +9,7 @@ from pathlib import Path
 
 import support  # noqa: F401
 from ravdo import check, check_conformance, check_runner, config, doctor
+from support import slow
 from test_check import project, run
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "ravdo-check-synthetic"
@@ -67,6 +68,7 @@ class EveryRunner(unittest.TestCase):
             found = (cfg.root / "reports/check/result.json").read_text()
             self.assertIn('"failed": ["lint"]', found)
 
+    @slow
     def test_jobs_caps_how_many_run_at_once(self):
         for cfg in self.each(
             f'lint = "{LOCK}"\ntest = "{LOCK}"\n', f'[check.extra]\nthird = "{LOCK}"'
@@ -82,6 +84,7 @@ class EveryRunner(unittest.TestCase):
             rc, out = run(cfg)
             self.assertEqual(rc, 0, out)
 
+    @slow
     def test_a_job_past_the_timeout_is_killed_with_its_children(self):
         sleeper = "sleep 600 & echo $! > child.pid; wait"
         for cfg in self.each(f'lint = "{sleeper}"\ntest = "true"\n'):
@@ -91,6 +94,7 @@ class EveryRunner(unittest.TestCase):
             self.assertIn("timed out", (cfg.root / "reports/check/lint.log").read_text())
             self.assertFalse(check_conformance.alive(int((cfg.root / "child.pid").read_text())))
 
+    @slow
     def test_the_timeout_counts_from_the_job_start(self):
         for cfg in self.each('lint = "sleep 0.7"\ntest = "sleep 0.7"\n'):
             rc, out = run(cfg, timeout=1, jobs=1)
@@ -134,6 +138,7 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(check.call_timeout(0, 10, 4), 70)
 
 
+@slow
 class ConformanceTest(unittest.TestCase):
     def cfg(self) -> config.Config:
         return config.Config(Path(tempfile.mkdtemp()).resolve(), config.DEFAULTS)

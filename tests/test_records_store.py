@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import support
 from ravdo import adapter, board, check, config, doctor, records, records_store
+from support import slow
 
 FIXTURE = support.REPO / "tests/fixtures/ravdo-records-synthetic"
 
@@ -22,6 +23,7 @@ class RecordsStoreTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         (self.root / "ravdo.toml").write_text(f'[records]\nstore = "{FIXTURE}"\n')
 
+    @slow
     def test_bundled_and_byo_pass_the_same_profile_suite(self):
         from ravdo import records_conformance
 

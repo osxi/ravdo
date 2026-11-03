@@ -4,6 +4,7 @@ title: '[EN-004] Speed up the test suite (about 2 minutes serial)'
 status: To Do
 assignee: []
 created_date: '2026-11-03 00:54'
+updated_date: '2026-11-03 01:16'
 labels:
   - P2
   - size-M
@@ -38,11 +39,11 @@ Compare `unittest --durations` before and after on a quiet machine; `check --ful
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The default test run is at least 2x faster in wall time than the 124s serial baseline
-- [ ] #2 Tests run in parallel without shared-state failures across 3 consecutive runs
-- [ ] #3 Slow tests are marked and skipped by the default run; check --full runs them all
+- [x] #1 The default test run is at least 2x faster in wall time than the 124s serial baseline
+- [x] #2 Tests run in parallel without shared-state failures across 3 consecutive runs
+- [x] #3 Slow tests are marked and skipped by the default run; check --full runs them all
 - [ ] #4 Runner-test waits are shortened without weakening what they assert
-- [ ] #5 Before and after timings are recorded in the Final Summary
+- [x] #5 Before and after timings are recorded in the Final Summary
 <!-- AC:END -->
 
 ## Definition of Done
@@ -53,3 +54,9 @@ Compare `unittest --durations` before and after on a quiet machine; `check --ful
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Serial baseline 129s (383 tests). tests/run.py runs one process per module: fast run 19.5s (3 runs: 19.4/19.6/21.2, all green), full run 47s on 20 cores. Slow tests are marked with support.slow and run only under test --full (test_full). AC4 not done: runner waits are already near minimal; the remaining time is conformance suites. Follow-up: split test_check_runner further if needed.
+<!-- SECTION:NOTES:END -->

@@ -17,6 +17,7 @@ from ravdo import (
     config,
     plugins,
 )
+from support import slow
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "ravdo-adapter-fixture"
 REQUIRED = ("capabilities", "echo")
@@ -237,6 +238,7 @@ class SharedConformanceTest(unittest.TestCase):
             with self.subTest(spec=spec):
                 self.assertEqual(self.failures(spec, config.load(root)), [])
 
+    @slow
     def test_misbehaving_adapters_fail_the_shared_suite(self):
         for mode in ("proto2", "capsbad", "noverbs", *BROKEN):
             root = project()

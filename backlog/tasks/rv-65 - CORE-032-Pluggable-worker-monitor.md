@@ -1,10 +1,11 @@
 ---
 id: RV-65
 title: '[CORE-032] Pluggable worker monitor'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-11-03 01:57'
 labels:
   - P1
   - size-M
@@ -12,8 +13,8 @@ labels:
 milestone: m-9
 dependencies:
   - RV-59
-ordinal: 65000
 priority: high
+ordinal: 65000
 ---
 
 ## Description
@@ -26,3 +27,9 @@ RV-49 monitor gap: separate Herdr status probing from core readiness policy unde
 <!-- AC:BEGIN -->
 - [ ] #1 Bundled Herdr and synthetic plain-git/tmux monitors pass shared status/event tests; readiness still requires the handoff marker, commits and clean worktree, and doctor reports the selected monitor.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: codex gpt-6.1-sol effort high (wave 3, 2026-11-02)
+<!-- SECTION:NOTES:END -->

@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Independent synthetic publisher: only appends receipts inside the scratch project."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(os.environ["RAVDO_ROOT"])
+VERBS = ["capabilities", "plan", "publish"]
+
+
+def valid(plan):
+    return (
+        isinstance(plan, dict)
+        and all(isinstance(plan.get(k), str) and plan[k] for k in ("version", "target"))
+        and isinstance(plan.get("actions"), list)
+        and bool(plan["actions"])
+        and all(isinstance(a, str) and a for a in plan["actions"])
+    )
+
+
+def run(verb, args, payload):
+    assert Path.cwd() == ROOT and os.environ["RAVDO_PROTOCOL"] == "1"
+    cfg = json.loads(Path(os.environ["RAVDO_CONFIG"]).read_text())
+    assert cfg["project"]["name"]
+    if verb not in VERBS:
+        return 1, {"error": "unknown verb", "code": "unsupported-verb"}
+    if args:
+        return 1, {"error": "no arguments accepted", "code": "invalid-input"}
+    if verb == "capabilities":
+        return 0, {"protocol": 1, "name": "synthetic", "verbs": VERBS, "publishes": True}
+    plan = payload if verb == "plan" else payload.get("plan")
+    if not valid(
+        {**plan, "actions": ["synthetic"]} if isinstance(plan, dict) and verb == "plan" else plan
+    ):
+        return 1, {"error": "invalid plan", "code": "invalid-input"}
+    if verb == "plan":
+        return 0, {
+            "plan": {
+                "version": plan["version"],
+                "target": plan["target"],
+                "actions": ["Append a synthetic local receipt"],
+            }
+        }
+    if payload.get("authorized") is not True:
+        return 1, {"error": "explicit human authorization required", "code": "invalid-input"}
+    if plan["target"] == "synthetic://failure":
+        return 1, {"error": "synthetic publication failure", "code": "unavailable"}
+    if plan["target"] != "synthetic://local":
+        return 1, {"error": "only synthetic local publication supported", "code": "invalid-input"}
+    with (ROOT / "synthetic-publications.jsonl").open("a") as fh:
+        fh.write(json.dumps(plan) + "\n")
+    return 0, {
+        "version": plan["version"],
+        "target": plan["target"],
+        "published": True,
+        "summary": "Synthetic receipt appended",
+    }
+
+
+try:
+    payload = json.load(sys.stdin)
+    if not isinstance(payload, dict):
+        raise ValueError
+    rc, out = run(sys.argv[1], sys.argv[2:], payload)
+except (ValueError, IndexError):
+    rc, out = 1, {"error": "invalid input", "code": "invalid-input"}
+print(json.dumps(out))
+sys.exit(rc)

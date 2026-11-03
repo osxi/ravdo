@@ -40,7 +40,7 @@ class DoctorBackendsTest(unittest.TestCase):
             "worker monitor: herdr + git (fixed)",
             "notifier: stdout (fixed worker events)",
             "presets: unavailable (not implemented)",
-            "release/publish: unavailable (manual process)",
+            "release/publish: local (bundled, plan-only)",
         ):
             self.assertIn(line, out)
         self.assertEqual(rc, 0, out)
@@ -58,6 +58,7 @@ class DoctorBackendsTest(unittest.TestCase):
                         "worker": "tools/worker",
                         "check": "tools/check",
                         "test": "tools/test",
+                        "release": "tools/release",
                     },
                 }
             }
@@ -70,6 +71,7 @@ class DoctorBackendsTest(unittest.TestCase):
             ("full test command", "test"),
             ("worker launcher", "worker"),
             ("worker monitor", "worker"),
+            ("release/publish", "release"),
         ):
             self.assertIn(f"{seam}: command override -> tools/{command}", out)
         self.assertIn("format command: project shell ([commands].format)", out)

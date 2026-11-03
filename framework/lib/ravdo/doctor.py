@@ -5,6 +5,7 @@ import shutil
 import sys
 
 from . import adapter, board_backend, check_runner, config, plugins, records_store
+from .telemetry import store as telemetry_store
 
 
 def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
@@ -26,6 +27,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     board_lines(cfg, line)
     runner_lines(cfg, line)
     records_lines(cfg, line)
+    telemetry_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
@@ -44,7 +46,6 @@ def backend_lines(cfg: config.Config) -> None:
         active = f"command override -> {override}" if override else default
         print(f"info    {seam}: {active}")
 
-    entry("telemetry store", "jsonl (fixed)")
     entry("check runner", runner_text(cfg), "check")
     for name, label in (
         ("test", "test command"),
@@ -78,6 +79,15 @@ def records_lines(cfg, line):
             store.in_process or plugins.executable(store.path),
             f"records store {store.name} ({where})",
         )
+    except adapter.AdapterError as err:
+        line(False, str(err))
+
+
+def telemetry_lines(cfg, line):
+    try:
+        store = telemetry_store.resolve(cfg)
+        where = "bundled" if store.in_process else str(store.path)
+        line(plugins.executable(store.path), f"telemetry store {store.name} ({where})")
     except adapter.AdapterError as err:
         line(False, str(err))
 

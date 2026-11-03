@@ -341,6 +341,7 @@ class DoctorPluginLineTest(unittest.TestCase):
         bundled = Path(tempfile.mkdtemp())
         # Doctor only inspects the selected store's executable; it must not invoke it.
         write_exe(bundled / "ravdo-records-markdown-files", "#!/bin/sh\nexit 1\n")
+        write_exe(bundled / "ravdo-telemetry-jsonl", "#!/bin/sh\nexit 1\n")
         with (
             contextlib.redirect_stdout(buf),
             patch.object(plugins, "BUNDLED", bundled),

@@ -1,0 +1,55 @@
+# Telemetry store adapters
+
+Reading tier: worker reference (on demand).
+
+The optional `[telemetry] store` setting selects the store used by harvest, manual and git
+outcomes, reports, command timings and check-job timings. Omit it for bundled `jsonl`.
+Set it to a name (`ravdo-telemetry-<name>` in project plugins, bundled plugins, then PATH)
+or an executable path relative to the project root. Missing or invalid selections are
+errors, with no fallback. Doctor resolves the selection and checks executable health
+without calling the adapter. A public telemetry command override does not replace timing
+storage inside other bundled commands.
+
+## Protocol 1 profile
+
+Use ADR-0007's shared transport: one process per call in the project root, JSON object on
+stdin and exactly one JSON object on stdout, diagnostics on stderr. `RAVDO_ROOT`,
+`RAVDO_PROTOCOL=1` and temporary resolved JSON `RAVDO_CONFIG` are supplied by the host.
+The executable must not reparse TOML. Calls have a five-second timeout with process-group
+cleanup, using `adapter.Adapter`. Required verbs:
+
+| Verb | Arguments / input object | Success object |
+| --- | --- | --- |
+| `capabilities` | No arguments, `{}` | `{"protocol":1,"name":"jsonl","verbs":["capabilities","load","append"]}` (use your adapter's name) |
+| `load` | No arguments, `{"collection":"attempts"}` | `{"records":{"synthetic":{"id":"synthetic","count":1}}}`; empty collection is `{ "records": {} }` |
+| `append` | No arguments, `{"collection":"attempts","record":{"id":"synthetic","count":1}}` | `{"written":true}` or `{"written":false}` |
+
+Collections are `attempts`, `outcomes` and `timings`. A record is a JSON object with a
+nonempty text `id`. Loads return exactly one current record per id, with each key matching
+its record's id. Additional record and result fields are preserved or ignored as appropriate.
+The producers retain the existing count/label/id schemas: no prompts, paths, raw session or
+account identifiers. BYO stores receive those same sanitized records; conformance fixtures
+are synthetic. The transport validates the record envelope, not every producer-specific field.
+
+Reads and capabilities must not change project state. Appending an identical current
+record is a no-op returning false; changing an id's record returns true and makes that
+record the latest value. Collections remain independent. Calls are not automatically
+retried. After a successful append, a subsequent load must see it. The bundled JSONL
+store retains its existing sequential append behavior and skips unreadable lines; this
+profile adds no concurrent-write or crash-transaction guarantee. BYO implementations may
+provide stronger guarantees. Invalid collections/record envelopes and unknown verbs must
+fail without mutation: exit 1 with `{"error":"explanation","code":"invalid-input"}`
+or `unsupported-verb`. Other failures use ADR-0007 errors. Explicit telemetry commands
+report store errors and fail; recording a timing always remains best effort, including
+selection, negotiation, malformed output, timeout, signal and storage errors. A failed
+timing write preserves the command's result and never switches to JSONL.
+
+## Conformance
+
+Run `.ravdo/ravdo telemetry conformance [name|path]`. Omit the argument to test the selected
+store. It creates and removes a fresh scratch project and exercises the executable through
+the normal selector. Tests cover capabilities, read-only loads, append, duplicate no-op,
+latest-id-wins, collection isolation, invalid input and unknown verbs.
+`tests/test_telemetry_store.py` gates JSONL in process and as an executable and an independent
+synthetic snapshot store. It also verifies harvest/report/outcome/check/test integration,
+privacy preservation, selection precedence, malformed results and nonfatal timing failures.

@@ -61,7 +61,7 @@ def attempt_record(cfg: Settings, sess: sources.Session) -> dict:
     return rec
 
 
-def git_outcomes(cfg: Settings, db: store.Store, task: str) -> None:
+def git_outcomes(cfg: Settings, db: store.AdapterStore, task: str) -> None:
     """accepted=true when the base branch has this task's merge or done commit subject."""
     if db.load(store.OUTCOMES).get(f"{task}:accepted", {}).get("source") == "manual":
         return
@@ -86,7 +86,7 @@ def outcome_record(task: str, signal: str, value, source: str = "manual") -> dic
 
 
 def run(
-    cfg: Settings, db: store.Store, task: str | None, claude=None, codex=None
+    cfg: Settings, db: store.AdapterStore, task: str | None, claude=None, codex=None
 ) -> tuple[int, int, int]:
     """Harvest a task (all when None). Returns (sessions seen, records written, lines skipped)."""
     seen = written = skipped = 0

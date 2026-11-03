@@ -1,6 +1,7 @@
 """Worker telemetry: harvest session logs, record outcomes and timings, report.
 
-Everything lands in telemetry/*.jsonl (gitignored). Only counts, labels and ids are stored.
+The selected store defaults to telemetry/*.jsonl (gitignored). Only counts, labels and ids
+are stored.
 """
 
 import json
@@ -8,6 +9,7 @@ import sys
 import time
 import uuid
 
+from .. import adapter
 from ..config import Config
 from . import harvest, prices, report, settings, store
 
@@ -19,6 +21,7 @@ USAGE = (
     "  prices [--apply]                   propose price changes from the public pages (network)\n"
     "  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, "
     "period (default: all)\n"
+    "  conformance [name|path]           test the telemetry store profile\n"
 )
 
 
@@ -26,7 +29,7 @@ def record_timing(cfg: Config, name: str, secs: float, ok: bool, full: bool = Fa
     """Append one command timing record. Never raises: telemetry must not break a run."""
     try:
         cfg_set = settings.load(cfg)
-        store.Store(cfg.root).append(
+        store.resolve(cfg).append(
             store.TIMINGS,
             {
                 "id": f"{name}:{store.now()}:{uuid.uuid4().hex[:8]}",
@@ -51,10 +54,24 @@ def timed(cfg: Config, name: str, full: bool, fn) -> int:
 
 
 def main(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -> int:
+    try:
+        return command(argv, cfg, claude, codex, fetch)
+    except adapter.AdapterError as err:
+        print(f"ravdo: {err}", file=sys.stderr)
+        return 1
+
+
+def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -> int:
     cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
+    if cmd == "conformance":
+        from .. import board_conformance
+        from . import conformance
+
+        spec = rest[0] if rest else cfg.get("telemetry", "store", default=store.DEFAULT)
+        return board_conformance.report(conformance.run(spec, cfg))
     if cmd == "prices":
         return prices.main(rest, fetch)
-    cfg_set, db = settings.load(cfg), store.Store(cfg.root)
+    cfg_set, db = settings.load(cfg), store.resolve(cfg)
     if cmd == "harvest" and len(rest) == 1:
         task = None if rest[0] == "--all" else rest[0].upper()
         if task and not cfg_set.task_from_branch(f"feat/{task.lower()}"):

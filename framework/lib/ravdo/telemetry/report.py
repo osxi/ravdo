@@ -7,7 +7,7 @@ from . import store
 DIMENSIONS = ("provider", "model", "effort", "category", "size", "period")
 
 
-def fold_outcomes(db: store.Store) -> dict[str, dict]:
+def fold_outcomes(db: store.AdapterStore) -> dict[str, dict]:
     out: dict[str, dict] = defaultdict(dict)
     for rec in db.load(store.OUTCOMES).values():
         out[rec["task"]][rec["signal"]] = rec["value"]
@@ -20,7 +20,7 @@ def key_of(attempt: dict, dim: str) -> str:
     return str(attempt.get(dim) or "unknown")
 
 
-def summarize(db: store.Store, dim: str) -> list[dict]:
+def summarize(db: store.AdapterStore, dim: str) -> list[dict]:
     outcomes = fold_outcomes(db)
     groups: dict[str, list[dict]] = defaultdict(list)
     for attempt in db.load(store.ATTEMPTS).values():
@@ -48,7 +48,7 @@ def summarize(db: store.Store, dim: str) -> list[dict]:
     return rows
 
 
-def timing_rows(db: store.Store) -> list[dict]:
+def timing_rows(db: store.AdapterStore) -> list[dict]:
     groups: dict[str, list[dict]] = defaultdict(list)
     for rec in db.load(store.TIMINGS).values():
         groups[rec.get("name", "unknown")].append(rec)

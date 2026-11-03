@@ -30,7 +30,7 @@ class DoctorBackendsTest(unittest.TestCase):
         rc, out = self.report()
         for line in (
             "records store markdown-files (bundled)",
-            "telemetry store: jsonl (fixed)",
+            "telemetry store jsonl (bundled)",
             "check runner: bundled",
             "test command: unconfigured",
             "full test command: unconfigured (falls back to test)",
@@ -63,7 +63,7 @@ class DoctorBackendsTest(unittest.TestCase):
             }
         )
         self.assertIn("records store markdown-files (bundled)", out)
-        self.assertIn("telemetry store: jsonl (fixed)", out)
+        self.assertIn("telemetry store jsonl (bundled)", out)
         for seam, command in (
             ("check runner", "check"),
             ("test command", "test"),

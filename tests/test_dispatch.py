@@ -343,6 +343,7 @@ class DoctorPluginLineTest(unittest.TestCase):
         write_exe(bundled / "ravdo-telemetry-jsonl", "#!/bin/sh\nexit 1\n")
         write_exe(bundled / "ravdo-launcher-herdr", "#!/bin/sh\nexit 1\n")
         write_exe(bundled / "ravdo-release-local", "#!/bin/sh\nexit 1\n")
+        write_exe(bundled / "ravdo-monitor-herdr", "#!/bin/sh\nexit 1\n")
         with (
             contextlib.redirect_stdout(buf),
             patch.object(plugins, "BUNDLED", bundled),

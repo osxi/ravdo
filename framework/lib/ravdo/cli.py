@@ -33,6 +33,7 @@ USAGE = """usage: ravdo <command> [args]
   telemetry conformance [name|path]   run the telemetry store conformance suite
   worker launch|watch|conformance   launch a task worker / watch Herdr / test a launcher
   release plan|publish|conformance   plan a release / submit a human-authorized plan / test adapter
+  worker monitor conformance [name|path]   run the worker monitor conformance suite
   scan                    privacy scan
   spelling | hotspots     US wording lint or configured file line budgets
   docs-budget             agent-facing document word budgets

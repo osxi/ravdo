@@ -181,10 +181,8 @@ class LaunchTest(WorkerTestBase):
         git(self.wt, "commit", "--allow-empty", "-qm", "worker change")
         handoff = self.wt / "reports" / "rv-8-handoff.md"
         handoff.write_text("HANDOFF COMPLETE\n")
-        with (
-            patch.object(worker, "agent_status", side_effect=["idle", "gone"]),
-            patch.object(worker.time, "sleep"),
-        ):
+        (self.state / "status").write_text("idle gone")
+        with patch.object(worker.time, "sleep"):
             rc, out, err = self.run_worker("watch", "rv8", str(self.wt), str(handoff))
         self.assertEqual(rc, 0, err)
         self.assertIn("READY: 1 commits", out)
@@ -521,7 +519,7 @@ class WatchTest(WorkerTestBase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             rc = worker.watch(
-                "rv8", self.wt, self.handoff, *extra, interval=0, idle_polls=idle_polls
+                self.cfg, "rv8", self.wt, self.handoff, *extra, interval=0, idle_polls=idle_polls
             )
         return rc, out.getvalue().splitlines()
 

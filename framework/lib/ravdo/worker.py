@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import adapter, board_backend, config, launcher, monitor
+from . import adapter, board_backend, config, launcher, monitor, notifier
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
 FILES = FRAMEWORK / "worker"
@@ -36,7 +36,8 @@ WATCH_USAGE = (
 )
 USAGE = (
     f"{LAUNCH_USAGE}\n{WATCH_USAGE}\nusage: ravdo worker conformance [name|path]\n"
-    "usage: ravdo worker monitor conformance [name|path]"
+    "usage: ravdo worker monitor conformance [name|path]\n"
+    "usage: ravdo worker notifier conformance [name|path]"
 )
 
 CODEX_EXTRAS = (
@@ -194,6 +195,18 @@ def last_line(path: Path) -> str:
     return lines[-1] if lines else ""
 
 
+def emit(sink, event: str, agent: str, line: str) -> None:
+    """Print the event line, then route it. Delivery trouble is reported, never fatal."""
+    print(line, flush=True)
+    summary = line[: notifier.SUMMARY_MAX]
+    try:
+        sent = sink.call("notify", payload={"event": event, "worker": agent, "summary": summary})
+        if not sent["delivered"]:
+            print(f"ravdo: notifier {sink.name}: {event} event not delivered", file=sys.stderr)
+    except (adapter.AdapterError, OSError) as err:
+        print(f"ravdo: {err}", file=sys.stderr, flush=True)
+
+
 def watch(
     cfg: config.Config,
     agent: str,
@@ -211,9 +224,11 @@ def watch(
 
     Ready: agent not working, the handoff's last line is HANDOFF COMPLETE, more than `min_commits`
     commits on the branch, a clean worktree and (if given) `must` in the handoff. Codex's sandbox
-    leaves an empty read-only `.aws` placeholder; an untracked `.aws` is not dirt.
+    leaves an empty read-only `.aws` placeholder; an untracked `.aws` is not dirt. Each line is
+    also routed to the selected notifier (docs/process/worker-notifiers.md); that never changes
+    the outcome.
     """
-    selected = monitor.resolve(cfg)
+    selected, sink = monitor.resolve(cfg), notifier.resolve(cfg)
     base = base or config.worker_base(cfg, wt)
     min_commits = int(min_commits)
     idle = 0
@@ -225,7 +240,7 @@ def watch(
         if status == "blocked":
             if not blocked:
                 hint = f" ({result['hint']})" if result.get("hint") else ""
-                print(f"BLOCKED: needs approval{hint}", flush=True)
+                emit(sink, "blocked", agent, f"BLOCKED: needs approval{hint}")
             blocked = True
         else:
             blocked = False
@@ -240,21 +255,26 @@ def watch(
         )
         if status != "working" and done_line and commits > min_commits and has_phrase:
             if not dirt:
-                print(f"READY: {commits} commits", flush=True)
+                emit(sink, "ready", agent, f"READY: {commits} commits")
                 return 0
             if not dirty_said:
-                print(f"HANDOFF COMPLETE but worktree dirty: {' '.join(dirt[:3])}", flush=True)
+                line = f"HANDOFF COMPLETE but worktree dirty: {' '.join(dirt[:3])}"
+                emit(sink, "dirty", agent, line)
             dirty_said = True
         idle = idle + 1 if status in ("idle", "done") else 0
         if idle == idle_polls:
-            print(f"IDLE ~10 min without handoff (commits={commits})", flush=True)
+            emit(sink, "idle", agent, f"IDLE ~10 min without handoff (commits={commits})")
         if status == "gone":
-            print("agent gone", flush=True)
+            emit(sink, "gone", agent, "agent gone")
             return 1
         time.sleep(interval)
 
 
 def main(cfg: config.Config, args: list[str]) -> int:
+    if args[:2] == ["notifier", "conformance"]:
+        from . import notifier_conformance
+
+        return notifier_conformance.main(cfg, args[2:])
     if args[:2] == ["monitor", "conformance"]:
         from . import monitor_conformance
 
@@ -268,6 +288,7 @@ def main(cfg: config.Config, args: list[str]) -> int:
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:
         try:
             monitor.resolve(cfg)  # Fail a missing selection before probing Git or waiting.
+            notifier.resolve(cfg)
             base = config.worker_base(cfg, Path(args[2]))
             return watch(
                 cfg,

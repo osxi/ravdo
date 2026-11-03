@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Synthetic BYO notifier: appends each event to a local file; no network, no external sink."""
+import json
+import os
+import sys
+from pathlib import Path
+
+verb = sys.argv[1] if len(sys.argv) > 1 else ""
+req = json.load(sys.stdin)
+
+def reply(out, rc=0):
+    print(json.dumps(out))
+    sys.exit(rc)
+
+if verb == "capabilities":
+    reply({"protocol": 1, "name": "synthetic", "verbs": ["capabilities", "notify"]})
+if verb != "notify":
+    reply({"error": "unknown verb", "code": "unsupported-verb"}, 1)
+events = ("blocked", "ready", "dirty", "idle", "gone")
+if (len(sys.argv) != 2 or not isinstance(req, dict) or req.get("event") not in events
+        or not isinstance(req.get("worker"), str) or not req["worker"]
+        or not isinstance(req.get("summary"), str) or not req["summary"]
+        or ("task" in req and not isinstance(req["task"], str))):
+    reply({"error": "event, worker and summary required", "code": "invalid-input"}, 1)
+assert Path.cwd() == Path(os.environ["RAVDO_ROOT"])
+assert os.environ["RAVDO_PROTOCOL"] == "1"
+assert isinstance(json.loads(Path(os.environ["RAVDO_CONFIG"]).read_text()), dict)
+sink = Path(os.environ["RAVDO_ROOT"]) / "reports/notifications.jsonl"
+sink.parent.mkdir(exist_ok=True)
+with sink.open("a") as handle:
+    handle.write(json.dumps(req) + "\n")
+reply({"delivered": True})

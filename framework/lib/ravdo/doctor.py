@@ -11,6 +11,7 @@ from . import (
     config,
     launcher,
     monitor,
+    notifier,
     plugins,
     records_store,
     release,
@@ -41,6 +42,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     launcher_lines(cfg, line)
     release_lines(cfg, line)
     monitor_lines(cfg, line)
+    notifier_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
@@ -78,7 +80,7 @@ def backend_lines(cfg: config.Config) -> None:
         "notifier",
         "unknown (worker command override)"
         if plugins.override("worker", cfg)
-        else "stdout (fixed worker events)",
+        else notifier_text(cfg),
     )
     entry("presets", "unavailable (not implemented)")
     entry("release/publish", release_text(cfg), "release")
@@ -158,6 +160,25 @@ def monitor_lines(cfg, line):
     try:
         selected = monitor.resolve(cfg)
         line(plugins.executable(selected.path), f"worker monitor {selected.name} ({selected.path})")
+    except adapter.AdapterError as err:
+        line(False, str(err))
+
+
+def notifier_text(cfg):
+    value = cfg.get("worker", "notifier", default=notifier.DEFAULT)
+    try:
+        selected = notifier.resolve(cfg)
+        return f"{value} (bundled)" if selected.in_process else f"{value} ({selected.path})"
+    except adapter.AdapterError:
+        return f"{value} (not found)"
+
+
+def notifier_lines(cfg, line):
+    try:
+        selected = notifier.resolve(cfg)
+        line(
+            plugins.executable(selected.path), f"worker notifier {selected.name} ({selected.path})"
+        )
     except adapter.AdapterError as err:
         line(False, str(err))
 

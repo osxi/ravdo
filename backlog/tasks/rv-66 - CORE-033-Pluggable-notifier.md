@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-03 02:13'
+updated_date: '2026-11-03 02:22'
 labels:
   - P1
   - size-M
@@ -25,11 +25,13 @@ RV-49 notifier gap: route worker BLOCKED, READY, dirty-handoff, idle and gone ev
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Stdout and a synthetic BYO notifier pass event-shape, duplicate-event and failure tests; no external destination is enabled by default, and doctor reports the selected notifier.
+- [x] #1 Stdout and a synthetic BYO notifier pass event-shape, duplicate-event and failure tests; no external destination is enabled by default, and doctor reports the selected notifier.
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Worker: claude sonnet effort high (2026-11-02)
+
+Notifier seam: notifier.py, notifier_stdout.py, notifier_conformance.py, ravdo-notifier-stdout plugin, worker.watch emit(), doctor, docs worker-notifiers.md. Core still prints every event line; the notifier is an additional delivery sink.
 <!-- SECTION:NOTES:END -->

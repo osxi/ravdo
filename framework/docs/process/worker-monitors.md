@@ -64,7 +64,7 @@ An `idle` or `done` run emits IDLE at 40 polls (about ten minutes); other status
 counter. The default startup delay is 20 seconds and polling interval is 15 seconds. READY returns
 0; gone or a probe error returns 1. Existing precedence is preserved: a blocked or gone worker
 with a complete, committed, clean handoff can still be READY. A backend's `done` alone never is.
-Notification routing is unchanged (RV-66).
+Each event line is also routed to the selected [notifier](worker-notifiers.md).
 
 ## BYO plain Git and tmux
 

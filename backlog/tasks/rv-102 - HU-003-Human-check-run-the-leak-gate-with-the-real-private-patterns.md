@@ -1,10 +1,10 @@
 ---
 id: RV-102
 title: '[HU-003] Human check: run the leak gate with the real private patterns'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-01 18:08'
-updated_date: '2026-11-01 18:08'
+updated_date: '2026-11-03 01:02'
 labels:
   - P1
   - size-S
@@ -38,15 +38,21 @@ The leak job reports ok, not skip, with the patterns file present.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 leak-patterns.local.txt exists locally and is not tracked
-- [ ] #2 The leak job runs and passes against files, paths, messages and all-ref history
+- [x] #1 leak-patterns.local.txt exists locally and is not tracked
+- [x] #2 The leak job runs and passes against files, paths, messages and all-ref history
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Human check done 2026-11-02. leak-patterns.local.txt exists locally (git-ignored, untracked). The leak gate ran, not skipped, and passed across tracked files, paths and all reachable history. check --full green (lint, leak, test), privacy scan clean. No worker handoff or CIR (human task). No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

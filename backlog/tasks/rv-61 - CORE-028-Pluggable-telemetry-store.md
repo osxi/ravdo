@@ -1,11 +1,11 @@
 ---
 id: RV-61
 title: '[CORE-028] Pluggable telemetry store'
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-03 01:51'
+updated_date: '2026-11-03 01:54'
 labels:
   - P1
   - size-M

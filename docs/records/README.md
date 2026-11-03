@@ -44,3 +44,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0021: RV-94: worker launch targets the project it runs in](cir/0021-rv-94-worker-launch-targets-the-project-it-runs-in.md)
 - [CIR-0022: RV-95: worker launch stops at the agent trust prompt](cir/0022-rv-95-worker-launch-stops-at-the-agent-trust-prompt.md)
 - [CIR-0023: RV-96: worker launch bases worktrees on the default branch](cir/0023-rv-96-worker-launch-bases-worktrees-on-the-default-branch.md)
+- [CIR-0024: RV-61 pluggable telemetry store](cir/0024-rv-61-pluggable-telemetry-store.md)

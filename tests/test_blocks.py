@@ -1,6 +1,4 @@
-import tempfile
 import unittest
-from pathlib import Path
 
 import support  # noqa: F401
 from ravdo import blocks
@@ -8,7 +6,7 @@ from ravdo import blocks
 
 class BlocksTest(unittest.TestCase):
     def setUp(self):
-        self.path = Path(tempfile.mkdtemp()) / "AGENTS.md"
+        self.path = support.mkdtemp() / "AGENTS.md"
 
     def test_render_replaces_known_placeholders_only(self):
         self.assertEqual(blocks.render("{{a}} {{b}}", a="1"), "1 {{b}}")

@@ -14,7 +14,7 @@ PLUGIN = support.REPO / "framework" / "plugins" / "ravdo-board-flat-files"
 
 
 def project() -> config.Config:
-    root = Path(tempfile.mkdtemp()).resolve()
+    root = support.mkdtemp().resolve()
     (root / "ravdo.toml").write_text(
         '[project]\nname = "demo"\nprefix = "AB"\n[board]\nbackend = "flat-files"\n'
     )

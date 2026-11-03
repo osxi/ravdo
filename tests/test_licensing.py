@@ -3,7 +3,6 @@
 import contextlib
 import hashlib
 import io
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -34,7 +33,7 @@ def project(
     credits: str | None = "- third_party/lib.txt: Example Author, MIT\n",
     files: dict[str, bytes] | None = None,
 ) -> Path:
-    root = Path(tempfile.mkdtemp())
+    root = support.mkdtemp()
     for rel, data in (files if files is not None else {"third_party/lib.txt": BODY}).items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_bytes(data)
@@ -125,7 +124,7 @@ class WiringTest(unittest.TestCase):
         self.assertIs(config.DEFAULTS["licensing"]["check"], False)
 
     def _steps(self, toml: str) -> list[str]:
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         (root / "ravdo.toml").write_text(toml)
         return [name for name, _ in check.quick_steps(config.load(root))]
 

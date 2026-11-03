@@ -1,7 +1,6 @@
 """Stack detection and the install questions (RV-3): pure functions, no install needed."""
 
 import io
-import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,7 +11,7 @@ from ravdo import init_questions as iq
 
 
 def project(*files: str) -> Path:
-    root = Path(tempfile.mkdtemp(prefix="ravdo-detect-"))
+    root = support.mkdtemp(prefix="ravdo-detect-")
     for rel in files:
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)

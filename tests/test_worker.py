@@ -10,9 +10,7 @@ import json
 import os
 import stat
 import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
@@ -100,7 +98,7 @@ def git(cwd, *args):
 
 class WorkerTestBase(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = support.mkdtemp()
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         herdr = self.bin / "herdr"

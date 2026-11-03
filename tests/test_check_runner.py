@@ -3,7 +3,6 @@ synthetic BYO runner written without ravdo's code (ADR-0007)."""
 
 import contextlib
 import io
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -141,7 +140,7 @@ class SelectionTest(unittest.TestCase):
 @slow
 class ConformanceTest(unittest.TestCase):
     def cfg(self) -> config.Config:
-        return config.Config(Path(tempfile.mkdtemp()).resolve(), config.DEFAULTS)
+        return config.Config(support.mkdtemp().resolve(), config.DEFAULTS)
 
     def test_the_bundled_runner_passes_through_its_executable(self):
         for spec in ("shell", str(check_runner.EXECUTABLE)):
@@ -155,7 +154,7 @@ class ConformanceTest(unittest.TestCase):
         self.assertEqual([r for r in results if not r[1]], [])
 
     def test_a_runner_that_ignores_the_cap_fails_it(self):
-        broken = Path(tempfile.mkdtemp()) / "ravdo-check-nocap"
+        broken = support.mkdtemp() / "ravdo-check-nocap"
         broken.write_text(
             FIXTURE.read_text().replace('req.get("jobs") or len(req["specs"]) or 1', "99")
         )
@@ -173,7 +172,7 @@ class ConformanceTest(unittest.TestCase):
 
 class DoctorTest(unittest.TestCase):
     def report(self, extra: dict) -> tuple[int, str]:
-        root = Path(tempfile.mkdtemp()).resolve()
+        root = support.mkdtemp().resolve()
         (root / ".ravdo").mkdir()
         data = config.merge(config.DEFAULTS, {"project": {"name": "synthetic"}, **extra})
         with contextlib.redirect_stdout(io.StringIO()) as out:

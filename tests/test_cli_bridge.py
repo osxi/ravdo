@@ -4,7 +4,6 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -28,7 +27,7 @@ VERBS = (
 
 
 def project(toml: str = "") -> Path:
-    root = Path(tempfile.mkdtemp()).resolve()
+    root = support.mkdtemp().resolve()
     (root / "ravdo.toml").write_text('[project]\nname = "demo"\nprefix = "AB"\n' + toml)
     return root
 

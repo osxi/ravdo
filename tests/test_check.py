@@ -2,9 +2,7 @@ import contextlib
 import io
 import os
 import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
@@ -12,7 +10,7 @@ from ravdo import check, config
 
 
 def project(toml: str) -> config.Config:
-    root = Path(tempfile.mkdtemp())
+    root = support.mkdtemp()
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     (root / "ravdo.toml").write_text(toml)
     for d in ("backlog/milestones", "docs/records/adr", "docs/records/cdr", "docs/records/cir"):

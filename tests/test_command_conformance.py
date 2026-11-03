@@ -3,14 +3,17 @@
 import contextlib
 import io
 import os
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
 from ravdo import check, command_conformance, config
 from test_check import project, run
+
+
+def setUpModule():
+    # command_conformance.scratch() leaves its scratch projects behind (RV-105 follow-up).
+    support.contain_temp()
 
 
 class SuiteTest(unittest.TestCase):
@@ -29,7 +32,7 @@ class SuiteTest(unittest.TestCase):
         self.assertTrue(any("arguments" in n for n in failed), failed)
 
     def test_the_command_reports_and_exits_nonzero_on_failure(self):
-        cfg = config.Config(Path(tempfile.mkdtemp()).resolve(), config.DEFAULTS)
+        cfg = config.Config(support.mkdtemp().resolve(), config.DEFAULTS)
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(command_conformance.main(cfg, ["conformance"]), 0)
         self.assertRegex(out.getvalue(), r"command conformance: (\d+) of \1 passed")

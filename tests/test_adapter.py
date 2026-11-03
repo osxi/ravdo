@@ -1,7 +1,6 @@
 """The shared adapter transport and conformance harness (ADR-0007), for named and path adapters."""
 
 import os
-import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -25,7 +24,7 @@ BROKEN = ("nojson", "twoobjects", "array", "noerror", "exit3", "signal")
 
 
 def project(toml: str = "") -> Path:
-    root = Path(tempfile.mkdtemp()).resolve()
+    root = support.mkdtemp().resolve()
     (root / "ravdo.toml").write_text('[project]\nname = "demo"\nprefix = "AB"\n' + toml)
     return root
 
@@ -176,7 +175,7 @@ class NoFallbackTest(unittest.TestCase):
     def test_discovery_prefers_the_project_then_bundled_then_path(self):
         root = project()
         install(root, "synthetic", "good")
-        bundled, on_path = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        bundled, on_path = support.mkdtemp(), support.mkdtemp()
         for folder, names in (
             (bundled, ("good", "bundled")),
             (on_path, ("good", "bundled", "onpath")),

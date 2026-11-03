@@ -3,7 +3,6 @@
 import contextlib
 import io
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -25,7 +24,7 @@ class TestApiKeyPattern(unittest.TestCase):
 
 class TestScan(unittest.TestCase):
     def repo(self, name: str, text: str) -> Path:
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         subprocess.run(["git", "init", "-q", str(root)], check=True)
         (root / name).write_text(text, encoding="utf-8")
         return root
@@ -47,7 +46,7 @@ class TestScan(unittest.TestCase):
             self.assertEqual(privacy_scan.main(ok), 0)
 
     def test_skip_prefixes(self):
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         subprocess.run(["git", "init", "-q", str(root)], check=True)
         (root / "vendor").mkdir()
         (root / "vendor/a.txt").write_text("x@corp.test\n")  # privacy-ok

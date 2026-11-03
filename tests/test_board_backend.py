@@ -4,7 +4,6 @@ import contextlib
 import io
 import os
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -18,7 +17,7 @@ FAKE_CLI = {"RAVDO_BACKLOG_CLI": str(FIXTURES / "fake-backlog")}
 
 
 def project(toml: str = "") -> Path:
-    root = Path(tempfile.mkdtemp()).resolve()
+    root = support.mkdtemp().resolve()
     (root / "ravdo.toml").write_text('[project]\nname = "demo"\nprefix = "AB"\n' + toml)
     return root
 
@@ -39,7 +38,7 @@ class ResolveTest(unittest.TestCase):
     def test_the_default_is_the_bundled_backlog_md_backend_with_no_configuration(self):
         backend = board_backend.resolve(config.load(project()))
         self.assertEqual(backend.name, "backlog-md")
-        self.assertEqual(board_backend.for_root(Path(tempfile.mkdtemp())).name, "backlog-md")
+        self.assertEqual(board_backend.for_root(support.mkdtemp()).name, "backlog-md")
 
     def test_a_name_resolves_to_ravdo_board_name_in_the_plugin_lookup(self):
         root = project('[board]\nbackend = "ref"\n')
@@ -72,7 +71,7 @@ class ResolveTest(unittest.TestCase):
 
 class BacklogMdShapeTest(unittest.TestCase):
     def test_tasks_come_back_in_the_normalized_shape(self):
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         (root / "backlog/tasks").mkdir(parents=True)
         (root / "backlog/tasks/ab-3 - t.md").write_text(
             "---\nid: AB-3\ntitle: '[X-1] Thing'\nstatus: In Progress\n"
@@ -124,7 +123,7 @@ class ConformanceTest(unittest.TestCase):
         self.assertConforms(str(REFERENCE))
 
     def test_a_broken_backend_fails_the_suite(self):
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         broken = root / "ravdo-board-broken"
         broken.write_text('#!/bin/sh\necho "{}"\n')
         broken.chmod(0o755)
@@ -242,7 +241,7 @@ class TelemetryTaskMetaTest(unittest.TestCase):
 
 class BacklogMdCreateVerbTest(unittest.TestCase):
     def test_create_verb_passes_fields_to_the_cli_under_the_lock(self):
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         with patch.dict(os.environ, FAKE_CLI), contextlib.redirect_stdout(io.StringIO()):
             backend = board_backend.for_root(root)
             backend.call("init", payload={"name": "demo", "prefix": "AB"})

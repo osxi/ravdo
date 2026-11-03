@@ -1,7 +1,6 @@
 import contextlib
 import io
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,7 +10,7 @@ from ravdo import config, init, install, records
 
 def fake_repo() -> Path:
     """A copy-free stand-in for the ravdo repo: framework/VERSION plus ravdo.toml in self mode."""
-    root = Path(tempfile.mkdtemp())
+    root = support.mkdtemp()
     (root / "framework").mkdir()
     (root / "framework/VERSION").write_text("0.0.1\n")
     (root / "ravdo.toml").write_text(
@@ -44,7 +43,7 @@ class InitSelfTest(unittest.TestCase):
 
     def test_refuses_outside_the_ravdo_repo_and_without_self_mode(self):
         with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(init.init_self(Path(tempfile.mkdtemp())), 1)
+            self.assertEqual(init.init_self(support.mkdtemp()), 1)
             root = fake_repo()
             (root / "ravdo.toml").write_text('[project]\nname = "x"\n')
             self.assertEqual(init.init_self(root), 1)

@@ -1,11 +1,11 @@
 ---
 id: RV-110
 title: '[CORE-065] Telemetry counts advisor iterations as their own model'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-03 02:07'
-updated_date: '2026-11-03 02:15'
+updated_date: '2026-11-03 02:19'
 labels:
   - P1
   - size-S

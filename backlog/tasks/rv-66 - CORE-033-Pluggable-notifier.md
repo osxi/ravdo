@@ -1,11 +1,11 @@
 ---
 id: RV-66
 title: '[CORE-033] Pluggable notifier'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-03 02:22'
+updated_date: '2026-11-03 02:25'
 labels:
   - P1
   - size-M

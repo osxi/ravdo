@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import config, dispatch, worker
+from ravdo import config, dispatch, launcher_herdr, worker
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -61,6 +61,9 @@ elif argv[:2] == ["agent", "send-keys"]:
     open(os.path.join(state, "trusted"), "w").close()
     out({})
 elif argv[:2] == ["agent", "read"]:
+    if os.environ.get("FAKE_READ_FAILS"):
+        print("pane unavailable", file=sys.stderr)
+        sys.exit(1)
     print(os.environ.get("FAKE_PANE") or "Do you trust the files in this folder?")
 elif argv[:2] == ["agent", "wait"]:
     out({})
@@ -123,7 +126,7 @@ class WorkerTestBase(unittest.TestCase):
         patcher = patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
-        settle = patch.object(worker, "SETTLE_SECONDS", 0)
+        settle = patch.object(launcher_herdr, "SETTLE_SECONDS", 0)
         settle.start()
         self.addCleanup(settle.stop)
         for var in (
@@ -158,7 +161,7 @@ class LaunchTest(WorkerTestBase):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "base")
         self.cfg = config.load(self.root)
-        original = worker.herdr_json
+        original = launcher_herdr.herdr_json
 
         def create(*args):
             if args[:2] == ("worktree", "create"):
@@ -173,7 +176,7 @@ class LaunchTest(WorkerTestBase):
                 )
             return original(*args)
 
-        with patch.object(worker, "herdr_json", side_effect=create):
+        with patch.object(launcher_herdr, "herdr_json", side_effect=create):
             rc, out, err = self.launch()
         self.assertEqual(rc, 0, err)
         git(self.wt, "add", "-A")
@@ -469,6 +472,13 @@ class LaunchTest(WorkerTestBase):
         os.environ["FAKE_PANE"] = "Working on the task..."
         rc, out, err = self.launch()
         self.assertEqual(rc, 0, err)
+
+    def test_failed_startup_read_is_not_reported_as_success(self):
+        with patch.dict(os.environ, {"FAKE_READ_FAILS": "1"}):
+            rc, out, err = self.launch()
+        self.assertEqual(rc, 1)
+        self.assertNotIn("launched", out)
+        self.assertIn("pane unavailable", err)
 
     def test_worker_runs_through_the_dispatch_table(self):
         self.assertIn("worker", dispatch.BUILTINS)

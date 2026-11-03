@@ -339,9 +339,10 @@ class DoctorPluginLineTest(unittest.TestCase):
         cfg = config.load(root)
         buf = io.StringIO()
         bundled = Path(tempfile.mkdtemp())
-        # Doctor only inspects the selected store's executable; it must not invoke it.
+        # Doctor only inspects selected executables; it must not invoke them.
         write_exe(bundled / "ravdo-records-markdown-files", "#!/bin/sh\nexit 1\n")
         write_exe(bundled / "ravdo-telemetry-jsonl", "#!/bin/sh\nexit 1\n")
+        write_exe(bundled / "ravdo-launcher-herdr", "#!/bin/sh\nexit 1\n")
         with (
             contextlib.redirect_stdout(buf),
             patch.object(plugins, "BUNDLED", bundled),
@@ -367,7 +368,7 @@ class DoctorPluginLineTest(unittest.TestCase):
         (root / ".ravdo").mkdir()
         rc, out = self.doctor(root)
         self.assertIn("MISSING override scan -> tools/gone.sh", out)
-        self.assertIn("plugins: ravdo-records-markdown-files (.ravdo/plugins)", out)
+        self.assertIn("ravdo-records-markdown-files (.ravdo/plugins)", out)
         self.assertEqual(rc, 1)
 
 

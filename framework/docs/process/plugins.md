@@ -183,3 +183,9 @@ wave of jobs plus a minute. A bundled runner prints each job as it ends; for a r
 `ravdo` prints the jobs after it exits. `ravdo check conformance [name|path]` runs the suite;
 `tests/fixtures/ravdo-check-synthetic` is a stdlib-only example. `ravdo doctor` names the
 effective runner and checks the file, without calling it.
+
+## Worker launchers
+
+`[worker] launcher` selects `ravdo-launcher-<name>` or an executable path; Herdr is bundled.
+`ravdo worker conformance [name|path]` checks the same launch-result and failure profile against
+Herdr and BYO launchers. See the [profile, conformance fixtures and Git/tmux guide](worker-launchers.md).

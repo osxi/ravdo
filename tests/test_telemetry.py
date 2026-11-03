@@ -314,7 +314,12 @@ def advisor_session(base: Path, name: str, cwd: str, branch: str, advisor: bool 
     def turn(mid: str, ts: str, extra: list[dict]) -> dict:
         usage = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100}
         usage["cache_creation_input_tokens"] = 7
-        usage["iterations"] = [iteration("message", 10, 5, 100, 7), *extra]
+        # like real logs: top-level usage is the sum of the message iterations
+        usage["iterations"] = [
+            iteration("message", 4, 2, 40, 3),
+            *extra,
+            iteration("message", 6, 3, 60, 4),
+        ]
         return {
             "type": "assistant",
             "cwd": cwd,

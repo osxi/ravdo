@@ -1,9 +1,7 @@
 import contextlib
 import io
 import json
-import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
 import support
@@ -80,7 +78,7 @@ class ParserTest(unittest.TestCase):
 
 class RefreshTest(unittest.TestCase):
     def setUp(self):
-        self.path = Path(tempfile.mkdtemp()) / "telemetry_prices.json"
+        self.path = support.mkdtemp() / "telemetry_prices.json"
 
     def refresh(self, argv, today=TODAY, **pages):
         out, err = io.StringIO(), io.StringIO()

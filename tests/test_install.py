@@ -5,10 +5,8 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
 import tomllib
 import unittest
-from pathlib import Path
 
 import support
 from ravdo import init
@@ -25,7 +23,7 @@ class Sandbox:
     """A temp dir with a private git config, and helpers that run git and ravdo in a target."""
 
     def __init__(self):
-        self.base = Path(tempfile.mkdtemp(prefix="ravdo-install-"))
+        self.base = support.mkdtemp(prefix="ravdo-install-")
         (self.base / "gitconfig").write_text(GITCONFIG)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("RAVDO_", "GIT_"))}
         self.env.update(

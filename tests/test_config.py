@@ -1,4 +1,3 @@
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -9,7 +8,7 @@ from ravdo import config
 
 class ConfigTest(unittest.TestCase):
     def project(self, toml: str) -> Path:
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         (root / "ravdo.toml").write_text(toml)
         return root
 
@@ -36,7 +35,7 @@ class ConfigTest(unittest.TestCase):
         with patch.dict("os.environ", {}, clear=False):
             with patch.dict("os.environ", {"RAVDO_ROOT": ""}):
                 self.assertEqual(config.find_root(deep), root.resolve())
-            self.assertIsNone(config.find_root(Path(tempfile.mkdtemp())))
+            self.assertIsNone(config.find_root(support.mkdtemp()))
         with patch.dict("os.environ", {"RAVDO_ROOT": str(root)}):
             self.assertEqual(config.find_root(Path("/")), root.resolve())
 
@@ -55,7 +54,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_missing_config_is_an_error(self):
         with self.assertRaises(FileNotFoundError):
-            config.load(Path(tempfile.mkdtemp()))
+            config.load(support.mkdtemp())
 
 
 if __name__ == "__main__":

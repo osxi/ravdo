@@ -4,7 +4,6 @@ import contextlib
 import io
 import json
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -36,7 +35,7 @@ NOTES = (
 
 class ResumeTest(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
+        self.root = support.mkdtemp()
         (self.root / "ravdo.toml").write_text('[project]\nprefix = "RV"\n', encoding="utf-8")
         sh(self.root, "init", "-q", "-b", "main")
         sh(self.root, "config", "user.email", "nobody")

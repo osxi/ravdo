@@ -10,7 +10,6 @@ import os
 import signal
 import stat
 import subprocess
-import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -32,7 +31,7 @@ def write_exe(path: Path, body: str, executable: bool = True) -> Path:
 
 
 def project(toml: str = '[project]\nname = "demo"\nprefix = "dm"\n') -> Path:
-    root = Path(tempfile.mkdtemp())
+    root = support.mkdtemp()
     (root / "ravdo.toml").write_text(toml, encoding="utf-8")
     return root
 
@@ -56,7 +55,7 @@ print(cfg["project"]["name"], cfg["ravdo"]["protocol"], *sys.argv[1:])
 
 class CliRun(unittest.TestCase):
     def setUp(self):
-        self.bin = Path(tempfile.mkdtemp())  # a PATH entry of our own
+        self.bin = support.mkdtemp()  # a PATH entry of our own
 
     def ravdo(
         self, root: Path | None, *args: str, cwd: Path | None = None
@@ -67,7 +66,7 @@ class CliRun(unittest.TestCase):
             env["RAVDO_ROOT"] = str(root)
         return subprocess.run(
             [str(RAVDO), *args],
-            cwd=cwd or root or tempfile.mkdtemp(),
+            cwd=cwd or root or support.mkdtemp(),
             env=env,
             capture_output=True,
             text=True,
@@ -214,7 +213,7 @@ class ResolutionOrderTest(CliRun):
 
     def test_find_order_is_project_then_bundled_then_path(self):
         root = project()
-        bundled = Path(tempfile.mkdtemp())
+        bundled = support.mkdtemp()
         cfg = config.load(root)
         on_path = write_exe(self.bin / "ravdo-t", "#!/bin/sh\n")
         with (
@@ -338,7 +337,7 @@ class DoctorPluginLineTest(unittest.TestCase):
     def doctor(self, root: Path) -> tuple[int, str]:
         cfg = config.load(root)
         buf = io.StringIO()
-        bundled = Path(tempfile.mkdtemp())
+        bundled = support.mkdtemp()
         # Doctor only inspects the selected store's executable; it must not invoke it.
         write_exe(bundled / "ravdo-records-markdown-files", "#!/bin/sh\nexit 1\n")
         with (

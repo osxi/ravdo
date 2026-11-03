@@ -1,6 +1,5 @@
 """Migration runner, changelog reader, version compare and the ravdo.toml shape check."""
 
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -29,7 +28,7 @@ CHANGELOG = """# Changelog
 
 
 def make_project(files: dict[str, str]) -> Path:
-    project = Path(tempfile.mkdtemp())
+    project = support.mkdtemp()
     folder = project / ".ravdo" / "migrations"
     folder.mkdir(parents=True)
     for name, version in files.items():
@@ -66,7 +65,7 @@ class MigrationTests(unittest.TestCase):
 
     def test_nothing_pending_when_equal_or_no_folder(self):
         self.assertEqual(self.ids("0.3.0", "0.3.0"), [])
-        self.assertEqual(migrations.pending(Path(tempfile.mkdtemp()), "0.0.1", "9.0.0"), [])
+        self.assertEqual(migrations.pending(support.mkdtemp(), "0.0.1", "9.0.0"), [])
 
     def test_run_applies_in_order_once_and_rerun_is_noop(self):
         applied = migrations.run(self.project, "0.0.1", "0.2.0")

@@ -1,6 +1,5 @@
 import contextlib
 import io
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,7 +9,7 @@ from ravdo.markdown_records import INDEX  # noqa: E402
 
 
 def tree() -> Path:
-    d = Path(tempfile.mkdtemp())
+    d = support.mkdtemp()
     for k in (
         "docs/records/adr",
         "docs/records/cdr",

@@ -2,7 +2,6 @@
 
 import contextlib
 import io
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -61,7 +60,7 @@ def run(fn, *args):
 
 class HandoffTest(unittest.TestCase):
     def digest(self, text):
-        path = Path(tempfile.mkdtemp()) / "h.md"
+        path = support.mkdtemp() / "h.md"
         path.write_text(text, encoding="utf-8")
         return run(brief.handoff_main, [str(path)])
 
@@ -108,7 +107,7 @@ class BriefListTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def test_ready_brief_one_line_per_task(self):
-        rc, out, _ = run(board.main, ["--brief"], Path(tempfile.mkdtemp()))
+        rc, out, _ = run(board.main, ["--brief"], support.mkdtemp())
         self.assertEqual(rc, 0)
         self.assertEqual(out.splitlines(), ["RV-1  [X-1] title 1  P1,lane-core"])
 

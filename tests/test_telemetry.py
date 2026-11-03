@@ -1,8 +1,8 @@
 import contextlib
 import io
 import json
+import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -23,7 +23,7 @@ def git(root, *args):
 
 
 def make_project() -> config.Config:
-    root = Path(tempfile.mkdtemp()).resolve()
+    root = support.mkdtemp().resolve()
     git(root, "init", "-q", "-b", "main")
     (root / "ravdo.toml").write_text(
         '[project]\nname = "demo"\nprefix = "AB"\n[board.roadmap_categories]\nCORE = "core"\n'
@@ -141,8 +141,8 @@ def run(cfg, argv, **kw):
 class TelemetryTest(unittest.TestCase):
     def setUp(self):
         self.cfg = make_project()
-        self.claude = Path(tempfile.mkdtemp())
-        self.codex = Path(tempfile.mkdtemp())
+        self.claude = support.mkdtemp()
+        self.codex = support.mkdtemp()
         self.root = str(self.cfg.root)
         claude_session(self.claude, "s1", self.root, "feat/ab-7-thing")
         codex_session(self.codex, "c1", self.root, "feat/ab-7-thing")
@@ -184,6 +184,7 @@ class TelemetryTest(unittest.TestCase):
 
     def test_worktree_sessions_count_and_other_dirs_do_not(self):
         wt = self.cfg.root.parent / (self.cfg.root.name + "-wt")
+        self.addCleanup(shutil.rmtree, wt, True)
         git(self.cfg.root, "worktree", "add", "-q", str(wt), "feat/ab-7-thing")
         claude_session(self.claude, "wt", str(wt / "src"), "feat/ab-7-thing")
         self.assertIn("harvested 3", self.harvest()[1])
@@ -277,7 +278,7 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(sources.peek_cwd(self.claude / "proj" / "missing.jsonl"), "")
 
     def test_ignore_rules_cover_the_store_but_not_the_package(self):
-        root = Path(tempfile.mkdtemp())
+        root = support.mkdtemp()
         git(root, "init", "-q")
         block = (support.REPO / "framework/templates/blocks/gitignore.txt").read_text()
         (root / ".gitignore").write_text(block)

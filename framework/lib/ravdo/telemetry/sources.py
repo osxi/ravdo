@@ -28,6 +28,8 @@ class Session:
     turns: int = 0
     tokens: dict = field(default_factory=lambda: dict.fromkeys(TOKEN_KEYS, 0))
     skipped: int = 0
+    # Tokens of /advisor calls by the advisor's model; the top-level usage excludes them.
+    advisor: dict = field(default_factory=dict)
 
 
 def claude_dir() -> Path:
@@ -60,6 +62,26 @@ def records(path: Path):
 
 def num(value) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
+
+
+def add_advisor(sess: Session, usage: dict) -> None:
+    """Add the advisor_message iterations of one message's usage, per advisor model."""
+    iterations = usage.get("iterations")
+    for it in iterations if isinstance(iterations, list) else []:
+        if not isinstance(it, dict) or it.get("type") != "advisor_message":
+            continue
+        counts = {
+            "input": num(it.get("input_tokens")),
+            "output": num(it.get("output_tokens")),
+            "cache_read": num(it.get("cache_read_input_tokens")),
+            "cache_write": num(it.get("cache_creation_input_tokens")),
+        }
+        if not any(counts.values()):
+            continue
+        model = it.get("model")
+        into = sess.advisor.setdefault(model if isinstance(model, str) else "unknown", {})
+        for key, value in counts.items():
+            into[key] = into.get(key, 0) + value
 
 
 def stamp(sess: Session, ts) -> None:
@@ -109,6 +131,7 @@ def parse_claude(path: Path) -> Session:
         if isinstance(usage, dict):
             last_usage[str(msg.get("id") or f"line{n}")] = usage
     for usage in last_usage.values():
+        add_advisor(sess, usage)
         sess.tokens["input"] += num(usage.get("input_tokens"))
         sess.tokens["output"] += num(usage.get("output_tokens"))
         sess.tokens["cache_read"] += num(usage.get("cache_read_input_tokens"))

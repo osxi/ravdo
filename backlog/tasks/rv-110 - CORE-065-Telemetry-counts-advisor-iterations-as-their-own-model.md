@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-03 02:07'
-updated_date: '2026-11-03 02:08'
+updated_date: '2026-11-03 02:15'
 labels:
   - P1
   - size-S
@@ -24,9 +24,9 @@ Claude Code's /advisor adds advisor_message iterations (other model, e.g. opus) 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Harvest sums usage.iterations of type advisor_message per advisor model, separate from the worker model
-- [ ] #2 Report cost includes advisor tokens priced by their model and shows an advisor column or dimension
-- [ ] #3 A synthetic session fixture with advisor iterations is covered by tests; sessions without advisor are unchanged
+- [x] #1 Harvest sums usage.iterations of type advisor_message per advisor model, separate from the worker model
+- [x] #2 Report cost includes advisor tokens priced by their model and shows an advisor column or dimension
+- [x] #3 A synthetic session fixture with advisor iterations is covered by tests; sessions without advisor are unchanged
 <!-- AC:END -->
 
 ## Definition of Done
@@ -42,4 +42,6 @@ Claude Code's /advisor adds advisor_message iterations (other model, e.g. opus) 
 
 <!-- SECTION:NOTES:BEGIN -->
 Worker: claude sonnet effort high (2026-11-02)
+
+Advisor iterations summed per model into attempt.advisor; report adds advisor_tokens and cost_usd. Exact-id prices only (dated ids: RV-75).
 <!-- SECTION:NOTES:END -->

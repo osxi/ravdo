@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from . import store
+from . import prices, store
 
 DIMENSIONS = ("provider", "model", "effort", "category", "size", "period")
 
@@ -20,7 +20,26 @@ def key_of(attempt: dict, dim: str) -> str:
     return str(attempt.get(dim) or "unknown")
 
 
-def summarize(db: store.AdapterStore, dim: str) -> list[dict]:
+def attempt_cost(table: dict, attempt: dict) -> float | None:
+    """Worker tokens at the worker model's price plus advisor tokens at each advisor model's."""
+    parts = [(attempt.get("tokens", {}), str(attempt.get("model") or "unknown"))]
+    parts += [(t, m) for m, t in (attempt.get("advisor") or {}).items()]
+    costs = [prices.cost(table, tokens, model) for tokens, model in parts]
+    return None if None in costs else sum(costs)
+
+
+def advisor_tokens(attempt: dict) -> int:
+    return sum(sum(t.values()) for t in (attempt.get("advisor") or {}).values())
+
+
+def group_cost(table: dict, items: list[dict]):
+    """Summed USD, or 'unknown' when any attempt used a model without a price."""
+    costs = [attempt_cost(table, a) for a in items]
+    return "unknown" if None in costs else round(sum(costs), 6)
+
+
+def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> list[dict]:
+    table = prices.models() if rates is None else rates
     outcomes = fold_outcomes(db)
     groups: dict[str, list[dict]] = defaultdict(list)
     for attempt in db.load(store.ATTEMPTS).values():
@@ -34,7 +53,9 @@ def summarize(db: store.AdapterStore, dim: str) -> list[dict]:
             {
                 dim: key,
                 "attempts": len(items),
-                "tokens": sum(sum(a.get("tokens", {}).values()) for a in items),
+                "tokens": sum(sum(a.get("tokens", {}).values()) + advisor_tokens(a) for a in items),
+                "advisor_tokens": sum(advisor_tokens(a) for a in items),
+                "cost_usd": group_cost(table, items),
                 "avg_minutes": round(
                     sum(a.get("duration_s", 0) for a in items) / len(items) / 60, 1
                 ),

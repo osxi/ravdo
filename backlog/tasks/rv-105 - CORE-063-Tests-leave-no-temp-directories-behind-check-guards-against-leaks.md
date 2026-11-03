@@ -1,11 +1,11 @@
 ---
 id: RV-105
 title: '[CORE-063] Tests leave no temp directories behind; check guards against leaks'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-01 19:39'
-updated_date: '2026-11-03 02:01'
+updated_date: '2026-11-03 02:04'
 labels:
   - P1
   - size-M

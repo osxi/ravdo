@@ -1,11 +1,11 @@
 ---
 id: RV-64
 title: '[CORE-031] Pluggable worker launcher'
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-03 01:54'
+updated_date: '2026-11-03 01:57'
 labels:
   - P1
   - size-M

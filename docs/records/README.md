@@ -48,3 +48,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0025: RV-64 pluggable worker launcher](cir/0025-rv-64-pluggable-worker-launcher.md)
 - [CIR-0026: RV-105 tests leave no temp directories](cir/0026-rv-105-tests-leave-no-temp-directories.md)
 - [CIR-0027: RV-68 release and publish adapter profile](cir/0027-rv-68-release-and-publish-adapter-profile.md)
+- [CIR-0028: RV-65 pluggable worker monitor](cir/0028-rv-65-pluggable-worker-monitor.md)

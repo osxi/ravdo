@@ -1,11 +1,11 @@
 ---
 id: RV-65
 title: '[CORE-032] Pluggable worker monitor'
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-03 02:09'
+updated_date: '2026-11-03 02:13'
 labels:
   - P1
   - size-M

@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Independent synthetic plain Git/tmux launcher for the shared conformance suite.
+
+Only fixture agents/terminals are supported; not a production interactive launcher.
+"""
+
+import json
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+
+def launch(req):
+    # Validate before creating anything, independently of the host's Python profile.
+    for key in ("name", "task", "branch", "label", "kind", "model", "effort", "contract", "handoff"):
+        if not isinstance(req.get(key), str) or not req[key]:
+            raise ValueError(f"invalid {key}")
+    for item in [*req["permissions"], {"path": req["handoff"], "content": ""}]:
+        path = Path(item["path"])
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("paths must be worktree-relative")
+    root = Path(os.environ["RAVDO_ROOT"])
+    cfg = json.loads(Path(os.environ["RAVDO_CONFIG"]).read_text())
+    base = cfg["policy"]["base_branch"] or subprocess.run(
+        ["git", "symbolic-ref", "--short", "HEAD"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+    wt = root.parent / req["branch"].replace("/", "-")
+    subprocess.run(["git", "worktree", "add", "-qb", req["branch"], str(wt), base], check=True, capture_output=True)
+    (wt / "reports").mkdir()
+    for item in req["permissions"]:
+        target = wt / item["path"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(item["content"])
+    command = [req["kind"], *req["agent_args"], req["contract"].replace("{worktree}", str(wt))]
+    if sys.argv[0].endswith("tmux"):
+        command = ["tmux", "new-session", "-d", "-s", req["name"], "-c", str(wt), shlex.join(command)]
+    done = subprocess.run(command, cwd=wt, capture_output=True, text=True, timeout=10)
+    if done.returncode:
+        raise RuntimeError(f"launch failed; retained checkout {wt}: {done.stderr or done.stdout}")
+    return {"worker": req["name"], "worktree": str(wt), "handoff": str(wt / req["handoff"]), "base": base}
+
+
+verb = sys.argv[1] if len(sys.argv) > 1 else ""
+rc = 0
+if verb == "capabilities":
+    out = {"protocol": 1, "name": "synthetic-git-tmux", "verbs": ["capabilities", "launch"]}
+elif verb == "launch":
+    try:
+        out = launch(json.load(sys.stdin))
+    except (ValueError, KeyError, TypeError) as err:
+        rc, out = 1, {"error": str(err), "code": "invalid-input"}
+    except (RuntimeError, OSError, subprocess.SubprocessError) as err:
+        rc, out = 1, {"error": str(err)}
+else:
+    rc, out = 1, {"error": f"unknown verb {verb}", "code": "unsupported-verb"}
+print(json.dumps(out))
+sys.exit(rc)

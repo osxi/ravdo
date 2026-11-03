@@ -1,0 +1,172 @@
+"""The launcher profile and its internal worker caller use the shared transport."""
+
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import support  # noqa: F401
+from ravdo import adapter, config, doctor, launcher, launcher_herdr, worker
+
+
+class LauncherSelectionTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        (self.root / ".ravdo").mkdir()
+        self.data = config.merge(config.DEFAULTS, {"project": {"name": "synthetic"}})
+
+    def cfg(self, value):
+        return config.Config(self.root, config.merge(self.data, {"worker": {"launcher": value}}))
+
+    def test_worker_calls_selected_launcher_with_contract_and_permissions(self):
+        exe = self.root / "launcher"
+        exe.write_text("""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+if sys.argv[1] == "capabilities":
+    print(json.dumps({"protocol": 1, "name": "synthetic", "verbs": ["capabilities", "launch"]}))
+else:
+    req = json.load(sys.stdin)
+    root = Path(os.environ["RAVDO_ROOT"])
+    (root / "request.json").write_text(json.dumps(req))
+    wt = root / "checkout"
+    print(json.dumps({"worker": req["name"], "worktree": str(wt),
+        "handoff": str(wt / req["handoff"]), "base": "trunk"}))
+""")
+        exe.chmod(0o755)
+        with (
+            patch.object(worker, "task_title", return_value="Synthetic slice"),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            rc = worker.launch(
+                self.cfg("./launcher"), ["8", "slice", "codex", "sonnet", "high", "", ""]
+            )
+        self.assertEqual(rc, 0)
+        req = json.loads((self.root / "request.json").read_text())
+        self.assertIn("Synthetic slice", req["contract"])
+        self.assertIn("{worktree}/reports/ab-8-handoff.md", req["contract"])
+        self.assertIn('decision="forbidden"', req["permissions"][0]["content"])
+        self.assertEqual(req["permissions"][0]["path"], ".codex/rules/worker.local.rules")
+        self.assertIn("claim on trunk:", out.getvalue())
+
+    def test_missing_selection_is_reported_without_launching_herdr(self):
+        with (
+            patch.object(worker, "task_title", return_value="Synthetic slice"),
+            patch.object(worker, "herdr") as herdr,
+            contextlib.redirect_stderr(io.StringIO()) as err,
+        ):
+            rc = worker.launch(
+                self.cfg("missing"), ["8", "slice", "claude", "sonnet", "high", "", ""]
+            )
+        self.assertEqual(rc, 1)
+        self.assertIn("no ravdo-launcher-missing", err.getvalue())
+        herdr.assert_not_called()
+
+    def test_doctor_reports_selection_and_missing_executable_without_calls(self):
+        with (
+            contextlib.redirect_stdout(io.StringIO()) as out,
+            patch.object(
+                adapter.Adapter, "call", side_effect=AssertionError("doctor called adapter")
+            ),
+        ):
+            rc = doctor.main(self.cfg("missing"))
+        self.assertEqual(rc, 1)
+        self.assertIn("worker launcher: missing (not found)", out.getvalue())
+        self.assertIn("no ravdo-launcher-missing", out.getvalue())
+
+
+class LauncherConformanceTest(unittest.TestCase):
+    def test_launchers_pass_the_same_suite(self):
+        from ravdo import launcher_conformance
+
+        fixtures = Path(__file__).parent / "fixtures"
+        for spec in (
+            "herdr",
+            str(fixtures / "ravdo-launcher-git"),
+            str(fixtures / "ravdo-launcher-tmux"),
+        ):
+            with self.subTest(launcher=spec):
+                results = launcher_conformance.run(spec)
+                self.assertEqual([r for r in results if not r[1]], [])
+                self.assertGreaterEqual(len(results), 9)
+
+    def test_suite_catches_a_launcher_that_drops_permissions(self):
+        from ravdo import launcher_conformance
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "broken"
+            fixture = Path(__file__).parent / "fixtures/ravdo-launcher-git"
+            path.write_text(
+                fixture.read_text().replace(
+                    'target.write_text(item["content"])', 'target.write_text("dropped")'
+                )
+            )
+            path.chmod(0o755)
+            failed = {name for name, ok, _ in launcher_conformance.run(str(path)) if not ok}
+            self.assertEqual(
+                failed,
+                {
+                    "claude worktree, permissions and contract",
+                    "codex worktree, permissions and contract",
+                },
+            )
+
+
+class LauncherValidationTest(unittest.TestCase):
+    def test_result_validation_and_unknown_fields(self):
+        from ravdo.launcher_conformance import request
+
+        cfg = config.Config(Path("/tmp"), config.DEFAULTS)
+        selected = launcher.Launcher(cfg, "synthetic", Path("/tmp/launcher"))
+        req = request("claude", "result")
+        good = {
+            "worker": req["name"],
+            "worktree": "/tmp/checkout",
+            "handoff": f"/tmp/checkout/{req['handoff']}",
+            "base": "trunk",
+        }
+        selected._capabilities = {"protocol": 1, "name": "synthetic", "verbs": list(launcher.VERBS)}
+        for change in (
+            {"worker": "another-worker"},
+            {"worktree": "relative"},
+            {"handoff": "/tmp/wrong"},
+            {"base": ""},
+            {"base": 1},
+            {"worktree": None},
+        ):
+            with (
+                self.subTest(change=change),
+                patch.object(selected, "exchange", return_value=(0, {**good, **change})),
+            ):
+                with self.assertRaises(adapter.AdapterError):
+                    selected.call("launch", payload=req)
+        with patch.object(selected, "exchange", return_value=(0, {**good, "future": True})):
+            self.assertEqual(selected.call("launch", payload=req)["worktree"], good["worktree"])
+
+    def test_named_herdr_override_uses_the_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = config.Config(Path(tmp), config.DEFAULTS)
+            plugin = Path(tmp) / ".ravdo-plugins/ravdo-launcher-herdr"
+            plugin.parent.mkdir()
+            plugin.write_text("#!/bin/sh\nexit 1\n")
+            plugin.chmod(0o755)
+            selected = launcher.resolve(cfg)
+            self.assertEqual(selected.path, plugin)
+            self.assertFalse(selected.in_process)
+
+    def test_herdr_timeout_cleans_its_child_group(self):
+        import subprocess
+
+        with (
+            patch.object(launcher_herdr.subprocess, "Popen") as popen,
+            patch.object(adapter, "_kill") as kill,
+        ):
+            popen.return_value.communicate.side_effect = subprocess.TimeoutExpired("herdr", 15)
+            with self.assertRaisesRegex(RuntimeError, "timed out"):
+                launcher_herdr.herdr("workspace", "list")
+        kill.assert_called_once_with(popen.return_value)

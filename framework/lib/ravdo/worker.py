@@ -1,20 +1,18 @@
-"""`ravdo worker launch|watch`: start a Herdr worker on a board task and watch for its events.
+"""`ravdo worker launch|watch`: launch through a selected adapter; watch Herdr worker events.
 
 The contract text is the template in docs/process/worker-contract.md; the permission files are in
-framework/worker/. Herdr's CLI output is not a stable API: the JSON fields read here are pinned in
-tests/test_worker.py and in docs/process/delegation.md.
+framework/worker/. Launch adapters implement the profile in docs/process/worker-launchers.md.
 """
 
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-from . import board_backend, config
+from . import adapter, board_backend, config, launcher
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
 FILES = FRAMEWORK / "worker"
@@ -37,7 +35,7 @@ WATCH_USAGE = (
     "  Speaks only on BLOCKED, READY, a finished handoff over a dirty worktree, "
     "~10 min idle, and gone."
 )
-USAGE = f"{LAUNCH_USAGE}\n{WATCH_USAGE}"
+USAGE = f"{LAUNCH_USAGE}\n{WATCH_USAGE}\nusage: ravdo worker conformance [name|path]"
 
 CODEX_EXTRAS = (
     " You do not read CLAUDE.md: use only .ravdo/ravdo, never pipe its output, "
@@ -47,12 +45,6 @@ CODEX_EXTRAS = (
 POLL_SECONDS = 15
 IDLE_POLLS = 40  # 40 polls of 15 s: about 10 minutes
 START_DELAY = 20  # let a fresh agent settle before the first poll
-SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
-REJECTED = re.compile(
-    r"not supported|unsupported model|unknown model|invalid model|model .*not found"
-    r"|unexpected argument|unrecognized (?:option|arguments?)|^\s*usage:",
-    re.I,
-)
 
 
 def fail(message: str, code: int = 2) -> int:
@@ -62,15 +54,6 @@ def fail(message: str, code: int = 2) -> int:
 
 def herdr(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["herdr", *args], capture_output=True, text=True, check=False)
-
-
-def herdr_json(*args: str) -> dict:
-    done = herdr(*args)
-    if done.returncode:
-        raise RuntimeError(
-            f"herdr {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}"
-        )
-    return json.loads(done.stdout)["result"]
 
 
 def contract_template() -> str:
@@ -120,15 +103,13 @@ def render_contract(
     return text + extra + (CODEX_EXTRAS if kind == "codex" else "")
 
 
-def install_permissions(cfg: config.Config, wt: Path, kind: str) -> None:
-    if kind == "claude":
-        target = wt / ".claude" / "settings.local.json"
-        source = FILES / "claude-settings.json"
-    else:
-        target = wt / ".codex" / "rules" / "worker.local.rules"
-        source = FILES / "codex-worker.rules"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
+def permission_files(kind: str) -> list[dict]:
+    path, source = (
+        (".claude/settings.local.json", "claude-settings.json")
+        if kind == "claude"
+        else (".codex/rules/worker.local.rules", "codex-worker.rules")
+    )
+    return [{"path": path, "content": (FILES / source).read_text(encoding="utf-8")}]
 
 
 def agent_args(kind: str, model: str, effort: str) -> list[str]:
@@ -144,47 +125,6 @@ def agent_args(kind: str, model: str, effort: str) -> list[str]:
         "-a",
         "on-request",
     ]
-
-
-def stop_not_ready(name: str, pane: str, wt: Path, kind: str) -> None:
-    """Trust belongs to the human; an unready agent must receive no keyboard input."""
-    closed = herdr("pane", "close", pane)
-    message = (
-        f"{name} not ready (possible folder-trust prompt); no keys sent. "
-        f"Open the retained worktree {wt}, run {kind} there yourself, review and "
-        "approve its folder-trust prompt if appropriate, then continue the task manually. "
-        "The branch and checkout remain; do not repeat launch with the same slug."
-    )
-    if closed.returncode:
-        message += (
-            f" Cleanup failed: {(closed.stderr or closed.stdout).strip()}; "
-            f"close the worker pane with: herdr pane close {pane}"
-        )
-    else:
-        message += " The worker pane was closed."
-    raise RuntimeError(message)
-
-
-def not_ready(done: subprocess.CompletedProcess) -> bool:
-    return done.returncode != 0 and "agent_not_ready" in done.stdout + done.stderr
-
-
-def send_contract(name: str, contract: str, pane: str, wt: Path, kind: str) -> None:
-    """Send once; stop without answering any prompt that blocks submission."""
-    done = herdr("agent", "prompt", name, contract)
-    if not_ready(done):
-        stop_not_ready(name, pane, wt, kind)
-    if done.returncode:
-        raise RuntimeError(f"agent prompt failed: {(done.stderr or done.stdout).strip()}")
-
-
-def rejection(name: str) -> str | None:
-    """The agent's own line when its pane reports an unsupported model or a usage error."""
-    time.sleep(SETTLE_SECONDS)
-    for line in herdr("agent", "read", name).stdout.splitlines():
-        if REJECTED.search(line):
-            return line.strip().lstrip("■•> ").strip()
-    return None
 
 
 def launch(cfg: config.Config, args: list[str]) -> int:
@@ -212,87 +152,31 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     branch, label = f"feat/{low}-{num}-{slug}", f"{low}-{num}"
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
     try:
-        selected = os.environ.get("HERDR_WS")
-        workspaces = herdr_json("workspace", "list")["workspaces"]
-        workspace = next(
-            (w for w in workspaces if w["workspace_id"] == selected)
-            if selected
-            else (w for w in workspaces if w["focused"]),
-            None,
-        )
-        if workspace is None:
-            raise RuntimeError(
-                f"Herdr workspace {selected!r} not found"
-                if selected
-                else "no focused Herdr workspace (set HERDR_WS)"
-            )
-        ws = workspace["workspace_id"]
-        if not allow_mismatch:
-            check_repository(cfg.root, workspace)
-        base = config.worker_base(cfg, Path(workspace["worktree"]["repo_root"]))
-        made = herdr_json(
-            "worktree",
-            "create",
-            "--workspace",
-            ws,
-            "--branch",
-            branch,
-            "--base",
-            base,
-            "--label",
-            label,
-        )
-        wt, pane = Path(made["worktree"]["path"]), made["root_pane"]["pane_id"]
-        (wt / "reports").mkdir(parents=True, exist_ok=True)
-        install_permissions(cfg, wt, kind)
-        started = herdr(
-            "agent",
-            "start",
-            name,
-            "--kind",
-            kind,
-            "--pane",
-            pane,
-            "--",
-            *agent_args(kind, model, effort),
-        )
-        if not_ready(started):
-            stop_not_ready(name, pane, wt, kind)
-        elif started.returncode:
-            raise RuntimeError(f"agent start failed: {(started.stderr or started.stdout).strip()}")
-        handoff = wt / "reports" / f"{label}-handoff.md"
-        send_contract(
-            name,
-            render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind),
-            pane,
-            wt,
-            kind,
-        )
-        rejected = rejection(name)
-        if rejected:
-            raise RuntimeError(
-                f"{name} rejected its launch (check the model and flags): {rejected}"
-            )
-    except (RuntimeError, StopIteration, KeyError, json.JSONDecodeError) as err:
-        return fail(str(err) or "no focused Herdr workspace (set HERDR_WS)", 1)
+        handoff_path = f"reports/{label}-handoff.md"
+        req = {
+            "name": name,
+            "task": task_id,
+            "branch": branch,
+            "label": label,
+            "kind": kind,
+            "model": model,
+            "effort": effort,
+            "agent_args": agent_args(kind, model, effort),
+            "allow_repo_mismatch": allow_mismatch,
+            "handoff": handoff_path,
+            "permissions": permission_files(kind),
+            "contract": render_contract(
+                cfg, task_id, branch, Path("{worktree}") / handoff_path, title, refs, notes, kind
+            ),
+        }
+        result = launcher.resolve(cfg).call("launch", payload=req)
+        wt, handoff, base = (result[k] for k in ("worktree", "handoff", "base"))
+    except (adapter.AdapterError, OSError, RuntimeError) as err:
+        return fail(str(err), 1)
     print(f"launched {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
     print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
     print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
     return 0
-
-
-def check_repository(project: Path, workspace: dict) -> None:
-    """Compare Git identities so linked worktrees and symlink paths still match."""
-    repo = (workspace.get("worktree") or {}).get("repo_root")
-    if not repo:
-        raise RuntimeError(f"workspace {workspace['workspace_id']} has no repository root")
-    common = git_out(project, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
-    target = git_out(Path(repo), "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
-    if not common or not target or Path(common).resolve() != Path(target).resolve():
-        raise RuntimeError(
-            f"workspace repo {repo} does not match project {project}; "
-            "select a matching HERDR_WS or pass --allow-repo-mismatch"
-        )
 
 
 def agent_status(agent: str) -> str:
@@ -377,6 +261,10 @@ def watch(
 
 
 def main(cfg: config.Config, args: list[str]) -> int:
+    if args[:1] == ["conformance"]:
+        from . import launcher_conformance
+
+        return launcher_conformance.main(cfg, args[1:])
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:

@@ -4,7 +4,7 @@ import importlib.util
 import shutil
 import sys
 
-from . import adapter, board_backend, check_runner, config, plugins, records_store
+from . import adapter, board_backend, check_runner, config, launcher, plugins, records_store
 
 
 def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
@@ -26,6 +26,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     board_lines(cfg, line)
     runner_lines(cfg, line)
     records_lines(cfg, line)
+    launcher_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     if cfg.is_self:
@@ -58,7 +59,7 @@ def backend_lines(cfg: config.Config) -> None:
         if fallback:
             active += " (falls back to test)"
         entry(label, active, "test" if name == "test_full" else name)
-    entry("worker launcher", "herdr (fixed)", "worker")
+    entry("worker launcher", launcher_text(cfg), "worker")
     entry("worker monitor", "herdr + git (fixed)", "worker")
     entry(
         "notifier",
@@ -77,6 +78,25 @@ def records_lines(cfg, line):
         line(
             store.in_process or plugins.executable(store.path),
             f"records store {store.name} ({where})",
+        )
+    except adapter.AdapterError as err:
+        line(False, str(err))
+
+
+def launcher_text(cfg):
+    value = cfg.get("worker", "launcher", default=launcher.DEFAULT)
+    try:
+        selected = launcher.resolve(cfg)
+        return f"{value} (bundled)" if selected.in_process else f"{value} ({selected.path})"
+    except adapter.AdapterError:
+        return f"{value} (not found)"
+
+
+def launcher_lines(cfg, line):
+    try:
+        selected = launcher.resolve(cfg)
+        line(
+            plugins.executable(selected.path), f"worker launcher {selected.name} ({selected.path})"
         )
     except adapter.AdapterError as err:
         line(False, str(err))

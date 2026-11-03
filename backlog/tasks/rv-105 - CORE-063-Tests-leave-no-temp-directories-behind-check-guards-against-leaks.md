@@ -1,9 +1,11 @@
 ---
 id: RV-105
 title: '[CORE-063] Tests leave no temp directories behind; check guards against leaks'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-01 19:39'
+updated_date: '2026-11-03 01:47'
 labels:
   - P1
   - size-M
@@ -52,3 +54,9 @@ Run the suite twice; the temp directory entry count is unchanged. A seeded leak 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude sonnet effort high (wave 3, 2026-11-02)
+<!-- SECTION:NOTES:END -->

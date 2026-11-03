@@ -1,10 +1,11 @@
 ---
 id: RV-61
 title: '[CORE-028] Pluggable telemetry store'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-10-31 02:44'
+updated_date: '2026-11-03 01:47'
 labels:
   - P1
   - size-M
@@ -12,8 +13,8 @@ labels:
 milestone: m-9
 dependencies:
   - RV-59
-ordinal: 61000
 priority: high
+ordinal: 61000
 ---
 
 ## Description
@@ -26,3 +27,9 @@ RV-49 telemetry-store gap: replace direct Store construction in timing, harvest,
 <!-- AC:BEGIN -->
 - [ ] #1 JSONL and a synthetic BYO store pass load/append conformance; all telemetry callers use the selector, timing-store failure cannot fail a command, and doctor reports the selected store.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: codex gpt-6.1-sol effort high (wave 3, 2026-11-02)
+<!-- SECTION:NOTES:END -->

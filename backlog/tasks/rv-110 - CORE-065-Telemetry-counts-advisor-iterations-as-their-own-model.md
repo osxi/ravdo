@@ -1,9 +1,11 @@
 ---
 id: RV-110
 title: '[CORE-065] Telemetry counts advisor iterations as their own model'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-03 02:07'
+updated_date: '2026-11-03 02:08'
 labels:
   - P1
   - size-S
@@ -35,3 +37,9 @@ Claude Code's /advisor adds advisor_message iterations (other model, e.g. opus) 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude sonnet effort high (2026-11-02)
+<!-- SECTION:NOTES:END -->

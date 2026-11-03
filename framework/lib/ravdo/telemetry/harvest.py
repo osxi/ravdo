@@ -39,6 +39,16 @@ def diff_shape(cfg: Settings, branch: str) -> dict:
     }
 
 
+def merge_advisor(advisor: dict) -> dict:
+    """Advisor tokens keyed by a safe model label; unsafe names fold into 'unknown'."""
+    out: dict[str, dict] = {}
+    for model, counts in advisor.items():
+        into = out.setdefault(label(model), dict.fromkeys(sources.TOKEN_KEYS, 0))
+        for key in sources.TOKEN_KEYS:
+            into[key] += counts.get(key, 0)
+    return out
+
+
 def attempt_record(cfg: Settings, sess: sources.Session) -> dict:
     task = cfg.task_from_branch(sess.branch)
     # A session id is hashed so the store never carries the provider's own identifiers.
@@ -56,6 +66,8 @@ def attempt_record(cfg: Settings, sess: sources.Session) -> dict:
         "turns": sess.turns,
         "tokens": sess.tokens,
     }
+    if sess.advisor:  # absent for sessions without /advisor, so their records are unchanged
+        rec["advisor"] = merge_advisor(sess.advisor)
     rec.update(cfg.task_meta(task) if task else {"category": "unknown", "size": "unknown"})
     rec.update(diff_shape(cfg, sess.branch) if task else {"subsystems": [], "hotspots_touched": 0})
     return rec

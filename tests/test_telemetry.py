@@ -9,7 +9,7 @@ from unittest import mock
 
 import support  # noqa: F401
 from ravdo import check, config, telemetry
-from ravdo.telemetry import report, sources, store
+from ravdo.telemetry import harvest, report, settings, sources, store
 
 SECRET = "SECRET-PROMPT-TEXT"  # privacy-ok
 
@@ -295,6 +295,136 @@ class TelemetryTest(unittest.TestCase):
         self.db.dir.mkdir()
         self.db.path("x").write_text('garbage\n{"id":"a","v":1}\n{"id":"a","v":2}\n[3]\n')
         self.assertEqual(self.db.load("x"), {"a": {"id": "a", "v": 2}})
+
+
+def iteration(kind: str, i: int, o: int, cr: int, cw: int, model: str | None = None) -> dict:
+    it = {
+        "type": kind,
+        "input_tokens": i,
+        "output_tokens": o,
+        "cache_read_input_tokens": cr,
+        "cache_creation_input_tokens": cw,
+    }
+    return {**it, "model": model} if model else it
+
+
+def advisor_session(base: Path, name: str, cwd: str, branch: str, advisor: bool = True) -> None:
+    """A worker session; with `advisor`, two messages carry advisor_message iterations."""
+
+    def turn(mid: str, ts: str, extra: list[dict]) -> dict:
+        usage = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100}
+        usage["cache_creation_input_tokens"] = 7
+        # like real logs: top-level usage is the sum of the message iterations
+        usage["iterations"] = [
+            iteration("message", 4, 2, 40, 3),
+            *extra,
+            iteration("message", 6, 3, 60, 4),
+        ]
+        return {
+            "type": "assistant",
+            "cwd": cwd,
+            "gitBranch": branch,
+            "timestamp": ts,
+            "message": {"id": mid, "model": "claude-sonnet-5-5", "usage": usage},
+        }
+
+    first = [iteration("advisor_message", 1000, 200, 30, 40, "claude-opus-5-5")] * advisor
+    second = [iteration("advisor_message", 500, 100, 0, 0, "claude-opus-5-5")] * advisor
+    rows = [turn("m1", "2026-10-01T10:00:00Z", first), turn("m1", "2026-10-01T10:00:01Z", first)]
+    rows.append(turn("m2", "2026-10-01T10:05:00Z", second))
+    write(base / "proj" / f"{name}.jsonl", rows)
+
+
+RATES = {
+    "claude-sonnet-5-5": {"input": 1.0, "output": 2.0, "cache_read": 0.5, "cache_write": 1.5},
+    "claude-opus-5-5": {"input": 10.0, "output": 20.0, "cache_read": 5.0, "cache_write": 15.0},
+}
+OPUS = {"input": 1500, "output": 300, "cache_read": 30, "cache_write": 40}
+
+
+class AdvisorTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = make_project()
+        self.claude = support.mkdtemp()
+        self.codex = support.mkdtemp()
+        self.db = store.Store(self.cfg.root)
+
+    def harvest(self, advisor: bool = True) -> dict:
+        advisor_session(self.claude, "a1", str(self.cfg.root), "feat/ab-7-thing", advisor)
+        rc = run(self.cfg, ["harvest", "--all"], claude=self.claude, codex=self.codex)[0]
+        self.assertEqual(rc, 0)
+        return next(iter(self.db.load("attempts").values()))
+
+    def test_parse_sums_advisor_iterations_per_model_apart_from_the_worker(self):
+        advisor_session(self.claude, "p", "/x", "feat/ab-7-thing")
+        sess = sources.parse_claude(self.claude / "proj" / "p.jsonl")
+        self.assertEqual(sess.model, "claude-sonnet-5-5")
+        self.assertEqual(sess.advisor, {"claude-opus-5-5": OPUS})
+        # streamed duplicate of m1 collapses; worker totals exclude advisor tokens
+        self.assertEqual(sess.tokens["input"], 20)
+
+    def test_harvest_records_advisor_tokens_per_model(self):
+        rec = self.harvest()
+        self.assertEqual(rec["model"], "claude-sonnet-5-5")
+        self.assertEqual(rec["tokens"]["input"], 20)
+        self.assertEqual(rec["advisor"], {"claude-opus-5-5": OPUS})
+
+    def test_session_without_advisor_has_no_advisor_field(self):
+        self.assertNotIn("advisor", self.harvest(advisor=False))
+
+    def test_bad_advisor_shapes_are_skipped_not_fatal(self):
+        advisor_session(self.claude, "p", "/x", "feat/ab-7-thing")
+        path = self.claude / "proj" / "p.jsonl"
+        row = json.loads(path.read_text().splitlines()[0])
+        row["message"]["id"] = "odd"
+        row["message"]["usage"]["iterations"] = [
+            "x",
+            {"type": "advisor_message", "input_tokens": 5},
+            iteration("advisor_message", 1, 1, 0, 0, "model with spaces and ; junk"),
+            iteration("advisor_message", True, -3, 0, 0, "claude-opus-5-5"),
+        ]
+        write(path, [row])
+        sess = sources.parse_claude(path)
+        self.assertEqual(sess.advisor["unknown"]["input"], 5)
+        rec = harvest.attempt_record(settings.load(self.cfg), sess)
+        unknown = {"input": 6, "output": 1, "cache_read": 0, "cache_write": 0}
+        self.assertEqual(rec["advisor"], {"unknown": unknown})
+
+    def test_report_counts_advisor_tokens_and_prices_them_by_their_model(self):
+        self.harvest()
+        row = report.summarize(self.db, "model", RATES)[0]
+        self.assertEqual(row["tokens"], 244 + 1870)
+        self.assertEqual(row["advisor_tokens"], 1870)
+        worker = (20 * 1.0 + 10 * 2.0 + 200 * 0.5 + 14 * 1.5) / 1e6
+        advisor = (1500 * 10.0 + 300 * 20.0 + 30 * 5.0 + 40 * 15.0) / 1e6
+        self.assertAlmostEqual(row["cost_usd"], worker + advisor, places=6)
+
+    def test_report_without_advisor_has_zero_advisor_tokens_and_worker_only_cost(self):
+        self.harvest(advisor=False)
+        row = report.summarize(self.db, "model", RATES)[0]
+        self.assertEqual((row["tokens"], row["advisor_tokens"]), (244, 0))
+        self.assertAlmostEqual(
+            row["cost_usd"], (20 * 1.0 + 10 * 2.0 + 200 * 0.5 + 14 * 1.5) / 1e6, places=6
+        )
+
+    def test_cost_is_unknown_when_any_model_has_no_price(self):
+        self.harvest()
+        rates = {"claude-sonnet-5-5": RATES["claude-sonnet-5-5"]}  # no advisor price
+        self.assertEqual(report.summarize(self.db, "model", rates)[0]["cost_usd"], "unknown")
+        self.assertEqual(report.summarize(self.db, "model", {})[0]["cost_usd"], "unknown")
+
+    def test_cli_report_shows_the_advisor_column(self):
+        self.harvest()
+        text = run(self.cfg, ["report", "--by", "model"])[1]
+        self.assertIn("advisor_tokens", text)
+        data = json.loads(run(self.cfg, ["report", "--json"])[1])
+        self.assertEqual(data["provider"][0]["advisor_tokens"], 1870)
+
+    def test_store_holds_only_counts_and_model_labels_for_advisor(self):
+        self.harvest()
+        raw = self.db.path("attempts").read_text()
+        self.assertNotIn("junk", raw)
+        self.assertIn("claude-opus-5-5", raw)
 
 
 if __name__ == "__main__":

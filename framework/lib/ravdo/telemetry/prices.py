@@ -149,6 +149,42 @@ def load() -> dict:
     return json.loads(PRICES_FILE.read_text(encoding="utf-8"))
 
 
+def models() -> dict:
+    """The seeded model rates, or nothing when the file is missing or unreadable."""
+    try:
+        found = load()["models"]
+    except (OSError, ValueError, KeyError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def rate_of(table: dict, model: str) -> dict | None:
+    """Rates for an exact model id; dated ids are RV-75."""
+    rate = table.get(model)
+    return rate if isinstance(rate, dict) else None
+
+
+def cost(table: dict, tokens: dict, model: str) -> float | None:
+    """API-equivalent USD for token counts, or None when the model has no price.
+
+    Cache writes use the 5-minute rate: the harvest keeps one cache-write count.
+    """
+    if not any(tokens.values()):
+        return 0.0
+    rate = rate_of(table, model)
+    if rate is None:
+        return None
+    try:
+        return (
+            sum(
+                tokens.get(k, 0) * rate[k] for k in ("input", "output", "cache_read", "cache_write")
+            )
+            / 1e6
+        )
+    except (KeyError, TypeError):
+        return None
+
+
 def gather(get) -> dict[str, dict]:
     """Model id -> record from both pages. All pages must parse or nothing comes back."""
     found: dict[str, dict] = {}

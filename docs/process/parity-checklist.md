@@ -125,7 +125,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | T-12 | Wall time split excludes idle time | RV-30 |
 | T-13 | Report grouped by provider, model, effort, category, size, period | done: `telemetry report --by` |
 | T-14 | Report date window, role filter, plan quota and stage cells | RV-83 |
-| T-15 | API-equivalent cost from a prices file; dated rates kept | done: RV-13; RV-74 per slice |
+| T-15 | API-equivalent cost from a prices file; dated rates kept | done: RV-13; cost per attempt group incl. advisor (RV-110); RV-74 per slice |
 | T-16 | Long-context price tier | RV-83 |
 | T-17 | Refresh prices as a reviewed diff, applied only by a human | done: `telemetry prices [--apply]`; RV-76 survives upgrade |
 | T-18 | Session model ids mapped to price keys | RV-75 |

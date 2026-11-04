@@ -167,7 +167,7 @@ def rate_of(table: dict, model: str) -> dict | None:
 def cost(table: dict, tokens: dict, model: str) -> float | None:
     """API-equivalent USD for token counts, or None when the model has no price.
 
-    Cache writes use the 5-minute rate: the harvest keeps one cache-write count.
+    Cache writes use their TTL rate; legacy aggregate-only counts use the short rate.
     """
     if not any(tokens.values()):
         return 0.0
@@ -175,12 +175,7 @@ def cost(table: dict, tokens: dict, model: str) -> float | None:
     if rate is None:
         return None
     try:
-        return (
-            sum(
-                tokens.get(k, 0) * rate[k] for k in ("input", "output", "cache_read", "cache_write")
-            )
-            / 1e6
-        )
+        return sum(tokens.get(k, 0) * rate[k] for k in RATES if tokens.get(k, 0)) / 1e6
     except (KeyError, TypeError):
         return None
 

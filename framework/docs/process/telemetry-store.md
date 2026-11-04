@@ -31,7 +31,11 @@ Claude's `/advisor` calls run on another model and are missing from a message's 
 usage; harvest sums their `advisor_message` iterations into an `advisor` object on the attempt
 (model label -> token counts, absent when unused). `report` adds the `advisor_tokens` and
 `cost_usd` columns (`unknown` when a model has no price in `data/telemetry_prices.json`;
-cache writes priced at the 5-minute rate).
+cache writes priced by TTL: `cache_write` at the 5-minute rate and `cache_write_long`
+at the 1-hour rate). Harvest preserves these disjoint buckets for worker and advisor usage.
+Older logs or stored records with only aggregate cache writes use the 5-minute rate;
+harvest again to recover the split where the source logs provide it. A missing rate for
+a nonzero bucket makes cost unknown.
 The producers retain the existing count/label/id schemas: no prompts, paths, raw session or
 account identifiers. BYO stores receive those same sanitized records; conformance fixtures
 are synthetic. The transport validates the record envelope, not every producer-specific field.

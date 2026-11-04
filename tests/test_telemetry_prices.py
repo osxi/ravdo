@@ -32,6 +32,21 @@ def fake_fetch(claude=None, openai=None):
 
 
 class ParserTest(unittest.TestCase):
+    def test_cost_prices_disjoint_cache_buckets_and_legacy_counts(self):
+        rates = {"synthetic": {"cache_write": 2.5, "cache_write_long": 4.0}}
+        self.assertEqual(prices.cost(rates, {"cache_write": 1000000}, "synthetic"), 2.5)
+        self.assertEqual(
+            prices.cost(rates, {"cache_write": 1000000, "cache_write_long": 1000000}, "synthetic"),
+            6.5,
+        )
+        for missing in ({}, {"cache_write_long": None}):
+            table = {"synthetic": {"cache_write": 2.5, **missing}}
+            self.assertEqual(
+                prices.cost(table, {"cache_write": 1000000, "cache_write_long": 0}, "synthetic"),
+                2.5,
+            )
+            self.assertIsNone(prices.cost(table, {"cache_write_long": 1}, "synthetic"))
+
     def test_claude_rows_become_rates_per_million_tokens(self):
         rows = prices.parse_claude(page("claude.html"))
         self.assertEqual(sorted(rows), ["claude-aster-9-1", "claude-birch-5-5", "claude-cedar-5-5"])

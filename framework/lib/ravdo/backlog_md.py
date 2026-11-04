@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import blocks, config
+from . import blocks, config, task_fields
 from .taskshape import PRIORITIES, STATUSES, VERBS, roadmap_id
 
 NAME = "backlog-md"
@@ -138,6 +138,15 @@ def validate(root: Path) -> list[str]:
     return out
 
 
+def field_warnings(root: Path) -> list[str]:
+    out = []
+    for folder, path in _files(root, include_drafts=False):
+        parsed = _frontmatter(path.read_text(encoding="utf-8"))
+        if folder != "archive/tasks" and parsed and "id" in parsed[0]:
+            out.extend(task_fields.warnings(parsed[0]))
+    return out
+
+
 # --- creating: the lock and the roadmap id reservation ---
 
 
@@ -229,8 +238,19 @@ def passthrough(cfg: config.Config, extra: list[str]) -> int:
         return subprocess.call([*command, *extra], cwd=cfg.root)
 
     if extra[:2] == ["task", "create"] and not any(f in extra[2:] for f in ("-h", "--help")):
+        extra = [*extra[:2], *task_fields.create_args(extra[2:])]
         return create(extra[2:], cfg.root, run)
-    return run()
+    result = run()
+    statuses = task_fields.values(extra[2:], "-s", "--status")
+    if (
+        result == 0
+        and extra[:2] == ["task", "edit"]
+        and statuses
+        and statuses[-1].lower() == "done"
+    ):
+        for task_id in task_fields.values(extra[2:], ""):
+            task_fields.warn_done(_get(cfg.root, task_id))
+    return result
 
 
 def _cli_run(cfg: config.Config, args: list[str]) -> None:
@@ -266,7 +286,7 @@ def create_task(cfg: config.Config, payload: dict) -> dict:
         ("-l", ",".join(payload.get("labels", []))),
         ("-m", payload.get("milestone")),
         ("--dep", ",".join(payload.get("dependencies", []))),
-        ("--priority", payload.get("priority")),
+        ("--priority", payload.get("priority") or task_fields.priority(payload.get("labels", []))),
         ("-d", payload.get("body")),
     )
     args += [x for flag, value in pairs if value for x in (flag, value)]
@@ -287,7 +307,10 @@ def update_status(cfg: config.Config, task_id: str, status: str) -> dict:
         raise Failure(f"unknown status {status!r}; use one of {', '.join(STATUSES)}")
     task = _get(cfg.root, task_id)
     _cli_run(cfg, ["task", "edit", task["id"], "-s", status])
-    return _get(cfg.root, task_id)
+    updated = _get(cfg.root, task_id)
+    if status == "Done":
+        task_fields.warn_done(updated)
+    return updated
 
 
 # --- records and scaffold ---
@@ -397,9 +420,10 @@ def handle(
                 "tasks": list(load(root).values()),
                 "milestones": milestones(root),
                 "problems": validate(root),
+                "warnings": field_warnings(root),
             }
         if verb == "validate":
-            return 0, {"problems": validate(root)}
+            return 0, {"problems": validate(root), "warnings": field_warnings(root)}
         if verb == "milestones":
             return 0, {"milestones": milestones(root)}
         if verb == "records-sync":

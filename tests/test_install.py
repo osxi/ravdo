@@ -99,7 +99,11 @@ class InstallTestCase(unittest.TestCase):
         doctor = self.box.ravdo(target, "doctor")
         self.assertEqual(doctor.returncode, 0, doctor.stdout + doctor.stderr)
         check = self.box.ravdo(target, "check", "--jobs", "2")
-        self.assertIn("All checks passed.", check.stdout, check.stdout + check.stderr)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        self.assertIn(
+            "Checks passed; not configured: lint, test.", check.stdout, check.stdout + check.stderr
+        )
+        self.assertNotIn("All checks passed.", check.stdout)
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
 

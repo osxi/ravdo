@@ -169,12 +169,14 @@ def run(
             return 1
     names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
     specs = []
+    skipped = []
     for name in dict.fromkeys(names):
         cmd = command_for(cfg, name, full)
         if cmd:
             log = CHECK_LOGS / (re.sub(r"\W+", "-", name).strip("-") + ".log")
             specs.append({"name": name, "cmd": cmd, "log": str(log)})
         else:
+            skipped.append(name)
             print(f"skip    {name} (no command in ravdo.toml)")
     cap = f", at most {jobs} at once" if jobs else " in parallel"
     print(f"== {len(specs)} job(s){cap} (logs in {CHECK_LOGS})", flush=True)
@@ -193,7 +195,10 @@ def run(
     record_result(cfg, failed, full)
     if failed:
         return 1
-    print(f"All checks passed. ({time.monotonic() - start:.0f}s)")
+    verdict = (
+        f"Checks passed; not configured: {', '.join(skipped)}." if skipped else "All checks passed."
+    )
+    print(f"{verdict} ({time.monotonic() - start:.0f}s)")
     return 0
 
 

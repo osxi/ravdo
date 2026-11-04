@@ -20,7 +20,8 @@ Everything runs through `.ravdo/ravdo` (project settings: `ravdo.toml`).
 - Report real results. Never claim a check passed that you did not run.
 
 ### Finishing
-- `.ravdo/ravdo format`, then `.ravdo/ravdo check --jobs 4` (must print `All checks passed.`);
+- `.ravdo/ravdo format`, then `.ravdo/ravdo check --jobs 4` (must exit zero; `All checks passed.`
+  means no jobs were skipped; otherwise the result line names jobs not configured);
   workers share one machine, so `--jobs N` caps how many check jobs run at once (default: all at
   once). `test --jobs N` hands the cap to the test command as the env var `RAVDO_JOBS`. The
   coordinator runs `.ravdo/ravdo check --full` before every merge to main.

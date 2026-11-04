@@ -55,3 +55,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0032: RV-33 worker finish](cir/0032-rv-33-worker-finish.md)
 - [CIR-0033: RV-89 task field conventions](cir/0033-rv-89-task-field-conventions.md)
 - [CIR-0034: RV-98 check reports skipped gates](cir/0034-rv-98-check-reports-skipped-gates.md)
+- [CIR-0035: RV-104 worker approve for approval prompts](cir/0035-rv-104-worker-approve-for-approval-prompts.md)

@@ -1,11 +1,11 @@
 ---
 id: RV-104
 title: '[PRC-023] Coordinator answers or escalates worker approval prompts'
-status: In Progress
+status: Done
 assignee:
   - '@rv104'
 created_date: '2026-11-01 18:43'
-updated_date: '2026-11-04 22:18'
+updated_date: '2026-11-04 22:28'
 labels:
   - P1
   - size-M
@@ -55,11 +55,11 @@ Human 2026-11-01: coordinator answers worker approval prompts. Related: RV-95, R
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -67,3 +67,9 @@ Human 2026-11-01: coordinator answers worker approval prompts. Related: RV-95, R
 <!-- SECTION:NOTES:BEGIN -->
 Worker slice. worker approve reads the pane through new optional launcher verbs read/answer (Herdr implements both), applies [worker.approvals] allow/deny (defaults in approvals.py; always and auto default off), escalates the rest with exit 3. BLOCKED carries command and verdict. Docs: worker-approvals.md, delegation.md. Key presses are verified against fixture panes only. See reports/rv-104-handoff.md.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0035. Merged with check --full green.
+<!-- SECTION:FINAL_SUMMARY:END -->

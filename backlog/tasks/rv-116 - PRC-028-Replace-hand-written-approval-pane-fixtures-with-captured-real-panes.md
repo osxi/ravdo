@@ -1,0 +1,35 @@
+---
+id: RV-116
+title: '[PRC-028] Replace hand-written approval-pane fixtures with captured real panes'
+status: To Do
+assignee: []
+created_date: '2026-11-04 22:28'
+labels:
+  - P2
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: medium
+ordinal: 114000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+RV-104 fixtures are written from remembered Claude and Codex prompt text. Whether a bare digit or y/p/esc submits without Enter is unconfirmed.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Fixtures come from scrubbed real panes and a live worker approve answered one real prompt
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

@@ -6,10 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-04 22:20'
+updated_date: '2026-11-04 22:20'
 labels:
   - P2
   - size-M
   - lane-process
+milestone: m-4
 dependencies: []
 priority: medium
 ordinal: 110000

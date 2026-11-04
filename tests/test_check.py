@@ -43,6 +43,27 @@ class CheckTest(unittest.TestCase):
         self.assertIn("FAILED: test", out)
         self.assertNotIn("All checks passed.", out)
 
+    def test_result_line_names_every_unconfigured_job(self):
+        cases = [
+            ("", "lint, test"),
+            ('[commands]\ntest = "true"\n', "lint"),
+            ('[commands]\nlint = "true"\n', "test"),
+            (
+                '[commands]\nlint = "true"\ntest = "true"\n'
+                '[check]\njobs = ["lint", "test", "audit", "audit"]\n',
+                "audit",
+            ),
+        ]
+        for toml, missing in cases:
+            with self.subTest(missing=missing):
+                rc, out = run(project(toml))
+                self.assertEqual(rc, 0, out)
+                self.assertNotIn("All checks passed.", out)
+                self.assertRegex(
+                    out.splitlines()[-1],
+                    rf"^Checks passed; not configured: {missing}\. \(\d+s\)$",
+                )
+
     def test_the_verdict_is_left_for_resume(self):
         import json
 
@@ -57,6 +78,8 @@ class CheckTest(unittest.TestCase):
         rc, out = run(cfg, full=True)
         self.assertEqual(rc, 0)
         self.assertIn("skip    lint", out)
+        self.assertIn("Checks passed; not configured: lint.", out.splitlines()[-1])
+        self.assertNotIn("All checks passed.", out)
 
     def test_extra_jobs_run_too(self):
         cfg = project('[commands]\nlint = "true"\ntest = "true"\n[check.extra]\nleak = "exit 2"\n')

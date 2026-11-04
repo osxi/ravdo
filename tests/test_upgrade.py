@@ -132,7 +132,11 @@ class UpgradeTest(UpgradeTestCase):
         self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
         self.assertEqual((target / "reports" / "migration-runs.log").read_text(), "0001\n")
         check = self.box.ravdo(target, "check", "--jobs", "2")
-        self.assertIn("All checks passed.", check.stdout, check.stdout + check.stderr)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        self.assertIn(
+            "Checks passed; not configured: lint, test.", check.stdout, check.stdout + check.stderr
+        )
+        self.assertNotIn("All checks passed.", check.stdout)
 
     def test_edited_managed_file_blocks_the_upgrade_until_force(self):
         target = self.installed()

@@ -3,10 +3,11 @@ id: RV-71
 title: >-
   [PRC-019] Close-out command: exit workers, harvest telemetry, remove worktrees
   and workspaces
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv71'
 created_date: '2026-10-31 03:31'
-updated_date: '2026-11-01 15:56'
+updated_date: '2026-11-04 22:25'
 labels:
   - P2
   - size-M

@@ -1,10 +1,11 @@
 ---
 id: RV-111
 title: '[CORE-066] Keep the cache-write 5m/1h split and price the 1h rate'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv111'
 created_date: '2026-11-03 02:19'
-updated_date: '2026-11-04 22:20'
+updated_date: '2026-11-04 22:25'
 labels:
   - P2
   - size-S

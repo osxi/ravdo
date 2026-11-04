@@ -3,9 +3,11 @@ id: RV-97
 title: >-
   [CORE-061] A record status change leaves check green without hand-syncing the
   index
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv97'
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-04 22:10'
 labels:
   - P2
   - size-S

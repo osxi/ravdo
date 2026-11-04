@@ -3,9 +3,11 @@ id: RV-89
 title: >-
   [PRC-021] Enforce task field conventions: priority from P-label, type,
   Definition of Done at Done
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv89'
 created_date: '2026-10-31 05:01'
+updated_date: '2026-11-04 22:10'
 labels:
   - P2
   - size-S

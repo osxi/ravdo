@@ -1,9 +1,11 @@
 ---
 id: RV-104
 title: '[PRC-023] Coordinator answers or escalates worker approval prompts'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv104'
 created_date: '2026-11-01 18:43'
+updated_date: '2026-11-04 22:10'
 labels:
   - P1
   - size-M

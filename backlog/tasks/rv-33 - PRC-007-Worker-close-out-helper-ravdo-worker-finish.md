@@ -1,9 +1,11 @@
 ---
 id: RV-33
 title: '[PRC-007] Worker close-out helper: ravdo worker finish'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv33'
 created_date: '2026-10-30 21:14'
+updated_date: '2026-11-04 22:10'
 labels:
   - P2
   - size-M
@@ -12,8 +14,8 @@ milestone: m-4
 dependencies:
   - RV-8
   - RV-11
-ordinal: 33000
 priority: medium
+ordinal: 33000
 ---
 
 ## Description

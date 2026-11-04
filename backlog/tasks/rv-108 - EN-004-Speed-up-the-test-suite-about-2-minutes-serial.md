@@ -1,10 +1,11 @@
 ---
 id: RV-108
 title: '[EN-004] Speed up the test suite (about 2 minutes serial)'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv108'
 created_date: '2026-11-03 00:54'
-updated_date: '2026-11-03 01:16'
+updated_date: '2026-11-04 22:10'
 labels:
   - P2
   - size-M

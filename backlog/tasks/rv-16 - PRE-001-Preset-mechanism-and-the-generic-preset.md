@@ -1,9 +1,11 @@
 ---
 id: RV-16
 title: '[PRE-001] Preset mechanism and the generic preset'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv16'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-04 22:10'
 labels:
   - P1
   - size-M

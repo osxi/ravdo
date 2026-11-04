@@ -77,7 +77,19 @@ off.
 - Codex does not read the other tool-specific agent file. Restate the essentials in the first message, including a
   standing yes for `git status`, `git diff`, `git add` and `git commit`.
 - A command with an environment-variable prefix may miss the rules file and ask for approval;
-  run it without the prefix or approve it once.
+  the approval policy below strips the prefix and answers it, so approve it once or let it.
+
+### Answering approval prompts
+
+A worker parked on a tool approval prompt (BLOCKED) is the coordinator's to answer; the human is not
+sent to the pane. `.ravdo/ravdo worker approve <agent>` reads the prompt (each provider's shape),
+prints the command and reason, and applies `[worker.approvals]`: allowed local commands (`.ravdo/ravdo`
+with or without an env prefix, `git add|commit|status|diff`, read-only tools) are answered yes once;
+denied ones (push, remote, fetch, pull, clone, `gh`, network installs, paths outside the worktree,
+destructive deletes) are refused with guidance for the worker; everything else prints the exact
+question and exits 3: relay it to the human. A folder-trust prompt is never answered. Nothing is
+answered "always" unless the config says `always = true` and you pass `--always`. The BLOCKED line
+already carries the command and verdict. Details: [worker approvals](worker-approvals.md).
 
 ## Workflow with Herdr
 

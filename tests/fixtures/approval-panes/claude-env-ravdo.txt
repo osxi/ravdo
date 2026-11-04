@@ -1,0 +1,9 @@
+ Bash command
+
+   RAVDO_JOBS=4 .ravdo/ravdo check
+   Run the fast check with a job cap
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don't ask again for RAVDO_JOBS=4 .ravdo/ravdo commands in /work/demo-wt
+   3. No, and tell Claude what to do differently (esc)

@@ -1,0 +1,11 @@
+  Would you like to run the following command?
+
+  Reason: Run the suites one at a time
+
+  $ RAVDO_JOBS=1 .ravdo/ravdo test --full
+
+› 1. Yes, proceed (y)
+  2. Yes, and don't ask again for commands that start with `RAVDO_JOBS=1 .ravdo/ravdo test --full` (p)
+  3. No, and tell Codex what to do differently (esc)
+
+  Press enter to confirm or esc to cancel

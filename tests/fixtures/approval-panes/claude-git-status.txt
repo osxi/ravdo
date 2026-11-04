@@ -1,0 +1,14 @@
+● Checking the tree before the commit.
+
+╭──────────────────────────────────────────────────────────────╮
+│ Bash command                                                 │
+│                                                              │
+│   git status --short                                         │
+│   Show the working tree state                                │
+│                                                              │
+│ Do you want to proceed?                                      │
+│ ❯ 1. Yes                                                     │
+│   2. Yes, and don't ask again for git status commands in     │
+│   /work/demo-wt                                              │
+│   3. No, and tell Claude what to do differently (esc)        │
+╰──────────────────────────────────────────────────────────────╯

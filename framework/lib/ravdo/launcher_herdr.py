@@ -178,16 +178,47 @@ def launch(cfg, req):
     return {"worker": name, "worktree": str(wt), "handoff": str(handoff), "base": base}
 
 
+def read(req):
+    """The agent's visible pane text, for `worker approve`."""
+    done = herdr("agent", "read", req["worker"], "--source", "visible")
+    if done.returncode:
+        raise RuntimeError(f"agent read failed: {(done.stderr or done.stdout).strip()}")
+    return {"text": done.stdout}
+
+
+def answer(req):
+    """One key press for the open prompt, then an optional message for the worker."""
+    sent = herdr("agent", "send-keys", req["worker"], req["key"])
+    if sent.returncode:
+        raise RuntimeError(f"agent send-keys failed: {(sent.stderr or sent.stdout).strip()}")
+    if req.get("message"):
+        done = herdr("agent", "prompt", req["worker"], req["message"])
+        if done.returncode:
+            raise RuntimeError(
+                f"key sent, but the message failed: {(done.stderr or done.stdout).strip()}"
+            )
+    return {"sent": True}
+
+
+HANDLERS = {
+    "launch": (launcher.problems, launch),
+    "read": (launcher.read_problems, lambda cfg, req: read(req)),
+    "answer": (launcher.answer_problems, lambda cfg, req: answer(req)),
+}
+
+
 def handle(cfg, verb, args, payload):
     if verb == "capabilities":
-        return 0, {"protocol": 1, "name": "herdr", "verbs": list(launcher.VERBS)}
-    if verb != "launch":
+        verbs = [*launcher.VERBS, *launcher.OPTIONAL_VERBS]
+        return 0, {"protocol": 1, "name": "herdr", "verbs": verbs}
+    if verb not in HANDLERS:
         return 1, {"error": f"unknown verb {verb!r}", "code": "unsupported-verb"}
-    bad = launcher.problems(payload)
+    problems, run = HANDLERS[verb]
+    bad = problems(payload)
     if bad or args:
-        return 1, {"error": bad or "launch takes no arguments", "code": "invalid-input"}
+        return 1, {"error": bad or f"{verb} takes no arguments", "code": "invalid-input"}
     try:
-        return 0, launch(cfg, payload)
+        return 0, run(cfg, payload)
     except (
         RuntimeError,
         OSError,

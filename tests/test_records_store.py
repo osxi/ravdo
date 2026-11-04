@@ -50,7 +50,8 @@ class RecordsStoreTest(unittest.TestCase):
         (self.root / "synthetic-records.json").write_text(json.dumps(data))
         self.assertEqual(records.proposed(self.root), [])
         self.assertTrue(records.validate(self.root), "stale views must be detected")
-        records.sync(self.root)
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(records.main(["sync", "--check"], self.root), 0)
         self.assertEqual(records.validate(self.root), [])
 
     def test_check_quick_gate_uses_the_store(self):

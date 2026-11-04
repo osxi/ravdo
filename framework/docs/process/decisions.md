@@ -46,12 +46,17 @@ on the human, not while the worker can still gather evidence. Never claim `lane-
    records its date and evidence (for example a repository-relative decision-task reference)
    in the record's **Acceptance** section and the linked task's notes. State the answer in both;
    do not infer acceptance from silence, a passing check or completion of a spike.
-4. Update both status fields together to `accepted` or `rejected`. At acceptance, immediately
+4. Finalize the status change in one coordinator step: update both status fields together to
+   `accepted` or `rejected`, then run `.ravdo/ravdo records sync --check`. This refreshes the
+   records index and board links and validates the result; fix any reported problems before
+   committing the record and generated changes together. Workers should not need to repair
+   the index in their implementation slices. Use the same command after later status changes
+   to `superseded` or `deprecated`. At acceptance, immediately
    file any implementation or investigation follow-up tasks with acceptance criteria and a
    milestone; link their ids in the record and source task. Record “None” if none are needed.
    Dependent tasks must reference the accepted decision before work starts. Rejected proposals
    retain the reason and any resulting tasks; they do not authorize implementation.
-5. Run `.ravdo/ravdo records sync`, `.ravdo/ravdo records check` and `.ravdo/ravdo ready`.
+5. Run `.ravdo/ravdo ready` to review the remaining gates.
    Accepted choices are authoritative: supersede them with a new proposal rather than silently
    changing the decision. Preserve the old acceptance and add the superseding record link.
 

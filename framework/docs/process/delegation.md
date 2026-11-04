@@ -107,7 +107,8 @@ below. Both run through the command table, so a project can replace either with 
 
 Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `workspace list`
 (`result.workspaces[].workspace_id`, `focused`), `worktree create` (`result.worktree.path`,
-`result.root_pane.pane_id`), `agent start|prompt|read`, `pane close`, and `agent get`
+`result.root_pane.pane_id`), `agent start|prompt|read`, `pane close`, `agent exit`, `workspace close --group` (finish; the workspace is matched by
+`worktree.path` in `workspace list`), and `agent get`
 (`result.agent.agent_status`: working, idle, blocked, done). Re-check these after a Herdr update.
 
 ### Herdr monitor

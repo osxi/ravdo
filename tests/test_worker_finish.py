@@ -1,0 +1,195 @@
+"""`ravdo worker finish`: the coordinator's mechanical integration steps, in order.
+
+A real temp repository with a real linked worktree, a fake `herdr` on PATH, and a recording
+stand-in for the `.ravdo/ravdo` subcommands (format, check, telemetry).
+"""
+
+import contextlib
+import io
+import json
+import os
+import stat
+import subprocess
+import unittest
+from unittest.mock import patch
+
+import support  # noqa: F401
+from ravdo import config, worker, worker_finish
+
+FAKE_HERDR = r"""#!/usr/bin/env python3
+import json, os, sys
+state = os.environ["FAKE_DIR"]
+argv = sys.argv[1:]
+with open(os.path.join(state, "calls.jsonl"), "a") as fh:
+    fh.write(json.dumps(argv) + "\n")
+if argv[:2] == ["workspace", "list"]:
+    print(json.dumps({"result": {"workspaces": [
+        {"workspace_id": "w1", "focused": True, "worktree": {"path": "/elsewhere"}},
+        {"workspace_id": "w9", "focused": False, "worktree": {"path": os.environ["FAKE_WT"]}},
+    ]}}))
+elif argv[:2] == ["workspace", "close"] and argv[2:3] != ["--group"]:
+    print('{"error": {"code": "workspace_group_close_required"}}')
+    sys.exit(1)
+elif argv[:2] == ["agent", "exit"] and os.environ.get("FAKE_EXIT_FAILS"):
+    print("exit failed", file=sys.stderr)
+    sys.exit(1)
+else:
+    print('{"result": {}}')
+"""
+
+TOML = '[project]\nname = "demo"\nprefix = "rv"\n[board]\nbackend = "./none"\n'
+
+
+def git(cwd, *args):
+    return subprocess.run(
+        ["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True
+    ).stdout
+
+
+class FinishTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = support.mkdtemp()
+        bin_dir, self.state = self.tmp / "bin", self.tmp / "state"
+        bin_dir.mkdir()
+        self.state.mkdir()
+        herdr = bin_dir / "herdr"
+        herdr.write_text(FAKE_HERDR)
+        herdr.chmod(herdr.stat().st_mode | stat.S_IXUSR)
+        self.root, self.wt = self.tmp / "repo", self.tmp / "wt"
+        self.root.mkdir()
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "config", "user.name", "t")
+        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
+        (self.root / "ravdo.toml").write_text(TOML)
+        (self.root / "a.txt").write_text("base\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "base")
+        git(self.root, "worktree", "add", "-qb", "feat/rv-33-slug", str(self.wt))
+        (self.wt / "b.txt").write_text("work\n")
+        git(self.wt, "add", "-A")
+        git(self.wt, "commit", "-qm", "worker change")
+        self.cfg = config.load(self.root)
+        env = {
+            "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+            "FAKE_DIR": str(self.state),
+            "FAKE_WT": str(self.wt),
+        }
+        patcher = patch.dict(os.environ, env)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        for var in ("FAKE_EXIT_FAILS", "AGENT_NAME"):
+            os.environ.pop(var, None)
+        self.cli = []
+        self.fail_cli = None
+
+    def fake_cli(self, cfg, *args):
+        self.cli.append(list(args))
+        return 1 if args[0] == self.fail_cli else 0
+
+    def finish(self, *args, push=None):
+        out, err = io.StringIO(), io.StringIO()
+        pushed = []
+        real = worker_finish.git_run
+
+        def spy(cwd, *a):
+            if a[0] == "push":
+                pushed.append(a)
+                return 0, ""
+            return real(cwd, *a)
+
+        if push is not None:
+            self.cfg.data.setdefault("policy", {})["push_after_integrate"] = push
+        with (
+            patch.object(worker_finish, "run_cli", self.fake_cli),
+            patch.object(worker_finish, "git_run", spy),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            rc = worker.main(self.cfg, ["finish", *args])
+        self.pushed = pushed
+        return rc, out.getvalue(), err.getvalue()
+
+    def herdr_calls(self):
+        path = self.state / "calls.jsonl"
+        return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+    def test_success_runs_the_steps_in_order_and_cleans_up(self):
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(
+            [c[0] if c[0] != "telemetry" else " ".join(c[:2]) for c in self.cli],
+            ["format", "check", "telemetry outcome", "telemetry harvest"],
+        )
+        self.assertEqual(self.cli[1], ["check", "--full"])
+        self.assertEqual(self.cli[2], ["telemetry", "outcome", "RV-33", "check_full", "true"])
+        self.assertEqual(self.cli[3], ["telemetry", "harvest", "RV-33"])
+        calls = [c for c in self.herdr_calls() if c != ["workspace", "list"]]
+        self.assertEqual(calls[0], ["agent", "exit", "rv33"])
+        self.assertIn(["workspace", "close", "--group", "w9"], calls)
+        self.assertFalse(self.wt.exists())
+        self.assertEqual(git(self.root, "branch", "--list", "feat/rv-33-slug").strip(), "")
+        self.assertTrue((self.root / "b.txt").is_file())
+        self.assertEqual(len(git(self.root, "log", "-1", "--format=%P").split()), 2)
+        for left in ("reachab", "CIR", "follow-up", "Done"):
+            self.assertIn(left, out)
+
+    def test_harvest_comes_before_the_worktree_is_removed(self):
+        seen = []
+
+        def cli(cfg, *args):
+            seen.append((args[:2], self.wt.exists()))
+            return 0
+
+        self.fake_cli = cli
+        self.assertEqual(self.finish("RV-33")[0], 0)
+        self.assertIn((("telemetry", "harvest"), True), seen)
+
+    def test_conflict_stops_before_anything_else_and_cleans_nothing(self):
+        (self.root / "b.txt").write_text("other\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "main side")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("unmerged", err)
+        self.assertEqual(self.cli, [])
+        self.assertEqual(self.herdr_calls(), [])
+        self.assertTrue(self.wt.exists())
+        self.assertTrue(git(self.root, "branch", "--list", "feat/rv-33-slug").strip())
+
+    def test_failed_check_stops_without_cleanup_or_outcome(self):
+        self.fail_cli = "check"
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("check --full failed", err)
+        self.assertEqual([c[0] for c in self.cli], ["format", "check"])
+        self.assertEqual(self.herdr_calls(), [])
+        self.assertTrue(self.wt.exists())
+
+    def test_failed_agent_exit_keeps_the_worktree_and_skips_harvest(self):
+        os.environ["FAKE_EXIT_FAILS"] = "1"
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("exit", err)
+        self.assertNotIn(["telemetry", "harvest", "RV-33"], self.cli)
+        self.assertTrue(self.wt.exists())
+
+    def test_never_pushes_when_policy_says_no(self):
+        self.assertEqual(self.finish("RV-33", push=False)[0], 0)
+        self.assertEqual(self.pushed, [])
+
+    def test_pushes_last_only_when_policy_allows(self):
+        rc, out, err = self.finish("RV-33", push=True)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.pushed, [("push",)])
+        self.assertFalse(self.wt.exists())
+
+    def test_usage_and_unknown_task(self):
+        self.assertEqual(self.finish()[0], 2)
+        rc, out, err = self.finish("RV-999")
+        self.assertEqual(rc, 1)
+        self.assertIn("no worktree", err)
+        self.assertEqual(self.cli, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -51,3 +51,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0028: RV-65 pluggable worker monitor](cir/0028-rv-65-pluggable-worker-monitor.md)
 - [CIR-0029: RV-110 telemetry counts advisor iterations](cir/0029-rv-110-telemetry-counts-advisor-iterations.md)
 - [CIR-0030: RV-66 pluggable notifier](cir/0030-rv-66-pluggable-notifier.md)
+- [CIR-0031: RV-97 records sync --check finalizes status changes](cir/0031-rv-97-records-sync-check-finalizes-status-changes.md)

@@ -3,11 +3,11 @@ id: RV-97
 title: >-
   [CORE-061] A record status change leaves check green without hand-syncing the
   index
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-04 22:11'
+updated_date: '2026-11-04 22:15'
 labels:
   - P2
   - size-S
@@ -36,11 +36,11 @@ After accepting ADR-0001 by editing its status, check failed with 'docs/records/
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -48,3 +48,9 @@ After accepting ADR-0001 by editing its status, check failed with 'docs/records/
 <!-- SECTION:NOTES:BEGIN -->
 Added records sync --check as the documented coordinator finalization step after editing both status fields. Regression tests cover accepting proposed ADRs/CDRs, other terminal statuses, invalid status edits, and custom-store projections. No records-store protocol change; coordinator retains Done and full integration gate.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0031. Merged with check --full green.
+<!-- SECTION:FINAL_SUMMARY:END -->

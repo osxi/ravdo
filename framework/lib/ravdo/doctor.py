@@ -13,6 +13,7 @@ from . import (
     monitor,
     notifier,
     plugins,
+    presets,
     records_store,
     release,
 )
@@ -82,7 +83,7 @@ def backend_lines(cfg: config.Config) -> None:
         if plugins.override("worker", cfg)
         else notifier_text(cfg),
     )
-    entry("presets", "unavailable (not implemented)")
+    entry("presets", f"{', '.join(presets.names()) or 'none'} (bundled)")
     entry("release/publish", release_text(cfg), "release")
 
 

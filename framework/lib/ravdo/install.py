@@ -8,7 +8,6 @@ it (--allow-dirty). `init --self` sets up the ravdo repo itself (init.py).
 """
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
@@ -16,7 +15,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import board_backend, config, init, init_questions, lock, plugins, records
+from . import (
+    board_backend,
+    config,
+    init,
+    init_questions,
+    lock,
+    plugins,
+    presets,
+    records,
+    tomlwrite,
+)
 
 BLOCK_FILES = ("AGENTS.md", "CLAUDE.md", ".gitignore")
 PLUGINS_README = """# Project plugins
@@ -75,6 +84,10 @@ def parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--name", help="project name (default: the directory name)")
     p.add_argument("--prefix", help="task id prefix, 2-4 letters (default: from the name)")
     p.add_argument("--stack", help="stack (default: detected from marker files, else generic)")
+    p.add_argument(
+        "--preset",
+        help="bundled preset name or preset file path (default: the stack's, else generic)",
+    )
     p.add_argument("--kind", help="game, app, cli or library (default: app; game for godot)")
     p.add_argument("--agents", help="comma list of claude, codex (default: both)")
     p.add_argument("--push", help="yes/no: push after integrating (default: no)")
@@ -268,38 +281,40 @@ def copy_framework(target: Path) -> list[str]:
     return out
 
 
-def config_text(a: init_questions.Answers, base_branch: str) -> str:
-    q = json.dumps  # a JSON string is a valid TOML basic string
-    return f"""# ravdo project settings. Defaults and every key: .ravdo/lib/ravdo/config.py.
+COMMANDS_NOTE = (
+    "The project's own commands; `.ravdo/ravdo check` runs lint and test (empty ones are skipped)."
+)
 
-[ravdo]
-mode = "installed"
-protocol = 1
 
-[project]
-name = {q(a.name)}
-prefix = {q(a.prefix)}
-kind = {q(a.kind)}
-stack = {q(a.stack)}
-agents = {q(a.agents)}
-spelling = {q(a.spelling)}
+def answer_tables(a: init_questions.Answers, base_branch: str) -> dict:
+    """What the user answered (flags, prompts or their defaults): the top layer of ravdo.toml."""
+    return {
+        "ravdo": {"mode": "installed", "protocol": 1},
+        "project": {
+            "name": a.name,
+            "prefix": a.prefix,
+            "kind": a.kind,
+            "stack": a.stack,
+            "agents": a.agents,
+            "spelling": a.spelling,
+        },
+        "board": {"backend": a.backend},
+        "policy": {"base_branch": base_branch, "push_after_integrate": a.push},
+        "licensing": {"mode": a.license},
+    }
 
-[commands]
-# The project's own commands; `.ravdo/ravdo check` runs lint and test (empty ones are skipped).
-format = ""
-lint = ""
-test = ""
 
-[board]
-backend = {q(a.backend)}
-
-[policy]
-base_branch = {q(base_branch)}
-push_after_integrate = {"true" if a.push else "false"}
-
-[licensing]
-mode = {q(a.license)}
-"""
+def config_text(a: init_questions.Answers, base_branch: str, preset: presets.Preset) -> str:
+    """ravdo.toml: placeholder commands < the preset < the answers (DEFAULTS sit under all)."""
+    placeholders = {"commands": {"format": "", "lint": "", "test": ""}}
+    data = presets.compose(placeholders, preset.config, answer_tables(a, base_branch))
+    order = ["ravdo", "project", "commands", "board", "policy", "licensing"]
+    data = {k: data[k] for k in order} | {k: v for k, v in data.items() if k not in order}
+    header = (
+        "# ravdo project settings. Defaults and every key: .ravdo/lib/ravdo/config.py.\n"
+        f"# Preset: {preset.name} (defaults < preset < your answers).\n\n"
+    )
+    return tomlwrite.dumps(data, header=header, comments={"commands": COMMANDS_NOTE})
 
 
 def seed_tasks(cfg: config.Config, existing: bool) -> list[str]:
@@ -326,6 +341,10 @@ def install(target: Path, args: argparse.Namespace) -> int:
     except init_questions.BadAnswer as err:
         raise Refused(str(err)) from None
     check_backend(target, answers.backend)
+    try:
+        preset = presets.choose(answers.stack, args.preset)
+    except presets.PresetError as err:
+        raise Refused(str(err)) from None
 
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:
@@ -333,19 +352,21 @@ def install(target: Path, args: argparse.Namespace) -> int:
     before = changed_paths(target)
     written = copy_framework(target)
     (target / config.CONFIG_NAME).write_text(
-        config_text(answers, config.default_branch(target)), encoding="utf-8"
+        config_text(answers, config.default_branch(target), preset), encoding="utf-8"
     )
     written.append(config.CONFIG_NAME)
     cfg = config.load(target)
     index = records.index_path(cfg)
     index_existed = bool(index and (target / index).exists())
-    written += init.apply_blocks(target, cfg)
+    written += init.apply_blocks(target, cfg, preset.rules())
     plugins_readme = Path(cfg.get("plugins", "dir")) / "README.md"
     if init.write_if_missing(target / plugins_readme, PLUGINS_README):
         written.append(plugins_readme.as_posix())
     (target / cfg.get("plugins", "dir")).mkdir(parents=True, exist_ok=True)
     written += init.scaffold_project(target, cfg, sync_records=not index_existed)
     warnings = seed_tasks(cfg, existing)
+    if not args.preset and preset.name != answers.stack:
+        warnings.insert(0, f"no preset for stack {answers.stack} yet; used {preset.name}")
     if index_existed:
         warnings.append(
             f"kept the existing {index}; `.ravdo/ravdo records sync` replaces it with "

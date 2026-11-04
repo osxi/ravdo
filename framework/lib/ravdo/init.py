@@ -24,8 +24,11 @@ def scaffold(name: str) -> str:
     return (REPO / "scaffold" / name).read_text(encoding="utf-8")
 
 
-def apply_blocks(root: Path, cfg: config.Config) -> list[str]:
-    """Write or refresh the managed blocks. Returns the files that changed."""
+def apply_blocks(root: Path, cfg: config.Config, rules: str = "") -> list[str]:
+    """Write or refresh the managed blocks. Returns the files that changed.
+
+    `rules` (a preset's project rules) go into a new AGENTS.md only; an existing one is the
+    project's."""
     values = {
         "version": version(),
         "prefix": cfg.prefix,
@@ -43,6 +46,8 @@ def apply_blocks(root: Path, cfg: config.Config) -> list[str]:
     if fresh:
         with agents.open("a", encoding="utf-8") as fh:
             fh.write(scaffold("AGENTS.project.md"))
+            if rules.strip():
+                fh.write(f"\n{rules.strip()}\n")
     if blocks.upsert(
         root / "CLAUDE.md",
         blocks.MD,

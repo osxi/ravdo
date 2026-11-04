@@ -39,7 +39,7 @@ class DoctorBackendsTest(unittest.TestCase):
             "worker launcher: herdr (bundled)",
             "worker monitor: herdr (bundled)",
             "notifier: stdout (bundled)",
-            "presets: unavailable (not implemented)",
+            "presets: generic (bundled)",
             "release/publish: local (bundled, plan-only)",
         ):
             self.assertIn(line, out)

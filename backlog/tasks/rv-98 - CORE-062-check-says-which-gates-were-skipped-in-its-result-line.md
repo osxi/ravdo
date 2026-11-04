@@ -1,9 +1,11 @@
 ---
 id: RV-98
 title: '[CORE-062] check says which gates were skipped in its result line'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv98'
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-04 22:19'
 labels:
   - P2
   - size-S

@@ -4,12 +4,14 @@ title: '[CORE-066] Keep the cache-write 5m/1h split and price the 1h rate'
 status: To Do
 assignee: []
 created_date: '2026-11-03 02:19'
+updated_date: '2026-11-04 22:20'
 labels:
   - P2
   - size-S
   - lane-core
 milestone: m-5
 dependencies: []
+priority: medium
 ordinal: 109000
 ---
 

@@ -4,12 +4,14 @@ title: '[CORE-064] command_conformance.scratch() leaves no temp projects'
 status: To Do
 assignee: []
 created_date: '2026-11-03 02:05'
+updated_date: '2026-11-04 22:20'
 labels:
   - P2
   - size-S
   - lane-core
 milestone: m-3
 dependencies: []
+priority: medium
 ordinal: 107000
 ---
 

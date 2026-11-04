@@ -57,3 +57,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0034: RV-98 check reports skipped gates](cir/0034-rv-98-check-reports-skipped-gates.md)
 - [CIR-0035: RV-104 worker approve for approval prompts](cir/0035-rv-104-worker-approve-for-approval-prompts.md)
 - [CIR-0036: RV-16 preset mechanism and generic preset](cir/0036-rv-16-preset-mechanism-and-generic-preset.md)
+- [CIR-0037: RV-111 cache-write 5m/1h split](cir/0037-rv-111-cache-write-5m-1h-split.md)

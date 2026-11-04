@@ -1,11 +1,11 @@
 ---
 id: RV-111
 title: '[CORE-066] Keep the cache-write 5m/1h split and price the 1h rate'
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-03 02:19'
-updated_date: '2026-11-04 22:28'
+updated_date: '2026-11-04 22:31'
 labels:
   - P2
   - size-S
@@ -32,7 +32,7 @@ Follow-up of RV-110: cost currently prices all cache writes at the 5-minute rate
 <!-- DOD:BEGIN -->
 - [x] #1 check --full is green
 - [x] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #3 Worker handoff read and CIR linked in Final Summary
 - [x] #4 Docs updated if behavior changed
 - [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
@@ -48,5 +48,5 @@ Full repository check passed: All checks passed. (44s). Privacy scan clean. No f
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Worker slice: harvest preserves the 5m/1h split for worker and advisor cache writes; report uses cache_write_long for 1h cost. Both acceptance criteria verified. Handoff and CIR draft: [reports/rv-111-handoff.md](reports/rv-111-handoff.md). Coordinator must review the handoff, commit/link the CIR, and mark Done.
+CIR-0037. Merged with check --full green.
 <!-- SECTION:FINAL_SUMMARY:END -->

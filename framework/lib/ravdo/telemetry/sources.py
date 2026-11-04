@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-TOKEN_KEYS = ("input", "output", "cache_read", "cache_write")
+TOKEN_KEYS = ("input", "output", "cache_read", "cache_write", "cache_write_long")
 
 
 @dataclass
@@ -64,6 +64,19 @@ def num(value) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
 
 
+def cache_writes(usage: dict) -> dict:
+    """Keep TTL buckets disjoint; aggregate-only logs retain the short-rate fallback."""
+    creation = usage.get("cache_creation")
+    creation = creation if isinstance(creation, dict) else {}
+    long = num(creation.get("ephemeral_1h_input_tokens"))
+    short = (
+        num(creation.get("ephemeral_5m_input_tokens"))
+        if "ephemeral_5m_input_tokens" in creation
+        else max(num(usage.get("cache_creation_input_tokens")) - long, 0)
+    )
+    return {"cache_write": short, "cache_write_long": long}
+
+
 def add_advisor(sess: Session, usage: dict) -> None:
     """Add the advisor_message iterations of one message's usage, per advisor model."""
     iterations = usage.get("iterations")
@@ -74,7 +87,7 @@ def add_advisor(sess: Session, usage: dict) -> None:
             "input": num(it.get("input_tokens")),
             "output": num(it.get("output_tokens")),
             "cache_read": num(it.get("cache_read_input_tokens")),
-            "cache_write": num(it.get("cache_creation_input_tokens")),
+            **cache_writes(it),
         }
         if not any(counts.values()):
             continue
@@ -135,7 +148,8 @@ def parse_claude(path: Path) -> Session:
         sess.tokens["input"] += num(usage.get("input_tokens"))
         sess.tokens["output"] += num(usage.get("output_tokens"))
         sess.tokens["cache_read"] += num(usage.get("cache_read_input_tokens"))
-        sess.tokens["cache_write"] += num(usage.get("cache_creation_input_tokens"))
+        for key, value in cache_writes(usage).items():
+            sess.tokens[key] += value
     sess.model = models.most_common(1)[0][0] if models else "unknown"
     sess.effort = efforts.most_common(1)[0][0] if efforts else "unknown"
     return sess

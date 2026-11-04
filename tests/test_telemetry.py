@@ -163,7 +163,8 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(set(by), {"claude", "codex"})
         self.assertEqual(by["claude"]["task"], "AB-7")
         self.assertEqual(
-            by["claude"]["tokens"], {"input": 10, "output": 5, "cache_read": 100, "cache_write": 7}
+            by["claude"]["tokens"],
+            {"input": 10, "output": 5, "cache_read": 100, "cache_write": 7, "cache_write_long": 0},
         )
         self.assertEqual(by["claude"]["duration_s"], 601)
         self.assertEqual(by["claude"]["turns"], 1)
@@ -172,7 +173,14 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(by["claude"]["hotspots_touched"], 1)
         self.assertEqual((by["codex"]["model"], by["codex"]["effort"]), ("gpt-5-codex", "high"))
         self.assertEqual(
-            by["codex"]["tokens"], {"input": 600, "output": 50, "cache_read": 400, "cache_write": 0}
+            by["codex"]["tokens"],
+            {
+                "input": 600,
+                "output": 50,
+                "cache_read": 400,
+                "cache_write": 0,
+                "cache_write_long": 0,
+            },
         )
 
     def test_harvest_is_idempotent_and_filters_by_task(self):
@@ -277,6 +285,40 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(self.harvest()[0], 0)
         self.assertEqual(sources.peek_cwd(self.claude / "proj" / "missing.jsonl"), "")
 
+    def test_cache_write_split_handles_legacy_partial_and_malformed_usage(self):
+        for usage, expected in (
+            ({"cache_creation_input_tokens": 7}, (7, 0)),
+            (
+                {
+                    "cache_creation_input_tokens": 7,
+                    "cache_creation": {"ephemeral_1h_input_tokens": 5},
+                },
+                (2, 5),
+            ),
+            (
+                {
+                    "cache_creation": {
+                        "ephemeral_5m_input_tokens": 2,
+                        "ephemeral_1h_input_tokens": 5,
+                    }
+                },
+                (2, 5),
+            ),
+            ({"cache_creation_input_tokens": 7, "cache_creation": []}, (7, 0)),
+            (
+                {
+                    "cache_creation": {
+                        "ephemeral_5m_input_tokens": True,
+                        "ephemeral_1h_input_tokens": -1,
+                    }
+                },
+                (0, 0),
+            ),
+        ):
+            with self.subTest(usage=usage):
+                counts = sources.cache_writes(usage)
+                self.assertEqual((counts["cache_write"], counts["cache_write_long"]), expected)
+
     def test_ignore_rules_cover_the_store_but_not_the_package(self):
         root = support.mkdtemp()
         git(root, "init", "-q")
@@ -339,7 +381,7 @@ RATES = {
     "claude-sonnet-5-5": {"input": 1.0, "output": 2.0, "cache_read": 0.5, "cache_write": 1.5},
     "claude-opus-5-5": {"input": 10.0, "output": 20.0, "cache_read": 5.0, "cache_write": 15.0},
 }
-OPUS = {"input": 1500, "output": 300, "cache_read": 30, "cache_write": 40}
+OPUS = {"input": 1500, "output": 300, "cache_read": 30, "cache_write": 40, "cache_write_long": 0}
 
 
 class AdvisorTest(unittest.TestCase):
@@ -369,6 +411,39 @@ class AdvisorTest(unittest.TestCase):
         self.assertEqual(rec["tokens"]["input"], 20)
         self.assertEqual(rec["advisor"], {"claude-opus-5-5": OPUS})
 
+    def test_harvest_and_report_keep_short_and_long_cache_writes(self):
+        advisor_session(self.claude, "split", str(self.cfg.root), "feat/ab-7-thing")
+        path = self.claude / "proj" / "split.jsonl"
+        rows = [json.loads(line) for line in path.read_text().splitlines()[:-1]]
+        for row in rows:
+            usage = row["message"]["usage"]
+            usage["cache_creation"] = {
+                "ephemeral_5m_input_tokens": 2,
+                "ephemeral_1h_input_tokens": 5,
+            }
+            for it in usage["iterations"]:
+                if it["type"] == "advisor_message" and it["cache_creation_input_tokens"]:
+                    it["cache_creation"] = {
+                        "ephemeral_5m_input_tokens": 10,
+                        "ephemeral_1h_input_tokens": 30,
+                    }
+        write(path, rows)
+        self.assertEqual(
+            run(self.cfg, ["harvest", "--all"], claude=self.claude, codex=self.codex)[0], 0
+        )
+        rec = next(iter(self.db.load("attempts").values()))
+        self.assertEqual((rec["tokens"]["cache_write"], rec["tokens"]["cache_write_long"]), (4, 10))
+        advisor = rec["advisor"]["claude-opus-5-5"]
+        self.assertEqual((advisor["cache_write"], advisor["cache_write_long"]), (10, 30))
+        rates = {
+            model: {**rate, "cache_write_long": rate["cache_write"] * 2}
+            for model, rate in RATES.items()
+        }
+        row = report.summarize(self.db, "model", rates)[0]
+        self.assertEqual(row["tokens"], 244 + 1870)
+        expected = (20 + 20 + 100 + 4 * 1.5 + 10 * 3 + 15000 + 6000 + 150 + 10 * 15 + 30 * 30) / 1e6
+        self.assertAlmostEqual(row["cost_usd"], expected, places=6)
+
     def test_session_without_advisor_has_no_advisor_field(self):
         self.assertNotIn("advisor", self.harvest(advisor=False))
 
@@ -387,7 +462,13 @@ class AdvisorTest(unittest.TestCase):
         sess = sources.parse_claude(path)
         self.assertEqual(sess.advisor["unknown"]["input"], 5)
         rec = harvest.attempt_record(settings.load(self.cfg), sess)
-        unknown = {"input": 6, "output": 1, "cache_read": 0, "cache_write": 0}
+        unknown = {
+            "input": 6,
+            "output": 1,
+            "cache_read": 0,
+            "cache_write": 0,
+            "cache_write_long": 0,
+        }
         self.assertEqual(rec["advisor"], {"unknown": unknown})
 
     def test_report_counts_advisor_tokens_and_prices_them_by_their_model(self):

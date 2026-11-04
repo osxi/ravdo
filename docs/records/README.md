@@ -53,3 +53,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0030: RV-66 pluggable notifier](cir/0030-rv-66-pluggable-notifier.md)
 - [CIR-0031: RV-97 records sync --check finalizes status changes](cir/0031-rv-97-records-sync-check-finalizes-status-changes.md)
 - [CIR-0032: RV-33 worker finish](cir/0032-rv-33-worker-finish.md)
+- [CIR-0033: RV-89 task field conventions](cir/0033-rv-89-task-field-conventions.md)

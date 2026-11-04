@@ -22,6 +22,31 @@ def tree() -> Path:
 
 
 class RecordsTest(unittest.TestCase):
+    def test_status_change_sync_and_check_is_one_step(self):
+        for kind in ("adr", "cdr"):
+            for status in ("accepted", "rejected", "superseded", "deprecated"):
+                with self.subTest(kind=kind, status=status):
+                    d = tree()
+                    path = records.new(kind, "Synthetic choice", d)
+                    path.write_text(path.read_text().replace("proposed", status))
+                    self.assertTrue(records.validate(d), "status change stales the index")
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        self.assertEqual(records.main(["sync", "--check"], d), 0)
+                        self.assertEqual(records.main(["check"], d), 0)
+                    self.assertIn("records: clean", out.getvalue())
+                    self.assertIn(f"({status})", (d / INDEX).read_text())
+                    self.assertEqual(records.proposed(d), [])
+
+    def test_sync_and_check_reports_invalid_status_edit(self):
+        d = tree()
+        path = records.new("adr", "Synthetic choice", d)
+        path.write_text(path.read_text().replace("Status: proposed", "Status: accepted"))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(records.main(["sync", "--check"], d), 1)
+        self.assertIn("disagrees", out.getvalue())
+
     def test_proposed_records_wait_in_index_and_ready_until_resolved(self):
         d = tree()
         (d / "backlog/milestones").mkdir()

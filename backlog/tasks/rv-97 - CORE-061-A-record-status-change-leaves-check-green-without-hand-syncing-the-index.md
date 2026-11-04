@@ -3,9 +3,11 @@ id: RV-97
 title: >-
   [CORE-061] A record status change leaves check green without hand-syncing the
   index
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-04 22:11'
 labels:
   - P2
   - size-S
@@ -27,9 +29,9 @@ After accepting ADR-0001 by editing its status, check failed with 'docs/records/
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Changing a record's status through the documented path leaves records check clean
-- [ ] #2 decisions.md describes that one step
-- [ ] #3 A test covers accepting a proposed record
+- [x] #1 Changing a record's status through the documented path leaves records check clean
+- [x] #2 decisions.md describes that one step
+- [x] #3 A test covers accepting a proposed record
 <!-- AC:END -->
 
 ## Definition of Done
@@ -40,3 +42,9 @@ After accepting ADR-0001 by editing its status, check failed with 'docs/records/
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added records sync --check as the documented coordinator finalization step after editing both status fields. Regression tests cover accepting proposed ADRs/CDRs, other terminal statuses, invalid status edits, and custom-store projections. No records-store protocol change; coordinator retains Done and full integration gate.
+<!-- SECTION:NOTES:END -->

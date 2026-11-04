@@ -31,7 +31,9 @@ Investigation findings live in research notes under `docs/research/` (see
 findings, so the evidence is written once.
 
 Create with `.ravdo/ravdo records new <adr|cdr|cir> "Title"`; `records check` runs inside `check`
-and `records sync` rebuilds the index and the Backlog links. Accepted records are authoritative:
+and `records sync` rebuilds the index and the Backlog links. After editing a record's status,
+use `.ravdo/ravdo records sync --check` to rebuild and validate in one command; commit the
+record and generated changes together. Accepted records are authoritative:
 supersede (new record + `superseded by ADR-NNNN` in the old one), never rewrite. Never fabricate
 verification. Workers draft CIRs in their handoff; the coordinator numbers and commits them with
 `## Integration notes (coordinator)`.

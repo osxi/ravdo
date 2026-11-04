@@ -65,9 +65,9 @@ def main(argv: list[str], root: Path, prefix: str = "AB") -> int:
             cfg = records_store.for_root(root).cfg
             spec = argv[1] if len(argv) > 1 else cfg.get("records", "store")
             return board_conformance.report(records_conformance.run(spec, cfg))
-        if argv == ["sync"]:
+        if argv in (["sync"], ["sync", "--check"]):
             print(f"records: {sync(root)} link change(s)")
-            return 0
+            return main(["check"], root, prefix) if "--check" in argv else 0
         if argv == ["check"]:
             problems = validate(root)
             for problem in problems:
@@ -79,7 +79,7 @@ def main(argv: list[str], root: Path, prefix: str = "AB") -> int:
             print(made.relative_to(root) if isinstance(made, Path) else made)
             return 0
         print(
-            "usage: ravdo records sync | check | new <adr|cdr|cir> <title...> | "
+            "usage: ravdo records sync [--check] | check | new <adr|cdr|cir> <title...> | "
             "conformance [name|path] | template spike"
         )
         return 2

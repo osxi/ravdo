@@ -24,7 +24,7 @@ USAGE = """usage: ravdo <command> [args]
   board conformance [name|path]   run the board backend conformance suite ([board] backend)
   check conformance [name|path]   run the check runner conformance suite ([check] runner)
   board <verb> [args]     call a board backend verb and print its JSON
-  records sync|check|new <adr|cdr|cir> <title>
+  records sync [--check] | check | new <adr|cdr|cir> <title>
   records template spike  print the spike task template with the project prefix
   records conformance [name|path]   run the records store conformance suite ([records] store)
   check [--full] [--timeout S] [--jobs N]

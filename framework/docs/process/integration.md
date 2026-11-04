@@ -33,6 +33,18 @@ conflicts inside a worker's branch.
 13. Push only per `policy.push_after_integrate` (default false: stop and let the human push).
     When pushed, read the CI run for that commit before the next merge.
 
+## Scripted steps
+
+`.ravdo/ravdo worker finish <ID>` runs the mechanical steps once the handoff review is done
+(order 3–6 and 11–13 above): `merge --no-ff`, the unmerged-path check, `format`,
+`check --full`, the `check_full` outcome, agent exit, `telemetry harvest`, then removal of the
+worktree, the merged branch and the Herdr workspace (closed with `--group`). It harvests
+before removing the worktree, pushes only when `policy.push_after_integrate` is true, and stops
+at the first failure without cleaning up. A conflict leaves the merge for you to resolve; run
+the command again afterward. It prints what remains: reachability, the CIR, follow-ups and Done.
+The Herdr calls it relies on (`agent exit`, `workspace list`, `workspace close --group`) are
+listed in [delegation](delegation.md#launching-and-watching).
+
 ## Decision review
 
 Before accepting a worker's slice, review its handoff's **CDR candidates** section, including

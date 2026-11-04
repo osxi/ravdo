@@ -35,7 +35,8 @@ WATCH_USAGE = (
     "~10 min idle, and gone."
 )
 USAGE = (
-    f"{LAUNCH_USAGE}\n{WATCH_USAGE}\nusage: ravdo worker conformance [name|path]\n"
+    f"{LAUNCH_USAGE}\n{WATCH_USAGE}\nusage: ravdo worker finish <ID>\n"
+    "usage: ravdo worker conformance [name|path]\n"
     "usage: ravdo worker monitor conformance [name|path]\n"
     "usage: ravdo worker notifier conformance [name|path]"
 )
@@ -283,6 +284,10 @@ def main(cfg: config.Config, args: list[str]) -> int:
         from . import launcher_conformance
 
         return launcher_conformance.main(cfg, args[1:])
+    if args[:1] == ["finish"]:
+        from . import worker_finish
+
+        return worker_finish.main(cfg, args[1:])
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:

@@ -31,7 +31,7 @@ USAGE = """usage: ravdo <command> [args]
   format | lint | test [--full] [--jobs N] | run | shot | smoke   run the [commands] entry
   telemetry harvest|outcome|report|prices   worker telemetry (see `ravdo telemetry`)
   telemetry conformance [name|path]   run the telemetry store conformance suite
-  worker launch|watch|conformance   launch a task worker / watch Herdr / test a launcher
+  worker launch|watch|finish|conformance   launch a task worker / watch Herdr / test a launcher
   release plan|publish|conformance   plan a release / submit a human-authorized plan / test adapter
   worker monitor conformance [name|path]   run the worker monitor conformance suite
   worker notifier conformance [name|path]  run the worker notifier conformance suite

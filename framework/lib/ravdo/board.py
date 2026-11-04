@@ -6,6 +6,7 @@ Exits 1 on a duplicate roadmap id (archived tasks included), an open task withou
 without a milestone the backend knows, or a problem the backend's validate reports.
 """
 
+import sys
 from pathlib import Path
 
 from . import board_backend, records
@@ -27,7 +28,14 @@ def milestones(root: Path) -> set[str]:
 
 def validate(root: Path) -> list[str]:
     """Problems only the backend can see (files it cannot read, states it cannot map)."""
-    return board_backend.for_root(root).call("validate")["problems"]
+    found = board_backend.for_root(root).call("validate")
+    _warnings(found)
+    return found["problems"]
+
+
+def _warnings(found: dict) -> None:
+    for warning in found.get("warnings", []):
+        print(f"board warning: {warning}", file=sys.stderr)
 
 
 def snapshot(root: Path) -> tuple[dict[str, dict], set[str], list[str]]:
@@ -39,6 +47,7 @@ def snapshot(root: Path) -> tuple[dict[str, dict], set[str], list[str]]:
     backend = board_backend.for_root(root)
     try:
         found = backend.call("snapshot")
+        _warnings(found)
         tasks = {t["id"].upper(): t for t in found["tasks"]}
         return tasks, {m["id"] for m in found["milestones"]}, found["problems"]
     except (board_backend.BackendError, KeyError, TypeError):

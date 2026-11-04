@@ -3,11 +3,11 @@ id: RV-71
 title: >-
   [PRC-019] Close-out command: exit workers, harvest telemetry, remove worktrees
   and workspaces
-status: In Progress
+status: Done
 assignee:
   - '@rv71'
 created_date: '2026-10-31 03:31'
-updated_date: '2026-11-04 22:25'
+updated_date: '2026-11-04 22:33'
 labels:
   - P2
   - size-M
@@ -37,3 +37,9 @@ Found 2026-10-30: after integrating 12 slices the coordinator left 12 finished w
 <!-- SECTION:NOTES:BEGIN -->
 RV-25 scratch run 2026-10-31: herdr workspace close refused until --group was given.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0038. Merged with check --full green.
+<!-- SECTION:FINAL_SUMMARY:END -->

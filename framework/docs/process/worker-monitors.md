@@ -41,7 +41,8 @@ same name returned by the launcher. Return `{status: "working|idle|done|blocked|
 An optional string `hint` supplies instructions for inspecting an approval prompt. Core prints
 `BLOCKED: needs approval (hint)` when present, otherwise `BLOCKED: needs approval`. Herdr supplies
 `herdr agent read <worker>`, preserving the existing message. Hints are displayed only; core does
-not execute them or send input. Unknown fields are ignored, including any claimed READY flag.
+not execute them or send input. When the launcher can read the pane, core appends the parsed command
+and the policy verdict ([worker approvals](worker-approvals.md)). Unknown fields are ignored, including any claimed READY flag.
 Unknown statuses, missing fields and malformed results fail the watch with an actionable error.
 
 All verbs are read-only. Invalid input exits 1 with `{error: "explanation", code: "invalid-input"}`

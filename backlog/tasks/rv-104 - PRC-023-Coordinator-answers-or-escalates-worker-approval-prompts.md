@@ -4,6 +4,7 @@ title: '[PRC-023] Coordinator answers or escalates worker approval prompts'
 status: To Do
 assignee: []
 created_date: '2026-11-01 18:43'
+updated_date: '2026-11-04 22:18'
 labels:
   - P1
   - size-M
@@ -44,11 +45,11 @@ Human 2026-11-01: coordinator answers worker approval prompts. Related: RV-95, R
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 worker approve prints the parsed prompt and applies the configured allow, deny or escalate verdict
-- [ ] #2 The BLOCKED monitor event includes the command and the verdict
-- [ ] #3 Allow and deny patterns are config-driven; push, remote, gh and network installs are denied by default
-- [ ] #4 Fixture tests cover Claude and Codex prompt shapes, including the env-prefixed command case
-- [ ] #5 delegation.md documents the rule
+- [x] #1 worker approve prints the parsed prompt and applies the configured allow, deny or escalate verdict
+- [x] #2 The BLOCKED monitor event includes the command and the verdict
+- [x] #3 Allow and deny patterns are config-driven; push, remote, gh and network installs are denied by default
+- [x] #4 Fixture tests cover Claude and Codex prompt shapes, including the env-prefixed command case
+- [x] #5 delegation.md documents the rule
 <!-- AC:END -->
 
 ## Definition of Done
@@ -59,3 +60,9 @@ Human 2026-11-01: coordinator answers worker approval prompts. Related: RV-95, R
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker slice. worker approve reads the pane through new optional launcher verbs read/answer (Herdr implements both), applies [worker.approvals] allow/deny (defaults in approvals.py; always and auto default off), escalates the rest with exit 3. BLOCKED carries command and verdict. Docs: worker-approvals.md, delegation.md. Key presses are verified against fixture panes only. See reports/rv-104-handoff.md.
+<!-- SECTION:NOTES:END -->

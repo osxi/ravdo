@@ -1,0 +1,488 @@
+"""Worker approval prompts: parse the pane, apply the config policy, answer or escalate."""
+
+import contextlib
+import io
+import json
+import os
+import stat
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import support  # noqa: F401
+from ravdo import approvals, config, launcher, launcher_herdr, worker
+
+PANES = support.REPO / "tests" / "fixtures" / "approval-panes"
+WT = "/work/demo-wt"
+
+LAUNCHER = r"""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+root = Path(os.environ["RAVDO_ROOT"])
+verbs = os.environ.get("FAKE_VERBS", "capabilities launch read answer").split()
+if sys.argv[1] == "capabilities":
+    print(json.dumps({"protocol": 1, "name": "synthetic", "verbs": verbs}))
+    sys.exit(0)
+req = json.load(sys.stdin)
+with (root / "calls.jsonl").open("a") as fh:
+    fh.write(json.dumps([sys.argv[1], req]) + "\n")
+if sys.argv[1] == "read":
+    print(json.dumps({"text": (root / "pane.txt").read_text()}))
+else:
+    print(json.dumps({"sent": True}))
+"""
+
+
+def pane(name):
+    return (PANES / name).read_text(encoding="utf-8")
+
+
+def verdict(command, cfg=None, worktree=WT):
+    return approvals.classify(cfg or config.Config(Path("/x"), {}), command, worktree)
+
+
+class ParseTest(unittest.TestCase):
+    def test_claude_bash_prompt_inside_a_box(self):
+        p = approvals.parse(pane("claude-git-status.txt"))
+        self.assertEqual((p.shape, p.command), ("claude", "git status --short"))
+        self.assertEqual(p.reason, "Show the working tree state")
+        self.assertEqual([o.number for o in p.options], [1, 2, 3])
+        self.assertEqual(p.choice("once").key, "1")
+        self.assertEqual(p.choice("always").number, 2)
+        self.assertEqual(p.choice("deny").key, "esc")
+
+    def test_codex_prompt_has_command_reason_and_hotkeys(self):
+        p = approvals.parse(pane("codex-git-add.txt"))
+        self.assertEqual((p.shape, p.command), ("codex", "git add framework/lib/x.py"))
+        self.assertEqual(p.reason, "Stage the new module")
+        self.assertEqual([p.choice(k).key for k in ("once", "always", "deny")], ["y", "p", "esc"])
+
+    def test_env_prefixed_commands_keep_the_prefix_in_both_shapes(self):
+        self.assertEqual(
+            approvals.parse(pane("claude-env-ravdo.txt")).command, "RAVDO_JOBS=4 .ravdo/ravdo check"
+        )
+        self.assertEqual(
+            approvals.parse(pane("codex-env-ravdo.txt")).command,
+            "RAVDO_JOBS=1 .ravdo/ravdo test --full",
+        )
+
+    def test_trust_prompts_have_no_command(self):
+        for name in ("claude-trust.txt", "codex-trust.txt"):
+            p = approvals.parse(pane(name))
+            self.assertEqual((p.shape, p.command), ("trust", ""), name)
+
+    def test_codex_without_always_option_has_no_always_choice(self):
+        p = approvals.parse(pane("codex-rm-outside.txt"))
+        self.assertIsNone(p.choice("always"))
+
+    def test_an_answered_prompt_further_up_the_pane_is_not_live(self):
+        self.assertIsNone(approvals.parse(pane("stale-after-answer.txt")))
+
+    def test_text_without_a_prompt_is_none(self):
+        self.assertIsNone(approvals.parse("working on it\n"))
+        self.assertIsNone(approvals.parse(""))
+
+
+class PolicyTest(unittest.TestCase):
+    def test_allowed_commands(self):
+        for command in (
+            "git status --short",
+            "git add framework/lib/ravdo/approvals.py",
+            "git commit -m 'feat: x'",
+            "git diff",
+            ".ravdo/ravdo check --jobs 4",
+            "./.ravdo/ravdo format",
+            "RAVDO_JOBS=4 .ravdo/ravdo check",  # RV-69: env-prefixed
+            "env RAVDO_JOBS=1 .ravdo/ravdo test --full",
+            "cat tests/test_x.py",
+            "ls -la framework/lib",
+            "git status && git diff",
+            "cat /work/demo-wt/README.md",
+            "git status 2>/dev/null",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "allow", command)
+
+    def test_denied_commands(self):
+        for command in (
+            "git push origin main",
+            "git remote add origin x",
+            "git fetch",
+            "git pull",
+            "git clone x",
+            "gh pr create",
+            "curl -sSL https://example.invalid/x",
+            "wget x",
+            "pip install requests",
+            "npm install",
+            "cargo install ripgrep",
+            "rm -rf build",
+            "git clean -fd",
+            "git reset --hard HEAD~1",
+            "cat /etc/passwd",
+            "ls ../other",
+            "cat ~/.ssh/id_x",
+            "git status && git push",
+            "RAVDO_JOBS=4 git push",
+            "echo hi > /tmp/x",
+            "git status --porcelain=v1 --git-dir=/elsewhere/.git",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "deny", command)
+
+    def test_everything_else_escalates(self):
+        for command in (
+            "python3 scripts/regen.py --all",
+            "git status; python3 x.py",
+            "git commit -m $(cat msg)",
+            "git commit -m `cat msg`",
+            "LD_PRELOAD=/lib/x.so git status",
+            "git -C other status",
+            "bash -c 'git status'",
+            "git status 'unclosed",
+            "",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "escalate", command)
+
+    def test_absolute_paths_escalate_when_the_worktree_is_unknown(self):
+        self.assertEqual(verdict("cat /work/demo-wt/a", worktree="")["verdict"], "escalate")
+        self.assertEqual(verdict("cat a.txt", worktree="")["verdict"], "allow")
+
+    def test_the_verdict_names_its_rule_and_reason(self):
+        out = verdict("git push origin main")
+        self.assertEqual(out["rule"], "git push")
+        self.assertIn("git push", out["reason"])
+
+    def test_config_replaces_the_pattern_lists(self):
+        cfg = config.Config(
+            Path("/x"),
+            {"worker": {"approvals": {"allow": ["python3 scripts/*"], "deny": ["git status"]}}},
+        )
+        self.assertEqual(verdict("python3 scripts/regen.py", cfg)["verdict"], "allow")
+        self.assertEqual(verdict("git status", cfg)["verdict"], "deny")
+        self.assertEqual(verdict("git diff", cfg)["verdict"], "escalate")
+
+    def test_bad_config_is_reported(self):
+        for bad in ({"allow": "git status"}, {"deny": [1]}, {"always": "yes"}, {"auto": 1}):
+            cfg = config.Config(Path("/x"), {"worker": {"approvals": bad}})
+            with self.assertRaises(approvals.ApprovalError):
+                approvals.settings(cfg)
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.root = support.mkdtemp()
+        (self.root / ".ravdo").mkdir()
+        exe = self.root / "launcher"
+        exe.write_text(LAUNCHER)
+        exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+        self.set_cfg({})
+        env = patch.dict(os.environ, {"FAKE_VERBS": "capabilities launch read answer"})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def set_cfg(self, approvals_table, monitor="./monitor"):
+        data = config.merge(
+            config.DEFAULTS,
+            {
+                "project": {"name": "synthetic"},
+                "worker": {
+                    "launcher": "./launcher",
+                    "monitor": monitor,
+                    "approvals": approvals_table,
+                },
+            },
+        )
+        self.cfg = config.Config(self.root, data)
+
+    def show(self, name):
+        (self.root / "pane.txt").write_text(pane(name))
+
+    def calls(self):
+        path = self.root / "calls.jsonl"
+        if not path.exists():
+            return []
+        return [json.loads(line) for line in path.read_text().splitlines()]
+
+    def answers(self):
+        return [req for verb, req in self.calls() if verb == "answer"]
+
+    def approve(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = worker.main(self.cfg, ["approve", "rv1", "--worktree", WT, *args])
+        return rc, out.getvalue(), err.getvalue()
+
+
+class ApproveTest(Fixture):
+    def test_allowed_command_is_printed_and_answered_once(self):
+        self.show("claude-git-status.txt")
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, 0)
+        for text in ("git status --short", "Show the working tree state", "verdict: allow"):
+            self.assertIn(text, out)
+        self.assertEqual(self.answers(), [{"worker": "rv1", "key": "1"}])
+
+    def test_env_prefixed_commands_are_answered_in_both_shapes(self):
+        for name, key in (("claude-env-ravdo.txt", "1"), ("codex-env-ravdo.txt", "y")):
+            self.show(name)
+            self.assertEqual(self.approve()[0], 0, name)
+            self.assertEqual(self.answers()[-1]["key"], key, name)
+
+    def test_denied_command_is_refused_with_guidance_for_the_worker(self):
+        self.show("claude-git-push.txt")
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, 0)
+        self.assertIn("verdict: deny", out)
+        (sent,) = self.answers()
+        self.assertEqual((sent["worker"], sent["key"]), ("rv1", "esc"))
+        self.assertIn("git push", sent["message"])
+        self.assertIn(".ravdo/ravdo", sent["message"])
+        self.assertIn("handoff", sent["message"])
+
+    def test_codex_network_and_outside_worktree_commands_are_denied(self):
+        for name in ("codex-curl.txt", "codex-rm-outside.txt"):
+            self.show(name)
+            self.assertEqual(self.approve()[0], 0, name)
+            self.assertEqual(self.answers()[-1]["key"], "esc", name)
+
+    def test_unknown_command_escalates_with_the_exact_question_and_sends_nothing(self):
+        self.show("claude-unknown.txt")
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("python3 scripts/regen.py --all", out)
+        self.assertIn("Regenerate the generated tables", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_trust_prompt_always_escalates_and_refuses_every_flag(self):
+        self.show("claude-trust.txt")
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("folder-trust", out)
+        for flag in ("--once", "--always", "--deny"):
+            rc, _, err = self.approve(flag)
+            self.assertEqual(rc, 1, flag)
+            self.assertIn("trust", err)
+        self.assertEqual(self.answers(), [])
+
+    def test_dry_run_prints_the_verdict_and_sends_nothing(self):
+        self.show("codex-git-add.txt")
+        rc, out, _ = self.approve("--dry-run")
+        self.assertEqual(rc, 0)
+        self.assertIn("verdict: allow", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_once_resolves_an_escalation_but_never_overrides_a_deny(self):
+        self.show("claude-unknown.txt")
+        self.assertEqual(self.approve("--once")[0], 0)
+        self.assertEqual(self.answers(), [{"worker": "rv1", "key": "1"}])
+        self.show("claude-git-push.txt")
+        rc, _, err = self.approve("--once")
+        self.assertEqual(rc, 1)
+        self.assertIn("worker.approvals", err)
+        self.assertEqual(len(self.answers()), 1)
+
+    def test_deny_flag_declines_an_escalated_command_with_a_message(self):
+        self.show("claude-unknown.txt")
+        self.assertEqual(self.approve("--deny")[0], 0)
+        (sent,) = self.answers()
+        self.assertEqual(sent["key"], "esc")
+        self.assertIn("handoff", sent["message"])
+
+    def test_always_needs_the_config_to_say_so(self):
+        self.show("claude-unknown.txt")
+        rc, _, err = self.approve("--always")
+        self.assertEqual(rc, 1)
+        self.assertIn("worker.approvals", err)
+        self.assertEqual(self.answers(), [])
+        self.set_cfg({"always": True})
+        self.assertEqual(self.approve("--always")[0], 0)
+        self.assertEqual(self.answers(), [{"worker": "rv1", "key": "2"}])
+
+    def test_no_flag_or_verdict_ever_answers_always(self):
+        self.set_cfg({"always": True})
+        for name in ("claude-git-status.txt", "codex-git-add.txt", "claude-git-push.txt"):
+            self.show(name)
+            self.approve()
+        self.assertNotIn("2", [a["key"] for a in self.answers()])
+        self.assertNotIn("p", [a["key"] for a in self.answers()])
+
+    def test_always_is_refused_for_a_denied_command_even_when_configured(self):
+        self.set_cfg({"always": True})
+        self.show("claude-git-push.txt")
+        self.assertEqual(self.approve("--always")[0], 1)
+        self.assertEqual(self.answers(), [])
+
+    def test_always_without_an_always_option_is_an_error(self):
+        (self.root / "pane.txt").write_text(
+            pane("codex-curl.txt")
+            .replace("  2. Yes, and don't ask again for commands that start with `curl` (p)\n", "")
+            .replace("3. No", "2. No")
+        )
+        self.set_cfg({"always": True, "deny": []})
+        rc, _, err = self.approve("--always")
+        self.assertEqual(rc, 1)
+        self.assertIn("no 'always' option", err)
+
+    def test_pane_without_a_prompt_is_reported_not_answered(self):
+        (self.root / "pane.txt").write_text("working\n")
+        rc, out, err = self.approve()
+        self.assertEqual(rc, 1)
+        self.assertIn("no approval prompt", err)
+        self.assertEqual(self.answers(), [])
+
+    def test_stale_prompt_is_not_answered(self):
+        self.show("stale-after-answer.txt")
+        self.assertEqual(self.approve()[0], 1)
+        self.assertEqual(self.answers(), [])
+
+    def test_launcher_without_the_optional_verbs_says_so(self):
+        os.environ["FAKE_VERBS"] = "capabilities launch"
+        self.show("claude-git-status.txt")
+        rc, _, err = self.approve()
+        self.assertEqual(rc, 1)
+        self.assertIn("read", err)
+
+    def test_usage_errors(self):
+        for args in (
+            ["approve"],
+            ["approve", "rv1", "--once", "--deny"],
+            ["approve", "rv1", "--x"],
+        ):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(worker.main(self.cfg, args), 2, args)
+            self.assertIn("usage: ravdo worker approve", err.getvalue())
+
+    def test_bad_config_fails_before_reading_the_pane(self):
+        self.set_cfg({"allow": "git status"})
+        self.show("claude-git-status.txt")
+        rc, _, err = self.approve()
+        self.assertEqual(rc, 1)
+        self.assertIn("worker.approvals.allow", err)
+        self.assertEqual(self.calls(), [])
+
+
+class HerdrLauncherTest(unittest.TestCase):
+    def done(self, out="", code=0):
+        return type("Done", (), {"returncode": code, "stdout": out, "stderr": "boom"})()
+
+    def test_capabilities_list_the_optional_verbs(self):
+        rc, out = launcher_herdr.handle(None, "capabilities", [], {})
+        self.assertEqual(rc, 0)
+        self.assertEqual(out["verbs"], list(launcher.VERBS) + list(launcher.OPTIONAL_VERBS))
+
+    def test_read_returns_the_visible_pane(self):
+        with patch.object(launcher_herdr, "herdr", return_value=self.done("PANE")) as herdr:
+            rc, out = launcher_herdr.handle(None, "read", [], {"worker": "rv1"})
+        self.assertEqual((rc, out), (0, {"text": "PANE"}))
+        herdr.assert_called_once_with("agent", "read", "rv1", "--source", "visible")
+
+    def test_answer_sends_the_key_then_the_message(self):
+        with patch.object(launcher_herdr, "herdr", return_value=self.done("{}")) as herdr:
+            rc, out = launcher_herdr.handle(
+                None, "answer", [], {"worker": "rv1", "key": "esc", "message": "Do X instead"}
+            )
+        self.assertEqual((rc, out), (0, {"sent": True}))
+        self.assertEqual(
+            [c.args for c in herdr.call_args_list],
+            [("agent", "send-keys", "rv1", "esc"), ("agent", "prompt", "rv1", "Do X instead")],
+        )
+
+    def test_answer_without_a_message_sends_only_the_key(self):
+        with patch.object(launcher_herdr, "herdr", return_value=self.done("{}")) as herdr:
+            launcher_herdr.handle(None, "answer", [], {"worker": "rv1", "key": "1"})
+        calls = [c.args for c in herdr.call_args_list]
+        self.assertEqual(calls, [("agent", "send-keys", "rv1", "1")])
+
+    def test_failures_and_bad_input_are_adapter_errors(self):
+        with patch.object(launcher_herdr, "herdr", return_value=self.done("", 1)):
+            rc, out = launcher_herdr.handle(None, "read", [], {"worker": "rv1"})
+        self.assertEqual(rc, 1)
+        self.assertIn("boom", out["error"])
+        rc, out = launcher_herdr.handle(None, "answer", [], {"worker": "rv1"})
+        self.assertEqual((rc, out["code"]), (1, "invalid-input"))
+        rc, out = launcher_herdr.handle(None, "read", [], {"worker": ""})
+        self.assertEqual((rc, out["code"]), (1, "invalid-input"))
+
+
+class WatchEventTest(Fixture):
+    def watch(self, statuses):
+        monitor = self.root / "monitor"
+        monitor.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            "root = Path(os.environ['RAVDO_ROOT'])\n"
+            "if sys.argv[1] == 'capabilities':\n"
+            "    verbs = ['capabilities', 'status']\n"
+            "    print(json.dumps({'protocol': 1, 'name': 's', 'verbs': verbs}))\n"
+            "    sys.exit(0)\n"
+            "q = (root / 'statuses').read_text().split()\n"
+            "(root / 'statuses').write_text(' '.join(q[1:]))\n"
+            "print(json.dumps({'status': q[0]}))\n"
+        )
+        monitor.chmod(monitor.stat().st_mode | stat.S_IXUSR)
+        (self.root / "statuses").write_text(" ".join(statuses))
+        handoff = self.root / "handoff.md"
+        out = io.StringIO()
+        with (
+            patch.object(worker, "git_out", return_value="0"),
+            patch.object(worker.time, "sleep"),
+            contextlib.redirect_stdout(out),
+        ):
+            worker.watch(self.cfg, "rv1", self.root, handoff, base="main", interval=0)
+        return out.getvalue().splitlines()
+
+    def test_blocked_event_carries_the_command_and_the_verdict(self):
+        self.show("claude-git-push.txt")
+        lines = self.watch(["blocked", "blocked", "gone"])
+        (line,) = [line for line in lines if line.startswith("BLOCKED")]
+        self.assertTrue(
+            line.startswith("BLOCKED: needs approval: deny git push origin feat/rv-1-demo")
+        )
+        self.assertIn("(rule: git push)", line)
+        self.assertTrue(line.endswith("worker approve rv1"))
+        self.assertEqual(self.answers(), [])
+
+    def test_escalated_event_says_the_human_decides(self):
+        self.show("claude-unknown.txt")
+        lines = self.watch(["blocked", "gone"])
+        self.assertIn("BLOCKED: needs approval: escalate python3 scripts/regen.py --all", lines[0])
+        self.assertIn("worker approve rv1", lines[0])
+
+    def test_unreadable_pane_keeps_the_plain_blocked_line(self):
+        os.environ["FAKE_VERBS"] = "capabilities launch"
+        self.show("claude-git-status.txt")
+        self.assertEqual(self.watch(["blocked", "gone"])[0], "BLOCKED: needs approval")
+
+    def test_auto_answers_allow_and_deny_verdicts_only_when_configured(self):
+        self.show("claude-git-status.txt")
+        self.watch(["blocked", "gone"])
+        self.assertEqual(self.answers(), [])
+        self.set_cfg({"auto": True})
+        lines = self.watch(["blocked", "gone"])
+        self.assertIn("answered once", lines[0])
+        self.assertEqual([a["key"] for a in self.answers()], ["1"])
+        self.show("claude-unknown.txt")
+        lines = self.watch(["blocked", "gone"])
+        self.assertNotIn("answered", lines[0])
+        self.assertEqual(len(self.answers()), 1)
+
+    def test_bad_approvals_config_does_not_break_the_watch(self):
+        self.set_cfg({"allow": "oops"})
+        self.show("claude-git-status.txt")
+        self.assertEqual(self.watch(["blocked", "gone"])[0], "BLOCKED: needs approval")
+
+
+class ProfileTest(unittest.TestCase):
+    def test_optional_verbs_validate_their_input(self):
+        self.assertEqual(launcher.read_problems({"worker": "w"}), "")
+        self.assertTrue(launcher.read_problems({"worker": ""}))
+        self.assertEqual(launcher.answer_problems({"worker": "w", "key": "1"}), "")
+        self.assertEqual(launcher.answer_problems({"worker": "w", "key": "1", "message": "m"}), "")
+        for bad in ({"worker": "w"}, {"worker": "w", "key": "1", "message": 3}, []):
+            self.assertTrue(launcher.answer_problems(bad), bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

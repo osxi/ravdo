@@ -7,7 +7,12 @@ from . import adapter, plugins
 DEFAULT = "herdr"
 TIMEOUT = 120
 VERBS = ("capabilities", "launch")
-RESULTS = {"launch": {"worker": str, "worktree": str, "handoff": str, "base": str}}
+OPTIONAL_VERBS = ("read", "answer")  # pane access for `worker approve`; listed only when supported
+RESULTS = {
+    "launch": {"worker": str, "worktree": str, "handoff": str, "base": str},
+    "read": {"text": str},
+    "answer": {"sent": bool},
+}
 
 
 def relative(path):
@@ -48,6 +53,25 @@ def problems(req):
     return ""
 
 
+def read_problems(req):
+    if not isinstance(req, dict):
+        return "read input must be an object"
+    if not isinstance(req.get("worker"), str) or not req["worker"]:
+        return "worker must be nonempty text"
+    return ""
+
+
+def answer_problems(req):
+    bad = read_problems(req)
+    if bad:
+        return bad.replace("read", "answer", 1)
+    if not isinstance(req.get("key"), str) or not req["key"]:
+        return "key must be nonempty text"
+    if "message" in req and (not isinstance(req["message"], str) or not req["message"]):
+        return "message must be nonempty text"
+    return ""
+
+
 class Launcher(adapter.Adapter):
     def __init__(self, cfg, name, path, in_process=False):
         super().__init__(
@@ -63,11 +87,13 @@ class Launcher(adapter.Adapter):
         return super().exchange(verb, args, payload)
 
     def call(self, verb, *args, payload=None):
-        if verb == "launch":
-            bad = problems(payload or {})
-            if bad:
-                raise self.fail(verb, bad, "invalid-input")
+        check = {"launch": problems, "read": read_problems, "answer": answer_problems}.get(verb)
+        bad = check(payload or {}) if check else ""
+        if bad or (verb in OPTIONAL_VERBS and args):
+            raise self.fail(verb, bad or f"{verb} takes no arguments", "invalid-input")
         out = super().call(verb, *args, payload=payload)
+        if verb == "answer" and not out["sent"]:
+            raise self.fail(verb, "answer was not sent")
         if verb == "launch":
             if any(not out[k] for k in RESULTS[verb]):
                 raise self.fail(verb, "launch result fields must be nonempty")

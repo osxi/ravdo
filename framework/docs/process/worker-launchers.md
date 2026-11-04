@@ -57,6 +57,12 @@ Executable calls have a 120-second host timeout with adapter process-group clean
 Herdr implementation also runs in process on the default path; each Herdr CLI call has a
 15-second timeout and kills its child group. Retained Herdr server resources are not rolled back.
 
+## Optional pane verbs
+
+`read` (`{worker}` -> `{text}`) and `answer` (`{worker, key, message?}` -> `{sent: true}`) let the
+coordinator answer approval prompts; see [worker approvals](worker-approvals.md). List them in
+`capabilities` only when supported; a launcher without them stays valid.
+
 ## BYO plain Git and tmux
 
 A plain Git launcher can use `git worktree add -b <branch> <path> <base>`, write the supplied

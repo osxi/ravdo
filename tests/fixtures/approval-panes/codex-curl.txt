@@ -1,0 +1,11 @@
+  Would you like to run the following command?
+
+  Reason: Need network access to download the tool
+
+  $ curl -sSL https://example.invalid/tool.sh
+
+› 1. Yes, proceed (y)
+  2. Yes, and don't ask again for commands that start with `curl` (p)
+  3. No, and tell Codex what to do differently (esc)
+
+  Press enter to confirm or esc to cancel

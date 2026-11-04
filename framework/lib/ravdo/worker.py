@@ -35,7 +35,9 @@ WATCH_USAGE = (
     "~10 min idle, and gone."
 )
 USAGE = (
-    f"{LAUNCH_USAGE}\n{WATCH_USAGE}\n{approvals.USAGE}\nusage: ravdo worker finish <ID>\n"
+    f"{LAUNCH_USAGE}\n{WATCH_USAGE}\n{approvals.USAGE}\n"
+    "usage: ravdo worker finish <ID> [--delete-branch]\n"
+    "usage: ravdo worker close <ID> [--delete-branch]\n"
     "usage: ravdo worker conformance [name|path]\n"
     "usage: ravdo worker monitor conformance [name|path]\n"
     "usage: ravdo worker notifier conformance [name|path]"
@@ -289,6 +291,10 @@ def main(cfg: config.Config, args: list[str]) -> int:
         from . import worker_finish
 
         return worker_finish.main(cfg, args[1:])
+    if args[:1] == ["close"]:
+        from . import worker_finish
+
+        return worker_finish.main(cfg, args[1:], "close")
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
     if args[:1] == ["approve"]:

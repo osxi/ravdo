@@ -158,7 +158,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | W-19 | Watch event: agent gone | done: `worker watch` |
 | W-20 | Untracked sandbox placeholder is not dirt | done: `worker.py` |
 | W-21 | Task title read for the contract | done: RV-57 |
-| W-22 | Close-out: exit worker, harvest, remove worktree and workspace | RV-33, RV-71 |
+| W-22 | Close-out: exit worker, harvest, remove worktree and workspace | done: `worker finish` (RV-33), `worker close` (RV-71) |
 | W-23 | Launcher and monitor are replaceable parts | RV-64, RV-65 |
 | W-24 | Codex git metadata read-only in the sandbox | RV-69 |
 | W-25 | Codex start rate cap | RV-70 |

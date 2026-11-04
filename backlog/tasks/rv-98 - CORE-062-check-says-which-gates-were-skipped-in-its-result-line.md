@@ -1,11 +1,11 @@
 ---
 id: RV-98
 title: '[CORE-062] check says which gates were skipped in its result line'
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-04 22:19'
+updated_date: '2026-11-04 22:26'
 labels:
   - P2
   - size-S
@@ -36,9 +36,9 @@ On a fresh project check printed 'All checks passed.' while lint and test were s
 <!-- DOD:BEGIN -->
 - [x] #1 check --full is green
 - [x] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #3 Worker handoff read and CIR linked in Final Summary
 - [x] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -52,5 +52,5 @@ Full check: PYTHONPATH=/tmp/rv96-tools .ravdo/ravdo check --full --jobs 4 exited
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Result lines now name unconfigured jobs; complete runs retain All checks passed. Acceptance criteria verified with RED then GREEN and full check. Handoff and CIR draft: [RV-98 handoff](reports/rv-98-handoff.md#cir-draft). Coordinator review and committed CIR link remain pending; task stays In Progress.
+CIR-0034. Merged with check --full green.
 <!-- SECTION:FINAL_SUMMARY:END -->

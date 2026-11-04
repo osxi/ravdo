@@ -54,3 +54,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0031: RV-97 records sync --check finalizes status changes](cir/0031-rv-97-records-sync-check-finalizes-status-changes.md)
 - [CIR-0032: RV-33 worker finish](cir/0032-rv-33-worker-finish.md)
 - [CIR-0033: RV-89 task field conventions](cir/0033-rv-89-task-field-conventions.md)
+- [CIR-0034: RV-98 check reports skipped gates](cir/0034-rv-98-check-reports-skipped-gates.md)

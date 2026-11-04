@@ -4,6 +4,7 @@ title: '[PRC-015] Automation audit and up-front open questions'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:54'
+updated_date: '2026-11-04 22:25'
 labels:
   - P1
   - size-M
@@ -11,8 +12,8 @@ labels:
 milestone: m-4
 dependencies:
   - RV-49
-ordinal: 51000
 priority: high
+ordinal: 51000
 ---
 
 ## Description
@@ -44,3 +45,9 @@ Tests that ready lists open questions and that the approval table includes them;
 - [ ] #3 delegation.md and worker-contract.md state that no questions are asked during a running wave
 - [ ] #4 Launch refuses a task with unanswered open questions until answered or deferred
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Audit input (RV-71): close-out (exit agent, harvest, remove worktree, close workspace) is automated by 'ravdo worker close <ID>'; branch deletion stays opt-in (--delete-branch).
+<!-- SECTION:NOTES:END -->

@@ -86,7 +86,7 @@ class FinishTest(unittest.TestCase):
         self.cli.append(list(args))
         return 1 if args[0] == self.fail_cli else 0
 
-    def finish(self, *args, push=None):
+    def finish(self, *args, push=None, verb="finish"):
         out, err = io.StringIO(), io.StringIO()
         pushed = []
         real = worker_finish.git_run
@@ -105,7 +105,7 @@ class FinishTest(unittest.TestCase):
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
         ):
-            rc = worker.main(self.cfg, ["finish", *args])
+            rc = worker.main(self.cfg, [verb, *args])
         self.pushed = pushed
         return rc, out.getvalue(), err.getvalue()
 
@@ -114,7 +114,7 @@ class FinishTest(unittest.TestCase):
         return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
 
     def test_success_runs_the_steps_in_order_and_cleans_up(self):
-        rc, out, err = self.finish("RV-33")
+        rc, out, err = self.finish("RV-33", "--delete-branch")
         self.assertEqual(rc, 0, err)
         self.assertEqual(
             [c[0] if c[0] != "telemetry" else " ".join(c[:2]) for c in self.cli],
@@ -182,6 +182,47 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertEqual(self.pushed, [("push",)])
         self.assertFalse(self.wt.exists())
+
+    def test_finish_keeps_the_branch_without_the_flag(self):
+        self.assertEqual(self.finish("RV-33")[0], 0)
+        self.assertTrue(git(self.root, "branch", "--list", "feat/rv-33-slug").strip())
+
+    def merge_by_hand(self):
+        git(self.root, "merge", "-q", "--no-ff", "-m", "merge", "feat/rv-33-slug")
+
+    def test_close_refuses_an_unmerged_branch(self):
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 1)
+        self.assertIn("not merged", err)
+        self.assertEqual((self.cli, self.herdr_calls()), ([], []))
+        self.assertTrue(self.wt.exists())
+
+    def test_close_refuses_a_dirty_worktree(self):
+        self.merge_by_hand()
+        (self.wt / "stray.txt").write_text("x\n")
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 1)
+        self.assertIn("dirty", err)
+        self.assertEqual((self.cli, self.herdr_calls()), ([], []))
+        self.assertTrue(self.wt.exists())
+
+    def test_close_exits_harvests_removes_and_closes_with_group_keeping_the_branch(self):
+        self.merge_by_hand()
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.cli, [["telemetry", "harvest", "RV-33"]])
+        calls = [c for c in self.herdr_calls() if c != ["workspace", "list"]]
+        self.assertEqual(
+            calls, [["agent", "exit", "rv33"], ["workspace", "close", "--group", "w9"]]
+        )
+        self.assertFalse(self.wt.exists())
+        self.assertTrue(git(self.root, "branch", "--list", "feat/rv-33-slug").strip())
+
+    def test_close_deletes_the_merged_branch_only_with_the_flag(self):
+        self.merge_by_hand()
+        rc, out, err = self.finish("RV-33", "--delete-branch", verb="close")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.root, "branch", "--list", "feat/rv-33-slug").strip(), "")
 
     def test_usage_and_unknown_task(self):
         self.assertEqual(self.finish()[0], 2)

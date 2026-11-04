@@ -1,11 +1,11 @@
 ---
 id: RV-16
 title: '[PRE-001] Preset mechanism and the generic preset'
-status: In Progress
+status: Done
 assignee:
   - '@rv16'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-04 22:10'
+updated_date: '2026-11-04 22:30'
 labels:
   - P1
   - size-M
@@ -41,3 +41,9 @@ Unit tests for the loader, merge order (defaults < preset < answers) and key val
 - [ ] #1 init merges the selected preset into ravdo.toml (defaults < preset < answers)
 - [ ] #2 A generic preset exists and a test validates every preset's keys
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0036. Merged with check --full green.
+<!-- SECTION:FINAL_SUMMARY:END -->

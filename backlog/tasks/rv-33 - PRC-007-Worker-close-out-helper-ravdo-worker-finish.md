@@ -1,11 +1,11 @@
 ---
 id: RV-33
 title: '[PRC-007] Worker close-out helper: ravdo worker finish'
-status: In Progress
+status: Done
 assignee:
   - '@rv33'
 created_date: '2026-10-30 21:14'
-updated_date: '2026-11-04 22:10'
+updated_date: '2026-11-04 22:20'
 labels:
   - P2
   - size-M
@@ -30,3 +30,9 @@ The source workflow's integration is a manual checklist. Script the mechanical p
 - [ ] #2 It harvests before removing the worktree and never pushes when policy says no
 - [ ] #3 Tests with a fake herdr and a temp repo cover success, conflict and failed-check paths
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0032. Merged with check --full green.
+<!-- SECTION:FINAL_SUMMARY:END -->

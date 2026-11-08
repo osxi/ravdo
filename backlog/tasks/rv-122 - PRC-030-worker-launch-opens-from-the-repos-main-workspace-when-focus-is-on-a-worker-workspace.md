@@ -1,0 +1,37 @@
+---
+id: RV-122
+title: >-
+  [PRC-030] worker launch opens from the repo's main workspace when focus is on
+  a worker workspace
+status: To Do
+assignee: []
+created_date: '2026-11-08 18:22'
+labels:
+  - P2
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: medium
+ordinal: 119000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Herdr 0.9.5 moves focus to each new worker workspace, so the next launch without HERDR_WS fails with linked_worktree_source (seen 2026-11-08). Launch should pick the workspace open on the main checkout (worktree list source_workspace_id) when the focused one is a linked worktree.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A second launch without HERDR_WS succeeds while focus is on a worker workspace (fake Herdr 0.9.5 test)
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

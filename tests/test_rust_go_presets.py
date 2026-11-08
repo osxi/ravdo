@@ -1,0 +1,39 @@
+"""PRE-006: install the bundled Rust and Go presets into minimal stack fixtures."""
+
+import shutil
+import tomllib
+
+import support
+from test_install import InstallTestCase
+
+
+class RustGoPresetsTest(InstallTestCase):
+    def assert_fixture_install(self, stack, commands):
+        target = self.box.base / stack
+        shutil.copytree(support.REPO / "tests" / "fixtures" / "presets" / stack, target)
+        done = self.install_ok(target, "--yes", "--allow-dirty")
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data["project"]["stack"], stack)
+        self.assertEqual(data["commands"], commands)
+        self.assertIn(f"# Preset: {stack}", (target / "ravdo.toml").read_text())
+        self.assertTrue((target / ".ravdo" / "presets" / f"{stack}.toml").is_file())
+        self.assertNotIn("no preset for stack", done.stderr)
+        doctor = self.box.ravdo(target, "doctor")
+        listing = next(line for line in doctor.stdout.splitlines() if "presets:" in line)
+        self.assertIn(stack, listing.split("presets: ")[1].split(" (bundled)")[0].split(", "))
+
+    def test_rust_fixture_installs_with_cargo_commands(self):
+        self.assert_fixture_install(
+            "rust",
+            {
+                "format": "cargo fmt --all",
+                "lint": "cargo clippy --all-targets -- -D warnings",
+                "test": "cargo test",
+            },
+        )
+
+    def test_go_fixture_installs_with_go_commands(self):
+        self.assert_fixture_install(
+            "go",
+            {"format": "gofmt -w .", "lint": "go vet ./...", "test": "go test ./..."},
+        )

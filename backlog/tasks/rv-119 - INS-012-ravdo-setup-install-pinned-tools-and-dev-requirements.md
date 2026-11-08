@@ -1,11 +1,11 @@
 ---
 id: RV-119
 title: '[INS-012] ravdo setup: install pinned tools and dev requirements'
-status: In Progress
+status: Done
 assignee:
   - '@rv119'
 created_date: '2026-11-08 17:58'
-updated_date: '2026-11-08 18:13'
+updated_date: '2026-11-08 18:22'
 labels:
   - P2
   - size-M
@@ -52,11 +52,11 @@ Tests for the launcher message under a fake old interpreter, setup dispatch, and
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -64,3 +64,9 @@ Tests for the launcher message under a fake old interpreter, setup dispatch, and
 <!-- SECTION:NOTES:BEGIN -->
 Launcher guard in framework/ravdo; setup passthrough in dispatch.py; doctor hint gated on setup + a ruff command + ruff missing; first-run steps in CONTRIBUTING (README points to it). Follow-up filed: preset setup defaults.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0041 (docs/records/cir/0041-rv-119-ravdo-setup-and-the-python-guard.md)
+<!-- SECTION:FINAL_SUMMARY:END -->

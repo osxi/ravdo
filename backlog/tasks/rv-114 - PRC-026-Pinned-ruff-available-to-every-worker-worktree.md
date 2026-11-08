@@ -1,10 +1,10 @@
 ---
 id: RV-114
 title: '[PRC-026] Pinned ruff available to every worker worktree'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-04 22:28'
-updated_date: '2026-11-08 18:08'
+updated_date: '2026-11-08 18:22'
 labels:
   - P1
   - size-S
@@ -23,7 +23,7 @@ Workers repeatedly find ruff missing (No module named ruff) and borrow another w
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 .ravdo/ravdo format and check work in a fresh worktree with no PYTHONPATH or PATH tricks
+- [x] #1 .ravdo/ravdo format and check work in a fresh worktree with no PYTHONPATH or PATH tricks
 <!-- AC:END -->
 
 ## Definition of Done
@@ -40,3 +40,9 @@ Workers repeatedly find ruff missing (No module named ruff) and borrow another w
 <!-- SECTION:NOTES:BEGIN -->
 Folded into RV-119 (coordinator 2026-11-08); close with it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Folded into RV-119: CIR-0041 (docs/records/cir/0041-rv-119-ravdo-setup-and-the-python-guard.md)
+<!-- SECTION:FINAL_SUMMARY:END -->

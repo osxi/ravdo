@@ -11,7 +11,7 @@ import uuid
 
 from .. import adapter
 from ..config import Config
-from . import harvest, prices, report, settings, store
+from . import harvest, prices, report, settings, share, store
 
 USAGE = (
     "usage: ravdo telemetry <command>\n\n"
@@ -21,6 +21,8 @@ USAGE = (
     "  prices [--apply]                   propose price changes from the public pages (network)\n"
     "  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, "
     "period (default: all)\n"
+    "  share [--yes]                      copy this project's records to the user store "
+    "([telemetry] share)\n"
     "  conformance [name|path]           test the telemetry store profile\n"
 )
 
@@ -82,6 +84,8 @@ def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -
         if skipped:
             print(f"warning: skipped {skipped} unreadable log line(s)", file=sys.stderr)
         return 0
+    if cmd == "share":
+        return share.main(rest, cfg, db)
     if cmd == "outcome" and len(rest) == 3:
         task, signal, raw = rest[0].upper(), rest[1], rest[2]
         if not cfg_set.task_from_branch(f"feat/{task.lower()}") or signal not in harvest.SIGNALS:

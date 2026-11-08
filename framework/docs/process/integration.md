@@ -28,7 +28,8 @@ conflicts inside a worker's branch.
     `gates.debt_label` when "Not verified" names something a human must judge.
 11. Exit the worker (the agent writes its cost totals only on exit), then run
     `.ravdo/ravdo telemetry harvest <ID>`. Command-run data is lost with the worktree, so
-    harvest first.
+    harvest first. With `[telemetry] share = auto`, `worker close`/`finish` then also run
+    `telemetry share`, copying the project's records to the user store.
 12. Close out: `.ravdo/ravdo worker close <ID>` (steps 11 and 12 in one command; it refuses an
     unmerged branch or a dirty worktree). Deleting the merged branch needs `--delete-branch`, which
     only the human enables. Then commit the board and records changes.

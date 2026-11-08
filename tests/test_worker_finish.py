@@ -144,6 +144,35 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(self.finish("RV-33")[0], 0)
         self.assertIn((("telemetry", "harvest"), True), seen)
 
+    def test_auto_share_runs_right_after_harvest_and_before_the_worktree_goes(self):
+        self.cfg.data.setdefault("telemetry", {})["share"] = "auto"
+        seen = []
+
+        def cli(cfg, *args):
+            seen.append((list(args[:2]), self.wt.exists()))
+            return 0
+
+        self.fake_cli = cli
+        self.assertEqual(self.finish("RV-33")[0], 0)
+        names = [a for a, _ in seen if a[0] == "telemetry"]
+        self.assertEqual(
+            names, [["telemetry", "outcome"], ["telemetry", "harvest"], ["telemetry", "share"]]
+        )
+        self.assertIn((["telemetry", "share"], True), seen)
+
+    def test_share_is_not_run_by_default(self):
+        self.assertEqual(self.cfg.get("telemetry", "share"), "ask")
+        self.assertEqual(self.finish("RV-33")[0], 0)
+        self.assertNotIn(["telemetry", "share"], [c[:2] for c in self.cli])
+
+    def test_failed_auto_share_stops_before_removing_the_worktree(self):
+        self.cfg.data.setdefault("telemetry", {})["share"] = "auto"
+        self.fake_cli = lambda cfg, *args: 1 if args[:2] == ("telemetry", "share") else 0
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("telemetry share failed", err)
+        self.assertTrue(self.wt.exists())
+
     def test_conflict_stops_before_anything_else_and_cleans_nothing(self):
         (self.root / "b.txt").write_text("other\n")
         git(self.root, "add", "-A")

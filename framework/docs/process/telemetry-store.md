@@ -62,3 +62,22 @@ latest-id-wins, collection isolation, invalid input and unknown verbs.
 `tests/test_telemetry_store.py` gates JSONL in process and as an executable and an independent
 synthetic snapshot store. It also verifies harvest/report/outcome/check/test integration,
 privacy preservation, selection precedence, malformed results and nonfatal timing failures.
+
+## User store and sharing
+
+`ravdo telemetry share [--yes]` copies this project's records (attempts, outcomes, timings, read
+through the selected store) into a per-user store, so a new project starts with what your other
+projects learned. The store is `~/.local/share/ravdo/telemetry/`; `RAVDO_TELEMETRY_HOME`
+overrides the directory. It uses the bundled JSONL layout (`attempts.jsonl`, `outcomes.jsonl`,
+`timings.jsonl`). Nothing is uploaded: the command only writes local files.
+
+Each copied record keeps its fields and gains `source_id` (the original id), a `tags` object
+(`project` from `project.name`, `kind` from `project.kind`, `stack` from `project.stack`; the
+record's own `kind` field is untouched) and the id `<project>:<original id>`, so outcome ids that
+repeat across projects stay apart. Sharing is idempotent: a second run writes nothing, and a
+changed record replaces its earlier copy (latest wins).
+
+`[telemetry] share` decides who triggers it: `ask` (default) prompts with the record count, and a
+declined or non-interactive run exits 1 unless `--yes` is given; `auto` shares without asking and
+`worker finish`/`worker close` run it right after harvest; `never` refuses (exit 1, `--yes`
+does not override). Any other value is a usage error (exit 2).

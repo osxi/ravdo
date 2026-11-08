@@ -1,10 +1,10 @@
 """`ravdo worker finish <ID>`: the mechanical half of integration (docs/process/integration.md).
 
 Order: merge --no-ff, unmerged-path check, format, check --full, record the check_full outcome,
-exit the agent, harvest telemetry, remove the worktree, close the Herdr workspace, then push
-only when policy.push_after_integrate is true. Deleting the merged branch needs --delete-branch.
-The first failure stops the command with everything after it untouched. Judgment stays with the
-coordinator.
+exit the agent, harvest telemetry (and share it when [telemetry] share = auto), remove the
+worktree, close the Herdr workspace, then push only when policy.push_after_integrate is true.
+Deleting the merged branch needs --delete-branch. The first failure stops the command with
+everything after it untouched. Judgment stays with the coordinator.
 
 `ravdo worker close <ID>` is the close-out half alone, for a worker merged by hand: it refuses an
 unmerged branch or a dirty worktree, then exits the agent, harvests, removes the worktree and
@@ -97,6 +97,8 @@ def close_out(
     done = herdr("agent", "exit", name)
     step(f"exit agent {name}", done.returncode, (done.stderr or done.stdout).strip())
     step("telemetry harvest", run_cli(cfg, "telemetry", "harvest", task))
+    if cfg.get("telemetry", "share") == "auto":
+        step("telemetry share", run_cli(cfg, "telemetry", "share"))
     workspace = workspace_for(wt)  # look it up while the worktree still exists
     code, text = git_run(cfg.root, "worktree", "remove", str(wt))
     step("remove worktree", code, text)

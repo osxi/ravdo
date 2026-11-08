@@ -6,14 +6,23 @@ contribute the way ravdo users work, so you also test the process.
 
 ## Set up
 
-Python 3.11+, git, Node.js for the board:
+You need git, [asdf](https://asdf-vm.com) (or mise), and a shell. `.tool-versions` pins Python and
+Node.js (Node.js is for the board). A new machine's system `python3` is usually too old (ravdo needs
+3.11+, and says so instead of crashing). First run:
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r requirements-dev.txt
+asdf plugin add python
+asdf plugin add nodejs
+asdf install
+.ravdo/ravdo setup
 .ravdo/ravdo doctor
 ```
+
+`asdf install` comes first because `.ravdo/ravdo` itself needs the pinned Python. `ravdo setup`
+runs `[commands].setup` from `ravdo.toml`: it repeats `asdf install` (harmless) and installs
+`requirements-dev.txt` into that Python. Run it again in each new worktree. Without asdf, install
+Python 3.11+ and run `python3 -m pip install -r requirements-dev.txt` yourself. `doctor` ends with a
+`fix:` line naming `ravdo setup` when ruff is missing.
 
 Ruff is a development dependency of this repository only; consuming projects need just Python.
 

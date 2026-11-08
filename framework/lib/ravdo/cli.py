@@ -28,8 +28,10 @@ USAGE = """usage: ravdo <command> [args]
   records template spike  print the spike task template with the project prefix
   records conformance [name|path]   run the records store conformance suite ([records] store)
   check [--full] [--timeout S] [--jobs N]
+  setup                   run [commands].setup: install pinned tools and dev requirements
   format | lint | test [--full] [--jobs N] | run | shot | smoke   run the [commands] entry
   telemetry harvest|outcome|report|prices   worker telemetry (see `ravdo telemetry`)
+  telemetry share [--yes]   copy this project's records to the user store ([telemetry] share)
   telemetry conformance [name|path]   run the telemetry store conformance suite
   worker launch|watch|finish|conformance   launch a task worker / watch Herdr / test a launcher
   worker approve <agent> [--once|--always|--deny]   answer or escalate a worker approval prompt

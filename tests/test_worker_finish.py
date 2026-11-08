@@ -22,12 +22,32 @@ state = os.environ["FAKE_DIR"]
 argv = sys.argv[1:]
 with open(os.path.join(state, "calls.jsonl"), "a") as fh:
     fh.write(json.dumps(argv) + "\n")
-if argv[:2] == ["workspace", "list"]:
+new = os.environ.get("FAKE_HERDR_095")  # 0.9.5: no `agent exit`, no workspace paths
+gone = os.path.join(state, "exited")
+if argv[:2] == ["workspace", "list"] and new:
+    print(json.dumps({"result": {"workspaces": [
+        {"workspace_id": "w1", "focused": True}, {"workspace_id": "w9", "focused": False},
+    ]}}))
+elif argv[:2] == ["workspace", "list"]:
     print(json.dumps({"result": {"workspaces": [
         {"workspace_id": "w1", "focused": True, "worktree": {"path": "/elsewhere"}},
         {"workspace_id": "w9", "focused": False, "worktree": {"path": os.environ["FAKE_WT"]}},
     ]}}))
-elif argv[:2] == ["workspace", "close"] and argv[2:3] != ["--group"]:
+elif argv[:2] == ["worktree", "list"]:
+    print(json.dumps({"result": {"worktrees": [
+        {"path": "/elsewhere", "open_workspace_id": "w1"},
+        {"path": os.environ["FAKE_WT"], "open_workspace_id": "w9"},
+    ]}}))
+elif argv[:2] == ["agent", "exit"] and new:
+    print("herdr agent commands:\n  herdr agent list", file=sys.stderr)
+    sys.exit(2)
+elif argv[:2] == ["agent", "prompt"] and argv[3:] == ["/exit"]:
+    open(gone, "w").close()
+    print('{"result": {}}')
+elif argv[:2] == ["agent", "get"] and os.path.exists(gone):
+    print('{"error": {"code": "agent_not_found"}}')
+    sys.exit(1)
+elif argv[:2] == ["workspace", "close"] and argv[3:4] != ["--group"]:
     print('{"error": {"code": "workspace_group_close_required"}}')
     sys.exit(1)
 elif argv[:2] == ["agent", "exit"] and os.environ.get("FAKE_EXIT_FAILS"):
@@ -77,7 +97,7 @@ class FinishTest(unittest.TestCase):
         patcher = patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
-        for var in ("FAKE_EXIT_FAILS", "AGENT_NAME"):
+        for var in ("FAKE_EXIT_FAILS", "AGENT_NAME", "FAKE_HERDR_095"):
             os.environ.pop(var, None)
         self.cli = []
         self.fail_cli = None
@@ -125,7 +145,7 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(self.cli[3], ["telemetry", "harvest", "RV-33"])
         calls = [c for c in self.herdr_calls() if c != ["workspace", "list"]]
         self.assertEqual(calls[0], ["agent", "exit", "rv33"])
-        self.assertIn(["workspace", "close", "--group", "w9"], calls)
+        self.assertIn(["workspace", "close", "w9", "--group"], calls)
         self.assertFalse(self.wt.exists())
         self.assertEqual(git(self.root, "branch", "--list", "feat/rv-33-slug").strip(), "")
         self.assertTrue((self.root / "b.txt").is_file())
@@ -242,10 +262,25 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(self.cli, [["telemetry", "harvest", "RV-33"]])
         calls = [c for c in self.herdr_calls() if c != ["workspace", "list"]]
         self.assertEqual(
-            calls, [["agent", "exit", "rv33"], ["workspace", "close", "--group", "w9"]]
+            calls, [["agent", "exit", "rv33"], ["workspace", "close", "w9", "--group"]]
         )
         self.assertFalse(self.wt.exists())
         self.assertTrue(git(self.root, "branch", "--list", "feat/rv-33-slug").strip())
+
+    def test_close_on_herdr_095_exits_with_a_prompt_and_finds_the_workspace(self):
+        os.environ["FAKE_HERDR_095"] = "1"
+        self.merge_by_hand()
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 0, err)
+        calls = self.herdr_calls()
+        self.assertIn(["agent", "prompt", "rv33", "/exit"], calls)
+        self.assertLess(
+            calls.index(["agent", "prompt", "rv33", "/exit"]),
+            next(i for i, c in enumerate(calls) if c[:1] == ["worktree"]),
+        )
+        self.assertIn(["workspace", "close", "w9", "--group"], calls)
+        self.assertEqual(self.cli, [["telemetry", "harvest", "RV-33"]])
+        self.assertFalse(self.wt.exists())
 
     def test_close_deletes_the_merged_branch_only_with_the_flag(self):
         self.merge_by_hand()

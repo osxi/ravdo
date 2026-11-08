@@ -50,6 +50,17 @@ class RunnerTempGuardTest(unittest.TestCase):
         rc, out = self.go("test_clean")
         self.assertEqual(rc, 0, out)
 
+    def test_plugin_suite_passes_with_a_symlinked_temp_root(self):
+        target = self.tmp / "target"
+        target.mkdir()
+        alias = self.tmp / "alias"
+        try:
+            alias.symlink_to(target, target_is_directory=True)
+        except (OSError, NotImplementedError) as err:
+            self.skipTest(f"directory symlinks unavailable: {err}")
+        _, rc, out, _ = run.run_module("test_dispatch", dict(os.environ), alias, run.HERE)
+        self.assertEqual(rc, 0, out)
+
     def test_seeded_leak_fails_and_names_the_entry(self):
         self.make(test_leaky=LEAKY, test_clean=CLEAN)
         rc, out = self.go("test_leaky", "test_clean")

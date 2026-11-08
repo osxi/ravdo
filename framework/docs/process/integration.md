@@ -47,7 +47,7 @@ before removing the worktree, pushes only when `policy.push_after_integrate` is 
 at the first failure without cleaning up. A conflict leaves the merge for you to resolve; run
 the command again afterward. For a worker you merged by hand, `.ravdo/ravdo worker close <ID>`
 runs just the close-out half. It prints what remains: reachability, the CIR, follow-ups and Done.
-The Herdr calls it relies on (`agent exit`, `workspace list`, `workspace close --group`) are
+The Herdr calls it relies on (`agent exit`, `workspace list`, `workspace close <id> --group`) are
 listed in [delegation](delegation.md#launching-and-watching).
 
 ## Decision review

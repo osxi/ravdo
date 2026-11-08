@@ -1,11 +1,11 @@
 ---
 id: RV-119
 title: '[INS-012] ravdo setup: install pinned tools and dev requirements'
-status: In Progress
+status: Done
 assignee:
   - '@rv119'
 created_date: '2026-11-08 17:58'
-updated_date: '2026-11-08 18:08'
+updated_date: '2026-11-08 18:22'
 labels:
   - P2
   - size-M
@@ -42,27 +42,31 @@ Tests for the launcher message under a fake old interpreter, setup dispatch, and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 framework/ravdo on Python older than 3.11 exits non-zero with the version message and no traceback
-- [ ] #2 ravdo setup runs [commands].setup and fails clearly when it is unconfigured
-- [ ] #3 doctor suggests ravdo setup when setup is configured and ruff is missing
-- [ ] #4 This repo's ravdo.toml defines setup, and the first-run steps are documented
-- [ ] #5 Follow-up filed for preset setup defaults
-- [ ] #6 Folds in RV-114: .ravdo/ravdo format and check work in a fresh worktree after ravdo setup, with no PYTHONPATH or PATH tricks
+- [x] #1 framework/ravdo on Python older than 3.11 exits non-zero with the version message and no traceback
+- [x] #2 ravdo setup runs [commands].setup and fails clearly when it is unconfigured
+- [x] #3 doctor suggests ravdo setup when setup is configured and ruff is missing
+- [x] #4 This repo's ravdo.toml defines setup, and the first-run steps are documented
+- [x] #5 Follow-up filed for preset setup defaults
+- [x] #6 Folds in RV-114: .ravdo/ravdo format and check work in a fresh worktree after ravdo setup, with no PYTHONPATH or PATH tricks
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-RV-114 folded in (coordinator 2026-11-08). Owns framework/lib/ravdo/cli.py and doctor.py in this wave.
-
-Worker: claude sonnet effort high (wave 2026-11-08)
+Launcher guard in framework/ravdo; setup passthrough in dispatch.py; doctor hint gated on setup + a ruff command + ruff missing; first-run steps in CONTRIBUTING (README points to it). Follow-up filed: preset setup defaults.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0041 (docs/records/cir/0041-rv-119-ravdo-setup-and-the-python-guard.md)
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import config
@@ -62,8 +63,14 @@ def find_worker(cfg: config.Config, task: str) -> tuple[str, Path]:
     raise Stop(f"no worktree on a feat/{task.lower()}-* branch (already cleaned up?)")
 
 
-def workspace_for(wt: Path) -> str | None:
-    """The Herdr workspace whose worktree is `wt`; None when Herdr shows none."""
+EXIT_WAIT_SECONDS = 30
+
+
+def workspace_for(root: Path, wt: Path) -> str | None:
+    """The Herdr workspace whose worktree is `wt`; None when Herdr shows none.
+
+    Herdr before 0.9.5 puts the path on `workspace list`; 0.9.5 only on `worktree list`.
+    """
     done = herdr("workspace", "list")
     if done.returncode:
         raise Stop(f"herdr workspace list failed: {(done.stderr or done.stdout).strip()}")
@@ -72,7 +79,32 @@ def workspace_for(wt: Path) -> str | None:
         path = (item.get("worktree") or {}).get("path")
         if path and Path(path).resolve() == target:
             return item["workspace_id"]
+    done = herdr("worktree", "list", "--cwd", str(root))
+    if done.returncode:
+        return None
+    for item in json.loads(done.stdout)["result"].get("worktrees", []):
+        if item.get("path") and Path(item["path"]).resolve() == target:
+            return item.get("open_workspace_id")
     return None
+
+
+def exit_agent(name: str) -> subprocess.CompletedProcess:
+    """`agent exit`; Herdr 0.9.5 dropped it, so send /exit and wait for the agent to go."""
+    done = herdr("agent", "exit", name)
+    if not done.returncode or "herdr agent commands" not in done.stdout + done.stderr:
+        return done
+    gone = subprocess.CompletedProcess(done.args, 0, "", "")
+    done = herdr("agent", "prompt", name, "/exit")
+    if done.returncode:  # already gone counts as exited
+        return gone if "agent_not_found" in done.stdout + done.stderr else done
+    for _ in range(EXIT_WAIT_SECONDS):
+        got = herdr("agent", "get", name)
+        if got.returncode and "agent_not_found" in got.stdout + got.stderr:
+            return gone
+        time.sleep(1)
+    return subprocess.CompletedProcess(
+        done.args, 1, "", f"still running {EXIT_WAIT_SECONDS}s after /exit"
+    )
 
 
 def parse_task(cfg: config.Config, task: str) -> tuple[str, str, str]:
@@ -94,12 +126,12 @@ def close_out(
     cfg: config.Config, task: str, branch: str, wt: Path, name: str, delete_branch: bool
 ) -> None:
     """Exit the agent, harvest, remove the worktree, close the workspace; branch only on request."""
-    done = herdr("agent", "exit", name)
+    done = exit_agent(name)
     step(f"exit agent {name}", done.returncode, (done.stderr or done.stdout).strip())
     step("telemetry harvest", run_cli(cfg, "telemetry", "harvest", task))
     if cfg.get("telemetry", "share") == "auto":
         step("telemetry share", run_cli(cfg, "telemetry", "share"))
-    workspace = workspace_for(wt)  # look it up while the worktree still exists
+    workspace = workspace_for(cfg.root, wt)  # look it up while the worktree still exists
     code, text = git_run(cfg.root, "worktree", "remove", str(wt))
     step("remove worktree", code, text)
     if delete_branch:
@@ -108,7 +140,7 @@ def close_out(
     else:
         print(f"kept branch {branch} (pass --delete-branch to delete it)")
     if workspace:
-        done = herdr("workspace", "close", "--group", workspace)
+        done = herdr("workspace", "close", workspace, "--group")
         step(f"close workspace {workspace}", done.returncode, (done.stderr or done.stdout).strip())
     else:
         print("note: no Herdr workspace matched the worktree; nothing to close")

@@ -10,7 +10,8 @@ lessons written down as they happen.
 
 ## What you need
 
-- Python 3.11+ and git.
+- Python 3.11+ and git. On an older Python, `ravdo` stops with a one-line message. Working on ravdo
+  itself: see [CONTRIBUTING](CONTRIBUTING.md#set-up) (`ravdo setup` installs the pinned tools).
 - Node.js (`npx`), only for the default Backlog.md board (`ravdo backlog ...`).
 - To run a wave: Herdr (the terminal multiplexer workers run in) plus Claude Code or Codex. The kickoff needs only an agent.
 

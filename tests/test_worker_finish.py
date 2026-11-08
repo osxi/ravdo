@@ -47,7 +47,7 @@ elif argv[:2] == ["agent", "prompt"] and argv[3:] == ["/exit"]:
 elif argv[:2] == ["agent", "get"] and os.path.exists(gone):
     print('{"error": {"code": "agent_not_found"}}')
     sys.exit(1)
-elif argv[:2] == ["workspace", "close"] and argv[2:3] != ["--group"]:
+elif argv[:2] == ["workspace", "close"] and argv[3:4] != ["--group"]:
     print('{"error": {"code": "workspace_group_close_required"}}')
     sys.exit(1)
 elif argv[:2] == ["agent", "exit"] and os.environ.get("FAKE_EXIT_FAILS"):
@@ -145,7 +145,7 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(self.cli[3], ["telemetry", "harvest", "RV-33"])
         calls = [c for c in self.herdr_calls() if c != ["workspace", "list"]]
         self.assertEqual(calls[0], ["agent", "exit", "rv33"])
-        self.assertIn(["workspace", "close", "--group", "w9"], calls)
+        self.assertIn(["workspace", "close", "w9", "--group"], calls)
         self.assertFalse(self.wt.exists())
         self.assertEqual(git(self.root, "branch", "--list", "feat/rv-33-slug").strip(), "")
         self.assertTrue((self.root / "b.txt").is_file())
@@ -233,7 +233,7 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(self.cli, [["telemetry", "harvest", "RV-33"]])
         calls = [c for c in self.herdr_calls() if c != ["workspace", "list"]]
         self.assertEqual(
-            calls, [["agent", "exit", "rv33"], ["workspace", "close", "--group", "w9"]]
+            calls, [["agent", "exit", "rv33"], ["workspace", "close", "w9", "--group"]]
         )
         self.assertFalse(self.wt.exists())
         self.assertTrue(git(self.root, "branch", "--list", "feat/rv-33-slug").strip())
@@ -249,7 +249,7 @@ class FinishTest(unittest.TestCase):
             calls.index(["agent", "prompt", "rv33", "/exit"]),
             next(i for i, c in enumerate(calls) if c[:1] == ["worktree"]),
         )
-        self.assertIn(["workspace", "close", "--group", "w9"], calls)
+        self.assertIn(["workspace", "close", "w9", "--group"], calls)
         self.assertEqual(self.cli, [["telemetry", "harvest", "RV-33"]])
         self.assertFalse(self.wt.exists())
 

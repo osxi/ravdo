@@ -138,7 +138,7 @@ def close_out(
     else:
         print(f"kept branch {branch} (pass --delete-branch to delete it)")
     if workspace:
-        done = herdr("workspace", "close", "--group", workspace)
+        done = herdr("workspace", "close", workspace, "--group")
         step(f"close workspace {workspace}", done.returncode, (done.stderr or done.stdout).strip())
     else:
         print("note: no Herdr workspace matched the worktree; nothing to close")

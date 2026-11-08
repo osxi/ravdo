@@ -122,7 +122,7 @@ Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `
 (`result.source.repo_root`, Herdr 0.9.5+), `worktree list --workspace`
 (`result.source.repo_root`, Herdr 0.9.5+), `worktree create` (`result.worktree.path`,
 `result.root_pane.pane_id`), `agent start|prompt|read`, `pane close`, `agent exit` (0.9.5: an `/exit` prompt, then
-`agent get` until `agent_not_found`), `workspace close --group` (finish; the workspace is matched by
+`agent get` until `agent_not_found`), `workspace close <id> --group` (finish; the workspace is matched by
 `worktree.path` in `workspace list`, or 0.9.5 `worktree list` `worktrees[].path`/`open_workspace_id`), and `agent get`
 (`result.agent.agent_status`: working, idle, blocked, done). Re-check these after a Herdr update.
 

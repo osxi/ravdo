@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(os.environ["RAVDO_ROOT"])
+ROOT = Path(os.environ["RAVDO_ROOT"]).resolve()
 VERBS = ["capabilities", "plan", "publish"]
 
 

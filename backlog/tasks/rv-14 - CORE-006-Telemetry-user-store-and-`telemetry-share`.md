@@ -1,9 +1,11 @@
 ---
 id: RV-14
 title: '[CORE-006] Telemetry user store and `telemetry share`'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv14'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-08 18:08'
 labels:
   - P2
   - size-M
@@ -40,3 +42,9 @@ Temp-home tests: share twice adds once; tags present; never mode refuses; auto h
 - [ ] #2 [telemetry] share is honored: ask prompts, auto runs after harvest, never refuses
 - [ ] #3 RAVDO_TELEMETRY_HOME overrides the location
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: claude sonnet effort high (wave 2026-11-08)
+<!-- SECTION:NOTES:END -->

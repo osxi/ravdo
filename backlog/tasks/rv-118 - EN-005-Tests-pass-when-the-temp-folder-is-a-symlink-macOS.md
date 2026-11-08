@@ -1,9 +1,11 @@
 ---
 id: RV-118
 title: '[EN-005] Tests pass when the temp folder is a symlink (macOS)'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv118'
 created_date: '2026-11-08 17:58'
+updated_date: '2026-11-08 18:08'
 labels:
   - P1
   - size-S
@@ -52,3 +54,9 @@ Run the suites with TMPDIR pointing at a symlinked folder (works on Linux too: m
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: codex gpt-6.1-sol effort medium (wave 2026-11-08)
+<!-- SECTION:NOTES:END -->

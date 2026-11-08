@@ -1,9 +1,11 @@
 ---
 id: RV-119
 title: '[INS-012] ravdo setup: install pinned tools and dev requirements'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv119'
 created_date: '2026-11-08 17:58'
+updated_date: '2026-11-08 18:08'
 labels:
   - P2
   - size-M
@@ -45,6 +47,7 @@ Tests for the launcher message under a fake old interpreter, setup dispatch, and
 - [ ] #3 doctor suggests ravdo setup when setup is configured and ruff is missing
 - [ ] #4 This repo's ravdo.toml defines setup, and the first-run steps are documented
 - [ ] #5 Follow-up filed for preset setup defaults
+- [ ] #6 Folds in RV-114: .ravdo/ravdo format and check work in a fresh worktree after ravdo setup, with no PYTHONPATH or PATH tricks
 <!-- AC:END -->
 
 ## Definition of Done
@@ -55,3 +58,11 @@ Tests for the launcher message under a fake old interpreter, setup dispatch, and
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+RV-114 folded in (coordinator 2026-11-08). Owns framework/lib/ravdo/cli.py and doctor.py in this wave.
+
+Worker: claude sonnet effort high (wave 2026-11-08)
+<!-- SECTION:NOTES:END -->

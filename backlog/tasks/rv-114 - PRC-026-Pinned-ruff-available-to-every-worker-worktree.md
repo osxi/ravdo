@@ -4,6 +4,7 @@ title: '[PRC-026] Pinned ruff available to every worker worktree'
 status: To Do
 assignee: []
 created_date: '2026-11-04 22:28'
+updated_date: '2026-11-08 18:08'
 labels:
   - P1
   - size-S
@@ -33,3 +34,9 @@ Workers repeatedly find ruff missing (No module named ruff) and borrow another w
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Folded into RV-119 (coordinator 2026-11-08); close with it.
+<!-- SECTION:NOTES:END -->

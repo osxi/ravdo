@@ -1,9 +1,11 @@
 ---
 id: RV-21
 title: '[PRE-006] Rust and Go presets'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv21'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-08 18:08'
 labels:
   - P3
   - size-S
@@ -39,3 +41,9 @@ Fixture installs.
 - [ ] #1 Rust preset installs on a Cargo.toml fixture with commands wired
 - [ ] #2 Go preset installs on a go.mod fixture with commands wired
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: codex gpt-6.1-sol effort medium (wave 2026-11-08)
+<!-- SECTION:NOTES:END -->

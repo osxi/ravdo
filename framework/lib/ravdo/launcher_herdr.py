@@ -90,11 +90,19 @@ def rejection(name: str) -> str | None:
     return None
 
 
-def check_repository(project: Path, workspace: dict) -> None:
-    """Compare Git identities so linked worktrees and symlink paths still match."""
+def repo_root(workspace: dict) -> str:
+    """Herdr before 0.9.5 lists it on the workspace; 0.9.5 moved it to `worktree list`."""
     repo = (workspace.get("worktree") or {}).get("repo_root")
     if not repo:
+        listed = herdr_json("worktree", "list", "--workspace", workspace["workspace_id"])
+        repo = (listed.get("source") or {}).get("repo_root")
+    if not repo:
         raise RuntimeError(f"workspace {workspace['workspace_id']} has no repository root")
+    return repo
+
+
+def check_repository(project: Path, repo: str) -> None:
+    """Compare Git identities so linked worktrees and symlink paths still match."""
     common = git_out(project, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
     target = git_out(Path(repo), "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
     if not common or not target or Path(common).resolve() != Path(target).resolve():
@@ -128,9 +136,10 @@ def launch(cfg, req):
             else "no focused Herdr workspace (set HERDR_WS)"
         )
     ws = workspace["workspace_id"]
+    repo = repo_root(workspace)
     if not req["allow_repo_mismatch"]:
-        check_repository(cfg.root, workspace)
-    base = config.worker_base(cfg, Path(workspace["worktree"]["repo_root"]))
+        check_repository(cfg.root, repo)
+    base = config.worker_base(cfg, Path(repo))
     made = herdr_json(
         "worktree",
         "create",

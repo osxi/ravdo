@@ -118,7 +118,9 @@ does not grant trust. See [worker folder trust](../../worker/README.md) for reco
 below. Both run through the command table, so a project can replace either with an override.
 
 Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `workspace list`
-(`result.workspaces[].workspace_id`, `focused`), `worktree create` (`result.worktree.path`,
+(`result.workspaces[].workspace_id`, `focused`), `worktree list --workspace`
+(`result.source.repo_root`, Herdr 0.9.5+), `worktree list --workspace`
+(`result.source.repo_root`, Herdr 0.9.5+), `worktree create` (`result.worktree.path`,
 `result.root_pane.pane_id`), `agent start|prompt|read`, `pane close`, `agent exit`, `workspace close --group` (finish; the workspace is matched by
 `worktree.path` in `workspace list`), and `agent get`
 (`result.agent.agent_status`: working, idle, blocked, done). Re-check these after a Herdr update.

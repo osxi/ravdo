@@ -27,10 +27,20 @@ def out(result):
 if argv[:2] == ["workspace", "list"]:
     repo = os.environ["FAKE_REPO"]
     target = os.environ.get("FAKE_WS_REPO", repo)
-    out({"workspaces": [
-        {"workspace_id": "w1", "focused": False, "worktree": {"repo_root": target}},
-        {"workspace_id": "w2", "focused": True, "worktree": {"repo_root": target}}
-    ]})
+    if os.environ.get("FAKE_HERDR_095"):  # 0.9.5: the repo root moved to `worktree list`
+        out({"workspaces": [
+            {"workspace_id": "w1", "focused": False},
+            {"workspace_id": "w2", "focused": True}
+        ]})
+    else:
+        out({"workspaces": [
+            {"workspace_id": "w1", "focused": False, "worktree": {"repo_root": target}},
+            {"workspace_id": "w2", "focused": True, "worktree": {"repo_root": target}}
+        ]})
+elif argv[:2] == ["worktree", "list"]:
+    target = os.environ.get("FAKE_WS_REPO", os.environ["FAKE_REPO"])
+    ws = argv[argv.index("--workspace") + 1]
+    out({"source": {"repo_root": target, "source_workspace_id": ws}, "worktrees": []})
 elif argv[:2] == ["worktree", "create"]:
     wt = os.environ["FAKE_WT"]
     os.makedirs(wt, exist_ok=True)
@@ -136,6 +146,7 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_PANE",
             "FAKE_WS_REPO",
             "FAKE_CLOSE_FAILS",
+            "FAKE_HERDR_095",
         ):
             os.environ.pop(var, None)
 
@@ -341,6 +352,19 @@ class LaunchTest(WorkerTestBase):
                 self.assertIn("--allow-repo-mismatch", err)
                 self.assertNotIn("launched", out)
                 self.assertFalse(any(c[:2] == ["worktree", "create"] for c in self.calls()))
+
+    def test_herdr_095_repo_root_comes_from_worktree_list(self):
+        os.environ["FAKE_HERDR_095"] = "1"
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        self.assertIn(["worktree", "list", "--workspace", "w2"], self.calls())
+        other = self.tmp / "other-repo"
+        other.mkdir()
+        git(other, "init", "-q", "-b", "main")
+        os.environ["FAKE_WS_REPO"] = str(other)
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 1)
+        self.assertIn("--allow-repo-mismatch", err)
 
     def test_explicit_override_allows_a_different_repo(self):
         other = self.tmp / "other-repo"

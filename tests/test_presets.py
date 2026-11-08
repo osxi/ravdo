@@ -204,10 +204,10 @@ class InitIntegrationTest(InstallTestCase):
         self.assertIn("# Preset: generic", (target / "ravdo.toml").read_text())
 
     def test_unmatched_stack_notes_the_fallback_to_generic(self):
-        target = self.box.base / "gopher"
-        done = self.install_ok(target, "--stack", "go")
-        self.assertIn("no preset for stack go", done.stderr)
-        self.assertEqual(self.toml(target)["project"]["stack"], "go")
+        target = self.box.base / "unmatched"
+        done = self.install_ok(target, "--stack", "node")
+        self.assertIn("no preset for stack node", done.stderr)
+        self.assertEqual(self.toml(target)["project"]["stack"], "node")
 
     def test_chosen_preset_is_merged_under_the_answers(self):
         target = self.box.base / "widgets"

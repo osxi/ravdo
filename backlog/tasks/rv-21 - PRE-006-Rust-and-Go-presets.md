@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv21'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-08 18:08'
+updated_date: '2026-11-08 18:12'
 labels:
   - P3
   - size-S
@@ -38,12 +38,14 @@ Fixture installs.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Rust preset installs on a Cargo.toml fixture with commands wired
-- [ ] #2 Go preset installs on a go.mod fixture with commands wired
+- [x] #1 Rust preset installs on a Cargo.toml fixture with commands wired
+- [x] #2 Go preset installs on a go.mod fixture with commands wired
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Worker: codex gpt-6.1-sol effort medium (wave 2026-11-08)
+
+Added bundled rust/go presets and minimal Cargo.toml/go.mod fixtures. Captured RED: both fixture installs left commands empty. Full preset, install and init-question suites passed (4 modules). Choices: cargo fmt --all; Clippy all targets with warnings denied; cargo test; gofmt -w .; go vet ./...; go test ./.... Kept task In Progress for coordinator review; handoff in reports/rv-21-handoff.md.
 <!-- SECTION:NOTES:END -->

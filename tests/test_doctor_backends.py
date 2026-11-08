@@ -22,6 +22,7 @@ class DoctorBackendsTest(unittest.TestCase):
             with (
                 contextlib.redirect_stdout(output),
                 patch.object(doctor.shutil, "which", return_value="tool"),
+                patch.object(doctor.presets, "names", return_value=["generic"]),
             ):
                 rc = doctor.main(cfg)
             return rc, output.getvalue()

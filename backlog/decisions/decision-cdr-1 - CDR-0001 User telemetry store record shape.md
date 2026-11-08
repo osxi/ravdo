@@ -1,0 +1,1 @@
+../../docs/records/cdr/0001-user-telemetry-store-record-shape.md

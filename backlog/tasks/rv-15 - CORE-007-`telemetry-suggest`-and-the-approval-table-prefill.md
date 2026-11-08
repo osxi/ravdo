@@ -4,6 +4,7 @@ title: '[CORE-007] `telemetry suggest` and the approval-table prefill'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-08 20:49'
 labels:
   - P1
   - size-M
@@ -42,3 +43,9 @@ Synthetic histories: ranking, back-off, allowed-list filtering, ask-first markin
 - [ ] #2 It never returns a model outside [models] allowed and marks ask-first picks
 - [ ] #3 wave.md tells the coordinator to pre-fill the approval table from suggest, and approval is unchanged
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Waits on CDR-0001 (user store record shape, proposed 2026-11-08) before launch.
+<!-- SECTION:NOTES:END -->

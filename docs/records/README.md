@@ -17,6 +17,7 @@ when to write one: `docs/process/records.md`.
 
 ## Change decisions
 
+- [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -62,3 +63,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0039: RV-21 Rust and Go presets](cir/0039-rv-21-rust-and-go-presets.md)
 - [CIR-0040: RV-118 Tests pass with a symlinked temp folder](cir/0040-rv-118-tests-pass-with-a-symlinked-temp-folder.md)
 - [CIR-0041: RV-119 ravdo setup and the Python guard](cir/0041-rv-119-ravdo-setup-and-the-python-guard.md)
+- [CIR-0042: RV-14 Telemetry user store and share](cir/0042-rv-14-telemetry-user-store-and-share.md)

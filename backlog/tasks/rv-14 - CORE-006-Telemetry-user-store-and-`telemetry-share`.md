@@ -1,11 +1,11 @@
 ---
 id: RV-14
 title: '[CORE-006] Telemetry user store and `telemetry share`'
-status: In Progress
+status: Done
 assignee:
   - '@rv14'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-08 18:08'
+updated_date: '2026-11-08 20:49'
 labels:
   - P2
   - size-M
@@ -38,9 +38,9 @@ Temp-home tests: share twice adds once; tags present; never mode refuses; auto h
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `ravdo telemetry share` copies records to the user store once (idempotent) with project, kind and stack tags
-- [ ] #2 [telemetry] share is honored: ask prompts, auto runs after harvest, never refuses
-- [ ] #3 RAVDO_TELEMETRY_HOME overrides the location
+- [x] #1 `ravdo telemetry share` copies records to the user store once (idempotent) with project, kind and stack tags
+- [x] #2 [telemetry] share is honored: ask prompts, auto runs after harvest, never refuses
+- [x] #3 RAVDO_TELEMETRY_HOME overrides the location
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -48,3 +48,9 @@ Temp-home tests: share twice adds once; tags present; never mode refuses; auto h
 <!-- SECTION:NOTES:BEGIN -->
 Worker: claude sonnet effort high (wave 2026-11-08)
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0042 (docs/records/cir/0042-rv-14-telemetry-user-store-and-share.md); CDR-0001 proposed
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -59,3 +59,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0036: RV-16 preset mechanism and generic preset](cir/0036-rv-16-preset-mechanism-and-generic-preset.md)
 - [CIR-0037: RV-111 cache-write 5m/1h split](cir/0037-rv-111-cache-write-5m-1h-split.md)
 - [CIR-0038: RV-71 worker close](cir/0038-rv-71-worker-close.md)
+- [CIR-0039: RV-21 Rust and Go presets](cir/0039-rv-21-rust-and-go-presets.md)

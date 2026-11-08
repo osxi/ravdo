@@ -96,7 +96,10 @@ BUILTINS: dict[str, Builtin] = {
     "hotspots": Builtin(lambda cfg, rest: hotspots.main(cfg)),
     "docs-budget": Builtin(lambda cfg, rest: docs_budget.main(cfg)),
     "worker": Builtin(lambda cfg, rest: worker.main(cfg, rest)),
-    **{name: passthrough(name) for name in ("format", "lint", "test", "run", "shot", "smoke")},
+    **{
+        name: passthrough(name)
+        for name in ("setup", "format", "lint", "test", "run", "shot", "smoke")
+    },
 }
 
 

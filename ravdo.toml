@@ -11,6 +11,7 @@ stack = "python-cli"
 spelling = "en-US"
 
 [commands]
+setup = "asdf install && python3 -m pip install -r requirements-dev.txt"
 format = "python3 -m ruff format framework tests"
 lint = "python3 -m ruff check framework tests"
 test = "python3 tests/run.py"

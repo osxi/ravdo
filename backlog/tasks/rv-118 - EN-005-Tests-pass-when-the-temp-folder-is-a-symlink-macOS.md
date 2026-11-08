@@ -1,11 +1,11 @@
 ---
 id: RV-118
 title: '[EN-005] Tests pass when the temp folder is a symlink (macOS)'
-status: In Progress
+status: Done
 assignee:
   - '@rv118'
 created_date: '2026-11-08 17:58'
-updated_date: '2026-11-08 18:15'
+updated_date: '2026-11-08 18:21'
 labels:
   - P1
   - size-S
@@ -48,10 +48,10 @@ Run the suites with TMPDIR pointing at a symlinked folder (works on Linux too: m
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
+- [x] #1 check --full is green
 - [x] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
 - [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
@@ -68,5 +68,5 @@ Full default-TMPDIR verification: .ravdo/ravdo test --full --jobs 4 exited 0: 43
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Worker slice: resolve test roots and synthetic fixture root comparisons; add portable plugin-backed symlink regression. RED captured and default macOS fast/full suites pass. Handoff and CIR draft: [reports/rv-118-handoff.md](reports/rv-118-handoff.md#cir-draft). Follow-up RV-121 tracks Apple xcrun_db leaks with alternate TMPDIR=/tmp. Awaiting coordinator integration and CIR record link.
+CIR-0040 (docs/records/cir/0040-rv-118-tests-pass-with-a-symlinked-temp-folder.md)
 <!-- SECTION:FINAL_SUMMARY:END -->

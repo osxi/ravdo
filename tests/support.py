@@ -19,8 +19,8 @@ def slow(obj):
 
 
 def mkdtemp(**kwargs) -> Path:
-    """A fresh temp directory (a Path) that is removed when the test module finishes."""
-    path = Path(tempfile.mkdtemp(**kwargs))
+    """A resolved temp directory removed when the test module finishes."""
+    path = Path(tempfile.mkdtemp(**kwargs)).resolve()
     unittest.addModuleCleanup(shutil.rmtree, path, True)
     return path
 

@@ -22,7 +22,7 @@ if (len(sys.argv) != 2 or not isinstance(req, dict) or req.get("event") not in e
         or not isinstance(req.get("summary"), str) or not req["summary"]
         or ("task" in req and not isinstance(req["task"], str))):
     reply({"error": "event, worker and summary required", "code": "invalid-input"}, 1)
-assert Path.cwd() == Path(os.environ["RAVDO_ROOT"])
+assert Path.cwd() == Path(os.environ["RAVDO_ROOT"]).resolve()
 assert os.environ["RAVDO_PROTOCOL"] == "1"
 assert isinstance(json.loads(Path(os.environ["RAVDO_CONFIG"]).read_text()), dict)
 sink = Path(os.environ["RAVDO_ROOT"]) / "reports/notifications.jsonl"

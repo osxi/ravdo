@@ -39,7 +39,7 @@ class NotifierTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
         (self.root / ".ravdo").mkdir()
         self.data = config.merge(config.DEFAULTS, {"project": {"name": "synthetic"}})
         self.handoff = self.root / "handoff"

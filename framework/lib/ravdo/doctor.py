@@ -9,6 +9,7 @@ from . import (
     board_backend,
     check_runner,
     config,
+    doctor_checks,
     launcher,
     monitor,
     notifier,
@@ -46,6 +47,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     notifier_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
+    integrity_report(cfg, line)
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
         status = "available" if ruff_available() else "not installed"
@@ -53,6 +55,15 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     setup_hint(cfg)
     print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
     return 1 if bad else 0
+
+
+def integrity_report(cfg: config.Config, line) -> None:
+    """INS-004 findings: managed files, ravdo.toml keys, board capabilities, tools, new tag."""
+    doctor_checks.integrity_lines(cfg, line)
+    doctor_checks.config_key_lines(cfg, line)
+    doctor_checks.capabilities_lines(cfg, line)
+    doctor_checks.tool_lines(cfg)
+    doctor_checks.release_lines(cfg)
 
 
 def ruff_available() -> bool:

@@ -26,6 +26,9 @@ ravdo/framework/ravdo init my-project --yes
 cd my-project
 ```
 
+`ravdo/install.sh my-project --yes` does the same after checking for Python 3.11+ and git; it names
+what is missing and writes nothing. It installs no tools.
+
 `init` creates `my-project` if needed, copies the framework into `.ravdo/`, adds `ravdo.toml`, a
 seeded board and a managed block in `AGENTS.md` and `CLAUDE.md`, and commits it all as
 `Install ravdo`. Drop `--yes` on a terminal to be asked about name, task prefix, stack and agents.
@@ -44,7 +47,8 @@ Run these in order:
 .ravdo/ravdo check
 ```
 
-`doctor` checks tools and configuration and should end with `doctor: clean`. `ready` shows the
+`doctor` checks tools, configuration, plugins, the board backend and that `.ravdo/` still matches its
+lock, reports a newer release, and should end with `doctor: clean`. `ready` shows the
 board; a new project has one task, the kickoff. `check` is the single gate; it passes trivially until you
 set real commands in `ravdo.toml [commands]` (the seeded `[EN-001] Make check green` task covers that).
 

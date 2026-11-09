@@ -27,8 +27,9 @@ the built-in usage. Plugins and overrides need a project (`ravdo.toml`); `versio
 without one.
 
 `ravdo doctor` prints the protocol, every plugin found in the project and bundled directories,
-and every override (a missing or non-executable override counts as a problem).
-It also lists current backend choices and unavailable seams. See the
+and every override (a missing or non-executable override counts as a problem). A board backend
+that is not bundled gets its `capabilities` verb called; an error or missing required verbs is a
+problem. It also lists current backend choices and unavailable seams. See the
 [adapter inventory](adapters.md) for defaults, BYO paths, conformance coverage and gap tasks.
 
 ## The protocol (v1)

@@ -1,9 +1,11 @@
 ---
 id: RV-5
 title: '[INS-004] install.sh and a full `ravdo doctor`'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv5'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-09 03:53'
 labels:
   - P2
   - size-M
@@ -42,3 +44,9 @@ Tests for each doctor finding with fixtures (modified managed file, unknown conf
 - [ ] #3 doctor reports a newer tag without failing
 - [ ] #4 doctor lists discovered plugins, command overrides and the selected board backend, and reports a backend that fails its capabilities call
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 2 (2026-11-08): claude sonnet high, launched without HERDR_WS.
+<!-- SECTION:NOTES:END -->

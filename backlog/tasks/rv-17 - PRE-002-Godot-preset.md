@@ -1,9 +1,11 @@
 ---
 id: RV-17
 title: '[PRE-002] Godot preset'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv17'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-09 03:53'
 labels:
   - P2
   - size-M
@@ -40,3 +42,9 @@ Installs into a fixture project.godot and `check` runs the configured commands (
 - [ ] #2 Categories and the playtest-debt label come from the preset
 - [ ] #3 No text refers to any specific game
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 2 (2026-11-08): claude sonnet high, launched without HERDR_WS.
+<!-- SECTION:NOTES:END -->

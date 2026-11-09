@@ -4,6 +4,7 @@ title: '[EN-006] Keep Apple tool caches from tripping the temp leak guard'
 status: To Do
 assignee: []
 created_date: '2026-11-08 18:14'
+updated_date: '2026-11-09 01:47'
 labels:
   - P3
   - size-S
@@ -23,7 +24,7 @@ During RV-118 verification on macOS, TMPDIR=/tmp .ravdo/ravdo test --jobs 4 pass
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On macOS, fast and full suites with TMPDIR=/tmp pass without xcrun_db leak failures, while the seeded test leak is still detected.
+- [x] #1 On macOS, fast and full suites with TMPDIR=/tmp pass without xcrun_db leak failures, while the seeded test leak is still detected.
 <!-- AC:END -->
 
 ## Definition of Done
@@ -34,3 +35,9 @@ During RV-118 verification on macOS, TMPDIR=/tmp .ravdo/ravdo test --jobs 4 pass
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Runner leak guard ignores Apple's xcrun_db only when it is a regular file starting with xcrun's XR1L header; other entries still leak. Could not reproduce a fresh xcrun_db write locally; fix is cache-aware, not cause-eliminating.
+<!-- SECTION:NOTES:END -->

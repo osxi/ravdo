@@ -20,8 +20,24 @@ telemetry, so a wave can resume after a context clear.
 
 When `policy.approval_table` is true, show the human this table and wait for the go:
 
-| Slice | Tier | Model | Effort | Reason |
-| ----- | ---- | ----- | ------ | ------ |
+For each slice, run `.ravdo/ravdo telemetry suggest --size M --category CORE` with its size
+and roadmap category (optionally `--lane core`). Pre-fill provider, model and effort from
+the first ranked row and copy its evidence into the table. Use `--scope user` to learn from
+shared histories with the same project kind and stack; project scope is the default.
+With no usable history, the evidence says `no history: guideline pick`; review the tier
+against the work before proposing it.
+
+| Slice | Tier | Model | Effort | Provider | Evidence |
+| ----- | ---- | ----- | ------ | -------- | -------- |
+
+Suggest counts distinct project/task slices per provider/model/effort, combining their
+sessions' cost and wall time. It backs off from size+category to size to all history when
+fewer than three distinct completed slices match. Lane and user kind/stack filters remain
+in force during back-off; older records without a lane cannot match `--lane`.
+It sorts by first-pass acceptance (accepted with zero recorded corrections), fewer
+corrections, higher check-full pass rate, lower API-equivalent cost, then lower wall time.
+Missing signals/costs are unknown and sort after known values. Evidence includes sample
+counts and the cohort; small samples are evidence for review, not certainty.
 
 Resolve models from `models.tiers`; flag any `models.ask_first` hit and get its own yes. Do not
 spawn before the go, and do not carry one wave's approval to the next. See

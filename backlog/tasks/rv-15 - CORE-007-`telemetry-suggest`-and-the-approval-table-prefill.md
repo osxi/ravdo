@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@rv15'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 00:02'
+updated_date: '2026-11-09 00:07'
 labels:
   - P1
   - size-M
@@ -40,9 +40,9 @@ Synthetic histories: ranking, back-off, allowed-list filtering, ask-first markin
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 suggest ranks candidates with sample counts and backs off when data is thin
-- [ ] #2 It never returns a model outside [models] allowed and marks ask-first picks
-- [ ] #3 wave.md tells the coordinator to pre-fill the approval table from suggest, and approval is unchanged
+- [x] #1 suggest ranks candidates with sample counts and backs off when data is thin
+- [x] #2 It never returns a model outside [models] allowed and marks ask-first picks
+- [x] #3 wave.md tells the coordinator to pre-fill the approval table from suggest, and approval is unchanged
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +51,6 @@ Synthetic histories: ranking, back-off, allowed-list filtering, ask-first markin
 Waits on CDR-0001 (user store record shape, proposed 2026-11-08) before launch.
 
 CDR-0001 accepted 2026-11-08. Worker: codex gpt-6.1-sol effort medium (wave 2026-11-08)
+
+Implemented evidence-ranked suggest and wave approval prefill. Synthetic RED captured; four full telemetry suites passed. Ranking, cohort and fallback choices are documented in wave.md and reports/rv-15-handoff.md. Coordinator retains Done transition.
 <!-- SECTION:NOTES:END -->

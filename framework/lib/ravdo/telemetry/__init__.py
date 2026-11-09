@@ -11,7 +11,7 @@ import uuid
 
 from .. import adapter
 from ..config import Config
-from . import harvest, prices, report, settings, share, store
+from . import harvest, prices, report, settings, share, store, suggest
 
 USAGE = (
     "usage: ravdo telemetry <command>\n\n"
@@ -23,6 +23,7 @@ USAGE = (
     "period (default: all)\n"
     "  share [--yes]                      copy this project's records to the user store "
     "([telemetry] share)\n"
+    "  suggest --size S|M|L --category C [--lane X] [--scope project|user]\n"
     "  conformance [name|path]           test the telemetry store profile\n"
 )
 
@@ -86,6 +87,8 @@ def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -
         return 0
     if cmd == "share":
         return share.main(rest, cfg, db)
+    if cmd == "suggest":
+        return suggest.main(rest, cfg, db)
     if cmd == "outcome" and len(rest) == 3:
         task, signal, raw = rest[0].upper(), rest[1], rest[2]
         if not cfg_set.task_from_branch(f"feat/{task.lower()}") or signal not in harvest.SIGNALS:

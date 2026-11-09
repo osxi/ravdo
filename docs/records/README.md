@@ -74,3 +74,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0050: RV-73 A detected stack selects its preset](cir/0050-rv-73-a-detected-stack-selects-its-preset.md)
 - [CIR-0051: RV-17 Godot preset](cir/0051-rv-17-godot-preset.md)
 - [CIR-0052: RV-72 Agent files follow project agents](cir/0052-rv-72-agent-files-follow-project-agents.md)
+- [CIR-0053: RV-5 install.sh and a fuller doctor](cir/0053-rv-5-install-sh-and-a-fuller-doctor.md)

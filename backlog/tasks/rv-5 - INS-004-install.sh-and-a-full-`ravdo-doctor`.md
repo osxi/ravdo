@@ -1,11 +1,11 @@
 ---
 id: RV-5
 title: '[INS-004] install.sh and a full `ravdo doctor`'
-status: In Progress
+status: Done
 assignee:
   - '@rv5'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 04:06'
+updated_date: '2026-11-09 04:09'
 labels:
   - P2
   - size-M
@@ -15,6 +15,7 @@ dependencies:
   - RV-2
   - RV-4
 priority: medium
+type: feature
 ordinal: 5000
 ---
 
@@ -45,6 +46,15 @@ Tests for each doctor finding with fixtures (modified managed file, unknown conf
 - [x] #4 doctor lists discovered plugins, command overrides and the selected board backend, and reports a backend that fails its capabilities call
 <!-- AC:END -->
 
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
+<!-- DOD:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -52,3 +62,9 @@ Wave 2 (2026-11-08): claude sonnet high, launched without HERDR_WS.
 
 Worker handoff: reports/rv-5-handoff.md (gitignored). AC3 is tested but a fresh install records source=local, so doctor prints 'skipped' until a URL source is recorded (follow-up in the handoff).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. install.sh with a Python and git preflight; doctor checks lock drift, unknown keys, tools, a newer tag and external backend capabilities. Fresh-install newer-tag check awaits RV-130. See CIR-0053.
+<!-- SECTION:FINAL_SUMMARY:END -->

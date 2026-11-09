@@ -1,16 +1,15 @@
 ---
 id: RV-26
 title: '[EN-003] Release v0.1.0'
-status: In Progress
+status: Done
 assignee:
   - '@coordinator'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 01:53'
+updated_date: '2026-11-09 01:56'
 labels:
   - P1
   - size-S
   - lane-core
-  - needs-decision
 milestone: m-7
 dependencies:
   - RV-4
@@ -44,9 +43,9 @@ Fresh clone passes check; the e2e upgrade test starts from this tag.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 VERSION is 0.1.0 and CHANGELOG has the entry
-- [ ] #2 The tag v0.1.0 exists locally
-- [ ] #3 The human decides when and where to publish
+- [x] #1 VERSION is 0.1.0 and CHANGELOG has the entry
+- [x] #2 The tag v0.1.0 exists locally
+- [x] #3 The human decides when and where to publish
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -54,3 +53,9 @@ Fresh clone passes check; the e2e upgrade test starts from this tag.
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-08: human approved tagging and pushing v0.1.0; coordinator does it on main (claude opus).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+v0.1.0 tagged at 74d711b and pushed with the human's go; VERSION, CHANGELOG, shape snapshot, README. CIR-0049.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -70,3 +70,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0046: RV-109 Conformance leaves no temp projects](cir/0046-rv-109-conformance-leaves-no-temp-projects.md)
 - [CIR-0047: RV-121 Apple caches and the temp leak guard](cir/0047-rv-121-apple-caches-and-the-temp-leak-guard.md)
 - [CIR-0048: RV-122 Launch from the main workspace](cir/0048-rv-122-launch-from-the-main-workspace.md)
+- [CIR-0049: RV-26 Release v0.1.0](cir/0049-rv-26-release-v0-1-0.md)

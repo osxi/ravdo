@@ -318,6 +318,60 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertIn("[EN-001] Make check green", titles(existing))
 
 
+CLAUDE_ONLY = ("CLAUDE.md", ".ravdo/worker/claude-settings.json")
+CODEX_ONLY = (".ravdo/worker/codex-worker.rules",)
+
+
+class AgentFilesTest(InstallTestCase):
+    """The agent-specific files follow [project] agents (INS-007)."""
+
+    def assert_files(self, target, present, absent):
+        tracked = set(self.box.git(target, "ls-files").splitlines())
+        for rel in present:
+            self.assertIn(rel, tracked)
+            self.assertTrue((target / rel).is_file(), rel)
+        for rel in absent:
+            self.assertNotIn(rel, tracked)
+            self.assertFalse((target / rel).exists(), rel)
+        self.assertIn("AGENTS.md", tracked)
+        listed = json.loads((target / ".ravdo" / "lock.json").read_text())["files"]
+        for rel in present:
+            if rel.startswith(".ravdo/"):
+                self.assertIn(rel, listed)
+        for rel in absent:
+            self.assertNotIn(rel, listed)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertEqual(self.box.ravdo(target, "doctor").returncode, 0)
+        check = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_codex_only_writes_no_claude_files(self):
+        target = self.box.base / "codexonly"
+        self.install_ok(target, "--agents", "codex")
+        self.assert_files(target, CODEX_ONLY, CLAUDE_ONLY)
+        self.assertFalse((target / ".claude").exists())
+
+    def test_claude_only_writes_no_codex_files(self):
+        target = self.box.base / "claudeonly"
+        self.install_ok(target, "--agents", "claude")
+        self.assert_files(target, CLAUDE_ONLY, CODEX_ONLY)
+        self.assertFalse((target / ".codex").exists())
+
+    def test_both_agents_write_both_sets(self):
+        target = self.box.base / "both"
+        self.install_ok(target, "--agents", "claude,codex")
+        self.assert_files(target, CLAUDE_ONLY + CODEX_ONLY, ())
+
+    def test_codex_only_leaves_an_existing_claude_md_alone(self):
+        target = self.box.existing_repo()
+        (target / "CLAUDE.md").write_text("# Claude notes\n")
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "More files")
+        self.install_ok(target, "--agents", "codex")
+        self.assertEqual((target / "CLAUDE.md").read_text(), "# Claude notes\n")
+        self.assertNotIn("CLAUDE.md", self.committed(target))
+
+
 class QuestionsTest(InstallTestCase):
     def test_yes_with_no_tty_writes_the_defaults_and_detected_stack(self):
         target = self.box.base / "Rusty Gears"

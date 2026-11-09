@@ -140,6 +140,9 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         return fail(f"task number must be digits, got {num!r}")
     if kind not in ("claude", "codex"):
         return fail("kind must be claude or codex")
+    agents = cfg.get("project", "agents")
+    if kind not in agents:
+        return fail(f"{kind} is not in [project] agents ({', '.join(agents)})")
     allowed = cfg.get("models", "allowed")
     if model not in allowed:
         return fail(f"model {model!r} is not in models.allowed ({', '.join(allowed)})")

@@ -12,6 +12,26 @@ FRAMEWORK = Path(__file__).resolve().parents[2]  # framework/ (or .ravdo/ resolv
 REPO = FRAMEWORK.parent  # the ravdo repo, which holds scaffold/ (absent in installed projects)
 
 
+# Files only one agent reads: the entry file at the root and the worker permission file under
+# .ravdo/. AGENTS.md, which every agent reads, is not listed.
+AGENT_FILES = {
+    "claude": ("CLAUDE.md", "worker/claude-settings.json"),
+    "codex": ("worker/codex-worker.rules",),
+}
+
+
+def agent_files(agents: list[str]) -> set[str]:
+    """The agent-specific files a project set up for `agents` has (entry files and worker files)."""
+    return {rel for name in agents for rel in AGENT_FILES.get(name, ())}
+
+
+def skipped_framework_files(agents: list[str]) -> set[str]:
+    """framework/-relative worker files of the agents the project is not set up for."""
+    wanted = agent_files(agents)
+    every = agent_files(list(AGENT_FILES))
+    return {rel for rel in every - wanted if rel.startswith("worker/")}
+
+
 def version() -> str:
     return (FRAMEWORK / "VERSION").read_text(encoding="utf-8").strip()
 
@@ -28,7 +48,8 @@ def apply_blocks(root: Path, cfg: config.Config, rules: str = "") -> list[str]:
     """Write or refresh the managed blocks. Returns the files that changed.
 
     `rules` (a preset's project rules) go into a new AGENTS.md only; an existing one is the
-    project's."""
+    project's. CLAUDE.md is written only when [project] agents includes claude; an existing one
+    for a project that dropped claude is left as it is."""
     values = {
         "version": version(),
         "prefix": cfg.prefix,
@@ -48,7 +69,7 @@ def apply_blocks(root: Path, cfg: config.Config, rules: str = "") -> list[str]:
             fh.write(scaffold("AGENTS.project.md"))
             if rules.strip():
                 fh.write(f"\n{rules.strip()}\n")
-    if blocks.upsert(
+    if "CLAUDE.md" in agent_files(cfg.get("project", "agents")) and blocks.upsert(
         root / "CLAUDE.md",
         blocks.MD,
         blocks.render(template("claude.md"), **values),

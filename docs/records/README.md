@@ -65,3 +65,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0041: RV-119 ravdo setup and the Python guard](cir/0041-rv-119-ravdo-setup-and-the-python-guard.md)
 - [CIR-0042: RV-14 Telemetry user store and share](cir/0042-rv-14-telemetry-user-store-and-share.md)
 - [CIR-0043: RV-15 telemetry suggest and the approval table](cir/0043-rv-15-telemetry-suggest-and-the-approval-table.md)
+- [CIR-0044: RV-124 Claim workers under the launch name](cir/0044-rv-124-claim-workers-under-the-launch-name.md)

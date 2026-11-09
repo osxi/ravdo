@@ -75,6 +75,7 @@ class Settings:
             meta["category"] = m.group(1)
         if found["size"]:
             meta["size"] = found["size"].upper()
+        meta["lane"] = found.get("lane")
         return meta
 
 

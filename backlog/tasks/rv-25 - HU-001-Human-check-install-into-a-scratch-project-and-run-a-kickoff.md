@@ -1,10 +1,10 @@
 ---
 id: RV-25
 title: '[HU-001] Human check: install into a scratch project and run a kickoff'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 15:56'
+updated_date: '2026-11-09 01:26'
 labels:
   - P1
   - size-M
@@ -54,6 +54,12 @@ Second wave: rt-2 + rt-3 as two Haiku workers in parallel, merged from feat/ bra
 Findings:
 - rt-1 was done by the coordinator itself (no worker), so it has no attempt telemetry; worker slices harvest fine -> RV-123.
 - The coordinator claimed rt-2/rt-3 as @claude-rt2/@claude-rt3 before launch, then needed a fix-up commit to match the worker names (@rt2/@rt3) that launch prints -> RV-124.
-- Upgrade step not run: blocked on RV-100.
+- Upgrade step not repeated here: covered by RV-100 (Done 2026-11-01, findings in RV-106/RV-107).
 Dismissed: the kickoff tasks looked missing at first because the kickoff wasn't finished (user error, not a defect).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Install, kickoff and two waves (one coordinator slice, one two-worker parallel wave) run by a human in a scratch project; all green. Findings triaged into RV-123 and RV-124; upgrade step covered by RV-100. The 2026-10-31 agent run's findings were triaged into RV-94..RV-100.
+<!-- SECTION:FINAL_SUMMARY:END -->

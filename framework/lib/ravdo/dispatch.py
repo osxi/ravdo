@@ -20,6 +20,7 @@ from . import (
     init,
     install,
     plugins,
+    preset_conformance,
     privacy_scan,
     records,
     release,
@@ -84,6 +85,7 @@ BUILTINS: dict[str, Builtin] = {
     "board": Builtin(lambda cfg, rest: board_conformance.main(cfg, rest)),
     "records": Builtin(lambda cfg, rest: records.main(rest, cfg.root, cfg.prefix)),
     "release": Builtin(lambda cfg, rest: release.main(cfg, rest)),
+    "preset": Builtin(lambda cfg, rest: preset_conformance.main(cfg, rest)),
     "telemetry": Builtin(lambda cfg, rest: telemetry.main(rest, cfg)),
     "scan": Builtin(
         lambda cfg, rest: privacy_scan.main(

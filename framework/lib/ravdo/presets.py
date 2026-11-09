@@ -2,14 +2,20 @@
 
 A preset is a TOML file in `presets/` (or any path): ordinary ravdo.toml tables plus a `[preset]`
 table of metadata. `ravdo init` lays it between the defaults and the user's answers:
-defaults < preset < answers. Format and authoring notes: docs/process/presets.md.
+defaults < preset < answers. Presets also have an adapter profile (ADR-0007, RV-67): `describe`
+returns the same content as JSON, so an executable can be a preset; the bundled TOML presets are
+served by `ravdo-preset-toml`. Format, profile and selection: docs/process/presets.md.
 """
 
+import contextlib
+import re
+import shutil
+import tempfile
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import config, config_shape
+from . import adapter, config, config_shape, plugins
 
 PRESET_DIR = Path(__file__).resolve().parents[2] / "presets"  # framework/presets (or .ravdo/)
 META_KEYS = {
@@ -148,6 +154,8 @@ def problems(data: dict) -> list[str]:
             out.append(f"preset.{name}: not a preset key (known: {', '.join(META_KEYS)})")
         elif not isinstance(value, str):
             out.append(f"preset.{name}: expected a string")
+        elif name == "name" and not plugins.NAME.match(value):
+            out.append(f"preset.name: {value!r} must be a simple name (letters, digits, . _ -)")
     walk({k: v for k, v in data.items() if k != "preset"}, "")
     return out
 
@@ -156,29 +164,26 @@ def names() -> list[str]:
     return sorted(p.stem for p in PRESET_DIR.glob("*.toml")) if PRESET_DIR.is_dir() else []
 
 
-def _path(ref: str) -> Path:
-    if "/" in ref or ref.endswith(".toml"):
-        return Path(ref).expanduser()
-    if ref not in names():
-        raise PresetError(f"unknown preset {ref!r}; bundled: {', '.join(names()) or 'none'}")
-    return PRESET_DIR / f"{ref}.toml"
-
-
-def load(ref: str) -> Preset:
-    """A bundled preset by name or a preset file by path; PresetError when it is unusable."""
-    path = _path(ref)
+def read(path: Path, ref: str) -> dict:
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        return tomllib.loads(path.read_text(encoding="utf-8"))
     except OSError as err:
         raise PresetError(f"cannot read preset {ref!r}: {err.strerror or err}") from None
     except tomllib.TOMLDecodeError as err:
         raise PresetError(f"preset {ref!r} is not valid TOML: {err}") from None
+
+
+def from_data(data: dict, ref: str, default_name: str = "") -> Preset:
+    """A validated Preset from preset content: a parsed TOML file or a describe result."""
     found = problems(data)
+    meta = data.get("preset", {}) if isinstance(data.get("preset", {}), dict) else {}
+    name = meta.get("name", default_name)
+    if not found and not plugins.NAME.match(name):
+        found.append(f"preset.name: {name!r} must be a simple name (letters, digits, . _ -)")
     if found:
         raise PresetError(f"preset {ref!r} is invalid:\n  " + "\n  ".join(found))
-    meta = dict(data.get("preset", {}))
     return Preset(
-        name=meta.get("name", path.stem),
+        name=name,
         description=meta.get("description", ""),
         config={k: v for k, v in data.items() if k != "preset"},
         project_rules=meta.get("project_rules", ""),
@@ -186,11 +191,147 @@ def load(ref: str) -> Preset:
     )
 
 
-def choose(stack: str, explicit: str | None) -> Preset:
+# The adapter profile (ADR-0007): `describe {name}` -> {preset: {meta}, config: {tables}}.
+SEAM = "preset"
+BUNDLED_NAME = "toml"  # ravdo-preset-toml serves PRESET_DIR; in process when bundled
+VERBS = ("capabilities", "describe")
+RESULTS = {"describe": {"preset": dict, "config": dict}}
+
+
+def handle(verb: str, args: list[str], payload) -> tuple[int, dict]:
+    """The bundled toml adapter: the same answers in process and as `ravdo-preset-toml`."""
+    if verb not in VERBS:
+        return 1, {"error": f"unknown verb {verb!r}", "code": "unsupported-verb"}
+    if args or not isinstance(payload, dict):
+        return 1, {"error": "input must be an object without arguments", "code": "invalid-input"}
+    if verb == "capabilities":
+        caps = {"protocol": plugins.PROTOCOL, "name": BUNDLED_NAME, "verbs": list(VERBS)}
+        return 0, {**caps, "presets": names()}
+    name = payload.get("name")
+    if not isinstance(name, str) or name not in names():
+        known = ", ".join(names()) or "none"
+        return 1, {"error": f"no bundled preset {name!r}; bundled: {known}", "code": "not-found"}
+    try:
+        data = read(PRESET_DIR / f"{name}.toml", name)
+    except PresetError as err:
+        return 1, {"error": str(err), "code": "unavailable"}
+    tables = {k: v for k, v in data.items() if k != "preset"}
+    return 0, {"preset": data.get("preset", {}), "config": tables}
+
+
+class PresetAdapter(adapter.Adapter):
+    def __init__(self, cfg: config.Config, name: str, path: Path, in_process: bool = False):
+        super().__init__(
+            cfg, SEAM, name, path, required=VERBS, results=RESULTS, extra={"presets": list}
+        )
+        self.in_process = in_process
+
+    def exchange(self, verb, args, payload):
+        if self.in_process:
+            return handle(verb, args, {} if payload is None else payload)
+        return super().exchange(verb, args, payload)
+
+    def capabilities(self, complete=True):
+        caps = super().capabilities(complete)
+        listed = caps.get("presets")
+        if (
+            not isinstance(listed, list)
+            or not listed
+            or not all(isinstance(n, str) and plugins.NAME.match(n) for n in listed)
+        ):
+            raise self.fail(
+                "capabilities", "presets must be a nonempty list of simple preset names"
+            )
+        return caps
+
+
+def describe(found: PresetAdapter, name: str | None = None) -> Preset:
+    """The preset `found` describes as `name` (default: its first listed), validated by the host."""
+    try:
+        listed = found.capabilities()["presets"]
+        name = name or listed[0]
+        if name not in listed:
+            raise found.fail("describe", f"{name!r} is not in its presets ({', '.join(listed)})")
+        out = found.call("describe", payload={"name": name})
+    except adapter.AdapterError as err:
+        raise PresetError(str(err)) from None
+    meta, tables = out["preset"], out["config"]
+    if "preset" in tables:
+        raise PresetError(f"{found.label}: describe: config must not hold a preset table")
+    if meta.get("name") != name:
+        raise PresetError(
+            f"{found.label}: describe: preset name {meta.get('name')!r} is not {name!r}"
+        )
+    return from_data({"preset": meta, **tables}, name)
+
+
+@dataclass
+class Choice:
+    """Where a preset comes from: a TOML file, or an adapter and the name to ask it for."""
+
+    file: Path | None = None
+    adapter: PresetAdapter | None = None
+    name: str | None = None  # None: the adapter's first listed preset
+
+
+def bundled(cfg: config.Config) -> PresetAdapter:
+    path = plugins.BUNDLED / f"ravdo-{SEAM}-{BUNDLED_NAME}"
+    return PresetAdapter(cfg, BUNDLED_NAME, path, in_process=True)
+
+
+def locate(ref: str, cfg: config.Config) -> Choice:
+    """Resolve a `--preset` value. A path (relative to the current directory) ending in .toml is
+    a preset file and any other path an executable adapter. A name is ravdo-preset-<name> in the
+    project plugin directory, then a bundled preset, then ravdo-preset-<name> on PATH."""
+    if "/" in ref or ref.endswith(".toml"):
+        path = Path(ref).expanduser().resolve()
+        if path.suffix == ".toml":
+            return Choice(file=path)
+        if not plugins.executable(path):
+            raise PresetError(f"preset adapter {ref!r} is missing or not executable")
+        return Choice(adapter=PresetAdapter(cfg, path.name, path))
+    exe = f"ravdo-{SEAM}-{ref}"
+    local = plugins.project_dir(cfg) / exe
+    if plugins.NAME.match(ref) and local.is_file():
+        return Choice(adapter=PresetAdapter(cfg, ref, local), name=ref)
+    if ref in names():
+        return Choice(adapter=bundled(cfg), name=ref)
+    on_path = shutil.which(exe) if plugins.NAME.match(ref) else None
+    if on_path:
+        return Choice(adapter=PresetAdapter(cfg, ref, Path(on_path)), name=ref)
+    raise PresetError(
+        f"unknown preset {ref!r}; bundled: {', '.join(names()) or 'none'}; "
+        f"no {exe} in {cfg.get('plugins', 'dir').rstrip('/')}/ or PATH"
+    )
+
+
+@contextlib.contextmanager
+def _root(root: Path | None):
+    """Where describe runs: `root` when it exists, else an empty scratch directory (init
+    describes the preset before it creates the target)."""
+    root = Path.cwd() if root is None else Path(root)
+    if root.is_dir():
+        yield root.resolve()
+        return
+    with tempfile.TemporaryDirectory(prefix="ravdo-preset-") as tmp:
+        yield Path(tmp).resolve()
+
+
+def load(ref: str, root: Path | None = None) -> Preset:
+    """A preset by name or path; PresetError when it is missing or unusable. Adapters run in
+    `root` (default: the current directory) with the default configuration."""
+    with _root(root) as where:
+        choice = locate(ref, config.Config(where, config.DEFAULTS))
+        if choice.file:
+            return from_data(read(choice.file, ref), ref, choice.file.stem)
+        return describe(choice.adapter, choice.name)
+
+
+def choose(stack: str, explicit: str | None, root: Path | None = None) -> Preset:
     """The explicit preset (name or path), else the one named like the stack, else generic."""
     if explicit:
-        return load(explicit)
-    return load(stack if stack in names() else "generic")
+        return load(explicit, root)
+    return load(stack if stack in names() else "generic", root)
 
 
 def compose(baseline: dict, preset: dict, answers: dict) -> dict:
@@ -198,3 +339,45 @@ def compose(baseline: dict, preset: dict, answers: dict) -> dict:
 
     `baseline` holds the placeholders init always writes; config.load lays DEFAULTS under it."""
     return config.merge(config.merge(baseline, preset), answers)
+
+
+HEADER = re.compile(r"^# Preset: (\S+) ", re.M)
+
+
+def header(name: str) -> str:
+    """The ravdo.toml comment that records which preset init used (a name, never a path)."""
+    return f"# Preset: {name} (defaults < preset < your answers).\n"
+
+
+def selected(cfg: config.Config) -> str | None:
+    """The preset init recorded in ravdo.toml, if any."""
+    try:
+        found = HEADER.search((cfg.root / config.CONFIG_NAME).read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    return found.group(1) if found else None
+
+
+def doctor_text(cfg: config.Config) -> str:
+    """Doctor's presets line: reads ravdo.toml only, never calls an adapter."""
+    known = f"(bundled: {', '.join(names()) or 'none'})"
+    chosen = selected(cfg)
+    return f"{chosen} selected at init {known}" if chosen else f"none recorded {known}"
+
+
+def serve() -> None:
+    """The bundled `ravdo-preset-toml` executable."""
+    import json
+    import sys
+
+    try:
+        verb = sys.argv[1] if len(sys.argv) > 1 else ""
+        rc, out = handle(verb, sys.argv[2:], json.load(sys.stdin))
+    except ValueError:
+        rc, out = 1, {"error": "invalid preset protocol input", "code": "invalid-input"}
+    try:
+        text = json.dumps(out)
+    except TypeError:
+        rc, text = 1, json.dumps({"error": "preset holds a value JSON cannot carry"})
+    print(text)
+    sys.exit(rc)

@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Independent synthetic preset adapter (protocol 1): made-up stacks, no ravdo imports."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(os.environ["RAVDO_ROOT"]).resolve()
+VERBS = ["capabilities", "describe"]
+PRESETS = {
+    "synthetic": {
+        "preset": {
+            "name": "synthetic",
+            "description": "A made-up widget stack.",
+            "project_rules": "Keep the widgets tidy.",
+            "gate_wording": "A widget change needs a screenshot.",
+        },
+        "config": {
+            "commands": {"format": "widgetfmt .", "lint": "widgetlint .", "test": "widgettest"},
+            "check": {"jobs": ["lint", "test", "smoke"], "extra": {"smoke": "widget smoke"}},
+            "board": {"lanes": ["ui", "core"], "roadmap_categories": {"UI": "widgets"}},
+            "hotspots": {"files": {"src/main.widget": 400}},
+            "policy": {"max_workers": 2},
+        },
+    },
+    "synthetic-lite": {
+        "preset": {"name": "synthetic-lite", "description": "A made-up stack with no commands."},
+        "config": {},
+    },
+}
+
+
+def run(verb, args, payload):
+    assert Path.cwd() == ROOT and os.environ["RAVDO_PROTOCOL"] == "1"
+    assert isinstance(json.loads(Path(os.environ["RAVDO_CONFIG"]).read_text()), dict)
+    if verb not in VERBS:
+        return 1, {"error": "unknown verb", "code": "unsupported-verb"}
+    if args or not isinstance(payload, dict):
+        return 1, {"error": "input must be an object without arguments", "code": "invalid-input"}
+    if verb == "capabilities":
+        return 0, {"protocol": 1, "name": "synthetic", "verbs": VERBS, "presets": list(PRESETS)}
+    name = payload.get("name")
+    if name not in PRESETS:
+        return 1, {"error": f"no synthetic preset {name!r}", "code": "not-found"}
+    pass  # describe has no effects
+    return 0, json.loads(json.dumps(PRESETS[name]))
+
+
+try:
+    code, out = run(sys.argv[1] if len(sys.argv) > 1 else "", sys.argv[2:], json.load(sys.stdin))
+except ValueError:
+    code, out = 1, {"error": "invalid protocol input", "code": "invalid-input"}
+print(json.dumps(out))
+sys.exit(code)

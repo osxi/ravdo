@@ -12,7 +12,7 @@ def fake_repo() -> Path:
     """A copy-free stand-in for the ravdo repo: framework/VERSION plus ravdo.toml in self mode."""
     root = support.mkdtemp()
     (root / "framework").mkdir()
-    (root / "framework/VERSION").write_text("0.0.1\n")
+    (root / "framework/VERSION").write_text(init.version() + "\n")
     (root / "ravdo.toml").write_text(
         '[ravdo]\nmode = "self"\n[project]\nname = "demo"\nprefix = "dm"\n'
     )
@@ -32,7 +32,7 @@ class InitSelfTest(unittest.TestCase):
         agents = (root / "AGENTS.md").read_text()
         self.assertTrue(agents.startswith("# mine\n"))
         self.assertIn("DM-N", agents)  # prefix rendered
-        self.assertIn("managed by ravdo 0.0.1", agents)
+        self.assertIn(f"managed by ravdo {init.version()}", agents)  # the running framework
         self.assertTrue((root / "docs/process/charter.md").exists())
         self.assertIn('task_prefix: "dm"', (root / "backlog/config.yml").read_text())
         self.assertEqual(records.validate(root), [])

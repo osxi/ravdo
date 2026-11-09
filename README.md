@@ -5,8 +5,8 @@ AI coding agents: a backlog where each task is the contract, decision and implem
 `check` gate, a coordinator that delegates slices to Claude or Codex workers, human gates, and
 lessons written down as they happen.
 
-> Status: **pre-release (0.0.1)**. ravdo develops itself. Everything below works today except
-> `upgrade`, which is not built yet (see [Upgrade](#upgrade)).
+> Status: **0.1.0**, the first tagged release. ravdo develops itself; pin it with
+> `upgrade --to v0.1.0` and see [CHANGELOG](framework/CHANGELOG.md) for what each release changes.
 
 ## What you need
 

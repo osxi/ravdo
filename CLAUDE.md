@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 <!-- ravdo:begin -->
-## Claude Code (managed by ravdo 0.0.1)
+## Claude Code (managed by ravdo 0.1.0)
 
 Read `AGENTS.md` first; it applies fully. Claude Code specifics:
 

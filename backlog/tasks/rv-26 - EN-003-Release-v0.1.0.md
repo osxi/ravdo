@@ -1,9 +1,11 @@
 ---
 id: RV-26
 title: '[EN-003] Release v0.1.0'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@coordinator'
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-09 01:53'
 labels:
   - P1
   - size-S
@@ -46,3 +48,9 @@ Fresh clone passes check; the e2e upgrade test starts from this tag.
 - [ ] #2 The tag v0.1.0 exists locally
 - [ ] #3 The human decides when and where to publish
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-08: human approved tagging and pushing v0.1.0; coordinator does it on main (claude opus).
+<!-- SECTION:NOTES:END -->

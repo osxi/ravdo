@@ -49,11 +49,11 @@ The human records findings in this task.
 Agent-driven run 2026-10-31 in a scratch project (init -y, doctor, ready, check, kickoff, one two-worker wave on Sonnet, merge, run). Passed apart from the upgrade step (no ravdo upgrade yet) and the interactive init prompts (not run, no TTY). A person should still judge how the first hour reads.
 Triage: launcher targets the wrong repo -> RV-94; trust prompt -> RV-95; hardcoded main -> RV-96; stale records index after accepting a record -> RV-97; check green with skipped gates -> RV-98; kickoff wording -> RV-99; upgrade step -> RV-100 (after RV-4); ravdo not on PATH / first commands -> folded into RV-24; workspace close needs --group -> folded into RV-71.
 
-Human run 2026-11-08 in ~/src/rv-25-test (ravdo init, doctor, kickoff, accept ADR-0001, one one-worker wave). Kickoff committed vision, charter, ADR-0001, docs/research and nine tasks (rt-1..rt-9). The wave finished rt-1 (Go module, run(args, stdout, stderr), first test, CIR-0001) on main with no stray worktrees or branches; check is green.
+Human run 2026-11-08 in ~/src/rv-25-test (ravdo init, doctor, kickoff, accept ADR-0001, two waves). Kickoff committed vision, charter, ADR-0001, docs/research and nine tasks (rt-1..rt-9). First wave: the coordinator did rt-1 itself (Go module, run(args, stdout, stderr), first test, CIR-0001) on main with no stray worktrees or branches; check is green.
 Second wave: rt-2 + rt-3 as two Haiku workers in parallel, merged from feat/ branches, wave closed with CIR-0002/0003; no worktrees left, check green, attempts and outcomes harvested for both.
 Findings:
 - rt-1 was done by the coordinator itself (no worker), so it has no attempt telemetry; worker slices harvest fine -> RV-123.
-- The coordinator claimed rt-2/rt-3 as @claude-rt2/@claude-rt3 before launch, then needed a fix-up commit to match the worker names (@rt2/@rt3) that launch prints. Open: claim ordering or name guidance in delegation.md.
+- The coordinator claimed rt-2/rt-3 as @claude-rt2/@claude-rt3 before launch, then needed a fix-up commit to match the worker names (@rt2/@rt3) that launch prints -> RV-124.
 - Upgrade step not run: blocked on RV-100.
 Dismissed: the kickoff tasks looked missing at first because the kickoff wasn't finished (user error, not a defect).
 <!-- SECTION:NOTES:END -->

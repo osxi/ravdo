@@ -17,7 +17,7 @@ when to write one: `docs/process/records.md`.
 
 ## Change decisions
 
-- [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (proposed; waiting on the human)
+- [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (accepted)
 
 
 ## Change implementation records

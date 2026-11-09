@@ -1,10 +1,11 @@
 ---
 id: RV-15
 title: '[CORE-007] `telemetry suggest` and the approval-table prefill'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv15'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-08 20:49'
+updated_date: '2026-11-09 00:02'
 labels:
   - P1
   - size-M
@@ -48,4 +49,6 @@ Synthetic histories: ranking, back-off, allowed-list filtering, ask-first markin
 
 <!-- SECTION:NOTES:BEGIN -->
 Waits on CDR-0001 (user store record shape, proposed 2026-11-08) before launch.
+
+CDR-0001 accepted 2026-11-08. Worker: codex gpt-6.1-sol effort medium (wave 2026-11-08)
 <!-- SECTION:NOTES:END -->

@@ -23,6 +23,27 @@ class T(unittest.TestCase):
         print("TMPDIR=" + os.environ["TMPDIR"])
 """
 
+XCRUN = """import os, unittest
+class T(unittest.TestCase):
+    def test_cache(self):
+        with open(os.path.join(os.environ["TMPDIR"], "xcrun_db"), "wb") as f:
+            f.write(b"XR1L" + bytes(8))
+"""
+
+FAKE_XCRUN = """import os, unittest
+class T(unittest.TestCase):
+    def test_cache(self):
+        with open(os.path.join(os.environ["TMPDIR"], "xcrun_db"), "w") as f:
+            f.write("test-owned file that only borrows the name")
+"""
+
+XCRUN_AND_LEAK = (
+    LEAKY
+    + """        with open(os.path.join(os.environ["TMPDIR"], "xcrun_db"), "wb") as f:
+            f.write(b"XR1L")
+"""
+)
+
 WHERE = """import os, unittest
 class T(unittest.TestCase):
     def test_where(self):
@@ -69,6 +90,25 @@ class RunnerTempGuardTest(unittest.TestCase):
         self.assertIn("leaked temp entries", out)
         self.assertIn("seeded-leak-", out)
         self.assertIn("FAILED: test_leaky", out)
+
+    def test_apple_xcrun_cache_is_not_a_leak(self):
+        self.make(test_cache=XCRUN)
+        rc, out = self.go("test_cache")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("xcrun_db", out)
+
+    def test_a_test_owned_file_named_xcrun_db_is_still_a_leak(self):
+        self.make(test_fake=FAKE_XCRUN)
+        rc, out = self.go("test_fake")
+        self.assertEqual(rc, 1)
+        self.assertIn("xcrun_db", out)
+
+    def test_seeded_leak_is_named_next_to_an_xcrun_cache(self):
+        self.make(test_both=XCRUN_AND_LEAK)
+        rc, out = self.go("test_both")
+        self.assertEqual(rc, 1)
+        self.assertIn("leaked temp entries (1): seeded-leak-", out)
+        self.assertNotIn("xcrun_db", out)
 
     def test_each_module_gets_a_private_tmpdir_removed_afterward(self):
         self.make(test_where=WHERE)

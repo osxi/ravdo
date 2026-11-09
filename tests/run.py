@@ -8,6 +8,10 @@ unless --full is given (it sets RAVDO_FULL=1 for the module processes).
 Each module process gets its own TMPDIR under one per-run directory. A module that leaves
 entries there fails and the leaked names are printed; the whole per-run directory is removed
 afterward, so a crash or a leak never reaches the shared system temp directory.
+
+Apple's xcrun (behind the /usr/bin shims for git, python3, cc, ...) caches tool lookups in
+$TMPDIR/xcrun_db. That file is a platform cache, not a test leak, so it is ignored when it is a
+regular file with xcrun's header; anything else with that name still counts as a leak.
 """
 
 import os
@@ -20,6 +24,18 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+XCRUN_CACHE = ("xcrun_db", b"XR1L")  # name and leading bytes of Apple's xcrun lookup cache
+
+
+def is_platform_cache(path: Path) -> bool:
+    name, magic = XCRUN_CACHE
+    if path.name != name or path.is_symlink() or not path.is_file():
+        return False
+    try:
+        with path.open("rb") as handle:
+            return handle.read(len(magic)) == magic
+    except OSError:
+        return False
 
 
 def run_module(name: str, env: dict, tmp: Path, directory: Path) -> tuple[str, int, str, float]:
@@ -34,7 +50,7 @@ def run_module(name: str, env: dict, tmp: Path, directory: Path) -> tuple[str, i
         cwd=HERE.parent,
     )
     out, rc = proc.stdout + proc.stderr, proc.returncode
-    leaked = sorted(p.name for p in private.iterdir())
+    leaked = sorted(p.name for p in private.iterdir() if not is_platform_cache(p))
     if leaked:
         rc = rc or 1
         out += f"\nleaked temp entries ({len(leaked)}): {', '.join(leaked[:20])}"

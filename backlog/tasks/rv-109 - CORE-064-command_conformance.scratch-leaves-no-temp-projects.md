@@ -1,11 +1,11 @@
 ---
 id: RV-109
 title: '[CORE-064] command_conformance.scratch() leaves no temp projects'
-status: In Progress
+status: Done
 assignee:
   - '@rv109'
 created_date: '2026-11-03 02:05'
-updated_date: '2026-11-09 01:43'
+updated_date: '2026-11-09 01:52'
 labels:
   - P2
   - size-S
@@ -24,16 +24,16 @@ Follow-up of RV-105: scratch() leaks ravdo-conformance-* projects; contain_temp 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Running command conformance leaves no new entries in TMPDIR; setUpModule/contain_temp removed from tests/test_command_conformance.py
+- [x] #1 Running command conformance leaves no new entries in TMPDIR; setUpModule/contain_temp removed from tests/test_command_conformance.py
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -41,3 +41,9 @@ Follow-up of RV-105: scratch() leaks ravdo-conformance-* projects; contain_temp 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 1 (2026-11-08): claude sonnet high, launched from HERDR_WS=w5.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+command conformance run() contains its temp dir; no ravdo-conformance-* left; contain_temp removed from its test. CIR-0046.
+<!-- SECTION:FINAL_SUMMARY:END -->

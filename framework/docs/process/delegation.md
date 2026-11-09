@@ -108,7 +108,8 @@ worktree and branch (`feat/<prefix>-N-slug`, label `<prefix>-N`), installs the w
 (a local settings file, or for Codex `.codex/rules/worker.local.rules`; push, remote and `gh` denied), starts
 the agent (the kinds are in the command's usage) with an explicit model and effort, and sends the filled contract. The model must be in
 `models.allowed`. It prints the claim command and the watch line to arm a Monitor with. Claiming stays
-your step; see [Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; a closed
+your step; see [Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; without it, launch uses the
+focused one, or the main checkout's workspace when focus is on a worker workspace; a closed
 workspace moves focus to another project and breaks `--base main`) and `AGENT_NAME` (two parts of
 one task at once). On `agent_not_ready`, launch sends no keys and closes its new worker pane.
 The human must review and grant folder trust manually in the retained worktree; installing ravdo
@@ -134,8 +135,7 @@ below. Both run through the command table, so a project can replace either with 
 
 Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `workspace list`
 (`result.workspaces[].workspace_id`, `focused`), `worktree list --workspace`
-(`result.source.repo_root`, Herdr 0.9.5+), `worktree list --workspace`
-(`result.source.repo_root`, Herdr 0.9.5+), `worktree create` (`result.worktree.path`,
+(`result.source.repo_root` and `source_workspace_id`, Herdr 0.9.5+), `worktree create` (`result.worktree.path`,
 `result.root_pane.pane_id`), `agent start|prompt|read`, `pane close`, `agent exit` (0.9.5: an `/exit` prompt, then
 `agent get` until `agent_not_found`), `workspace close <id> --group` (finish; the workspace is matched by
 `worktree.path` in `workspace list`, or 0.9.5 `worktree list` `worktrees[].path`/`open_workspace_id`), and `agent get`

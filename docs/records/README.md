@@ -67,3 +67,6 @@ when to write one: `docs/process/records.md`.
 - [CIR-0043: RV-15 telemetry suggest and the approval table](cir/0043-rv-15-telemetry-suggest-and-the-approval-table.md)
 - [CIR-0044: RV-124 Claim workers under the launch name](cir/0044-rv-124-claim-workers-under-the-launch-name.md)
 - [CIR-0045: RV-103 Upgrade picks the highest tag](cir/0045-rv-103-upgrade-picks-the-highest-tag.md)
+- [CIR-0046: RV-109 Conformance leaves no temp projects](cir/0046-rv-109-conformance-leaves-no-temp-projects.md)
+- [CIR-0047: RV-121 Apple caches and the temp leak guard](cir/0047-rv-121-apple-caches-and-the-temp-leak-guard.md)
+- [CIR-0048: RV-122 Launch from the main workspace](cir/0048-rv-122-launch-from-the-main-workspace.md)

@@ -18,6 +18,7 @@ when to write one: `docs/process/records.md`.
 ## Change decisions
 
 - [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (accepted)
+- [CDR-0002: Preset selector and the recorded preset](cdr/0002-preset-selector-and-the-recorded-preset.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -75,3 +76,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0051: RV-17 Godot preset](cir/0051-rv-17-godot-preset.md)
 - [CIR-0052: RV-72 Agent files follow project agents](cir/0052-rv-72-agent-files-follow-project-agents.md)
 - [CIR-0053: RV-5 install.sh and a fuller doctor](cir/0053-rv-5-install-sh-and-a-fuller-doctor.md)
+- [CIR-0054: RV-67 Preset adapter profile and conformance](cir/0054-rv-67-preset-adapter-profile-and-conformance.md)
+- [CIR-0055: RV-112 Backfill task types and DoD; reconcile Done tasks](cir/0055-rv-112-backfill-task-types-and-dod-reconcile-done-tasks.md)

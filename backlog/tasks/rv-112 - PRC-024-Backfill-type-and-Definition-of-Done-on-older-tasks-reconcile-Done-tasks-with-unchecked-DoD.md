@@ -3,10 +3,11 @@ id: RV-112
 title: >-
   [PRC-024] Backfill type and Definition of Done on older tasks; reconcile Done
   tasks with unchecked DoD
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@coordinator'
 created_date: '2026-11-04 22:20'
-updated_date: '2026-11-09 03:58'
+updated_date: '2026-11-09 04:13'
 labels:
   - P2
   - size-M
@@ -26,15 +27,21 @@ Audit 2026-11-04 found: 88 of 111 tasks have no type, 86 have no Definition of D
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 No open task lacks a type or Definition of Done
-- [ ] #2 Done tasks with unchecked DoD are reconciled or annotated
+- [x] #1 No open task lacks a type or Definition of Done
+- [x] #2 Done tasks with unchecked DoD are reconciled or annotated
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All tasks typed; open tasks have the default DoD; 8 Done tasks reconciled with evidence notes. See CIR-0055.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,0 +1,309 @@
+"""Doctor findings with fixtures: managed files, config keys, newer tag, backend (INS-004)."""
+
+import contextlib
+import io
+import os
+import subprocess
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import support
+from ravdo import config, dispatch, doctor, lock, presets, tomlwrite
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+REFERENCE = FIXTURES / "ravdo-board-reference"
+GITCONFIG = "[user]\n\tname = ravdo test\n\temail = test@example.com\n"
+
+
+def installed(toml: str = "", source: str = lock.LOCAL, version: str = "0.1.0") -> Path:
+    """A project root with .ravdo/ files and a lock that matches them."""
+    root = support.mkdtemp(prefix="ravdo-doctor-")
+    (root / "ravdo.toml").write_text('[project]\nname = "demo"\n' + toml, encoding="utf-8")
+    (root / ".ravdo" / "docs").mkdir(parents=True)
+    (root / ".ravdo" / "VERSION").write_text(version + "\n", encoding="utf-8")
+    (root / ".ravdo" / "docs" / "guide.md").write_text("guide\n", encoding="utf-8")
+    lock.write(root, version, source, "")
+    return root
+
+
+def run_doctor(root: Path, tools=None) -> tuple[int, str]:
+    """Doctor on `root`; `tools` maps a tool name to its path (default: everything is found)."""
+    cfg = config.load(root)
+
+    def which(name, *args, **kwargs):
+        return "tool" if tools is None else tools.get(name)
+
+    buf = io.StringIO()
+    with (
+        contextlib.redirect_stdout(buf),
+        patch.object(doctor.shutil, "which", side_effect=which),
+        patch.object(doctor.presets, "names", return_value=["generic"]),
+    ):
+        rc = doctor.main(cfg, frozenset(dispatch.BUILTINS))
+    return rc, buf.getvalue()
+
+
+class ManagedFilesTest(unittest.TestCase):
+    def test_an_untouched_install_is_clean(self):
+        rc, out = run_doctor(installed())
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok      managed files match .ravdo/lock.json (2 files)", out)
+
+    def test_a_modified_managed_file_is_a_problem(self):
+        root = installed()
+        (root / ".ravdo" / "docs" / "guide.md").write_text("edited\n", encoding="utf-8")
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MISSING managed file modified: .ravdo/docs/guide.md", out)
+        self.assertIn(".ravdo-plugins", out)
+
+    def test_added_and_removed_managed_files_are_reported(self):
+        root = installed()
+        (root / ".ravdo" / "docs" / "guide.md").unlink()
+        (root / ".ravdo" / "extra.txt").write_text("x\n", encoding="utf-8")
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("managed file removed: .ravdo/docs/guide.md", out)
+        self.assertIn("managed file added: .ravdo/extra.txt", out)
+
+    def test_python_caches_are_not_drift(self):
+        root = installed()
+        cache = root / ".ravdo" / "lib" / "__pycache__"
+        cache.mkdir(parents=True)
+        (cache / "x.cpython-311.pyc").write_bytes(b"\0")
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+
+    def test_a_missing_lock_is_information_not_a_failure(self):
+        root = installed()
+        (root / lock.PATH).unlink()
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("info    no .ravdo/lock.json", out)
+
+    def test_an_unreadable_lock_is_a_problem(self):
+        root = installed()
+        (root / lock.PATH).write_text("{not json", encoding="utf-8")
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MISSING cannot read .ravdo/lock.json", out)
+
+    def test_a_self_hosted_repo_has_no_lock_to_check(self):
+        root = installed('[ravdo]\nmode = "self"\n')
+        (root / ".ravdo" / "docs" / "guide.md").write_text("edited\n", encoding="utf-8")
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("managed file modified", out)
+        self.assertNotIn("lock.json", out)
+
+
+class ConfigKeysTest(unittest.TestCase):
+    def test_an_unknown_key_is_a_problem_with_a_suggestion(self):
+        rc, out = run_doctor(installed("[polcy]\nmax_workers = 2\n[policy]\nmax_wrkers = 2\n"))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MISSING ravdo.toml: unknown key [polcy] (did you mean [policy]?)", out)
+        self.assertIn("ravdo.toml: unknown key policy.max_wrkers (did you mean max_workers?)", out)
+
+    def test_every_known_and_free_form_key_is_accepted(self):
+        toml = """
+[commands]
+setup = "make setup"
+lint = "ruff check"
+[commands.override]
+anything = "tools/x"
+[check.extra]
+leak = "python3 leak.py"
+[board.roadmap_categories]
+ZZ = "mine"
+[worker]
+launcher = "herdr"
+monitor = "herdr"
+notifier = "stdout"
+[worker.approvals]
+whatever = "yes"
+[release]
+adapter = "local"
+[telemetry]
+store = "jsonl"
+branch_regex = "x"
+merge_subject = "y"
+done_subject = "z"
+[telemetry.subsystems]
+core = ["a/"]
+[models.tiers]
+cheap = "haiku"
+[hotspots.files]
+"a.py" = 10
+"""
+        rc, out = run_doctor(installed(toml))
+        self.assertNotIn("unknown key", out)
+        self.assertIn("ok      ravdo.toml keys are all known", out)
+
+    def test_bundled_presets_write_only_known_keys(self):
+        for name in ("generic", "go", "rust"):
+            with self.subTest(preset=name):
+                root = installed()
+                body = tomlwrite.dumps(presets.load(name).config)
+                (root / "ravdo.toml").write_text(
+                    '[project]\nname = "demo"\n' + body, encoding="utf-8"
+                )
+                _, out = run_doctor(root)
+                self.assertNotIn("unknown key", out)
+
+    def test_a_missing_command_is_reported(self):
+        root = installed('[commands]\ntest = "synthetic-missing-tool --all"\n')
+        rc, out = run_doctor(root, tools={"git": "git"})
+        self.assertIn("missing commands.test: synthetic-missing-tool", out)
+        self.assertEqual(rc, 0, "an absent project command does not fail doctor")
+
+
+class ToolsTest(unittest.TestCase):
+    def test_agent_tools_and_the_pinned_backlog_are_information(self):
+        tools = {"git": "git", "claude": "claude", "npx": "npx"}
+        rc, out = run_doctor(installed(), tools=tools)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("info    claude: found", out)
+        self.assertIn("info    codex: not found", out)
+        self.assertIn("info    herdr: not found", out)
+        self.assertIn("info    backlog.md 1.53.0 (pinned; npx fetches it on first use)", out)
+
+
+def tagged_repo(*tags: str) -> str:
+    """A git repo with the given tags; returns its file:// url."""
+    base = support.mkdtemp(prefix="ravdo-tags-")
+    (base / "gitconfig").write_text(GITCONFIG, encoding="utf-8")
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": str(base / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1"}
+    repo = base / "repo"
+    repo.mkdir()
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "start")
+    for tag in tags:
+        git("tag", tag)
+    return repo.as_uri()
+
+
+class NewerTagTest(unittest.TestCase):
+    def test_a_newer_tag_is_reported_and_never_fails(self):
+        root = installed(source=tagged_repo("v0.1.0", "v0.2.0", "v0.10.0", "nightly"))
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("info    newer release v0.10.0 available (installed v0.1.0)", out)
+        self.assertIn(".ravdo/ravdo upgrade --check", out)
+
+    def test_up_to_date_is_information(self):
+        root = installed(source=tagged_repo("v0.1.0"))
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("info    ravdo v0.1.0 is the newest release", out)
+
+    def test_an_unreachable_source_never_fails(self):
+        root = installed(source=(support.mkdtemp() / "gone").as_uri())
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("info    could not check for a newer release", out)
+
+    def test_a_local_install_is_not_checked(self):
+        rc, out = run_doctor(installed(source=lock.LOCAL))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("info    newer release check skipped: installed from a local checkout", out)
+
+    def test_the_remote_never_prompts_or_hangs(self):
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen.update(kwargs)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        root = installed(source="https://example.invalid/ravdo.git")
+        with patch("ravdo.doctor_checks.subprocess.run", side_effect=fake_run):
+            rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(seen["env"]["GIT_TERMINAL_PROMPT"], "0")
+        self.assertIn("BatchMode=yes", seen["env"]["GIT_SSH_COMMAND"])
+        self.assertGreater(seen["timeout"], 0)
+
+    def test_a_timeout_never_fails(self):
+        root = installed(source="https://example.invalid/ravdo.git")
+        boom = subprocess.TimeoutExpired("git", 1)
+        with patch("ravdo.doctor_checks.subprocess.run", side_effect=boom):
+            rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("info    could not check for a newer release", out)
+
+
+class BoardBackendTest(unittest.TestCase):
+    def project(self, script: str | None = None) -> Path:
+        root = installed('[board]\nbackend = "synth"\n')
+        plugins = root / ".ravdo-plugins"
+        plugins.mkdir()
+        target = plugins / "ravdo-board-synth"
+        if script is None:
+            target.symlink_to(REFERENCE)
+        else:
+            target.write_text(script, encoding="utf-8")
+            target.chmod(0o755)
+        return root
+
+    def test_the_bundled_backend_is_not_called(self):
+        rc, out = run_doctor(installed())
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok      board backend backlog-md (bundled)", out)
+        self.assertNotIn("board capabilities", out)
+
+    def test_a_working_backend_is_listed_and_passes(self):
+        rc, out = run_doctor(self.project())
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok      board backend synth", out)
+        self.assertIn("ok      board capabilities: reference", out)
+
+    def test_a_backend_that_fails_its_capabilities_call_is_a_problem(self):
+        root = self.project('#!/bin/sh\necho \'{"error": "synthetic failure"}\'\nexit 1\n')
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MISSING board capabilities:", out)
+        self.assertIn("synthetic failure", out)
+
+    def test_a_backend_missing_required_verbs_is_a_problem(self):
+        body = '#!/bin/sh\necho \'{"protocol": 1, "name": "thin", "verbs": ["list"]}\'\n'
+        rc, out = run_doctor(self.project(body))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MISSING board capabilities:", out)
+        self.assertIn("required verbs missing", out)
+
+    def test_an_unresolvable_backend_is_reported_once(self):
+        root = installed('[board]\nbackend = "nope"\n')
+        rc, out = run_doctor(root, tools={"git": "git", "npx": "npx"})
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(out.count("ravdo-board-nope"), 1, out)
+        self.assertNotIn("board capabilities", out)
+
+
+class OverridesAndPluginsTest(unittest.TestCase):
+    def test_overrides_and_plugins_are_listed(self):
+        root = installed('[commands.override]\nscan = "tools/scan.sh"\n')
+        (root / "tools").mkdir()
+        scan = root / "tools" / "scan.sh"
+        scan.write_text("#!/bin/sh\n", encoding="utf-8")
+        scan.chmod(0o755)
+        plugin = root / ".ravdo-plugins" / "ravdo-hello"
+        plugin.parent.mkdir()
+        plugin.write_text("#!/bin/sh\n", encoding="utf-8")
+        plugin.chmod(0o755)
+        rc, out = run_doctor(root)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok      plugins: ravdo-hello (.ravdo-plugins)", out)
+        self.assertIn("ok      override scan -> tools/scan.sh", out)
+
+    def test_a_missing_override_is_a_problem(self):
+        rc, out = run_doctor(installed('[commands.override]\nscan = "tools/gone.sh"\n'))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("MISSING override scan -> tools/gone.sh", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

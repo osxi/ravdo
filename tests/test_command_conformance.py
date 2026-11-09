@@ -3,17 +3,13 @@
 import contextlib
 import io
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
 import support  # noqa: F401
 from ravdo import check, command_conformance, config
 from test_check import project, run
-
-
-def setUpModule():
-    # command_conformance.scratch() leaves its scratch projects behind (RV-105 follow-up).
-    support.contain_temp()
 
 
 class SuiteTest(unittest.TestCase):
@@ -25,6 +21,21 @@ class SuiteTest(unittest.TestCase):
             self.assertIn(word, names)
         for word in ("full", "--jobs", "public override", "check"):
             self.assertIn(word, names)
+
+    def test_a_run_leaves_nothing_in_the_temp_directory(self):
+        base = support.mkdtemp()
+        with patch.object(tempfile, "tempdir", str(base)):
+            self.assertEqual([r for r in command_conformance.run() if not r[1]], [])
+            with contextlib.redirect_stdout(io.StringIO()):
+                command_conformance.main(None, ["conformance"])
+        self.assertEqual(sorted(p.name for p in base.iterdir()), [])
+
+    def test_a_failing_check_still_cleans_up(self):
+        base = support.mkdtemp()
+        with patch.object(tempfile, "tempdir", str(base)):
+            with patch.object(check, "passthrough", lambda *a, **k: 0):
+                self.assertTrue([r for r in command_conformance.run() if not r[1]])
+        self.assertEqual(sorted(p.name for p in base.iterdir()), [])
 
     def test_a_command_path_that_drops_extra_arguments_fails(self):
         with patch.object(check, "passthrough", lambda cfg, name, extra, *a, **k: 0):

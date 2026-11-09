@@ -168,14 +168,31 @@ def checks() -> list[tuple[str, object]]:
     ]
 
 
+@contextlib.contextmanager
+def contained_temp():
+    """Point tempfile at one private directory for the run and remove it afterwards.
+
+    Every scratch project and caller directory the checks create lands inside it, so a run
+    (passing or failing) leaves nothing behind in the user's temp directory.
+    """
+    with tempfile.TemporaryDirectory(prefix="ravdo-conformance-run-") as base:
+        saved = tempfile.tempdir
+        tempfile.tempdir = base
+        try:
+            yield Path(base)
+        finally:
+            tempfile.tempdir = saved
+
+
 def run() -> list[tuple[str, bool, str]]:
     results = []
-    for name, test in checks():
-        try:
-            test()
-            results.append((name, True, ""))
-        except (AssertionError, OSError) as err:
-            results.append((name, False, f"{type(err).__name__}: {err}"))
+    with contained_temp():
+        for name, test in checks():
+            try:
+                test()
+                results.append((name, True, ""))
+            except (AssertionError, OSError) as err:
+                results.append((name, False, f"{type(err).__name__}: {err}"))
     return results
 
 

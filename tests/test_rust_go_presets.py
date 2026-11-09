@@ -20,7 +20,8 @@ class RustGoPresetsTest(InstallTestCase):
         self.assertNotIn("no preset for stack", done.stderr)
         doctor = self.box.ravdo(target, "doctor")
         listing = next(line for line in doctor.stdout.splitlines() if "presets:" in line)
-        self.assertIn(stack, listing.split("presets: ")[1].split(" (bundled)")[0].split(", "))
+        self.assertIn(f"presets: {stack} selected at init (bundled: ", listing)
+        self.assertIn(stack, listing.split("(bundled: ")[1].rstrip(")").split(", "))
 
     def test_rust_fixture_installs_with_cargo_commands(self):
         self.assert_fixture_install(

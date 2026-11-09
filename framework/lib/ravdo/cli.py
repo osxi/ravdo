@@ -36,6 +36,7 @@ USAGE = """usage: ravdo <command> [args]
   worker launch|watch|finish|conformance   launch a task worker / watch Herdr / test a launcher
   worker approve <agent> [--once|--always|--deny]   answer or escalate a worker approval prompt
   release plan|publish|conformance   plan a release / submit a human-authorized plan / test adapter
+  preset conformance [name|path]   run the preset suite (default: the preset init used)
   worker monitor conformance [name|path]   run the worker monitor conformance suite
   worker notifier conformance [name|path]  run the worker notifier conformance suite
   scan                    privacy scan

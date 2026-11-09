@@ -96,7 +96,7 @@ def backend_lines(cfg: config.Config) -> None:
         if plugins.override("worker", cfg)
         else notifier_text(cfg),
     )
-    entry("presets", f"{', '.join(presets.names()) or 'none'} (bundled)")
+    entry("presets", presets.doctor_text(cfg))
     entry("release/publish", release_text(cfg), "release")
 
 

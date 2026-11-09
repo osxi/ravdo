@@ -312,7 +312,7 @@ def config_text(a: init_questions.Answers, base_branch: str, preset: presets.Pre
     data = {k: data[k] for k in order} | {k: v for k, v in data.items() if k not in order}
     header = (
         "# ravdo project settings. Defaults and every key: .ravdo/lib/ravdo/config.py.\n"
-        f"# Preset: {preset.name} (defaults < preset < your answers).\n\n"
+        f"{presets.header(preset.name)}\n"
     )
     return tomlwrite.dumps(data, header=header, comments={"commands": COMMANDS_NOTE})
 
@@ -342,7 +342,7 @@ def install(target: Path, args: argparse.Namespace) -> int:
         raise Refused(str(err)) from None
     check_backend(target, answers.backend)
     try:
-        preset = presets.choose(answers.stack, args.preset)
+        preset = presets.choose(answers.stack, args.preset, target)
     except presets.PresetError as err:
         raise Refused(str(err)) from None
 

@@ -4,6 +4,7 @@ title: '[INS-004] install.sh and a full `ravdo doctor`'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-09 04:06'
 labels:
   - P2
   - size-M
@@ -37,8 +38,14 @@ Tests for each doctor finding with fixtures (modified managed file, unknown conf
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 install.sh refuses with a clear message on an old Python or without git, and otherwise runs init
-- [ ] #2 doctor reports modified managed files, unknown config keys and missing commands
-- [ ] #3 doctor reports a newer tag without failing
-- [ ] #4 doctor lists discovered plugins, command overrides and the selected board backend, and reports a backend that fails its capabilities call
+- [x] #1 install.sh refuses with a clear message on an old Python or without git, and otherwise runs init
+- [x] #2 doctor reports modified managed files, unknown config keys and missing commands
+- [x] #3 doctor reports a newer tag without failing
+- [x] #4 doctor lists discovered plugins, command overrides and the selected board backend, and reports a backend that fails its capabilities call
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker handoff: reports/rv-5-handoff.md (gitignored). AC3 is tested but a fresh install records source=local, so doctor prints 'skipped' until a URL source is recorded (follow-up in the handoff).
+<!-- SECTION:NOTES:END -->

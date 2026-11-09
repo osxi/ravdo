@@ -9,7 +9,7 @@ case $0 in
   */*) here=${0%/*} ;;
   *) here=. ;;
 esac
-here=$(cd "$here" && pwd)
+here=$(CDPATH= cd -- "$here" && pwd)
 [ -f "$here/framework/ravdo" ] || {
   echo "install.sh: cannot find framework/ravdo next to this script; run it from a ravdo checkout" >&2
   exit 1

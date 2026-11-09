@@ -4,14 +4,16 @@ title: '[CORE-051] Kill detached job sessions when a check runner is cancelled'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:52'
+updated_date: '2026-11-09 03:59'
 labels:
   - P3
   - size-S
   - lane-core
 milestone: m-9
 dependencies: []
-ordinal: 84000
 priority: low
+type: bug
+ordinal: 84000
 ---
 
 ## Description
@@ -24,3 +26,12 @@ Follow-up from RV-62.
 <!-- AC:BEGIN -->
 - [ ] #1 Ctrl-C leaves no job running, including jobs that start their own session
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

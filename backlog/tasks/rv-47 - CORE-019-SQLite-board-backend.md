@@ -4,6 +4,7 @@ title: '[CORE-019] SQLite board backend'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:47'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-M
@@ -11,8 +12,9 @@ labels:
 milestone: m-9
 dependencies:
   - RV-29
-ordinal: 47000
 priority: medium
+type: feature
+ordinal: 47000
 ---
 
 ## Description
@@ -34,3 +36,12 @@ Conformance suite plus a concurrency test.
 - [ ] #2 Schema versioned with a migration path
 - [ ] #3 Export to the flat-files layout round-trips
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

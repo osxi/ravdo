@@ -4,7 +4,7 @@ title: '[CORE-020] Trello board backend'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:47'
-updated_date: '2026-10-31 00:47'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-L
@@ -12,8 +12,9 @@ labels:
 milestone: m-9
 dependencies:
   - RV-29
-ordinal: 48000
 priority: medium
+type: feature
+ordinal: 48000
 ---
 
 ## Description
@@ -35,3 +36,12 @@ Conformance suite against the fake server; a manual HU task for the real service
 - [ ] #2 No token is ever logged or written to disk by ravdo
 - [ ] #3 A human-check task exists for trying it against a real board
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

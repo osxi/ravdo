@@ -4,6 +4,7 @@ title: '[PRC-020] Post-push CI run and remaining shared lessons'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: medium
+type: docs
 ordinal: 78000
 ---
 
@@ -39,3 +41,12 @@ Process-docs test pins the new sections.
 - [ ] #2 lessons.md carries the allowlist-merge-conflict and busy-machine lessons
 - [ ] #3 tests/test_process_docs.py pins both
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

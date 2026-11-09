@@ -4,6 +4,7 @@ title: '[CORE-049] Telemetry timings gathered from worktrees; store directory ov
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
+updated_date: '2026-11-09 03:59'
 labels:
   - P3
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-5
 dependencies: []
 priority: low
+type: feature
 ordinal: 82000
 ---
 
@@ -38,3 +40,12 @@ Failing test first with two synthetic worktrees.
 - [ ] #1 harvest imports worktree timing records once; a second harvest adds none
 - [ ] #2 the override variable redirects the store and is covered by a test
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

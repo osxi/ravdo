@@ -4,6 +4,7 @@ title: '[PRC-029] Per-rule deny guidance for worker approvals'
 status: To Do
 assignee: []
 created_date: '2026-11-04 22:28'
+updated_date: '2026-11-09 03:58'
 labels:
   - P3
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: low
+type: feature
 ordinal: 115000
 ---
 

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-01 19:39'
-updated_date: '2026-11-03 02:04'
+updated_date: '2026-11-09 03:59'
 labels:
   - P1
   - size-M
@@ -48,11 +48,11 @@ Run the suite twice; the temp directory entry count is unchanged. A seeded leak 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
 - [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -61,4 +61,12 @@ Run the suite twice; the temp directory entry count is unchanged. A seeded leak 
 Worker: claude sonnet effort high (wave 3, 2026-11-02)
 
 Worker result: tests/run.py gives each module a private TMPDIR under one per-run dir (ravdo-tests-*), fails a module that leaves entries and names them, then removes the per-run dir. Tests use support.mkdtemp() (module cleanup). Verified: two full runs under a private tmpfs /tmp left 0 entries. Open: command_conformance.scratch() leaks in product code (follow-up in reports/rv-105-handoff.md).
+
+RV-112 reconcile (2026-11-08): #1 check --full green (56s, CIR-0026), privacy included; #3 Final Summary added with CIR-0026; #4 left unchecked: test-runner change only, no doc changed, none needed; #5 RV-109 filed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged. tests/run.py gives each module a private TMPDIR and fails a module that leaks; check guards against leaks. See CIR-0026.
+<!-- SECTION:FINAL_SUMMARY:END -->

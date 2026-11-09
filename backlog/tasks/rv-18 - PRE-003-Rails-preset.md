@@ -4,6 +4,7 @@ title: '[PRE-003] Rails preset'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-M
@@ -12,6 +13,7 @@ milestone: m-6
 dependencies:
   - RV-16
 priority: medium
+type: feature
 ordinal: 18000
 ---
 
@@ -39,3 +41,12 @@ Fixture Rails tree install; commands chosen by detection.
 - [ ] #1 Preset picks rspec or minitest by detection
 - [ ] #2 Installs on a Rails-shaped fixture with commands wired into check
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

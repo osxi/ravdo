@@ -4,14 +4,16 @@ title: '[CORE-042] Telemetry price refreshes survive upgrade'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:18'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
   - lane-core
 milestone: m-5
 dependencies: []
-ordinal: 74000
 priority: medium
+type: bug
+ordinal: 74000
 ---
 
 ## Description
@@ -24,3 +26,12 @@ Follow-up from RV-13: prices are managed data, so upgrade overwrites a local ref
 <!-- AC:BEGIN -->
 - [ ] #1 an applied price refresh persists across .ravdo/ravdo upgrade
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

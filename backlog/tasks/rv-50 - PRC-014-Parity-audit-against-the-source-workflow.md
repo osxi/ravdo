@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv50'
 created_date: '2026-10-31 00:47'
-updated_date: '2026-10-31 05:19'
+updated_date: '2026-11-09 03:59'
 labels:
   - P0
   - size-L
@@ -13,6 +13,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: high
+type: spike
 ordinal: 50000
 ---
 

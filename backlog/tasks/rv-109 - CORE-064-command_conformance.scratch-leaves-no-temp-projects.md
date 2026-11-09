@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv109'
 created_date: '2026-11-03 02:05'
-updated_date: '2026-11-09 01:52'
+updated_date: '2026-11-09 03:58'
 labels:
   - P2
   - size-S
@@ -13,6 +13,7 @@ labels:
 milestone: m-3
 dependencies: []
 priority: medium
+type: bug
 ordinal: 107000
 ---
 

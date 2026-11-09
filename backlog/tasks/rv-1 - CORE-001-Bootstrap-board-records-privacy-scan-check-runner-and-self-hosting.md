@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-10-30 03:09'
-updated_date: '2026-10-30 03:11'
+updated_date: '2026-11-09 03:57'
 labels:
   - P0
   - size-L
@@ -14,6 +14,7 @@ labels:
 milestone: m-0
 dependencies: []
 priority: high
+type: feature
 ordinal: 1000
 ---
 

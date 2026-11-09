@@ -4,6 +4,7 @@ title: '[PRE-004] Python CLI preset'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:11'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
@@ -12,6 +13,7 @@ milestone: m-6
 dependencies:
   - RV-16
 priority: medium
+type: feature
 ordinal: 19000
 ---
 
@@ -39,3 +41,12 @@ Fixture pyproject install; commands wired.
 - [ ] #1 Preset detects pytest/unittest and ruff
 - [ ] #2 Installs on a pyproject fixture with commands wired into check
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

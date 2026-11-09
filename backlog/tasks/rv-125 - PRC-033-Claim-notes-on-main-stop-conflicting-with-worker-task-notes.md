@@ -4,6 +4,7 @@ title: '[PRC-033] Claim notes on main stop conflicting with worker task notes'
 status: To Do
 assignee: []
 created_date: '2026-11-09 01:52'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: medium
+type: bug
 ordinal: 122000
 ---
 

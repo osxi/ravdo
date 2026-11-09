@@ -7,15 +7,16 @@ status: Done
 assignee:
   - '@rv36'
 created_date: '2026-10-30 21:58'
-updated_date: '2026-10-31 01:48'
+updated_date: '2026-11-09 03:58'
 labels:
   - P3
   - size-S
   - lane-core
 milestone: m-3
 dependencies: []
-ordinal: 36000
 priority: low
+type: chore
+ordinal: 36000
 ---
 
 ## Description

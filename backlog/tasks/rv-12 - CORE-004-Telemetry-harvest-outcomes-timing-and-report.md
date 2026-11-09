@@ -4,7 +4,7 @@ title: '[CORE-004] Telemetry: harvest, outcomes, timing and report'
 status: Done
 assignee: []
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-30 20:24'
+updated_date: '2026-11-09 03:57'
 labels:
   - P1
   - size-L
@@ -13,6 +13,7 @@ milestone: m-5
 dependencies:
   - RV-1
 priority: high
+type: feature
 ordinal: 12000
 ---
 

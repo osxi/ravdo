@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@worker'
 created_date: '2026-10-30 21:14'
-updated_date: '2026-10-30 21:50'
+updated_date: '2026-11-09 03:58'
 labels:
   - P1
   - size-S
@@ -13,8 +13,9 @@ labels:
 milestone: m-1
 dependencies:
   - RV-1
-ordinal: 32000
 priority: high
+type: feature
+ordinal: 32000
 ---
 
 ## Description

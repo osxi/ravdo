@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv22'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-01 18:08'
+updated_date: '2026-11-09 03:58'
 labels:
   - P1
   - size-M
@@ -14,6 +14,7 @@ milestone: m-7
 dependencies:
   - RV-2
 priority: high
+type: chore
 ordinal: 22000
 ---
 

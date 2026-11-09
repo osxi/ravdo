@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv6'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 01:49'
+updated_date: '2026-11-09 03:57'
 labels:
   - P2
   - size-S
@@ -14,6 +14,7 @@ milestone: m-1
 dependencies:
   - RV-1
 priority: medium
+type: feature
 ordinal: 6000
 ---
 

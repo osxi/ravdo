@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 01:18'
+updated_date: '2026-11-09 03:57'
 labels:
   - P1
   - size-M
@@ -15,6 +15,7 @@ dependencies:
   - RV-7
   - RV-28
 priority: high
+type: feature
 ordinal: 8000
 ---
 

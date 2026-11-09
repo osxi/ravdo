@@ -5,15 +5,16 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-30 21:50'
-updated_date: '2026-10-31 01:18'
+updated_date: '2026-11-09 03:58'
 labels:
   - P3
   - size-S
   - lane-process
 milestone: m-4
 dependencies: []
-ordinal: 35000
 priority: low
+type: feature
+ordinal: 35000
 ---
 
 ## Description

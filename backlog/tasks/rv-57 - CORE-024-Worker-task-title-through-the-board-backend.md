@@ -5,15 +5,16 @@ status: Done
 assignee:
   - '@rv57'
 created_date: '2026-10-31 01:35'
-updated_date: '2026-10-31 01:49'
+updated_date: '2026-11-09 03:58'
 labels:
   - P2
   - size-S
   - lane-core
 milestone: m-9
 dependencies: []
-ordinal: 57000
 priority: medium
+type: feature
+ordinal: 57000
 ---
 
 ## Description

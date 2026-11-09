@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv10'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-31 01:25'
+updated_date: '2026-11-09 03:58'
 labels:
   - P0
   - size-M
@@ -14,6 +14,7 @@ milestone: m-4
 dependencies:
   - RV-7
 priority: high
+type: docs
 ordinal: 10000
 ---
 

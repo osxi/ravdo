@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv101'
 created_date: '2026-11-01 17:51'
-updated_date: '2026-11-01 18:05'
+updated_date: '2026-11-09 03:59'
 labels:
   - P0
   - size-M
@@ -55,17 +55,19 @@ See RV-4 and the install lock design in framework/lib/ravdo/lock.py.
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-01 by coordinator. Provider/model/effort: claude/sonnet/medium.
+
+RV-112 reconcile (2026-11-08): #1 check --full green (113s, CIR-0018), which includes the privacy scan; #3 CIR-0018 linked; #4 CHANGELOG and config shape added; #5 work handed to RV-4 and RV-26, both Done.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

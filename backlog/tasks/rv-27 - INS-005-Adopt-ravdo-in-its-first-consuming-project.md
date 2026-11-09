@@ -4,6 +4,7 @@ title: '[INS-005] Adopt ravdo in its first consuming project'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:22'
+updated_date: '2026-11-09 03:59'
 labels:
   - P1
   - size-L
@@ -17,6 +18,7 @@ dependencies:
   - RV-16
   - RV-17
 priority: high
+type: chore
 ordinal: 27000
 ---
 
@@ -46,3 +48,12 @@ The project's full check gives the same result before and after; ready/records/b
 - [ ] #3 Stack-specific tools stay in the project and run as check jobs
 - [ ] #4 No project-specific content is added to the ravdo repo
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

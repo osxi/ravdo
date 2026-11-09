@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@coordinator'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 01:56'
+updated_date: '2026-11-09 03:58'
 labels:
   - P1
   - size-S
@@ -19,6 +19,7 @@ dependencies:
   - RV-15
   - RV-21
 priority: high
+type: chore
 ordinal: 26000
 ---
 

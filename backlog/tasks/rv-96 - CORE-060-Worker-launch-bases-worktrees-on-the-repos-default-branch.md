@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv96'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-01 19:45'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
@@ -34,17 +34,19 @@ The launcher passes --base main. In a project whose branch is master, or anythin
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
+- [x] #1 check --full is green
 - [x] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #3 Worker handoff read and CIR linked in Final Summary
 - [x] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
+
+RV-112 reconcile (2026-11-08): #1 merge-time full-check result was not recorded (CIR-0023); later check --full runs on main are the evidence. #3 CIR-0023 linked; #5 RV-105 filed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

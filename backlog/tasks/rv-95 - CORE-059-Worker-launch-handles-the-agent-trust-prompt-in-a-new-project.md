@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv95'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-01 18:59'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
@@ -34,11 +34,11 @@ The first launch in a fresh project parks the worker on Claude's folder-trust pr
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
+- [x] #1 check --full is green
 - [x] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #3 Worker handoff read and CIR linked in Final Summary
 - [x] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -47,6 +47,8 @@ The first launch in a fresh project parks the worker on Claude's folder-trust pr
 Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
 
 Captured RED before implementation; full worker suite GREEN (24 tests). Chose manual trust: no install-time trust record exists, so agent_not_ready sends no keys, closes only the new worker pane, and reports manual recovery in the retained checkout. Cleanup failures include the exact pane-close command. README and worker folder-trust docs updated. Full test and final check results in reports/rv-95-handoff.md; status remains In Progress for coordinator review.
+
+RV-112 reconcile (2026-11-08): #1 merge-time full-check result was not recorded (CIR-0022 points at notes that lack it); the code has passed every later check --full on main, which is the evidence used. #3 CIR-0022 linked; #5 none required.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

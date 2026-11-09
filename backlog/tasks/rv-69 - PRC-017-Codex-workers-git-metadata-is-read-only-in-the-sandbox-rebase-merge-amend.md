@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-31 02:45'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
@@ -13,6 +14,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: medium
+type: bug
 ordinal: 59000
 ---
 
@@ -28,3 +30,12 @@ RV-23 (Codex) stalled on 'git rebase main': 'could not create temporary .git/wor
 - [ ] #2 worker launch for Codex either makes the worktree git dir writable or the docs route rebases through the coordinator, proven by a test or a launch trial
 - [ ] #3 worker watch reports a worker blocked on an approval prompt, not only BLOCKED or idle
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

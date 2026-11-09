@@ -4,6 +4,7 @@ title: '[CORE-046] Per-test time budgets with full-only exceptions'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
+updated_date: '2026-11-09 03:59'
 labels:
   - P3
   - size-M
@@ -11,6 +12,7 @@ labels:
 milestone: m-1
 dependencies: []
 priority: low
+type: feature
 ordinal: 79000
 ---
 
@@ -40,3 +42,12 @@ Failing test first; check with a seeded slow test.
 - [ ] #3 an exception naming an unknown test or lacking a reason fails the check
 - [ ] #4 check --no-time-budgets skips the limits
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

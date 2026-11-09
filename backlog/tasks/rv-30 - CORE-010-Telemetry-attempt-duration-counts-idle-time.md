@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-30 20:24'
-updated_date: '2026-10-30 21:04'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-S
@@ -14,8 +14,9 @@ labels:
 milestone: m-5
 dependencies:
   - RV-12
-ordinal: 30000
 priority: medium
+type: feature
+ordinal: 30000
 ---
 
 ## Description
@@ -29,3 +30,12 @@ Port the time split from the source project: pair Claude and Codex tool calls by
 - [ ] #1 Duration excludes idle gaps; a fixture with a long idle tail shows the active time
 - [ ] #2 Existing records are recomputed on the next harvest
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

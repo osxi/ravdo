@@ -4,7 +4,7 @@ title: '[PRC-001] Delegation and worker-contract docs, config-driven'
 status: Done
 assignee: []
 created_date: '2026-10-30 03:11'
-updated_date: '2026-10-30 20:24'
+updated_date: '2026-11-09 03:58'
 labels:
   - P1
   - size-M
@@ -13,6 +13,7 @@ milestone: m-4
 dependencies:
   - RV-1
 priority: high
+type: docs
 ordinal: 7000
 ---
 

@@ -4,6 +4,7 @@ title: '[PRC-031] Record telemetry for slices the coordinator does itself'
 status: To Do
 assignee: []
 created_date: '2026-11-09 01:12'
+updated_date: '2026-11-09 03:58'
 labels:
   - P3
   - size-S
@@ -15,6 +16,7 @@ references:
     backlog/tasks/rv-25 -
     HU-001-Human-check-install-into-a-scratch-project-and-run-a-kickoff.md
 priority: low
+type: feature
 ordinal: 120000
 ---
 

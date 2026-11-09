@@ -4,7 +4,7 @@ title: '[HU-002] Human check: upgrade a scratch project to a second local versio
 status: Done
 assignee: []
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-01 19:52'
+updated_date: '2026-11-09 03:59'
 labels:
   - P1
   - size-S
@@ -34,10 +34,10 @@ The upgrade step of RV-25 could not run because ravdo upgrade (RV-4) does not ex
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
+- [x] #2 Privacy scan is clean
 - [ ] #3 Worker handoff read and CIR linked in Final Summary
 - [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -50,6 +50,8 @@ Worked as designed: no-source check gives a clear message; --check --from report
 Findings: (1) --force does not name the files it overwrites -> RV-106. (2) check lacks a next-step command, unknown tag shows the raw git error and temp path, dirty-tree refusal hides the managed-file problem until the next round, check and upgrade word the refusal differently -> RV-107. Dismissed: none. Not exercised: a dropped framework file, a migration that raises, two tags (RV-103).
 
 Side finding: /tmp regrew 3,647 tmp* entries from full-check runs -> RV-105.
+
+RV-112 reconcile (2026-11-08): human check with no code: #1, #3 and #4 do not apply and stay unchecked on purpose; #2 the findings text passes the privacy scan; #5 RV-105, RV-106, RV-107 filed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

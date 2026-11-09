@@ -4,7 +4,7 @@ title: '[PRC-026] Pinned ruff available to every worker worktree'
 status: Done
 assignee: []
 created_date: '2026-11-04 22:28'
-updated_date: '2026-11-08 18:22'
+updated_date: '2026-11-09 03:59'
 labels:
   - P1
   - size-S
@@ -12,6 +12,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: high
+type: chore
 ordinal: 112000
 ---
 
@@ -28,17 +29,19 @@ Workers repeatedly find ruff missing (No module named ruff) and borrow another w
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Folded into RV-119 (coordinator 2026-11-08); close with it.
+
+RV-112 reconcile (2026-11-08): closed with RV-119: #1 check --full green (44s, CIR-0041), privacy included; #3 CIR-0041 linked; #4 CONTRIBUTING and README updated; #5 RV-120 filed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

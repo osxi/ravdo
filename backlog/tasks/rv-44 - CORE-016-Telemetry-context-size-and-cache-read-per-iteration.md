@@ -4,6 +4,7 @@ title: '[CORE-016] Telemetry: context size and cache-read per iteration'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:46'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-M
@@ -11,8 +12,9 @@ labels:
 milestone: m-8
 dependencies:
   - RV-12
-ordinal: 44000
 priority: medium
+type: feature
+ordinal: 44000
 ---
 
 ## Description
@@ -34,3 +36,12 @@ Harvest fixtures for Claude and Codex transcripts.
 - [ ] #2 telemetry report --by size,period shows average context per attempt
 - [ ] #3 Missing fields degrade to blank, not an error
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

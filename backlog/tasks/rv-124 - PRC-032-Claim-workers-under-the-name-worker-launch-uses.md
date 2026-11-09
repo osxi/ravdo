@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv124'
 created_date: '2026-11-09 01:14'
-updated_date: '2026-11-09 01:46'
+updated_date: '2026-11-09 03:58'
 labels:
   - P3
   - size-S
@@ -17,6 +17,7 @@ references:
     backlog/tasks/rv-25 -
     HU-001-Human-check-install-into-a-scratch-project-and-run-a-kickoff.md
 priority: low
+type: docs
 ordinal: 121000
 ---
 

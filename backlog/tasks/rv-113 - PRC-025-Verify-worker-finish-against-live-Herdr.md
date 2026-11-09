@@ -4,7 +4,7 @@ title: '[PRC-025] Verify worker finish against live Herdr'
 status: To Do
 assignee: []
 created_date: '2026-11-04 22:20'
-updated_date: '2026-11-04 22:20'
+updated_date: '2026-11-09 03:58'
 labels:
   - P2
   - size-S
@@ -12,6 +12,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: medium
+type: chore
 ordinal: 111000
 ---
 

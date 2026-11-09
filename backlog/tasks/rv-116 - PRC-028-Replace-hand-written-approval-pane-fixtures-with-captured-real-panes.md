@@ -4,6 +4,7 @@ title: '[PRC-028] Replace hand-written approval-pane fixtures with captured real
 status: To Do
 assignee: []
 created_date: '2026-11-04 22:28'
+updated_date: '2026-11-09 03:58'
 labels:
   - P2
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: medium
+type: chore
 ordinal: 114000
 ---
 

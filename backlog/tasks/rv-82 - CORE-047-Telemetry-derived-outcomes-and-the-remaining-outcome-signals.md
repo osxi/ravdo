@@ -4,6 +4,7 @@ title: '[CORE-047] Telemetry derived outcomes and the remaining outcome signals'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
+updated_date: '2026-11-09 03:59'
 labels:
   - P2
   - size-M
@@ -11,6 +12,7 @@ labels:
 milestone: m-5
 dependencies: []
 priority: medium
+type: feature
 ordinal: 80000
 ---
 
@@ -39,3 +41,12 @@ Failing tests first on a scratch git repo with synthetic merges.
 - [ ] #2 harvest derives merged and a post-merge fix count from a synthetic git history
 - [ ] #3 derived records never store file paths and never replace a coordinator record
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@codex'
 created_date: '2026-11-03 02:19'
-updated_date: '2026-11-04 22:31'
+updated_date: '2026-11-09 03:58'
 labels:
   - P2
   - size-S
@@ -13,6 +13,7 @@ labels:
 milestone: m-5
 dependencies: []
 priority: medium
+type: feature
 ordinal: 109000
 ---
 

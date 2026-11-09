@@ -4,6 +4,7 @@ title: '[INS-013] Preset setup defaults for [commands].setup'
 status: To Do
 assignee: []
 created_date: '2026-11-08 18:13'
+updated_date: '2026-11-09 03:58'
 labels:
   - P3
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-3
 dependencies: []
 priority: low
+type: feature
 ordinal: 118000
 ---
 

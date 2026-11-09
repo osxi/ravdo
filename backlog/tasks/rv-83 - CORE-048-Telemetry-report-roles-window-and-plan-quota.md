@@ -4,6 +4,7 @@ title: '[CORE-048] Telemetry report: roles, window and plan quota'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
+updated_date: '2026-11-09 03:59'
 labels:
   - P3
   - size-M
@@ -11,6 +12,7 @@ labels:
 milestone: m-5
 dependencies: []
 priority: low
+type: feature
 ordinal: 81000
 ---
 
@@ -40,3 +42,12 @@ Failing tests first with synthetic session logs.
 - [ ] #3 quota used is shown per window and never added to dollars
 - [ ] #4 a long-context tier changes the API-equivalent estimate only for attempts that exceeded it
 <!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

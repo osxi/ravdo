@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv94'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-01 18:52'
+updated_date: '2026-11-09 03:59'
 labels:
   - P1
   - size-S
@@ -34,11 +34,11 @@ Found in the RV-25 scratch run (2026-10-31).
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
+- [x] #1 check --full is green
 - [x] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #3 Worker handoff read and CIR linked in Final Summary
 - [x] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -47,6 +47,8 @@ Found in the RV-25 scratch run (2026-10-31).
 Claimed 2026-11-01 by coordinator. Provider/model/effort: codex/gpt-6.1-sol/medium.
 
 Implemented repository identity guard before Herdr worktree creation, including explicit workspace selection. Added --allow-repo-mismatch as an explicit leading override; HERDR_WS alone does not bypass validation. Linked Git worktrees match their main repository. Regression RED captured; full worker suite passes (24 tests). Usage documents repository selection and override. Handoff: reports/rv-94-handoff.md. Coordinator retains Done and integration gates.
+
+RV-112 reconcile (2026-11-08): #1 check --full green after merge (115s, CIR-0021); #3 CIR-0021 linked; #5 RV-95, RV-96, RV-104 filed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

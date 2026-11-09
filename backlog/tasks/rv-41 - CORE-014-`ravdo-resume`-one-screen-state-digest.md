@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv41'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-10-31 03:23'
+updated_date: '2026-11-09 03:58'
 labels:
   - P1
   - size-M
@@ -13,8 +13,9 @@ labels:
 milestone: m-8
 dependencies:
   - RV-28
-ordinal: 41000
 priority: high
+type: feature
+ordinal: 41000
 ---
 
 ## Description

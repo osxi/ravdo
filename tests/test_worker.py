@@ -40,8 +40,12 @@ if argv[:2] == ["workspace", "list"]:
 elif argv[:2] == ["worktree", "list"]:
     target = os.environ.get("FAKE_WS_REPO", os.environ["FAKE_REPO"])
     ws = argv[argv.index("--workspace") + 1]
-    out({"source": {"repo_root": target, "source_workspace_id": ws}, "worktrees": []})
+    main = "w1" if os.environ.get("FAKE_FOCUS_LINKED") else ws  # w2 is a worker workspace
+    out({"source": {"repo_root": target, "source_workspace_id": main}, "worktrees": []})
 elif argv[:2] == ["worktree", "create"]:
+    if os.environ.get("FAKE_FOCUS_LINKED") and argv[argv.index("--workspace") + 1] != "w1":
+        print('{"error":{"code":"linked_worktree_source","message":"source is a worktree"}}')
+        sys.exit(1)
     wt = os.environ["FAKE_WT"]
     os.makedirs(wt, exist_ok=True)
     out({"worktree": {"path": wt}, "root_pane": {"pane_id": "p1"}})
@@ -147,6 +151,7 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_WS_REPO",
             "FAKE_CLOSE_FAILS",
             "FAKE_HERDR_095",
+            "FAKE_FOCUS_LINKED",
         ):
             os.environ.pop(var, None)
 
@@ -365,6 +370,25 @@ class LaunchTest(WorkerTestBase):
         rc, out, err = self.launch()
         self.assertEqual(rc, 1)
         self.assertIn("--allow-repo-mismatch", err)
+
+    def test_focus_on_a_worker_workspace_launches_from_the_main_workspace(self):
+        os.environ["FAKE_HERDR_095"] = "1"
+        os.environ["FAKE_FOCUS_LINKED"] = "1"  # focus sits on w2, a worker of main workspace w1
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        create = next(c for c in self.calls() if c[:2] == ["worktree", "create"])
+        self.assertEqual(create[create.index("--workspace") + 1], "w1")
+        self.assertIn("launched", out)
+
+    def test_explicit_workspace_is_never_retargeted(self):
+        os.environ["FAKE_HERDR_095"] = "1"
+        os.environ["FAKE_FOCUS_LINKED"] = "1"
+        os.environ["HERDR_WS"] = "w2"
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 1)
+        self.assertIn("linked_worktree_source", err)
+        creates = [c for c in self.calls() if c[:2] == ["worktree", "create"]]
+        self.assertEqual([c[c.index("--workspace") + 1] for c in creates], ["w2"])
 
     def test_explicit_override_allows_a_different_repo(self):
         other = self.tmp / "other-repo"

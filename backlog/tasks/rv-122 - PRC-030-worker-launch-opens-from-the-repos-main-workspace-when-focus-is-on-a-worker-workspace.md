@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-08 18:22'
+updated_date: '2026-11-09 01:44'
 labels:
   - P2
   - size-S
@@ -24,7 +25,7 @@ Herdr 0.9.5 moves focus to each new worker workspace, so the next launch without
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A second launch without HERDR_WS succeeds while focus is on a worker workspace (fake Herdr 0.9.5 test)
+- [x] #1 A second launch without HERDR_WS succeeds while focus is on a worker workspace (fake Herdr 0.9.5 test)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -35,3 +36,9 @@ Herdr 0.9.5 moves focus to each new worker workspace, so the next launch without
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Worker: launch picks worktree list source_workspace_id when focus is on a worker workspace; see reports/rv-122-handoff.md
+<!-- SECTION:NOTES:END -->

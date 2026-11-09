@@ -1,0 +1,38 @@
+---
+id: RV-126
+title: '[PRE-010] Run the Godot preset against a real Godot 4 toolchain'
+status: To Do
+assignee: []
+created_date: '2026-11-09 04:01'
+labels:
+  - P2
+  - size-S
+  - lane-presets
+milestone: m-6
+dependencies:
+  - RV-17
+priority: medium
+type: human
+ordinal: 123000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-17: the godot-tool wrapper was tested only with fake godot, gdlint and gdformat. Unconfirmed: GdUnit4 headless arguments, first-run --import, movie-maker flags, and GdUnit4 exit code 101 (warnings).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 test, lint and shot succeed on a real Godot 4 project with GdUnit4 and gdtoolkit, with at least one test and a frame written under reports/shot/
+- [ ] #2 Flags that differ from the wrapper are corrected in godot-tool
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

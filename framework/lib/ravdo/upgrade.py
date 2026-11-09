@@ -160,7 +160,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
             "or pass --force to replace them"
         )
     shutil.rmtree(root / ".ravdo")
-    install.copy_framework(root)
+    install.copy_framework(root, cfg.get("project", "agents"))
     init.apply_blocks(root, cfg)
     try:
         applied = migrations.run(root, old, new)

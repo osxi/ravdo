@@ -233,6 +233,23 @@ class UpgradeTest(UpgradeTestCase):
         self.assertIn("--from", refused.stderr)
 
 
+class AgentFilesTest(UpgradeTestCase):
+    def test_upgrade_keeps_a_codex_only_install_free_of_claude_files(self):
+        old = self.source("0.1.0")
+        target = self.box.base / "codexonly"
+        done = self.box.run(
+            [str(old / "framework" / "ravdo"), "init", str(target), "--agents", "codex"],
+            self.box.base,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        for rel in ("CLAUDE.md", ".ravdo/worker/claude-settings.json"):
+            self.assertFalse((target / rel).exists(), rel)
+        self.assertTrue((target / ".ravdo" / "worker" / "codex-worker.rules").is_file())
+        self.assertIn("ravdo 0.1.1", (target / "AGENTS.md").read_text())
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+
 class SelfModeTest(unittest.TestCase):
     def test_self_hosted_has_nothing_to_upgrade(self):
         out = io.StringIO()

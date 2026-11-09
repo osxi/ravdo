@@ -293,6 +293,16 @@ class LaunchTest(WorkerTestBase):
         )
         self.assertIn('task edit RV-8 -s "In Progress"', out)  # the claim stays a reminder
 
+    def test_launch_of_a_provider_outside_project_agents_is_refused(self):
+        (self.root / "ravdo.toml").write_text(
+            TOML.replace("[project]\n", '[project]\nagents = ["claude"]\n')
+        )
+        self.cfg = config.load(self.root)
+        rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("codex is not in [project] agents (claude)", err)
+        self.assertEqual(self.calls(), [])
+
     def test_codex_launch_flags_rules_file_and_extras(self):
         rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
         self.assertEqual(rc, 0, err)

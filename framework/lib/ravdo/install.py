@@ -266,12 +266,16 @@ def backend_exists(target: Path, name: str) -> bool:
 # --- the install ---
 
 
-def copy_framework(target: Path) -> list[str]:
-    """framework/ -> .ravdo/, file modes kept, Python caches left out."""
+def copy_framework(target: Path, agents: list[str]) -> list[str]:
+    """framework/ -> .ravdo/, file modes kept, Python caches and the worker files of agents the
+    project is not set up for left out."""
     out = []
+    skipped = init.skipped_framework_files(agents)
     for path in sorted(init.FRAMEWORK.rglob("*")):
         rel = path.relative_to(init.FRAMEWORK)
         if path.is_dir() or "__pycache__" in rel.parts or path.suffix == ".pyc":
+            continue
+        if rel.as_posix() in skipped:
             continue
         dest = target / ".ravdo" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -350,7 +354,7 @@ def install(target: Path, args: argparse.Namespace) -> int:
     if not is_repo:
         git(target, "init", "-q")
     before = changed_paths(target)
-    written = copy_framework(target)
+    written = copy_framework(target, answers.agents)
     (target / config.CONFIG_NAME).write_text(
         config_text(answers, config.default_branch(target), preset), encoding="utf-8"
     )

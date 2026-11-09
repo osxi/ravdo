@@ -197,6 +197,21 @@ class UpgradeTest(UpgradeTestCase):
         # The lock remembers the url, so a later upgrade needs no --from.
         self.assertIn("up to date", self.upgrade(target, "--check").stdout)
 
+    def test_without_to_the_highest_of_several_tags_is_installed(self):
+        target = self.installed()
+        src = self.source("0.1.1", migration=True, tag=True)
+        (src / "framework" / "VERSION").write_text("0.1.2\n")
+        self.box.git(src, "commit", "-q", "-am", "Release v0.1.2")
+        self.box.git(src, "tag", "v0.1.2")
+        self.assertEqual(self.box.git(src, "tag", "--list").split(), ["v0.1.1", "v0.1.2"])
+        self.upgrade(target, "--from", src.as_uri())
+        self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.2")
+        self.assertEqual((target / ".ravdo" / "VERSION").read_text().strip(), "0.1.2")
+        self.assertEqual(
+            self.lock(target)["source_commit"],
+            self.box.git(src, "rev-parse", "v0.1.2^{commit}").strip(),
+        )
+
     def test_malformed_migration_is_refused_without_a_commit(self):
         target = self.installed()
         new = self.source("0.1.1", migration=True)

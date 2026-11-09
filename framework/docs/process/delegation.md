@@ -107,12 +107,27 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 worktree and branch (`feat/<prefix>-N-slug`, label `<prefix>-N`), installs the worker permissions
 (a local settings file, or for Codex `.codex/rules/worker.local.rules`; push, remote and `gh` denied), starts
 the agent (the kinds are in the command's usage) with an explicit model and effort, and sends the filled contract. The model must be in
-`models.allowed`. It prints the claim command (claiming stays your step, on the main branch) and the
-watch line to arm a Monitor with. Env overrides: `HERDR_WS` (the workspace to open from; a closed
+`models.allowed`. It prints the claim command and the watch line to arm a Monitor with. Claiming stays
+your step; see [Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; a closed
 workspace moves focus to another project and breaks `--base main`) and `AGENT_NAME` (two parts of
 one task at once). On `agent_not_ready`, launch sends no keys and closes its new worker pane.
 The human must review and grant folder trust manually in the retained worktree; installing ravdo
 does not grant trust. See [worker folder trust](../../worker/README.md) for recovery steps.
+
+### Claiming after launch
+
+Claim a task after `worker launch` returns, not before. Run the `claim on <base>:` line that launch
+prints, on the main branch, and copy it rather than typing the assignee by hand. The assignee is
+`@<prefix><N>` (`@rv124` for RV-124), or `@<AGENT_NAME>` when `AGENT_NAME` is set. Launch and `worker finish` derive the name the same way, and
+the watch line launch prints already carries it, so a copied claim line matches the worker.
+
+A claim whose assignee does not match the launched worker name is **not flagged** by ravdo. Why:
+the assignee is free text that `backlog task edit -a` writes to the board, and no ravdo command reads
+it. Launch runs before the claim exists, so it cannot compare the two; `check` would have to read
+board state to do so. A wrong label does not change how the worker runs,
+is watched or finishes, because those commands use the agent name, not the board. The fix is the
+copied claim line above, and a coordinator who sees a mismatch corrects the assignee with
+`backlog task edit`.
 
 `.ravdo/ravdo worker watch <agent> <worktree> <handoff> [min-commits] [must-contain]` is the monitor
 below. Both run through the command table, so a project can replace either with an override.

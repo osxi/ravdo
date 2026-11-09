@@ -156,6 +156,19 @@ class ProcessDocsTest(unittest.TestCase):
         ):
             self.assertIn(phrase, body)
 
+    def test_delegation_says_how_to_claim_after_launch(self):
+        body = text("delegation.md")
+        for phrase in (
+            "after launch",
+            "claim on",
+            "task edit",
+            "AGENT_NAME",
+            "@<prefix><N>",
+            "not flagged",
+            "assignee",
+        ):
+            self.assertIn(phrase, body)
+
     def test_wave_has_the_loop(self):
         body = text("wave.md")
         for phrase in (

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@rv122'
 created_date: '2026-11-08 18:22'
-updated_date: '2026-11-09 01:43'
+updated_date: '2026-11-09 01:44'
 labels:
   - P2
   - size-S
@@ -26,7 +26,7 @@ Herdr 0.9.5 moves focus to each new worker workspace, so the next launch without
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A second launch without HERDR_WS succeeds while focus is on a worker workspace (fake Herdr 0.9.5 test)
+- [x] #1 A second launch without HERDR_WS succeeds while focus is on a worker workspace (fake Herdr 0.9.5 test)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -42,4 +42,6 @@ Herdr 0.9.5 moves focus to each new worker workspace, so the next launch without
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 1 (2026-11-08): claude sonnet high, launched from HERDR_WS=w5.
+
+Worker: launch picks worktree list source_workspace_id when focus is on a worker workspace; see reports/rv-122-handoff.md
 <!-- SECTION:NOTES:END -->

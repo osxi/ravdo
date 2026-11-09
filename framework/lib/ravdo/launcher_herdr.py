@@ -101,6 +101,24 @@ def repo_root(workspace: dict) -> str:
     return repo
 
 
+def main_workspace(workspace: dict, workspaces: list[dict]) -> dict:
+    """The workspace open on the repo's main checkout when `workspace` is a linked worktree.
+
+    Herdr 0.9.5 moves focus to each new worker workspace and refuses `worktree create` from it
+    (`linked_worktree_source`); `worktree list` names the source workspace. Anything unknown
+    (an older Herdr, a closed main checkout) keeps `workspace` so Herdr reports the problem.
+    """
+    done = herdr("worktree", "list", "--workspace", workspace["workspace_id"])
+    if done.returncode:
+        return workspace
+    try:
+        source = json.loads(done.stdout)["result"].get("source") or {}
+    except (ValueError, KeyError, AttributeError):
+        return workspace
+    wanted = source.get("source_workspace_id")
+    return next((w for w in workspaces if w["workspace_id"] == wanted), workspace)
+
+
 def check_repository(project: Path, repo: str) -> None:
     """Compare Git identities so linked worktrees and symlink paths still match."""
     common = git_out(project, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
@@ -135,6 +153,8 @@ def launch(cfg, req):
             if selected
             else "no focused Herdr workspace (set HERDR_WS)"
         )
+    if not selected:  # an explicit HERDR_WS is the human's choice; never retarget it
+        workspace = main_workspace(workspace, workspaces)
     ws = workspace["workspace_id"]
     repo = repo_root(workspace)
     if not req["allow_repo_mismatch"]:

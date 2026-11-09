@@ -1,9 +1,11 @@
 ---
 id: RV-103
 title: '[INS-009] Upgrade picks the highest of several tags'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv103'
 created_date: '2026-11-01 18:19'
+updated_date: '2026-11-09 01:43'
 labels:
   - P2
   - size-S
@@ -48,3 +50,9 @@ The new test fails first if the choice is wrong, then passes.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 1 (2026-11-08): claude sonnet high, launched from HERDR_WS=w5.
+<!-- SECTION:NOTES:END -->

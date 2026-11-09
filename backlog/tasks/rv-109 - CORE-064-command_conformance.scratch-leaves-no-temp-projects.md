@@ -1,10 +1,11 @@
 ---
 id: RV-109
 title: '[CORE-064] command_conformance.scratch() leaves no temp projects'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv109'
 created_date: '2026-11-03 02:05'
-updated_date: '2026-11-04 22:20'
+updated_date: '2026-11-09 01:43'
 labels:
   - P2
   - size-S
@@ -34,3 +35,9 @@ Follow-up of RV-105: scratch() leaks ravdo-conformance-* projects; contain_temp 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 1 (2026-11-08): claude sonnet high, launched from HERDR_WS=w5.
+<!-- SECTION:NOTES:END -->

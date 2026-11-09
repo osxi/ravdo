@@ -3,9 +3,11 @@ id: RV-122
 title: >-
   [PRC-030] worker launch opens from the repo's main workspace when focus is on
   a worker workspace
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv122'
 created_date: '2026-11-08 18:22'
+updated_date: '2026-11-09 01:43'
 labels:
   - P2
   - size-S
@@ -35,3 +37,9 @@ Herdr 0.9.5 moves focus to each new worker workspace, so the next launch without
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 1 (2026-11-08): claude sonnet high, launched from HERDR_WS=w5.
+<!-- SECTION:NOTES:END -->

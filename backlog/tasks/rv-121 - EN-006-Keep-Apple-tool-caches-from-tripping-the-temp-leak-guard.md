@@ -1,9 +1,11 @@
 ---
 id: RV-121
 title: '[EN-006] Keep Apple tool caches from tripping the temp leak guard'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv121'
 created_date: '2026-11-08 18:14'
+updated_date: '2026-11-09 01:43'
 labels:
   - P3
   - size-S
@@ -34,3 +36,9 @@ During RV-118 verification on macOS, TMPDIR=/tmp .ravdo/ravdo test --jobs 4 pass
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 1 (2026-11-08): claude sonnet high, launched from HERDR_WS=w5.
+<!-- SECTION:NOTES:END -->

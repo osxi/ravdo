@@ -1,9 +1,11 @@
 ---
 id: RV-124
 title: '[PRC-032] Claim workers under the name worker launch uses'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv124'
 created_date: '2026-11-09 01:14'
+updated_date: '2026-11-09 01:43'
 labels:
   - P3
   - size-S
@@ -38,3 +40,9 @@ Found in the RV-25 human run 2026-11-08: the coordinator claimed RT-2/RT-3 as @c
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 1 (2026-11-08): claude haiku medium, launched from HERDR_WS=w5.
+<!-- SECTION:NOTES:END -->

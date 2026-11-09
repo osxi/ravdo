@@ -1,0 +1,1 @@
+../../docs/records/cir/0043-rv-15-telemetry-suggest-and-the-approval-table.md

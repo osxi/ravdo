@@ -1,11 +1,11 @@
 ---
 id: RV-15
 title: '[CORE-007] `telemetry suggest` and the approval-table prefill'
-status: In Progress
+status: Done
 assignee:
   - '@rv15'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 00:07'
+updated_date: '2026-11-09 00:10'
 labels:
   - P1
   - size-M
@@ -54,3 +54,9 @@ CDR-0001 accepted 2026-11-08. Worker: codex gpt-6.1-sol effort medium (wave 2026
 
 Implemented evidence-ranked suggest and wave approval prefill. Synthetic RED captured; four full telemetry suites passed. Ranking, cohort and fallback choices are documented in wave.md and reports/rv-15-handoff.md. Coordinator retains Done transition.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0043 (docs/records/cir/0043-rv-15-telemetry-suggest-and-the-approval-table.md)
+<!-- SECTION:FINAL_SUMMARY:END -->

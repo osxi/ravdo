@@ -326,11 +326,23 @@ class QuestionsTest(InstallTestCase):
         self.install_ok(target, "--allow-dirty", "--yes")
         data = tomllib.loads((target / "ravdo.toml").read_text())
         self.assertEqual(data["project"]["stack"], "rust")
+        self.assertEqual(data["commands"]["test"], "cargo test")  # the rust preset (RV-73)
         self.assertEqual(data["project"]["prefix"], "RG")
         self.assertEqual(data["project"]["agents"], ["claude", "codex"])
         self.assertEqual(data["policy"]["push_after_integrate"], False)
         self.assertEqual(data["licensing"]["mode"], "open")
         self.assertEqual(data["project"]["spelling"], "off")
+
+    def test_no_stack_marker_selects_the_generic_preset(self):
+        target = self.box.base / "plain"
+        target.mkdir()
+        self.install_ok(target, "--allow-dirty", "--yes")
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data["project"]["stack"], "generic")
+        self.assertNotIn("cargo test", data.get("commands", {}).values())
+        self.assertEqual(
+            data["board"]["roadmap_categories"], {"EN": "engineering", "HU": "human check"}
+        )
 
     def test_every_flag_lands_in_ravdo_toml(self):
         target = self.box.base / "flags"

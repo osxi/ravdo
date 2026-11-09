@@ -71,3 +71,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0047: RV-121 Apple caches and the temp leak guard](cir/0047-rv-121-apple-caches-and-the-temp-leak-guard.md)
 - [CIR-0048: RV-122 Launch from the main workspace](cir/0048-rv-122-launch-from-the-main-workspace.md)
 - [CIR-0049: RV-26 Release v0.1.0](cir/0049-rv-26-release-v0-1-0.md)
+- [CIR-0050: RV-73 A detected stack selects its preset](cir/0050-rv-73-a-detected-stack-selects-its-preset.md)

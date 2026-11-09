@@ -1,17 +1,19 @@
 ---
 id: RV-73
 title: '[PRE-009] A detected stack selects its preset'
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@coordinator'
 created_date: '2026-10-31 04:16'
+updated_date: '2026-11-09 03:55'
 labels:
   - P2
   - size-S
   - lane-presets
 milestone: m-3
 dependencies: []
-ordinal: 71000
 priority: medium
+ordinal: 71000
 ---
 
 ## Description
@@ -22,5 +24,11 @@ Follow-up from RV-3: presets consume the detected [project] stack.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 init on a project with a stack marker selects that stack's preset; generic otherwise
+- [x] #1 init on a project with a stack marker selects that stack's preset; generic otherwise
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Already implemented by presets.choose; added end-to-end tests for rust-preset and generic-fallback selection. CIR-0050.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,10 +1,11 @@
 ---
 id: RV-76
 title: '[CORE-042] Telemetry price refreshes survive upgrade'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv75'
 created_date: '2026-10-31 04:18'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-12 02:35'
 labels:
   - P2
   - size-S

@@ -3,10 +3,11 @@ id: RV-69
 title: >-
   [PRC-017] Codex workers: git metadata is read-only in the sandbox (rebase,
   merge, amend)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv69'
 created_date: '2026-10-31 02:45'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-12 02:35'
 labels:
   - P2
   - size-S

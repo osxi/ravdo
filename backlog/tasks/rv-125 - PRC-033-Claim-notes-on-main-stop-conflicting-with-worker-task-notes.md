@@ -1,10 +1,11 @@
 ---
 id: RV-125
 title: '[PRC-033] Claim notes on main stop conflicting with worker task notes'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv125'
 created_date: '2026-11-09 01:52'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-12 02:35'
 labels:
   - P2
   - size-S

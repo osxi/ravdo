@@ -38,6 +38,9 @@ harvest again to recover the split where the source logs provide it. A missing r
 a nonzero bucket makes cost unknown.
 Price lookup prefers the exact model id, then tries the base id after removing a trailing
 `-YYYYMMDD` or `-YYYY-MM-DD` session date. Other suffixes remain unpriced.
+Each report slice sums the attempts' worker and advisor costs using the current price file,
+in both table and JSON output. If any nonzero usage is unpriced, the slice shows `unknown`
+instead of a partial total. These are API-equivalent estimates, not subscription charges.
 The producers retain the existing count/label/id schemas: no prompts, paths, raw session or
 account identifiers. BYO stores receive those same sanitized records; conformance fixtures
 are synthetic. The transport validates the record envelope, not every producer-specific field.

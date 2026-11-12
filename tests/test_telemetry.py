@@ -9,7 +9,7 @@ from unittest import mock
 
 import support  # noqa: F401
 from ravdo import check, config, telemetry
-from ravdo.telemetry import harvest, report, settings, sources, store
+from ravdo.telemetry import harvest, prices, report, settings, sources, store
 
 SECRET = "SECRET-PROMPT-TEXT"  # privacy-ok
 
@@ -265,6 +265,39 @@ class TelemetryTest(unittest.TestCase):
         text = run(self.cfg, ["report", "--by", "model"])[1]
         self.assertIn("gpt-5-codex", text)
         self.assertEqual(run(self.cfg, ["report", "--by", "nope"])[0], 2)
+
+    def test_cli_report_prices_each_slice_from_the_file_and_propagates_unknown(self):
+        path = self.cfg.root / "rates.json"
+        path.write_text(json.dumps({"models": {"synthetic": {"input": 2, "output": 4}}}))
+        attempt = {
+            "task": "AB-7",
+            "provider": "synthetic",
+            "model": "synthetic-20261001",
+            "effort": "high",
+            "category": "CORE",
+            "size": "S",
+            "started": "2026-10-01T00:00:00Z",
+            "tokens": {"input": 1000000, "output": 500000},
+        }
+        for ident in ("first", "second"):
+            self.db.append(store.ATTEMPTS, {**attempt, "id": ident})
+        with mock.patch.object(prices, "PRICES_FILE", path):
+            rc, out, err = run(self.cfg, ["report", "--json"])
+            self.assertEqual((rc, err), (0, ""))
+            data = json.loads(out)
+            for dim in report.DIMENSIONS:
+                self.assertEqual(data[dim][0]["cost_usd"], 8.0, dim)
+            text = run(self.cfg, ["report", "--by", "category"])[1]
+            self.assertIn("cost_usd", text)
+            self.assertIn("8.0", text)
+            self.db.append(store.ATTEMPTS, {**attempt, "id": "third", "model": "unpriced"})
+            data = json.loads(run(self.cfg, ["report", "--json"])[1])
+            for dim in report.DIMENSIONS:
+                if dim != "model":
+                    self.assertEqual(data[dim][0]["cost_usd"], "unknown", dim)
+            by_model = {row["model"]: row["cost_usd"] for row in data["model"]}
+            self.assertEqual(by_model, {"synthetic-20261001": 8.0, "unpriced": "unknown"})
+            self.assertIn("unknown", run(self.cfg, ["report", "--by", "category"])[1])
 
     def test_check_and_test_runs_append_timing_records(self):
         with (

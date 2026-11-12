@@ -85,3 +85,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0059: RV-75 RV-74 RV-76 Dated model prices, report costs and durable refreshes](cir/0059-rv-75-rv-74-rv-76-dated-model-prices-report-costs-and-durable-refreshes.md)
 - [CIR-0060: RV-137 finish keeps main for every conflicted task file](cir/0060-rv-137-finish-keeps-main-for-every-conflicted-task-file.md)
 - [CIR-0061: RV-128 and RV-106 upgrade --sync-agents and the forced-upgrade list](cir/0061-rv-128-and-rv-106-upgrade-sync-agents-and-the-forced-upgrade-list.md)
+- [CIR-0062: RV-51 Automation audit and up-front open questions](cir/0062-rv-51-automation-audit-and-up-front-open-questions.md)

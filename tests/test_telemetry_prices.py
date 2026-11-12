@@ -32,6 +32,18 @@ def fake_fetch(claude=None, openai=None):
 
 
 class ParserTest(unittest.TestCase):
+    def test_dated_model_ids_use_base_prices_but_exact_prices_take_precedence(self):
+        base = {"input": 2.0}
+        exact = {"input": 3.0}
+        rates = {"claude-sonnet-5-5": base, "gpt-x": base}
+        for model in ("claude-sonnet-5-5-20261001", "gpt-x-2026-10-01"):
+            with self.subTest(model=model):
+                self.assertIs(prices.rate_of(rates, model), base)
+                self.assertEqual(prices.cost(rates, {"input": 1000000}, model), 2.0)
+                self.assertIs(prices.rate_of({**rates, model: exact}, model), exact)
+        for model in ("claude-sonnet-5-5-latest", "gpt-x-2026", "unknown-20261001"):
+            self.assertIsNone(prices.rate_of(rates, model))
+
     def test_cost_prices_disjoint_cache_buckets_and_legacy_counts(self):
         rates = {"synthetic": {"cache_write": 2.5, "cache_write_long": 4.0}}
         self.assertEqual(prices.cost(rates, {"cache_write": 1000000}, "synthetic"), 2.5)

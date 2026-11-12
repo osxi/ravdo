@@ -159,8 +159,11 @@ def models() -> dict:
 
 
 def rate_of(table: dict, model: str) -> dict | None:
-    """Rates for an exact model id; dated ids are RV-75."""
+    """Prefer exact prices, then strip a compact or ISO date suffix from a session id."""
     rate = table.get(model)
+    if model not in table:
+        base = re.sub(r"-(?:[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})$", "", model)
+        rate = table.get(base)
     return rate if isinstance(rate, dict) else None
 
 

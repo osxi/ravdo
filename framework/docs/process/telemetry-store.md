@@ -36,6 +36,8 @@ at the 1-hour rate). Harvest preserves these disjoint buckets for worker and adv
 Older logs or stored records with only aggregate cache writes use the 5-minute rate;
 harvest again to recover the split where the source logs provide it. A missing rate for
 a nonzero bucket makes cost unknown.
+Price lookup prefers the exact model id, then tries the base id after removing a trailing
+`-YYYYMMDD` or `-YYYY-MM-DD` session date. Other suffixes remain unpriced.
 The producers retain the existing count/label/id schemas: no prompts, paths, raw session or
 account identifiers. BYO stores receive those same sanitized records; conformance fixtures
 are synthetic. The transport validates the record envelope, not every producer-specific field.

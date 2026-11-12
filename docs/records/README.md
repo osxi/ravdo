@@ -78,3 +78,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0053: RV-5 install.sh and a fuller doctor](cir/0053-rv-5-install-sh-and-a-fuller-doctor.md)
 - [CIR-0054: RV-67 Preset adapter profile and conformance](cir/0054-rv-67-preset-adapter-profile-and-conformance.md)
 - [CIR-0055: RV-112 Backfill task types and DoD; reconcile Done tasks](cir/0055-rv-112-backfill-task-types-and-dod-reconcile-done-tasks.md)
+- [CIR-0056: RV-125 Coordinator owns the task file during a slice](cir/0056-rv-125-coordinator-owns-the-task-file-during-a-slice.md)
+- [CIR-0057: RV-113 worker finish verified against live Herdr](cir/0057-rv-113-worker-finish-verified-against-live-herdr.md)

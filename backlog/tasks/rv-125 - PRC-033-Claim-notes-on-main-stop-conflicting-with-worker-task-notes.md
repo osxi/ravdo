@@ -1,11 +1,11 @@
 ---
 id: RV-125
 title: '[PRC-033] Claim notes on main stop conflicting with worker task notes'
-status: In Progress
+status: Done
 assignee:
   - '@rv125'
 created_date: '2026-11-09 01:52'
-updated_date: '2026-11-12 02:35'
+updated_date: '2026-11-12 02:41'
 labels:
   - P2
   - size-S
@@ -25,15 +25,21 @@ Wave 1 (2026-11-08): the coordinator's claim note (provider, model, effort, as d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 worker finish on a slice whose worker added a task note no longer conflicts with the claim note (test with a scratch repo)
-- [ ] #2 delegation.md and the worker contract say who writes task notes during a slice
+- [x] #1 worker finish on a slice whose worker added a task note no longer conflicts with the claim note (test with a scratch repo)
+- [x] #2 delegation.md and the worker contract say who writes task notes during a slice
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Coordinator owns the task file during a slice; worker finish keeps main's task file on a task-file-only conflict. CIR-0056.
+<!-- SECTION:FINAL_SUMMARY:END -->

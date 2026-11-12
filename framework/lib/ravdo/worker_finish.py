@@ -159,18 +159,15 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
 
 
 def keep_main_task_file(cfg: config.Config, task: str, unmerged: str) -> str:
-    """Resolve a conflict on the task's own file in main's favor; return the paths still unmerged.
+    """Resolve conflicts confined to task files in main's favor; return the paths still unmerged.
 
     The coordinator owns task-file edits during a slice (delegation.md); a worker's note there
-    is dropped from the merge (it stays on the branch) and the handoff carries the content.
+    is dropped from the merge (it stays on the branch) and the handoff carries the content. A
+    branch may carry several tasks, so every conflicted `backlog/tasks/` file is resolved.
     """
-    stem = f"backlog/tasks/{task.lower()} - "
     paths = unmerged.splitlines()
-    mine = [p for p in paths if p.startswith(stem)]
-    if not mine:
-        return unmerged
-    rest = [p for p in paths if p not in mine]
-    if rest:  # the merge stays open for the coordinator anyway; do not touch it
+    mine = [p for p in paths if p.startswith("backlog/tasks/")]
+    if not mine or len(mine) < len(paths):  # another file conflicts: leave the merge open
         return unmerged
     for path in mine:
         step(f"keep main's {path}", git_run(cfg.root, "checkout", "--ours", "--", path)[0])

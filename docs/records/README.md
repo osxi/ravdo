@@ -83,3 +83,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0057: RV-113 worker finish verified against live Herdr](cir/0057-rv-113-worker-finish-verified-against-live-herdr.md)
 - [CIR-0058: RV-69 and RV-70 Codex git rule and start-rate cap](cir/0058-rv-69-and-rv-70-codex-git-rule-and-start-rate-cap.md)
 - [CIR-0059: RV-75 RV-74 RV-76 Dated model prices, report costs and durable refreshes](cir/0059-rv-75-rv-74-rv-76-dated-model-prices-report-costs-and-durable-refreshes.md)
+- [CIR-0060: RV-137 finish keeps main for every conflicted task file](cir/0060-rv-137-finish-keeps-main-for-every-conflicted-task-file.md)

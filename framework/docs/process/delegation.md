@@ -140,8 +140,8 @@ copied claim line above, and a coordinator who sees a mismatch corrects the assi
 **Task-file owner.** During a running slice the coordinator alone edits the task file: the claim
 note (provider, model, effort), criteria and status. Workers leave notes, check-offs and results in
 the handoff and never run `backlog task edit` on their own task. `worker finish` backs this up: a
-merge conflict confined to the task's own file keeps main's version, says so, and the worker's
-edit stays on its branch. A conflict in any other file still stops finish.
+merge conflict confined to task files (all of them, for a branch that carries several tasks) keeps
+main's versions, names each one, and the worker's edits stay on its branch. A conflict in any other file still stops finish.
 
 `.ravdo/ravdo worker watch <agent> <worktree> <handoff> [min-commits] [must-contain]` is the monitor
 below. Both run through the command table, so a project can replace either with an override.

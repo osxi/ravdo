@@ -1,0 +1,36 @@
+---
+id: RV-144
+title: '[PRC-043] integration.md accepted values match telemetry outcome'
+status: To Do
+assignee: []
+created_date: '2026-11-12 03:00'
+labels:
+  - P3
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: low
+type: bug
+ordinal: 141000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found closing Wave 3: integration.md step 6 says accepted takes first_pass, after_rework or rejected; telemetry outcome accepts only true or false. Pick one (RV-82 owns the outcome signals) and make doc and command agree.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The accepted values in integration.md are the ones telemetry outcome accepts, with a docs test
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

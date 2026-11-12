@@ -354,6 +354,36 @@ class LaunchTest(WorkerTestBase):
         contract = next(c for c in self.calls() if c[:2] == ["agent", "prompt"])[3]
         self.assertNotIn("coordinator rebases", contract)
 
+    def test_codex_start_over_the_hourly_cap_is_refused_naming_the_next_slot(self):
+        self.cfg.data["policy"]["codex_starts_per_hour"] = 2
+        now = 1_000_000.0
+        starts = self.root / "reports" / "codex-starts.json"
+        starts.parent.mkdir()
+        starts.write_text(json.dumps([now - 3000, now - 600]))
+        with patch.object(worker.time, "time", return_value=now):
+            rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+        self.assertEqual(rc, 1)
+        self.assertIn("2 starts per hour", err)
+        self.assertIn("next slot opens in 10 min", err)
+        self.assertIn("Claude worker", err)
+        self.assertFalse(any(c[:2] == ["agent", "start"] for c in self.calls()))
+
+    def test_codex_start_under_the_cap_is_recorded_and_old_starts_expire(self):
+        now = 1_000_000.0
+        starts = self.root / "reports" / "codex-starts.json"
+        starts.parent.mkdir()
+        starts.write_text(json.dumps([now - 4000, now - 3700, now - 100]))
+        with patch.object(worker.time, "time", return_value=now):
+            rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(starts.read_text()), [now - 100, now])
+
+    def test_claude_launches_ignore_the_cap_and_a_zero_cap_disables_it(self):
+        self.cfg.data["policy"]["codex_starts_per_hour"] = 0
+        for _ in range(2):
+            rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+            self.assertEqual(rc, 0, err)
+
     def test_env_overrides_workspace_and_agent_name(self):
         os.environ["HERDR_WS"] = "w1"
         os.environ["AGENT_NAME"] = "rv8-b"

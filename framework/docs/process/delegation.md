@@ -65,7 +65,9 @@ off.
 ## Codex workers
 
 - Always pass an explicit model and effort; never rely on the tool's defaults.
-- At most `policy.max_codex` Codex workers run at a time.
+- At most `policy.max_codex` Codex workers run at a time, and at most `policy.codex_starts_per_hour`
+  (default 2) start per hour; `worker launch` refuses a Codex start over it and says when the next
+  slot opens (`0` disables the cap). Instead, launch a worker of another provider the project allows, or wait for the slot.
 - The git directory is read-only in a Codex sandbox: a worker can commit but not rebase, merge or
   amend. The coordinator rebases or merges a Codex branch itself (a stale branch is refreshed with
   `git rebase <base>` in its worktree once the worker is idle); the worker rules file forbids

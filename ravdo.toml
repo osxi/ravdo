@@ -56,5 +56,6 @@ ask_first = ["xhigh", "max", "opus-high-on-size-L"]
 [policy]
 max_workers = 6
 approval_table = true
-max_codex = 2  # human 2026-10-30: about 2 Codex starts per hour; 2 more tonight
+max_codex = 2
+codex_starts_per_hour = 2  # human 2026-10-30: about 2 Codex starts per hour
 push_after_integrate = true  # coordinator pushes main after each integrated slice whose check --full is green

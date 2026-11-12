@@ -39,6 +39,7 @@
     "policy.approval_table",
     "policy.base_branch",
     "policy.codex_retry_cap",
+    "policy.codex_starts_per_hour",
     "policy.max_codex",
     "policy.max_workers",
     "policy.push_after_integrate",

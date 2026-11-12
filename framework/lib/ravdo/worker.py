@@ -4,6 +4,7 @@ The contract text is the template in docs/process/worker-contract.md; the permis
 framework/worker/. Launch adapters implement the profile in docs/process/worker-launchers.md.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -52,6 +53,7 @@ CODEX_GIT = (
     " The git directory is read-only in your sandbox: never rebase, merge or amend. "
     "The coordinator rebases, merges and amends your branch; if it is stale, say so in the handoff."
 )
+STARTS_FILE = "reports/codex-starts.json"  # Codex launch times (epoch seconds), gitignored
 POLL_SECONDS = 15
 IDLE_POLLS = 40  # 40 polls of 15 s: about 10 minutes
 START_DELAY = 20  # let a fresh agent settle before the first poll
@@ -133,6 +135,37 @@ def agent_args(kind: str, model: str, effort: str) -> list[str]:
     ]
 
 
+def recent_codex_starts(cfg: config.Config) -> list[float]:
+    """Launch times within the last hour, oldest first; a missing or bad file is empty."""
+    try:
+        times = json.loads((cfg.root / STARTS_FILE).read_text(encoding="utf-8"))
+        cutoff = time.time() - 3600
+        return sorted(t for t in times if isinstance(t, (int, float)) and t > cutoff)
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def codex_cap_refusal(cfg: config.Config) -> str | None:
+    cap = cfg.get("policy", "codex_starts_per_hour", default=2)
+    recent = recent_codex_starts(cfg)
+    if not cap or len(recent) < cap:
+        return None
+    minutes = max(1, -(-int(recent[len(recent) - cap] + 3600 - time.time()) // 60))
+    return (
+        f"Codex is capped at {cap} starts per hour (policy.codex_starts_per_hour); the next slot "
+        f"opens in {minutes} min. Launch a Claude worker instead, or wait."
+    )
+
+
+def record_codex_start(cfg: config.Config) -> None:
+    path = cfg.root / STARTS_FILE
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(recent_codex_starts(cfg) + [time.time()]), encoding="utf-8")
+    except OSError as err:
+        print(f"ravdo: worker: could not record the Codex start: {err}", file=sys.stderr)
+
+
 def launch(cfg: config.Config, args: list[str]) -> int:
     allow_mismatch = args[:1] == ["--allow-repo-mismatch"]
     if allow_mismatch:
@@ -157,6 +190,9 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     title = task_title(cfg, task_id)
     if title is None:
         return fail(f"task {task_id} not found on the board", 1)
+    refusal = codex_cap_refusal(cfg) if kind == "codex" else None
+    if refusal:
+        return fail(refusal, 1)
     low = prefix.lower()
     branch, label = f"feat/{low}-{num}-{slug}", f"{low}-{num}"
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
@@ -182,6 +218,8 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         wt, handoff, base = (result[k] for k in ("worktree", "handoff", "base"))
     except (adapter.AdapterError, OSError, RuntimeError) as err:
         return fail(str(err), 1)
+    if kind == "codex":
+        record_codex_start(cfg)
     print(f"launched {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
     print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
     print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")

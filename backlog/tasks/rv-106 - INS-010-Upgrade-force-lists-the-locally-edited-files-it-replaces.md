@@ -1,11 +1,11 @@
 ---
 id: RV-106
 title: '[INS-010] Upgrade --force lists the locally edited files it replaces'
-status: In Progress
+status: Done
 assignee:
   - '@rv128'
 created_date: '2026-11-01 19:51'
-updated_date: '2026-11-12 02:44'
+updated_date: '2026-11-12 02:55'
 labels:
   - P2
   - size-S
@@ -39,15 +39,21 @@ Extend the force e2e test to assert the list is printed.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A forced upgrade prints each locally edited managed file it replaced
-- [ ] #2 The e2e force test asserts the output
+- [x] #1 A forced upgrade prints each locally edited managed file it replaced
+- [x] #2 The e2e force test asserts the output
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Forced upgrade lists the replaced locally edited files. CIR-0061.
+<!-- SECTION:FINAL_SUMMARY:END -->

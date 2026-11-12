@@ -4,6 +4,7 @@ title: '[EN-007] Release v0.2.0'
 status: To Do
 assignee: []
 created_date: '2026-11-09 04:03'
+updated_date: '2026-11-12 02:55'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ Collects the changes since v0.1.0 into a tagged release, as RV-26 did. Known so 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 3 (2026-11-11) CHANGELOG items: new key policy.codex_starts_per_hour (RV-70); upgrade --sync-agents (RV-128); forced-upgrade replaced-files list (RV-106); local price override telemetry_prices.local.json (RV-76, CDR-0003 proposed); dated model price keys (RV-75).
+<!-- SECTION:NOTES:END -->

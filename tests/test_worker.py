@@ -340,6 +340,20 @@ class LaunchTest(WorkerTestBase):
         )
         self.assertFalse((self.wt / ".claude").exists())
 
+    def test_codex_rules_forbid_history_rewrites_and_extras_route_them_to_the_coordinator(self):
+        rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+        self.assertEqual(rc, 0, err)
+        rules = (self.wt / ".codex" / "rules" / "worker.local.rules").read_text()
+        self.assertIn('pattern=["git", ["rebase", "merge"]], decision="forbidden"', rules)
+        self.assertIn('pattern=["git", "commit", "--amend"], decision="forbidden"', rules)
+        contract = next(c for c in self.calls() if c[:2] == ["agent", "prompt"])[3]
+        self.assertIn("coordinator rebases, merges and amends", contract)
+
+    def test_claude_launch_does_not_get_codex_git_text(self):
+        self.launch()
+        contract = next(c for c in self.calls() if c[:2] == ["agent", "prompt"])[3]
+        self.assertNotIn("coordinator rebases", contract)
+
     def test_env_overrides_workspace_and_agent_name(self):
         os.environ["HERDR_WS"] = "w1"
         os.environ["AGENT_NAME"] = "rv8-b"

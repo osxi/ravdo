@@ -122,6 +122,7 @@ class ProcessDocsTest(unittest.TestCase):
             "acceptance criterion",
             "HANDOFF COMPLETE",
             "reports/",
+            "never rebase, merge or amend",
             "Coordinator review:",
             "Review fixes",
             "not verified",

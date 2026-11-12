@@ -48,6 +48,10 @@ CODEX_EXTRAS = (
     "and if a headless run hangs run suites one at a time. "
     "Git status, diff, add and commit are allowed and required; do not ask."
 )
+CODEX_GIT = (
+    " The git directory is read-only in your sandbox: never rebase, merge or amend. "
+    "The coordinator rebases, merges and amends your branch; if it is stale, say so in the handoff."
+)
 POLL_SECONDS = 15
 IDLE_POLLS = 40  # 40 polls of 15 s: about 10 minutes
 START_DELAY = 20  # let a fresh agent settle before the first poll
@@ -102,7 +106,7 @@ def render_contract(
     )
     if notes:
         extra += f"\n{notes}"
-    return text + extra + (CODEX_EXTRAS if kind == "codex" else "")
+    return text + extra + (CODEX_EXTRAS + CODEX_GIT if kind == "codex" else "")
 
 
 def permission_files(kind: str) -> list[dict]:

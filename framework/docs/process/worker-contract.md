@@ -41,7 +41,8 @@ Rules:
   the result line; do not claim a pass you did not see. After two runs in a row that fail only
   on time budgets, hand off and say so: the coordinator's full check is the gate.
 - Commit on this branch with a clear message. Do not push, add remotes, merge to the main
-  branch, or mark the task Done.
+  branch, or mark the task Done. Codex workers also never rebase, merge or amend (the git
+  directory is read-only in their sandbox): the coordinator refreshes a stale branch.
 - Synthetic data only; no secrets, emails, names or home paths in files.
 - If you are blocked on a decision that is the human's, stop and say so in the handoff.
 

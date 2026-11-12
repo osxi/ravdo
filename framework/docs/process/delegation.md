@@ -66,6 +66,11 @@ off.
 
 - Always pass an explicit model and effort; never rely on the tool's defaults.
 - At most `policy.max_codex` Codex workers run at a time.
+- The git directory is read-only in a Codex sandbox: a worker can commit but not rebase, merge or
+  amend. The coordinator rebases or merges a Codex branch itself (a stale branch is refreshed with
+  `git rebase <base>` in its worktree once the worker is idle); the worker rules file forbids
+  those commands so the worker reports instead of waiting on an approval prompt. A worker parked on
+  a prompt is reported as BLOCKED; see approval prompts below.
 - A capacity error is on the provider side. The session stays open: re-prompt
   "continue from where you left off" on the same model, at most once every 10 minutes and at most
   `policy.codex_retry_cap` times, then report to the human.

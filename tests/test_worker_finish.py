@@ -193,6 +193,40 @@ class FinishTest(unittest.TestCase):
         self.assertIn("telemetry share failed", err)
         self.assertTrue(self.wt.exists())
 
+    def task_file_notes(self, root_note, worker_note):
+        """Both sides edit the same task file after the branch point, as in wave 1."""
+        name = "backlog/tasks/rv-33 - Slice.md"
+        base = "---\nupdated_date: 1\n---\n## Notes\n"
+        (self.root / "backlog/tasks").mkdir(parents=True)
+        (self.root / name).write_text(base)
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "task")
+        git(self.wt, "merge", "-q", "main")
+        (self.wt / name).write_text(base.replace("1", "3") + worker_note)
+        git(self.wt, "commit", "-qam", "worker note")
+        (self.root / name).write_text(base.replace("1", "2") + root_note)
+        git(self.root, "commit", "-qam", "claim")
+        return name
+
+    def test_a_worker_note_on_the_task_file_does_not_stop_finish(self):
+        name = self.task_file_notes("claim note\n", "worker note\n")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("claim note", (self.root / name).read_text())
+        self.assertNotIn("worker note", (self.root / name).read_text())
+        self.assertIn(name, out)
+        self.assertEqual(git(self.root, "status", "--porcelain", "--untracked-files=no"), "")
+        self.assertTrue((self.root / "b.txt").is_file())
+
+    def test_another_conflicting_file_still_stops_finish(self):
+        self.task_file_notes("claim note\n", "worker note\n")
+        (self.root / "b.txt").write_text("other\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "main side")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("b.txt", err)
+
     def test_conflict_stops_before_anything_else_and_cleans_nothing(self):
         (self.root / "b.txt").write_text("other\n")
         git(self.root, "add", "-A")

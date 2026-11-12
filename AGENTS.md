@@ -38,6 +38,7 @@ Everything runs through `.ravdo/ravdo` (project settings: `ravdo.toml`).
 - Say whether a user can reach your work from a fresh start in normal use; if not, why, and the
   follow-up that makes it reachable.
 - Update the task: check off acceptance criteria and add notes; the coordinator marks it Done.
+  A delegated worker leaves notes in the handoff instead; the coordinator owns the task file.
 
 ### Privacy and licensing
 - Synthetic data only. No secrets, emails, personal names or home paths in the repo; never commit

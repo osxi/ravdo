@@ -40,6 +40,8 @@ Rules:
 - Finish with `format`, then the fast `check --jobs 4`, until it prints All checks passed. Read
   the result line; do not claim a pass you did not see. After two runs in a row that fail only
   on time budgets, hand off and say so: the coordinator's full check is the gate.
+- Do not edit the task file (notes, criteria, status): the coordinator owns it during the slice.
+  Put notes and criteria results in the handoff.
 - Commit on this branch with a clear message. Do not push, add remotes, merge to the main
   branch, or mark the task Done.
 - Synthetic data only; no secrets, emails, names or home paths in files.

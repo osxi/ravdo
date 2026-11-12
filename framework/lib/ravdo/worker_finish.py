@@ -158,6 +158,29 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     close_out(cfg, task, branch, wt, name, delete_branch)
 
 
+def keep_main_task_file(cfg: config.Config, task: str, unmerged: str) -> str:
+    """Resolve a conflict on the task's own file in main's favor; return the paths still unmerged.
+
+    The coordinator owns task-file edits during a slice (delegation.md); a worker's note there
+    is dropped from the merge (it stays on the branch) and the handoff carries the content.
+    """
+    stem = f"backlog/tasks/{task.lower()} - "
+    paths = unmerged.splitlines()
+    mine = [p for p in paths if p.startswith(stem)]
+    if not mine:
+        return unmerged
+    rest = [p for p in paths if p not in mine]
+    if rest:  # the merge stays open for the coordinator anyway; do not touch it
+        return unmerged
+    for path in mine:
+        step(f"keep main's {path}", git_run(cfg.root, "checkout", "--ours", "--", path)[0])
+        step(f"stage {path}", git_run(cfg.root, "add", "--", path)[0])
+        print(f"dropped the worker's edits to {path}: workers leave notes in the handoff")
+    code, text = git_run(cfg.root, "commit", "--no-edit")
+    step("commit the merge", code, text)
+    return ""
+
+
 def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     task, _num, name = parse_task(cfg, task)
     branch, wt = find_worker(cfg, task)
@@ -170,6 +193,9 @@ def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
 
     code, text = git_run(cfg.root, "merge", "--no-ff", "--no-edit", branch)
     unmerged = git_run(cfg.root, "diff", "--name-only", "--diff-filter=U")[1]
+    if unmerged:
+        unmerged = keep_main_task_file(cfg, task, unmerged)
+        code = code if unmerged else 0
     if unmerged:
         raise Stop(
             f"unmerged paths after merging {branch} (resolve in the coordinator):\n{unmerged}"

@@ -175,5 +175,9 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     install.commit(root, paths, message)
     print("\n\n".join(notes(old, new)))
     print(f"ravdo: migrations applied: {', '.join(applied) or 'none'}")
+    if edited:
+        noun = "file" if len(edited) == 1 else "files"
+        print(f"ravdo: replaced {len(edited)} locally edited managed {noun}:{listing}")
+        print("ravdo: the previous contents are in the commit before the upgrade commit")
     print(f"ravdo: upgraded v{old} -> v{new} ({len(paths)} files, commit '{message}')")
     return 0

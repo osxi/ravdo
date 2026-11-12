@@ -151,7 +151,10 @@ class UpgradeTest(UpgradeTestCase):
         self.assertEqual(self.commits(target)[0], "Tweak the task template")
         self.assertEqual(self.lock(target)["version"], "0.1.0")
 
-        self.upgrade(target, "--from", str(new), "--force")
+        forced = self.upgrade(target, "--from", str(new), "--force")
+        self.assertIn("replaced 1 locally edited managed file:", forced.stdout)
+        self.assertIn("  .ravdo/templates/task.md", forced.stdout)
+        self.assertIn("commit before the upgrade commit", forced.stdout)
         self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
         self.assertNotIn("local tweak", edited.read_text())
 

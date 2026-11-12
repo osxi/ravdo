@@ -93,7 +93,8 @@ Day to day: `.ravdo/ravdo resume` prints where things stand, `.ravdo/ravdo tasks
 changelog entries in between, and changes nothing. A real upgrade needs a clean tree. It replaces
 `.ravdo/`, refreshes the managed blocks, runs the migrations newer than your version in order, rewrites
 the lock and commits `Upgrade ravdo vA -> vB`. Your `ravdo.toml`, `docs/` and `backlog/` are left alone.
-If you edited a managed file the upgrade stops and lists it; `--force` overrides. In ravdo's own
+If you edited a managed file the upgrade stops and lists it; `--force` overrides and then lists the files it replaced (their old contents are in the commit before
+the upgrade commit). In ravdo's own
 repo it prints `self-hosted: nothing to upgrade`.
 
 ## FAQ

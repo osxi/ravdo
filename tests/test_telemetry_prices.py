@@ -105,14 +105,15 @@ class ParserTest(unittest.TestCase):
 
 class RefreshTest(unittest.TestCase):
     def setUp(self):
-        self.path = support.mkdtemp() / "telemetry_prices.json"
+        self.seed = support.mkdtemp() / "telemetry_prices.json"
+        self.path = self.seed.with_name("telemetry_prices.local.json")
 
     def refresh(self, argv, today=TODAY, **pages):
         out, err = io.StringIO(), io.StringIO()
         with (
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
-            mock.patch.object(prices, "PRICES_FILE", self.path),
+            mock.patch.object(prices, "PRICES_FILE", self.seed),
             mock.patch.object(prices, "today", return_value=today),
         ):
             rc = telemetry.main(["prices", *argv], mock.Mock(), fetch=fake_fetch(**pages))
@@ -138,6 +139,16 @@ class RefreshTest(unittest.TestCase):
         self.assertEqual(birch["effective"], TODAY)
         self.assertEqual(data["models"]["gpt-x-mid"]["provider"], "openai")
         self.assertIn("wrote", out)
+        self.assertFalse(self.seed.exists())
+
+    def test_local_refresh_takes_precedence_and_leaves_the_seed_unchanged(self):
+        original = json.dumps({"models": {"synthetic": {"input": 7.0}}})
+        self.seed.write_text(original)
+        self.refresh(["--apply"])
+        self.assertEqual(self.seed.read_text(), original)
+        with mock.patch.object(prices, "PRICES_FILE", self.seed):
+            self.assertIn("claude-birch-5-5", prices.models())
+            self.assertEqual(prices.models()["synthetic"]["input"], 7.0)
 
     def test_second_run_reports_up_to_date_and_leaves_the_file_alone(self):
         self.refresh(["--apply"])

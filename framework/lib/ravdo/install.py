@@ -275,7 +275,7 @@ def copy_framework(target: Path, agents: list[str]) -> list[str]:
         rel = path.relative_to(init.FRAMEWORK)
         if path.is_dir() or "__pycache__" in rel.parts or path.suffix == ".pyc":
             continue
-        if rel.as_posix() in skipped:
+        if rel.as_posix() in skipped or f".ravdo/{rel.as_posix()}" == lock.LOCAL_PRICES:
             continue
         dest = target / ".ravdo" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)

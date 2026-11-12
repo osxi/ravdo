@@ -2,7 +2,8 @@
 
 The bytes are deterministic: sorted keys and paths, two-space indent, a final newline, no
 timestamps or target paths, sha256 over file bytes. Managed files are the files under `.ravdo/`
-(the lock itself and Python caches excepted); project plugins live outside it and are never listed.
+(the lock, local prices and Python caches excepted); project plugins live outside it and are never
+listed.
 """
 
 import hashlib
@@ -11,6 +12,8 @@ import subprocess
 from pathlib import Path
 
 PATH = ".ravdo/lock.json"
+# Applied prices belong to the project, even though they live beside the shipped seed.
+LOCAL_PRICES = ".ravdo/data/telemetry_prices.local.json"
 # Installed from a ravdo checkout; keep its path out of the lock (privacy, determinism).
 LOCAL = "local"
 
@@ -26,7 +29,7 @@ def managed_files(root: Path) -> dict[str, str]:
         rel = path.relative_to(root).as_posix()
         if (
             not path.is_file()
-            or rel == PATH
+            or rel in (PATH, LOCAL_PRICES)
             or "__pycache__" in path.parts
             or path.suffix == ".pyc"
         ):

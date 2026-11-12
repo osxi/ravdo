@@ -144,6 +144,14 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         print(f"ravdo: up to date (v{old})")
         return 0
     edited = drift(root, recorded.get("files", {}))
+    local = root / lock.LOCAL_PRICES
+    price_data = local.read_bytes() if local.is_file() else None
+    seed = ".ravdo/data/telemetry_prices.json"
+    # Older refreshes edited the managed seed. Move those bytes into the override on upgrade.
+    if seed in edited and seed in recorded.get("files", {}) and (root / seed).is_file():
+        if price_data is None:
+            price_data = (root / seed).read_bytes()
+        edited.remove(seed)
     listing = "".join(f"\n  {p}" for p in edited)
     if args.check:
         print(f"ravdo: installed v{old}; available v{new} (source: {label})")
@@ -161,6 +169,9 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         )
     shutil.rmtree(root / ".ravdo")
     install.copy_framework(root, cfg.get("project", "agents"))
+    if price_data is not None:
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_bytes(price_data)
     init.apply_blocks(root, cfg)
     try:
         applied = migrations.run(root, old, new)

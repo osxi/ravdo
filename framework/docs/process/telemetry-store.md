@@ -30,12 +30,24 @@ its record's id. Additional record and result fields are preserved or ignored as
 Claude's `/advisor` calls run on another model and are missing from a message's top-level
 usage; harvest sums their `advisor_message` iterations into an `advisor` object on the attempt
 (model label -> token counts, absent when unused). `report` adds the `advisor_tokens` and
-`cost_usd` columns (`unknown` when a model has no price in `data/telemetry_prices.json`;
+`cost_usd` columns (`unknown` when a model has no price in the active price file;
 cache writes priced by TTL: `cache_write` at the 5-minute rate and `cache_write_long`
 at the 1-hour rate). Harvest preserves these disjoint buckets for worker and advisor usage.
 Older logs or stored records with only aggregate cache writes use the 5-minute rate;
 harvest again to recover the split where the source logs provide it. A missing rate for
 a nonzero bucket makes cost unknown.
+Price lookup prefers the exact model id, then tries the base id after removing a trailing
+`-YYYYMMDD` or `-YYYY-MM-DD` session date. Other suffixes remain unpriced.
+Each report slice sums the attempts' worker and advisor costs using the current price file,
+in both table and JSON output. If any nonzero usage is unpriced, the slice shows `unknown`
+instead of a partial total. These are API-equivalent estimates, not subscription charges.
+The shipped seed is `.ravdo/data/telemetry_prices.json`. `telemetry prices --apply` writes
+`.ravdo/data/telemetry_prices.local.json`, which takes precedence for reports and suggestions.
+The local file is gitignored by `*.local.*` and does not dirty the worktree. Upgrade preserves
+it even with `--force`; the lock excludes it and installs never copy it from a
+release checkout. Upgrade also moves a legacy refresh of the managed seed into the local
+file (an existing local file takes precedence). Without a local file, upgraded seed prices
+take effect normally. Delete the local file to return to the shipped prices.
 The producers retain the existing count/label/id schemas: no prompts, paths, raw session or
 account identifiers. BYO stores receive those same sanitized records; conformance fixtures
 are synthetic. The transport validates the record envelope, not every producer-specific field.

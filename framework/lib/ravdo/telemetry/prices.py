@@ -1,8 +1,8 @@
-"""`ravdo telemetry prices [--apply]`: refresh data/telemetry_prices.json from the public pages.
+"""`ravdo telemetry prices [--apply]`: refresh local prices from the public pages.
 
 This is the one place ravdo makes a network call, and only when asked. Both pages are parsed
 before anything is written; a page whose layout no longer matches raises PriceError and the
-file is left alone. The file is managed data: an upgrade replaces it with the shipped copy.
+file is left alone. Applied refreshes override the shipped seed and survive upgrades.
 """
 
 import json
@@ -13,6 +13,7 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+from .. import lock
 from . import store
 
 PRICES_FILE = Path(__file__).resolve().parents[3] / "data" / "telemetry_prices.json"
@@ -145,12 +146,17 @@ def today() -> str:
     return store.now()[:10]
 
 
+def local_file() -> Path:
+    return PRICES_FILE.with_name(Path(lock.LOCAL_PRICES).name)
+
+
 def load() -> dict:
-    return json.loads(PRICES_FILE.read_text(encoding="utf-8"))
+    path = local_file() if local_file().exists() else PRICES_FILE
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def models() -> dict:
-    """The seeded model rates, or nothing when the file is missing or unreadable."""
+    """Local model rates (seeded until refreshed), or nothing when missing or unreadable."""
     try:
         found = load()["models"]
     except (OSError, ValueError, KeyError):
@@ -159,8 +165,11 @@ def models() -> dict:
 
 
 def rate_of(table: dict, model: str) -> dict | None:
-    """Rates for an exact model id; dated ids are RV-75."""
+    """Prefer exact prices, then strip a compact or ISO date suffix from a session id."""
     rate = table.get(model)
+    if model not in table:
+        base = re.sub(r"-(?:[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})$", "", model)
+        rate = table.get(base)
     return rate if isinstance(rate, dict) else None
 
 
@@ -224,11 +233,12 @@ def merge(current: dict, found: dict, date: str) -> tuple[dict, list[str]]:
 
 
 def write(models: dict) -> None:
-    PRICES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PRICES_FILE.with_name(PRICES_FILE.name + ".tmp")
+    path = local_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
     doc = {"unit": UNIT, "models": models}
     tmp.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    os.replace(tmp, PRICES_FILE)
+    os.replace(tmp, path)
 
 
 def main(args: list[str], get=None) -> int:
@@ -253,7 +263,7 @@ def main(args: list[str], get=None) -> int:
         return 0
     if args:
         write(models)
-        print(f"wrote {PRICES_FILE}")
+        print(f"wrote {local_file()}")
     else:
         print("proposal only; run `ravdo telemetry prices --apply` to write it")
     return 0

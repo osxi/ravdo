@@ -5,11 +5,13 @@ import io
 import json
 import re
 import shutil
+import sys
 import unittest
 
 import support
 from ravdo import cli
 from test_install import InstallTestCase
+from test_telemetry_prices import fake_fetch
 
 MIGRATION = """VERSION = "0.1.1"
 
@@ -231,6 +233,78 @@ class UpgradeTest(UpgradeTestCase):
         target = self.installed()
         refused = self.upgrade(target, ok=False)
         self.assertIn("--from", refused.stderr)
+
+
+class PriceUpgradeTest(UpgradeTestCase):
+    def test_applied_refresh_survives_two_upgrades_and_remains_the_report_price(self):
+        target = self.installed()
+        script = (
+            "import sys, json; sys.path.insert(0, '.ravdo/lib'); "
+            "from pathlib import Path; from ravdo import config, telemetry; "
+            "pages = json.loads(sys.argv[1]); "
+            "sys.exit(telemetry.main(['prices', '--apply'], config.load(Path.cwd()), "
+            "fetch=pages.__getitem__))"
+        )
+        from ravdo.telemetry import prices
+
+        pages = {url: fake_fetch()(url) for url in prices.PAGES.values()}
+        done = self.box.run([sys.executable, "-c", script, json.dumps(pages)], target)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        local = target / ".ravdo/data/telemetry_prices.local.json"
+        self.assertTrue(local.is_file(), done.stdout)
+        refreshed = local.read_bytes()
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        doctor = self.box.ravdo(target, "doctor")
+        self.assertEqual(doctor.returncode, 0, doctor.stdout + doctor.stderr)
+        for version, flags in (("0.1.1", ()), ("0.1.2", ("--force",))):
+            self.upgrade(target, "--from", str(self.source(version)), *flags)
+            self.assertEqual(local.read_bytes(), refreshed)
+            self.assertNotIn(".ravdo/data/telemetry_prices.local.json", self.lock(target)["files"])
+            self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        db = target / "telemetry/attempts.jsonl"
+        db.parent.mkdir(exist_ok=True)
+        db.write_text(
+            json.dumps(
+                {"id": "synthetic", "model": "claude-birch-5-5", "tokens": {"input": 1000000}}
+            )
+            + "\n"
+        )
+        done = self.box.ravdo(target, "telemetry", "report", "--by", "model", "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout)["model"][0]["cost_usd"], 2.0)
+
+    def test_legacy_refresh_moves_to_an_override(self):
+        target = self.installed()
+        seed = target / ".ravdo/data/telemetry_prices.json"
+        refreshed = json.dumps({"models": {"synthetic": {"input": 7.0}}}) + "\n"
+        seed.write_text(refreshed)
+        self.box.git(target, "commit", "-qam", "Legacy price refresh")
+        new = self.source("0.1.1")
+        self.upgrade(target, "--from", str(new))
+        self.assertEqual(
+            (target / ".ravdo/data/telemetry_prices.local.json").read_text(), refreshed
+        )
+        self.assertEqual(
+            seed.read_bytes(), (new / "framework/data/telemetry_prices.json").read_bytes()
+        )
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_seed_updates_normally_and_release_local_prices_are_never_installed(self):
+        old = self.source("0.1.0")
+        local_rel = ".ravdo/data/telemetry_prices.local.json"
+        (old / "framework/data/telemetry_prices.local.json").write_text('{"models": {}}')
+        target = self.box.existing_repo()
+        done = self.box.run(
+            [str(old / "framework/ravdo"), "init", str(target), "--yes"], self.box.base
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertFalse((target / local_rel).exists())
+        new = self.source("0.1.1")
+        seed = '{"models": {"synthetic": {"input": 9.0}}}\n'
+        (new / "framework/data/telemetry_prices.json").write_text(seed)
+        self.upgrade(target, "--from", str(new))
+        self.assertEqual((target / ".ravdo/data/telemetry_prices.json").read_text(), seed)
+        self.assertFalse((target / local_rel).exists())
 
 
 class AgentFilesTest(UpgradeTestCase):

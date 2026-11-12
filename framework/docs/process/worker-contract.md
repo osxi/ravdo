@@ -43,7 +43,8 @@ Rules:
 - Do not edit the task file (notes, criteria, status): the coordinator owns it during the slice.
   Put notes and criteria results in the handoff.
 - Commit on this branch with a clear message. Do not push, add remotes, merge to the main
-  branch, or mark the task Done.
+  branch, or mark the task Done. Codex workers also never rebase, merge or amend (the git
+  directory is read-only in their sandbox): the coordinator refreshes a stale branch.
 - Synthetic data only; no secrets, emails, names or home paths in files.
 - If you are blocked on a decision that is the human's, stop and say so in the handoff.
 

@@ -63,6 +63,7 @@ DEFAULTS: dict = {
         "max_codex": 1,
         # Capacity-error "continue" re-prompts, 10 minutes apart, before reporting.
         "codex_retry_cap": 6,
+        "codex_starts_per_hour": 2,  # launch refuses a Codex start over this; 0 disables the cap
         "wait_on_limits": True,
     },
     "licensing": {

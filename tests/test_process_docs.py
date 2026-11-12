@@ -91,6 +91,7 @@ class ProcessDocsTest(unittest.TestCase):
             ("policy", "wait_on_limits"),
             ("policy", "approval_table"),
             ("policy", "codex_retry_cap"),
+            ("policy", "codex_starts_per_hour"),
             ("gates", "debt_label"),
             ("gates", "threshold"),
         ):
@@ -122,6 +123,7 @@ class ProcessDocsTest(unittest.TestCase):
             "acceptance criterion",
             "HANDOFF COMPLETE",
             "reports/",
+            "never rebase, merge or amend",
             "Coordinator review:",
             "Review fixes",
             "not verified",
@@ -135,6 +137,7 @@ class ProcessDocsTest(unittest.TestCase):
             "policy.max_codex",
             "policy.wait_on_limits",
             "policy.codex_retry_cap",
+            "policy.codex_starts_per_hour",
         ):
             self.assertIn(f"`{key}`", body)
         for phrase in (

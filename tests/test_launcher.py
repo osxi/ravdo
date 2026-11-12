@@ -40,7 +40,7 @@ else:
 """)
         exe.chmod(0o755)
         with (
-            patch.object(worker, "task_title", return_value="Synthetic slice"),
+            patch.object(worker, "fetch_task", return_value={"title": "Synthetic slice"}),
             contextlib.redirect_stdout(io.StringIO()) as out,
         ):
             rc = worker.launch(
@@ -56,7 +56,7 @@ else:
 
     def test_missing_selection_is_reported_without_launching_herdr(self):
         with (
-            patch.object(worker, "task_title", return_value="Synthetic slice"),
+            patch.object(worker, "fetch_task", return_value={"title": "Synthetic slice"}),
             patch.object(launcher_herdr, "herdr") as herdr,
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):

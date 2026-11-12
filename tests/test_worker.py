@@ -95,6 +95,10 @@ FAKE_BOARD = """#!/bin/sh
 cat >/dev/null
 case "$1 $2" in
   "get RV-8") echo '{"task": {"id": "RV-8", "title": "Worker launch and watch"}}' ;;
+  "get RV-9") printf '%s\\n' '{"task": {"id": "RV-9", "title": "Asks first",
+    "body": "## Open questions\\n- [ ] Which provider?\\n- [~] Name? deferred\\n"}}' ;;
+  "get RV-10") printf '%s\\n' '{"task": {"id": "RV-10", "title": "Settled",
+    "body": "## Open questions\\n- [x] Which? A\\n- [~] Name? deferred\\n"}}' ;;
   *) echo '{"error": "no task"}'; exit 1 ;;
 esac
 """
@@ -292,6 +296,22 @@ class LaunchTest(WorkerTestBase):
             f"watch: .ravdo/ravdo worker watch rv8 {self.wt} {self.wt}/reports/rv-8-handoff.md", out
         )
         self.assertIn('task edit RV-8 -s "In Progress"', out)  # the claim stays a reminder
+
+    def test_launch_refuses_a_task_with_unanswered_open_questions(self):
+        rc, out, err = self.run_worker(
+            "launch", "9", "slug", "claude", "sonnet", "medium", "none", "n"
+        )
+        self.assertEqual(rc, 1, err)
+        self.assertIn("RV-9 has unanswered open questions", err)
+        self.assertIn("Which provider?", err)
+        self.assertNotIn("Name?", err)
+        self.assertEqual(self.calls(), [])
+
+    def test_launch_proceeds_when_questions_are_answered_or_deferred(self):
+        rc, out, err = self.run_worker(
+            "launch", "10", "slug", "claude", "sonnet", "medium", "none", "n"
+        )
+        self.assertEqual(rc, 0, err)
 
     def test_launch_of_a_provider_outside_project_agents_is_refused(self):
         (self.root / "ravdo.toml").write_text(
@@ -533,7 +553,7 @@ class LaunchTest(WorkerTestBase):
             (("launch", "8", "s", "claude", "mystery", "medium", "r", "n"), "models.allowed"),
             (("launch", "8", "s", "claude", "sonnet", "", "r", "n"), "effort"),
             (("launch", "x", "s", "claude", "sonnet", "medium", "r", "n"), "task number"),
-            (("launch", "9", "s", "claude", "sonnet", "medium", "r", "n"), "not found"),
+            (("launch", "99", "s", "claude", "sonnet", "medium", "r", "n"), "not found"),
             (("frobnicate",), "usage"),
         ):
             rc, out, err = self.run_worker(*args)

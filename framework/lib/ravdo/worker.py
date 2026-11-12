@@ -12,7 +12,16 @@ import sys
 import time
 from pathlib import Path
 
-from . import adapter, approvals, board_backend, config, launcher, monitor, notifier
+from . import (
+    adapter,
+    approvals,
+    board_backend,
+    config,
+    launcher,
+    monitor,
+    notifier,
+    open_questions,
+)
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
 FILES = FRAMEWORK / "worker"
@@ -73,13 +82,24 @@ def contract_template() -> str:
     return match.group(1).rstrip("\n")
 
 
-def task_title(cfg: config.Config, task_id: str) -> str | None:
+def fetch_task(cfg: config.Config, task_id: str) -> dict | None:
     try:
         task = board_backend.resolve(cfg).call("get", task_id)["task"]
     except board_backend.BackendError:
         return None
-    title = task.get("title") if isinstance(task, dict) else None
-    return title.strip() if isinstance(title, str) and title.strip() else None
+    return task if isinstance(task, dict) else None
+
+
+def open_question_refusal(task_id: str, task: dict) -> str | None:
+    """Launch waits for the operator: answered or deferred questions pass, open ones do not."""
+    pending = open_questions.unanswered(task.get("body"))
+    if not pending:
+        return None
+    listed = "; ".join(q["text"] for q in pending)
+    return (
+        f"{task_id} has unanswered open questions: {listed}. Ask them in the up-front "
+        "confirmation, then mark each answered [x] or deferred [~] in the task and launch again"
+    )
 
 
 def render_contract(
@@ -187,9 +207,14 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         return fail("an explicit effort is required; never rely on the tool's default")
     prefix = cfg.prefix
     task_id = f"{prefix}-{num}"
-    title = task_title(cfg, task_id)
-    if title is None:
+    task = fetch_task(cfg, task_id)
+    title = (task or {}).get("title")
+    title = title.strip() if isinstance(title, str) else ""
+    if not title:
         return fail(f"task {task_id} not found on the board", 1)
+    refusal = open_question_refusal(task_id, task)
+    if refusal:
+        return fail(refusal, 1)
     refusal = codex_cap_refusal(cfg) if kind == "codex" else None
     if refusal:
         return fail(refusal, 1)

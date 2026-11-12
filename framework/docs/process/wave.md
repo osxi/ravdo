@@ -27,8 +27,12 @@ shared histories with the same project kind and stack; project scope is the defa
 With no usable history, the evidence says `no history: guideline pick`; review the tier
 against the work before proposing it.
 
-| Slice | Tier | Model | Effort | Provider | Evidence |
-| ----- | ---- | ----- | ------ | -------- | -------- |
+| Slice | Tier | Model | Effort | Provider | Evidence | Open questions |
+| ----- | ---- | ----- | ------ | -------- | -------- | -------------- |
+
+Take Open questions from `.ravdo/ravdo ready` and ask them in this same confirmation; a slice
+with an unanswered one is not launched until the operator answers or defers it
+([questions are asked up front](delegation.md#questions-are-asked-up-front)).
 
 Suggest counts distinct project/task slices per provider/model/effort, combining their
 sessions' cost and wall time. It backs off from size+category to size to all history when

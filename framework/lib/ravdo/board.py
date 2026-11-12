@@ -9,7 +9,7 @@ without a milestone the backend knows, or a problem the backend's validate repor
 import sys
 from pathlib import Path
 
-from . import board_backend, records
+from . import board_backend, open_questions, records
 from .taskshape import number, roadmap_id  # noqa: F401  (roadmap_id is part of this module's API)
 
 PRIO = {"high": 0, "medium": 1, "low": 2}
@@ -78,8 +78,10 @@ def _by_id(ts) -> list[dict]:
 
 
 def brief_line(t: dict) -> str:
-    """id, title, labels on one line."""
-    return f"{t['id']}  {t['title']}  {','.join(t['labels']) or '-'}"
+    """id, title, labels on one line; a task with unanswered open questions says so."""
+    asking = len(open_questions.unanswered(t.get("body")))
+    note = f"  [{asking} open question{'s' * (asking != 1)}]" if asking else ""
+    return f"{t['id']}  {t['title']}  {','.join(t['labels']) or '-'}{note}"
 
 
 def lanes(t: dict) -> list[str]:
@@ -159,6 +161,8 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
         return 1 if bad else 0
     for t in rows:
         print(f"{t['id']:>6}  {t.get('priority') or '-':<6} {','.join(lanes(t)):<14} {t['title']}")
+        for q in open_questions.unanswered(t.get("body")):
+            print(f"{'':>8}open question: {q['text']}")
     progress = [t for t in tasks.values() if t.get("status") == "In Progress"]
     for t in progress:
         print(f"{t['id']:>6}  (in progress) {t['title']}")
@@ -179,9 +183,11 @@ def main(argv: list[str], root: Path, label: str = DEBT, threshold: int = GATE_D
     if owed:
         due = "HUMAN GATE DUE" if gate_due(tasks, label, threshold) else f"gate at {threshold}"
         print(f"{label} {len(owed)} ({due}): " + ", ".join(t["id"] for t in owed))
+    asking = [t for t in rows if open_questions.unanswered(t.get("body"))]
     print(
         f"{len(rows)} ready, {len(progress)} in progress, "
         f"{sum(t.get('status') == 'Done' for t in tasks.values())}/{len(tasks)} done"
+        + (f", {len(asking)} with open questions (ask before launch)" if asking else "")
     )
     bad = problems(everything, known) + backend_problems
     for line in bad:

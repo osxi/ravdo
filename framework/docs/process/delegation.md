@@ -47,12 +47,26 @@ looks private. Workers never push in either mode.
 
 When `policy.approval_table` is true, show the human a table before spawning and wait for a go:
 
-| Task | Provider | Tier | Model | Effort | Ask-first hit? |
-| ---- | -------- | ---- | ----- | ------ | -------------- |
+| Task | Provider | Tier | Model | Effort | Ask-first hit? | Open questions |
+| ---- | -------- | ---- | ----- | ------ | -------------- | -------------- |
 
-One row per worker, models resolved from `models.tiers`. Record the provider, model and effort in
+One row per worker, models resolved from `models.tiers`. Fill Open questions from `ready`
+(it lists each unanswered one under its task), or write `none`. Record the provider, model and effort in
 the task notes when you claim it, and again in the CIR. Skip the table only when the config turns it
 off.
+
+## Questions are asked up front
+
+Ask every question once, in the approval table's confirmation, together with provider, model and
+effort. Answers go back into the task: mark each question `[x]` with the answer, or `[~]` with
+the reason it is deferred. `worker launch` refuses a task that still has an unanswered question,
+so nothing starts until the operator has answered or explicitly deferred it.
+
+Once a wave is running nobody asks anything: the coordinator adds no prompts and workers do not
+pause for answers. A worker that meets a decision outside its scope records it under Deviations,
+takes the safest choice inside its scope and continues. It stops only for a human-owned decision
+that blocks all progress, which the monitor reports as BLOCKED. Anything else the human should
+weigh waits for the next up-front confirmation.
 
 ## Provider rules
 

@@ -21,7 +21,10 @@ Task ids and roadmap ids are separate: the CLI assigns the former.
 <Failing test first, relevant full suite, check command and human inspection if needed.>
 
 ## Decisions
-<Applicable ADR/CDR ids and repository-relative paths; unresolved questions if any.>
+<Applicable ADR/CDR ids and repository-relative paths.>
+
+## Open questions
+- [ ] <A question only the operator can answer before launch; delete this section if none.>
 ```
 
 Pass the filled description with actual newlines as `--description`. Add each observable
@@ -48,6 +51,7 @@ Fill every field that has something real to say; leave the rest empty rather tha
 | Implementation Plan | Scope decisions and approach, written when the task is claimed (`--plan`). |
 | Implementation Notes | Running notes from the coordinator or worker: provider, model and effort at claim, deviations, hotspots (`--append-notes`). |
 | Final Summary | One line linking the CIR (`CIR-NNNN`) when the task is done, plus follow-up ids. |
+| Open questions | Checkbox lines under `## Open questions`: `- [ ]` unanswered, `- [x]` answered (answer after the question), `- [~]` deferred (reason after it). The coordinator asks the unanswered ones in the up-front confirmation; `ready` lists them and `worker launch` refuses the task until each is `[x]` or `[~]`. Workers never edit them. |
 | Definition of Done | The project defaults in `backlog/config.yml`; tick each at Done. Add task-specific items only when they differ. |
 
 Read back with `.ravdo/ravdo backlog task <task-id> --plain`, then run `.ravdo/ravdo ready`.

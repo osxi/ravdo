@@ -30,8 +30,9 @@ worker prerequisites; read worker reference docs only when the task needs them.
 
 Rules:
 - The task is the contract. Stay inside its scope; write follow-ups instead of widening it.
-- Decide choices inside the scope yourself and record them under Deviations in the handoff. Ask
-  only about something outside the scope.
+- Decide choices inside the scope yourself and record them under Deviations in the handoff. Do
+  not ask questions: the human answered them before launch. For a decision outside the scope,
+  record it under Deviations, take the safest choice inside the scope and continue.
 - Run project commands only through .ravdo/ravdo, unpiped.
 - Never kill processes by pattern (other worktrees are running). If a headless run hangs, run the
   suites one at a time to find the one that does.
@@ -46,7 +47,7 @@ Rules:
   branch, or mark the task Done. Codex workers also never rebase, merge or amend (the git
   directory is read-only in their sandbox): the coordinator refreshes a stale branch.
 - Synthetic data only; no secrets, emails, names or home paths in files.
-- If you are blocked on a decision that is the human's, stop and say so in the handoff.
+- Stop only for a human-owned decision that blocks all progress, and say so in the handoff.
 
 Handoff: write {handoff} (it lives in the gitignored reports/ directory, which is always writable
 and keeps "worktree clean" a reliable done-signal). It holds: changes (files), real verification
@@ -77,6 +78,9 @@ line and end the file with exactly one HANDOFF COMPLETE after the final commit.
 ## Notes for coordinators
 
 - Add task-specific context after the template, never by editing it per worker.
+- Ask no questions during a running wave. The task's open questions were answered or deferred
+  before launch (`worker launch` enforces it); see
+  [questions are asked up front](delegation.md#questions-are-asked-up-front).
 - A Codex worker gets the same text plus the extras in `delegation.md`. Count it against
   `policy.max_codex`.
 - With Herdr the message is sent into the worker's pane; without it, paste it into the worker's

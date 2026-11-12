@@ -17,6 +17,7 @@ NAMES = (
     "integration.md",
     "wave.md",
     "lessons.md",
+    "automation-audit.md",
 )
 KEY = re.compile(r"`(" + "|".join(config.DEFAULTS) + r")\.(?!toml)([a-z_]+)`")
 MODEL_WORDS = re.compile(r"\b(opus|sonnet|haiku|gpt[-\d.a-z]*|claude|gemini|o[134]-\w+)\b", re.I)
@@ -171,6 +172,40 @@ class ProcessDocsTest(unittest.TestCase):
             "assignee",
         ):
             self.assertIn(phrase, body)
+
+    def test_no_questions_are_asked_during_a_running_wave(self):
+        delegation = text("delegation.md")
+        self.assertIn("## Questions are asked up front", delegation)
+        for phrase in ("Deviations", "safest choice", "BLOCKED", "unanswered"):
+            self.assertIn(phrase, delegation)
+        contract = text("worker-contract.md")
+        self.assertIn("not ask questions", contract)
+        self.assertIn("safest choice inside the scope", contract)
+        self.assertIn("Ask no questions during a running wave", contract)
+
+    def test_approval_tables_show_open_questions(self):
+        for name in ("delegation.md", "wave.md"):
+            self.assertIn("Open questions", text(name), name)
+        template = (support.REPO / "framework" / "templates" / "task.md").read_text()
+        self.assertIn("## Open questions", template)
+
+    def test_automation_audit_classifies_every_step(self):
+        rows = [
+            [c.strip() for c in line.strip("|").split("|")]
+            for line in text("automation-audit.md").splitlines()
+            if line.startswith("|") and not line.startswith("| ---")
+        ][1:]
+        self.assertGreaterEqual(len(rows), 20)
+        for step, status, why in rows:
+            self.assertTrue(why, step)
+            self.assertRegex(
+                status,
+                r"^(automated|to automate \((F\d+|RV-\d+)\)|intentionally manual)$",
+                step,
+            )
+        text_ = text("automation-audit.md")
+        for step in ("Push to a remote", "worker close", "Merge, format"):
+            self.assertIn(step, text_)
 
     def test_wave_has_the_loop(self):
         body = text("wave.md")

@@ -12,8 +12,9 @@ USAGE = """usage: ravdo <command> [args]
        [--board-backend NAME]
                           install ravdo into dir (default .) and commit it; asks on a TTY
   init [dir] --self       set up the ravdo repo itself as a ravdo project
-  upgrade [--check] [--to vX] [--from path|url] [--force]
-                          move .ravdo/ to a newer release (refuses local edits)
+  upgrade [--check] [--to vX] [--from path|url] [--force] [--sync-agents]
+                          move .ravdo/ to a newer release (refuses local edits);
+                          --sync-agents re-syncs agent files to [project] agents
   doctor                  check tools, configuration, plugins and overrides
   config --json           the resolved ravdo.toml as JSON (for plugins)
   ready [--lane X] [--brief]   the ready list from the board (fails on board problems)

@@ -36,3 +36,22 @@ def upsert(path: Path, markers: tuple[str, str], body: str, header: str = "") ->
         return False
     path.write_text(text, encoding="utf-8")
     return True
+
+
+def remove(path: Path, markers: tuple[str, str], header: str = "") -> bool:
+    """Drop the block from the file; delete the file when only `header` (and blank lines) is left.
+    Returns True when the file changed or went away."""
+    if not path.exists():
+        return False
+    old = path.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"\n*" + re.escape(markers[0]) + r".*?" + re.escape(markers[1]) + r"\n?", re.S
+    )
+    text = pattern.sub("", old, count=1)
+    if text == old:
+        return False
+    if text.strip() in ("", header.strip()):
+        path.unlink()
+    else:
+        path.write_text(text.strip("\n") + "\n", encoding="utf-8")
+    return True

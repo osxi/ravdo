@@ -1,0 +1,37 @@
+---
+id: RV-136
+title: '[PRC-035] Codex start cap counts launches from any worktree'
+status: To Do
+assignee: []
+created_date: '2026-11-12 02:43'
+labels:
+  - P3
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies:
+  - RV-70
+priority: low
+type: feature
+ordinal: 133000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-70: starts are recorded under the checkout launch runs in, so a launch from a linked worktree counts separately.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Launching Codex from a linked worktree counts the same starts as launching from the main checkout
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

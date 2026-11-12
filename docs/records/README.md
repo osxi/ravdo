@@ -80,3 +80,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0055: RV-112 Backfill task types and DoD; reconcile Done tasks](cir/0055-rv-112-backfill-task-types-and-dod-reconcile-done-tasks.md)
 - [CIR-0056: RV-125 Coordinator owns the task file during a slice](cir/0056-rv-125-coordinator-owns-the-task-file-during-a-slice.md)
 - [CIR-0057: RV-113 worker finish verified against live Herdr](cir/0057-rv-113-worker-finish-verified-against-live-herdr.md)
+- [CIR-0058: RV-69 and RV-70 Codex git rule and start-rate cap](cir/0058-rv-69-and-rv-70-codex-git-rule-and-start-rate-cap.md)

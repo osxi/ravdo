@@ -19,6 +19,7 @@ when to write one: `docs/process/records.md`.
 
 - [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (accepted)
 - [CDR-0002: Preset selector and the recorded preset](cdr/0002-preset-selector-and-the-recorded-preset.md) (proposed; waiting on the human)
+- [CDR-0003: Applied telemetry prices are a local override](cdr/0003-applied-telemetry-prices-are-a-local-override.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -81,3 +82,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0056: RV-125 Coordinator owns the task file during a slice](cir/0056-rv-125-coordinator-owns-the-task-file-during-a-slice.md)
 - [CIR-0057: RV-113 worker finish verified against live Herdr](cir/0057-rv-113-worker-finish-verified-against-live-herdr.md)
 - [CIR-0058: RV-69 and RV-70 Codex git rule and start-rate cap](cir/0058-rv-69-and-rv-70-codex-git-rule-and-start-rate-cap.md)
+- [CIR-0059: RV-75 RV-74 RV-76 Dated model prices, report costs and durable refreshes](cir/0059-rv-75-rv-74-rv-76-dated-model-prices-report-costs-and-durable-refreshes.md)

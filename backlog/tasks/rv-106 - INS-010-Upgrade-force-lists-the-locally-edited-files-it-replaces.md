@@ -1,9 +1,11 @@
 ---
 id: RV-106
 title: '[INS-010] Upgrade --force lists the locally edited files it replaces'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv128'
 created_date: '2026-11-01 19:51'
+updated_date: '2026-11-12 02:44'
 labels:
   - P2
   - size-S

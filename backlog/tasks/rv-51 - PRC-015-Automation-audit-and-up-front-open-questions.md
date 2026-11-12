@@ -1,10 +1,11 @@
 ---
 id: RV-51
 title: '[PRC-015] Automation audit and up-front open questions'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv51'
 created_date: '2026-10-31 00:54'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-12 02:44'
 labels:
   - P1
   - size-M

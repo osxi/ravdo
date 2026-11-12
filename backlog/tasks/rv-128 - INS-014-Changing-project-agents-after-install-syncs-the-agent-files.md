@@ -1,9 +1,11 @@
 ---
 id: RV-128
 title: '[INS-014] Changing [project] agents after install syncs the agent files'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv128'
 created_date: '2026-11-09 04:03'
+updated_date: '2026-11-12 02:44'
 labels:
   - P2
   - size-S

@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import changelog, config, init, install, lock, migrations, versions
+from . import blocks, changelog, config, init, install, lock, migrations, versions
 
 Refused = install.Refused
 
@@ -30,6 +30,11 @@ def parse(argv: list[str]) -> argparse.Namespace:
         "--from", dest="source", help="a ravdo checkout or a git url (default: the lock's source)"
     )
     p.add_argument("--force", action="store_true", help="replace managed files edited locally")
+    p.add_argument(
+        "--sync-agents",
+        action="store_true",
+        help="re-sync the agent files with [project] agents at the installed version",
+    )
     p.add_argument("--label", help=argparse.SUPPRESS)  # the lock's source, set by the hand-over
     return p.parse_args(argv)
 
@@ -85,7 +90,15 @@ def hand_over(cfg: config.Config, args: argparse.Namespace) -> int:
         entry = src / "framework" / "ravdo"
         if not entry.is_file() or not (src / "framework" / "VERSION").is_file():
             raise Refused(f"{source} is not a ravdo release (no framework/ravdo and VERSION)")
-        flags = [f for f, on in (("--check", args.check), ("--force", args.force)) if on]
+        flags = [
+            f
+            for f, on in (
+                ("--check", args.check),
+                ("--force", args.force),
+                ("--sync-agents", args.sync_agents),
+            )
+            if on
+        ]
         cmd = [sys.executable, str(entry), "upgrade", "--label", label, *flags]
         # No bytecode in the release (it would mark its commit -dirty in the lock). The target
         # replaces this .ravdo/, so nothing here may run after it returns.
@@ -140,9 +153,11 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     order = versions.compare(new, old)
     if order < 0:
         raise Refused(f"v{new} is older than the installed v{old}; upgrade does not downgrade")
-    if order == 0:
+    if order == 0 and not args.sync_agents:
         print(f"ravdo: up to date (v{old})")
         return 0
+    if order and args.sync_agents:
+        raise Refused(f"--sync-agents works at the installed version v{old}; v{new} is a release")
     edited = drift(root, recorded.get("files", {}))
     local = root / lock.LOCAL_PRICES
     price_data = local.read_bytes() if local.is_file() else None
@@ -173,6 +188,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_bytes(price_data)
     init.apply_blocks(root, cfg)
+    drop_claude_block(root, cfg)
     try:
         applied = migrations.run(root, old, new)
     except ValueError as err:  # a malformed migration; the tree was clean, so git undoes it all
@@ -182,9 +198,26 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         ) from None
     lock.write(root, new, label, lock.source_commit(init.REPO))
     paths = sorted(install.changed_paths(root))
+    if args.sync_agents:
+        message = f"Sync ravdo agent files (v{old})"
+        install.commit(root, paths, message)
+        print(f"ravdo: synced agent files for {', '.join(cfg.get('project', 'agents'))}")
+        print(f"ravdo: {len(paths)} files changed, commit '{message}'")
+        return 0
     message = f"Upgrade ravdo v{old} -> v{new}"
     install.commit(root, paths, message)
     print("\n\n".join(notes(old, new)))
     print(f"ravdo: migrations applied: {', '.join(applied) or 'none'}")
+    if edited:
+        noun = "file" if len(edited) == 1 else "files"
+        print(f"ravdo: replaced {len(edited)} locally edited managed {noun}:{listing}")
+        print("ravdo: the previous contents are in the commit before the upgrade commit")
     print(f"ravdo: upgraded v{old} -> v{new} ({len(paths)} files, commit '{message}')")
     return 0
+
+
+def drop_claude_block(root: Path, cfg: config.Config) -> None:
+    """A project without claude has no ravdo block in CLAUDE.md: the block is removed, and the file
+    with it when nothing else is in it. Text outside the block stays."""
+    if "CLAUDE.md" not in init.agent_files(cfg.get("project", "agents")):
+        blocks.remove(root / "CLAUDE.md", blocks.MD, "# CLAUDE.md")

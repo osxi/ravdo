@@ -87,14 +87,22 @@ Day to day: `.ravdo/ravdo resume` prints where things stand, `.ravdo/ravdo tasks
 ```sh
 .ravdo/ravdo upgrade --check
 .ravdo/ravdo upgrade [--to vX.Y.Z] [--from path-or-url] [--force]
+.ravdo/ravdo upgrade --sync-agents [--from path-or-url]
 ```
 
 `--check` reports the installed and available versions, any managed files you edited and the
 changelog entries in between, and changes nothing. A real upgrade needs a clean tree. It replaces
 `.ravdo/`, refreshes the managed blocks, runs the migrations newer than your version in order, rewrites
 the lock and commits `Upgrade ravdo vA -> vB`. Your `ravdo.toml`, `docs/` and `backlog/` are left alone.
-If you edited a managed file the upgrade stops and lists it; `--force` overrides. In ravdo's own
+If you edited a managed file the upgrade stops and lists it; `--force` overrides and then lists the files it replaced (their old contents are in the commit before
+the upgrade commit). In ravdo's own
 repo it prints `self-hosted: nothing to upgrade`.
+
+After editing `[project] agents` in `ravdo.toml`, commit it and run `upgrade --sync-agents` (with
+`--from` when the install came from a local checkout). At the installed version it adds the selected
+agents' files, removes the others' worker files and `CLAUDE.md`'s ravdo block (the file too when
+nothing else is in it; your own text stays) and commits `Sync ravdo agent files`. A normal upgrade
+applies the same rule to a `CLAUDE.md` in a project without claude.
 
 ## FAQ
 

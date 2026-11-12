@@ -153,7 +153,10 @@ class UpgradeTest(UpgradeTestCase):
         self.assertEqual(self.commits(target)[0], "Tweak the task template")
         self.assertEqual(self.lock(target)["version"], "0.1.0")
 
-        self.upgrade(target, "--from", str(new), "--force")
+        forced = self.upgrade(target, "--from", str(new), "--force")
+        self.assertIn("replaced 1 locally edited managed file:", forced.stdout)
+        self.assertIn("  .ravdo/templates/task.md", forced.stdout)
+        self.assertIn("commit before the upgrade commit", forced.stdout)
         self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
         self.assertNotIn("local tweak", edited.read_text())
 
@@ -322,6 +325,61 @@ class AgentFilesTest(UpgradeTestCase):
         self.assertTrue((target / ".ravdo" / "worker" / "codex-worker.rules").is_file())
         self.assertIn("ravdo 0.1.1", (target / "AGENTS.md").read_text())
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+
+class SyncAgentsTest(UpgradeTestCase):
+    def install(self, agents):
+        old = self.source("0.1.0")
+        target = self.box.base / "synced"
+        done = self.box.run(
+            [str(old / "framework" / "ravdo"), "init", str(target), "--agents", agents],
+            self.box.base,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return target, old
+
+    def set_agents(self, target, agents):
+        toml = target / "ravdo.toml"
+        text = re.sub(r"(?m)^agents = .*$", f"agents = {json.dumps(agents)}", toml.read_text())
+        toml.write_text(text)
+        self.box.git(target, "commit", "-qam", "Change agents")
+
+    def test_sync_adds_the_files_of_a_newly_selected_agent(self):
+        target, old = self.install("codex")
+        self.set_agents(target, ["claude", "codex"])
+        done = self.upgrade(target, "--sync-agents", "--from", str(old))
+        self.assertIn("synced agent files", done.stdout)
+        self.assertTrue((target / "CLAUDE.md").is_file())
+        self.assertTrue((target / ".ravdo" / "worker" / "claude-settings.json").is_file())
+        self.assertEqual(self.lock(target)["version"], "0.1.0")
+        self.assertEqual(self.commits(target)[0], "Sync ravdo agent files (v0.1.0)")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_sync_removes_the_files_and_block_of_a_dropped_agent(self):
+        target, old = self.install("claude,codex")
+        self.set_agents(target, ["codex"])
+        self.upgrade(target, "--sync-agents", "--from", str(old))
+        self.assertFalse((target / "CLAUDE.md").exists())
+        self.assertFalse((target / ".ravdo" / "worker" / "claude-settings.json").exists())
+        self.assertTrue((target / ".ravdo" / "worker" / "codex-worker.rules").is_file())
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_a_claude_md_with_project_text_keeps_it_when_the_block_goes(self):
+        target, old = self.install("claude")
+        claude = target / "CLAUDE.md"
+        claude.write_text(
+            "# CLAUDE.md\n\nMy own rule.\n\n" + claude.read_text().split("\n\n", 1)[1]
+        )
+        self.box.git(target, "commit", "-qam", "Add a project rule")
+        self.set_agents(target, ["codex"])
+        self.upgrade(target, "--sync-agents", "--from", str(old))
+        self.assertIn("My own rule.", claude.read_text())
+        self.assertNotIn("ravdo:begin", claude.read_text())
+
+    def test_plain_upgrade_still_says_up_to_date(self):
+        target, old = self.install("codex")
+        done = self.upgrade(target, "--from", str(old))
+        self.assertIn("up to date", done.stdout)
 
 
 class SelfModeTest(unittest.TestCase):

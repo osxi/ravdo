@@ -1,11 +1,11 @@
 ---
 id: RV-123
 title: '[PRC-031] Record telemetry for slices the coordinator does itself'
-status: In Progress
+status: Done
 assignee:
   - '@rv123'
 created_date: '2026-11-09 01:12'
-updated_date: '2026-11-13 01:18'
+updated_date: '2026-11-13 01:26'
 labels:
   - P3
   - size-S
@@ -29,17 +29,17 @@ Found in the RV-25 human run 2026-11-08: the coordinator did RT-1 itself (allowe
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A slice the coordinator implements on main records an attempt (or an outcome-only record marked coordinator) tied to its task id
-- [ ] #2 telemetry suggest either uses or explicitly excludes coordinator slices, and the docs say which
+- [x] #1 A slice the coordinator implements on main records an attempt (or an outcome-only record marked coordinator) tied to its task id
+- [x] #2 telemetry suggest either uses or explicitly excludes coordinator slices, and the docs say which
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -49,3 +49,9 @@ Decided 2026-11-12: coordinator slices are recorded with source coordinator and 
 
 Wave 4 2026-11-12: claude sonnet high (worker rv123).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0063. telemetry coordinator <ID> records a coordinator slice; suggest excludes it. Reachable from a fresh start: yes, one CLI command after an inline slice. Follow-ups RV-145, RV-146.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -87,3 +87,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0061: RV-128 and RV-106 upgrade --sync-agents and the forced-upgrade list](cir/0061-rv-128-and-rv-106-upgrade-sync-agents-and-the-forced-upgrade-list.md)
 - [CIR-0062: RV-51 Automation audit and up-front open questions](cir/0062-rv-51-automation-audit-and-up-front-open-questions.md)
 - [CIR-0063: Coordinator slices recorded in telemetry](cir/0063-coordinator-slices-recorded-in-telemetry.md)
+- [CIR-0064: worker finish commits the board and records close-out](cir/0064-worker-finish-commits-the-board-and-records-close-out.md)

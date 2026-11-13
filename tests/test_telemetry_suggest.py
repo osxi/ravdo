@@ -140,6 +140,21 @@ class SuggestTest(unittest.TestCase):
         self.assertNotIn("opus", out)
         self.assertIn("no history: guideline pick", self.run_suggest("--lane", "docs")[1])
 
+    def test_coordinator_slices_are_excluded_by_source(self):
+        self.history(count=2)
+        self.history("opus", count=3)
+        for rec in self.db.load(store.ATTEMPTS).values():
+            if rec["model"] == "opus":  # a record that would otherwise pass every filter
+                self.db.append(store.ATTEMPTS, {**rec, "source": "coordinator"})
+        out = self.run_suggest()[1]
+        self.assertNotIn("opus", out)
+        self.assertIn("2 slices", out)
+
+    def test_recorded_coordinator_slices_never_become_history(self):
+        for n in range(3):
+            self.assertEqual(telemetry.main(["coordinator", f"AB-{n}"], self.cfg), 0)
+        self.assertIn("no history: guideline pick", self.run_suggest()[1])
+
     def test_missing_signals_are_unknown_not_success(self):
         self.history()
         self.db.path(store.OUTCOMES).unlink()

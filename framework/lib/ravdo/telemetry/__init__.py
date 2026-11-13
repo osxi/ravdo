@@ -18,6 +18,8 @@ USAGE = (
     "  harvest <ID>|--all                 one attempt record per session of this project\n"
     "  outcome <ID> <signal> <value>      signals: check_full, corrections, accepted, "
     "escalated_to, regression\n"
+    "  coordinator <ID> [--seconds N]     record a slice the coordinator did itself "
+    "(excluded from suggest)\n"
     "  prices [--apply]                   propose price changes from the public pages (network)\n"
     "  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, "
     "period (default: all)\n"
@@ -104,6 +106,20 @@ def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -
             return 2
         db.append(store.OUTCOMES, harvest.outcome_record(task, signal, value))
         print(f"{task} {signal} = {json.dumps(value)}")
+        return 0
+    if cmd == "coordinator" and rest:
+        task = rest[0].upper()
+        secs, extra = None, rest[1:]
+        if len(extra) == 2 and extra[0] == "--seconds" and extra[1].isdigit():
+            secs, extra = int(extra[1]), []
+        if extra or not cfg_set.task_from_branch(f"feat/{task.lower()}"):
+            print(
+                f"ravdo: usage: telemetry coordinator <{cfg.prefix}-N> [--seconds N]",
+                file=sys.stderr,
+            )
+            return 2
+        harvest.coordinator_run(cfg_set, db, task, secs)
+        print(f"{task} recorded as a coordinator slice")
         return 0
     if cmd == "report":
         dims = report.DIMENSIONS

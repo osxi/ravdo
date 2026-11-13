@@ -250,6 +250,43 @@ class TelemetryTest(unittest.TestCase):
         self.harvest()
         self.assertFalse(report.fold_outcomes(self.db)["AB-7"]["accepted"])
 
+    def test_coordinator_slice_records_an_attempt_and_acceptance_marked_coordinator(self):
+        rc, out, _ = run(self.cfg, ["coordinator", "ab-7", "--seconds", "90"])
+        self.assertEqual(rc, 0)
+        self.assertIn("AB-7", out)
+        attempt = self.db.load(store.ATTEMPTS)["coordinator:AB-7"]
+        self.assertEqual(
+            {k: attempt[k] for k in ("kind", "provider", "source", "task", "duration_s")},
+            {
+                "kind": "attempt",
+                "provider": "coordinator",
+                "source": "coordinator",
+                "task": "AB-7",
+                "duration_s": 90,
+            },
+        )
+        self.assertEqual((attempt["category"], attempt["size"]), ("CORE", "M"))
+        outcome = self.db.load(store.OUTCOMES)["AB-7:accepted"]
+        self.assertEqual((outcome["value"], outcome["source"]), (True, "coordinator"))
+        # Running it again changes nothing; a hand-set acceptance is never overwritten.
+        run(self.cfg, ["outcome", "AB-7", "accepted", "false"])
+        run(self.cfg, ["coordinator", "AB-7", "--seconds", "90"])
+        self.assertFalse(report.fold_outcomes(self.db)["AB-7"]["accepted"])
+        rows = json.loads(run(self.cfg, ["report", "--json"])[1])["provider"]
+        self.assertIn("coordinator", {r["provider"] for r in rows})
+
+    def test_coordinator_slice_rejects_bad_arguments(self):
+        for bad in (
+            ["coordinator"],
+            ["coordinator", "XX-7"],
+            ["coordinator", "AB-7", "--seconds", "x"],
+            ["coordinator", "AB-7", "--seconds"],
+            ["coordinator", "AB-7", "--oops"],
+        ):
+            with self.subTest(bad=bad):
+                self.assertEqual(run(self.cfg, bad)[0], 2)
+        self.assertFalse(self.db.path(store.ATTEMPTS).exists())
+
     def test_report_groups_by_each_dimension(self):
         self.harvest()
         run(self.cfg, ["outcome", "AB-7", "accepted", "true"])

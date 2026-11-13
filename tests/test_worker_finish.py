@@ -114,6 +114,7 @@ class FinishTest(unittest.TestCase):
         def spy(cwd, *a):
             if a[0] == "push":
                 pushed.append(a)
+                self.head_at_push = real(cwd, "log", "-1", "--format=%s")[1]
                 return 0, ""
             return real(cwd, *a)
 
@@ -334,6 +335,96 @@ class FinishTest(unittest.TestCase):
         rc, out, err = self.finish("RV-33", "--delete-branch", verb="close")
         self.assertEqual(rc, 0, err)
         self.assertEqual(git(self.root, "branch", "--list", "feat/rv-33-slug").strip(), "")
+
+    def dirty_board(self, extra=False):
+        """Board and records edits as the coordinator's hand or `records sync` leaves them."""
+        (self.root / "backlog/tasks").mkdir(parents=True, exist_ok=True)
+        (self.root / "docs/records/cir").mkdir(parents=True, exist_ok=True)
+        (self.root / "backlog/tasks/rv-33 - Slice.md").write_text("done\n")
+        (self.root / "docs/records/cir/0001-slice.md").write_text("cir\n")
+        if extra:
+            (self.root / "a.txt").write_text("unrelated edit\n")
+
+    def committed_files(self):
+        return git(self.root, "show", "--name-only", "--format=", "HEAD").splitlines()
+
+    def test_finish_commits_board_and_records_changes_and_leaves_a_clean_tree(self):
+        def cli(cfg, *args):
+            if args[0] == "format":
+                self.dirty_board()
+            return 0
+
+        self.fake_cli = cli
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+        self.assertEqual(
+            sorted(self.committed_files()),
+            ["backlog/tasks/rv-33 - Slice.md", "docs/records/cir/0001-slice.md"],
+        )
+        self.assertIn("RV-33", git(self.root, "log", "-1", "--format=%s"))
+        self.assertNotIn("commit the board and records", out)
+
+    def test_finish_commits_only_board_and_records_paths(self):
+        def cli(cfg, *args):
+            if args[0] == "format":
+                self.dirty_board(extra=True)
+            return 0
+
+        self.fake_cli = cli
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn("a.txt", self.committed_files())
+        self.assertEqual(git(self.root, "status", "--porcelain").strip(), "M a.txt")
+        self.assertIn("a.txt", out)  # the leftover is named, not hidden
+
+    def test_finish_without_board_changes_adds_no_commit(self):
+        before = git(self.root, "rev-list", "--count", "main").strip()
+        self.assertEqual(self.finish("RV-33")[0], 0)
+        merged = int(before) + 2  # the worker's commit and the merge commit
+        self.assertEqual(git(self.root, "rev-list", "--count", "main").strip(), str(merged))
+
+    def test_finish_commits_the_board_before_it_pushes(self):
+        def cli(cfg, *args):
+            if args[0] == "format":
+                self.dirty_board()
+            return 0
+
+        self.fake_cli = cli
+        rc, out, err = self.finish("RV-33", push=True)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.pushed, [("push",)])
+        self.assertIn("RV-33", self.head_at_push)
+        self.assertIn("board", self.head_at_push)
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+
+    def test_close_commits_board_and_records_changes(self):
+        self.merge_by_hand()
+        self.dirty_board()
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+        self.assertEqual(len(self.committed_files()), 2)
+
+    def test_a_project_without_docs_records_still_commits_the_board(self):
+        def cli(cfg, *args):
+            if args[0] == "format":
+                (self.root / "backlog").mkdir()
+                (self.root / "backlog/note.md").write_text("n\n")
+            return 0
+
+        self.fake_cli = cli
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.committed_files(), ["backlog/note.md"])
+
+    def test_failed_close_out_does_not_commit_the_board(self):
+        os.environ["FAKE_EXIT_FAILS"] = "1"
+        self.merge_by_hand()
+        self.dirty_board()
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 1)
+        self.assertIn("??", git(self.root, "status", "--porcelain"))
 
     def test_usage_and_unknown_task(self):
         self.assertEqual(self.finish()[0], 2)

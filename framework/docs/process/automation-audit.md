@@ -32,7 +32,7 @@ automation. Branch deletion stays opt-in too (`worker close --delete-branch`).
 | CIR | to automate (RV-139) | `records new cir` scaffolds; the content is copied from the handoff draft by hand |
 | File follow-ups | to automate (RV-140) | Written by hand from the handoff's Follow-ups |
 | Records index and tracker links | automated | `records sync`; `check` runs `records sync --check` |
-| Commit board and records changes after close-out | to automate (RV-141) | Run by hand today |
+| Commit board and records changes after close-out | automated | `worker finish` and `worker close` commit `backlog/` and `docs/records/` only; later CIR and Done edits are committed by hand |
 | Push to a remote | intentionally manual | Opt-in: `policy.push_after_integrate`; the human pushes by default |
 | Read the CI run after a push | to automate (RV-143) | Run by hand today; only matters when pushing is on |
 | Delete the merged branch | intentionally manual | Opt-in: `worker close --delete-branch`, enabled only by the human |

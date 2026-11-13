@@ -4,6 +4,7 @@ title: '[PRC-043] integration.md accepted values match telemetry outcome'
 status: To Do
 assignee: []
 created_date: '2026-11-12 03:00'
+updated_date: '2026-11-13 01:17'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Found closing Wave 3: integration.md step 6 says accepted takes first_pass, afte
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decided 2026-11-12 (human deferred to coordinator recommendation): accepted takes first_pass, after_rework or rejected; telemetry outcome changes to match integration.md. Implemented inside RV-82.
+<!-- SECTION:NOTES:END -->

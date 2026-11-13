@@ -4,7 +4,7 @@ title: '[CORE-047] Telemetry derived outcomes and the remaining outcome signals'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-13 01:17'
 labels:
   - P2
   - size-M
@@ -50,3 +50,9 @@ Failing tests first on a scratch git repo with synthetic merges.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decided 2026-11-12: accepted values become first_pass|after_rework|rejected (RV-144 folded in; keep reading legacy true/false records as first_pass/rejected).
+<!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: '[PRC-031] Record telemetry for slices the coordinator does itself'
 status: To Do
 assignee: []
 created_date: '2026-11-09 01:12'
-updated_date: '2026-11-09 03:58'
+updated_date: '2026-11-13 01:17'
 labels:
   - P3
   - size-S
@@ -40,3 +40,9 @@ Found in the RV-25 human run 2026-11-08: the coordinator did RT-1 itself (allowe
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decided 2026-11-12: coordinator slices are recorded with source coordinator and excluded from telemetry suggest by default; docs say so.
+<!-- SECTION:NOTES:END -->

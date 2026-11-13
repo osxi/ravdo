@@ -4,7 +4,7 @@ title: '[INS-005] Adopt ravdo in its first consuming project'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:22'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-13 01:17'
 labels:
   - P1
   - size-L
@@ -57,3 +57,9 @@ The project's full check gives the same result before and after; ready/records/b
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-12: claude opus high (ask-first opus-high-on-size-L). Consuming project and timing still to confirm before wave 3.
+<!-- SECTION:NOTES:END -->

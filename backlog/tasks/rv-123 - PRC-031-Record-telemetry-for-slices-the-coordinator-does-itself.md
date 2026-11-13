@@ -1,10 +1,11 @@
 ---
 id: RV-123
 title: '[PRC-031] Record telemetry for slices the coordinator does itself'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv123'
 created_date: '2026-11-09 01:12'
-updated_date: '2026-11-13 01:17'
+updated_date: '2026-11-13 01:18'
 labels:
   - P3
   - size-S
@@ -45,4 +46,6 @@ Found in the RV-25 human run 2026-11-08: the coordinator did RT-1 itself (allowe
 
 <!-- SECTION:NOTES:BEGIN -->
 Decided 2026-11-12: coordinator slices are recorded with source coordinator and excluded from telemetry suggest by default; docs say so.
+
+Wave 4 2026-11-12: claude sonnet high (worker rv123).
 <!-- SECTION:NOTES:END -->

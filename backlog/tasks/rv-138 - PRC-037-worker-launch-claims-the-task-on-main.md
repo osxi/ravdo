@@ -1,9 +1,11 @@
 ---
 id: RV-138
 title: '[PRC-037] worker launch claims the task on main'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv138'
 created_date: '2026-11-12 02:56'
+updated_date: '2026-11-13 01:18'
 labels:
   - P3
   - size-S
@@ -35,3 +37,9 @@ From the RV-51 automation audit (F1): launch prints the claim command and the co
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 4 2026-11-12: claude sonnet medium (worker rv138).
+<!-- SECTION:NOTES:END -->

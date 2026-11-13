@@ -17,7 +17,9 @@ conflicts inside a worker's branch.
    `check | tail && git commit`.
 6. Record outcomes: `.ravdo/ravdo telemetry outcome <ID> <signal> <value>` for `check_full`,
    `corrections`, `accepted` (`first_pass`, `after_rework` or `rejected`), `escalated_to`
-   (when you escalated) and `regression` (if a later slice finds one).
+   (when you escalated) and `regression` (if a later slice finds one). A slice you did yourself
+   has no worker to harvest: run `.ravdo/ravdo telemetry coordinator <ID>` instead of step 11;
+   `telemetry suggest` leaves such slices out.
 7. Confirm a user can reach the work from a fresh start before marking Done. If not, file a
    follow-up and say so in the CIR.
 8. Check off the criteria and the Definition of Done items, set the Final Summary to the CIR link

@@ -75,6 +75,17 @@ latest-id-wins, collection isolation, invalid input and unknown verbs.
 synthetic snapshot store. It also verifies harvest/report/outcome/check/test integration,
 privacy preservation, selection precedence, malformed results and nonfatal timing failures.
 
+## Slices the coordinator does itself
+
+A slice done inline on the main branch has no worker session to harvest. Record it with
+`.ravdo/ravdo telemetry coordinator <ID> [--seconds N]`: one attempt `coordinator:<ID>` with
+`provider` and `source` `coordinator`, the task's category and size, no tokens, and the duration
+if given; plus `accepted = true` with source `coordinator` unless an `accepted` outcome already
+exists (a hand-set or git-derived one is kept). Run it again to update the duration. `report`
+lists it under provider `coordinator`. `telemetry suggest` excludes every record whose `source`
+is `coordinator`, so no model pick is learned from slices where no worker ran; the other
+outcomes (`corrections`, `check_full`) still go through `telemetry outcome`.
+
 ## User store and sharing
 
 `ravdo telemetry share [--yes]` copies this project's records (attempts, outcomes, timings, read

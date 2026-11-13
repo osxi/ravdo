@@ -9,8 +9,9 @@ How a coordinator splits work across parallel workers. Every number, tier and li
 
 Delegate a task when it is self-contained: clear acceptance criteria, files that do not overlap with
 other running workers, and a check that can prove it. Do it yourself when it is a few lines, needs a
-judgment call from the human, or touches a hotspot another worker is editing. Never run more
-workers at once than `policy.max_workers`.
+judgment call from the human, or touches a hotspot another worker is editing. Record a slice you
+did yourself with `.ravdo/ravdo telemetry coordinator <ID>`; `telemetry suggest` ignores it. Never
+run more workers at once than `policy.max_workers`.
 
 **Hotspot rule**: never two workers on one hotspot. The list comes from `hotspots.files`; before
 spawning, check that no two tasks touch the same listed file. If they do, run them one after the

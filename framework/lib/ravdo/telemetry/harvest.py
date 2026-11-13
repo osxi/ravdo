@@ -7,6 +7,8 @@ from datetime import datetime
 from . import sources, store
 from .settings import Settings, git, label
 
+COORDINATOR = "coordinator"  # the `source` of records for slices without a worker
+
 SIGNALS = {
     "check_full": bool,
     "corrections": int,
@@ -71,6 +73,32 @@ def attempt_record(cfg: Settings, sess: sources.Session) -> dict:
     rec.update(cfg.task_meta(task) if task else {"category": "unknown", "size": "unknown"})
     rec.update(diff_shape(cfg, sess.branch) if task else {"subsystems": [], "hotspots_touched": 0})
     return rec
+
+
+def coordinator_attempt(cfg: Settings, task: str, secs: int | None) -> dict:
+    """The attempt for a slice the coordinator did itself on the base branch (no session log)."""
+    rec = {
+        "id": f"coordinator:{task}",
+        "kind": "attempt",
+        "provider": "coordinator",
+        "source": COORDINATOR,
+        "task": task,
+        "subsystems": [],
+        "hotspots_touched": 0,
+    }
+    if secs is not None:
+        rec["duration_s"] = secs
+    rec.update(cfg.task_meta(task))
+    return rec
+
+
+def coordinator_run(
+    cfg: Settings, db: store.AdapterStore, task: str, secs: int | None = None
+) -> None:
+    """Record the attempt, and acceptance unless an accepted outcome already exists."""
+    db.append(store.ATTEMPTS, coordinator_attempt(cfg, task, secs))
+    if f"{task}:accepted" not in db.load(store.OUTCOMES):
+        db.append(store.OUTCOMES, outcome_record(task, "accepted", True, COORDINATOR))
 
 
 def git_outcomes(cfg: Settings, db: store.AdapterStore, task: str) -> None:

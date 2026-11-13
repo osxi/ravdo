@@ -3,7 +3,7 @@
 import argparse
 from collections import defaultdict
 
-from . import prices, report, share, store
+from . import harvest, prices, report, share, store
 
 MIN_SLICES = 3
 
@@ -30,6 +30,8 @@ def slices(db, cfg, scope, lane):
     grouped = defaultdict(list)
     tags = share.tags(cfg)
     for rec in db.load(store.ATTEMPTS).values():
+        if rec.get("source") == harvest.COORDINATOR:
+            continue  # no worker ran, so there is no model choice to learn from
         if scope == "user" and any(
             rec.get("tags", {}).get(k) != tags[k] for k in ("kind", "stack")
         ):

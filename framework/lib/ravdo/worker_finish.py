@@ -2,13 +2,13 @@
 
 Order: merge --no-ff, unmerged-path check, format, check --full, record the check_full outcome,
 exit the agent, harvest telemetry (and share it when [telemetry] share = auto), remove the
-worktree, close the Herdr workspace, then push only when policy.push_after_integrate is true.
-Deleting the merged branch needs --delete-branch. The first failure stops the command with
-everything after it untouched. Judgment stays with the coordinator.
+worktree, close the Herdr workspace, commit the board and records changes, then push only when
+policy.push_after_integrate is true. Deleting the merged branch needs --delete-branch. The first
+failure stops the command with everything after it untouched. Judgment stays with the coordinator.
 
 `ravdo worker close <ID>` is the close-out half alone, for a worker merged by hand: it refuses an
-unmerged branch or a dirty worktree, then exits the agent, harvests, removes the worktree and
-closes the workspace.
+unmerged branch or a dirty worktree, then exits the agent, harvests, removes the worktree, closes
+the workspace and commits the board and records changes.
 """
 
 import json
@@ -30,8 +30,9 @@ USAGE = (
 LEFT = (
     "left for you: confirm a user can reach the work from a fresh start (reachability); "
     "commit the CIR from the handoff draft; file follow-ups with criteria and a milestone; "
-    "check off the criteria and mark the task Done; commit the board and records changes."
+    "check off the criteria and mark the task Done (then commit those board and records edits)."
 )
+BOARD_PATHS = ("backlog", "docs/records")  # the only paths the close-out commit may touch
 
 
 class Stop(Exception):
@@ -146,6 +147,29 @@ def close_out(
         print("note: no Herdr workspace matched the worktree; nothing to close")
 
 
+def commit_board(cfg: config.Config, task: str) -> None:
+    """Commit board and records changes in the main checkout; nothing else is ever staged.
+
+    The commit is limited to BOARD_PATHS (`git commit --only`), so an unrelated edit or an
+    already staged file stays out. Whatever remains dirty afterwards is named, not committed.
+    """
+    paths = [p for p in BOARD_PATHS if (cfg.root / p).exists()]  # git rejects a missing pathspec
+    code, text = git_run(cfg.root, "status", "--porcelain", "--", *paths)
+    if code:
+        raise Stop(f"git status failed: {text}")
+    if text:
+        step("stage board and records", git_run(cfg.root, "add", "-A", "--", *paths)[0])
+        code, text = git_run(
+            cfg.root, "commit", "--only", "-m", f"Close out {task}: board and records", "--", *paths
+        )
+        step("commit board and records", code, text)
+    else:
+        print("ok: no board or records changes to commit")
+    code, rest = git_run(cfg.root, "status", "--porcelain", "--untracked-files=no")
+    if rest:
+        print(f"left uncommitted outside the board and records:\n{rest}")
+
+
 def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     task, _num, name = parse_task(cfg, task)
     branch, wt = find_worker(cfg, task)
@@ -156,6 +180,7 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     if dirt:
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
     close_out(cfg, task, branch, wt, name, delete_branch)
+    commit_board(cfg, task)
 
 
 def keep_main_task_file(cfg: config.Config, task: str, unmerged: str) -> str:
@@ -205,6 +230,7 @@ def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
         run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),
     )
     close_out(cfg, task, branch, wt, name, delete_branch)
+    commit_board(cfg, task)
     if cfg.get("policy", "push_after_integrate") is True:
         code, text = git_run(cfg.root, "push")
         step("push (policy.push_after_integrate)", code, text)

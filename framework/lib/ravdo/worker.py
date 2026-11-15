@@ -186,6 +186,43 @@ def record_codex_start(cfg: config.Config) -> None:
         print(f"ravdo: worker: could not record the Codex start: {err}", file=sys.stderr)
 
 
+def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -> str | None:
+    """Claim the task on the base branch: In Progress, the assignee and the provider record, then
+    one commit of the task file alone. None on success, otherwise why it was not done.
+    """
+    root = str(cfg.root)
+    try:
+        branch = git_out(cfg.root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+        if branch != base:
+            return f"{root} is on {branch}, not {base}"
+        found = sorted((cfg.root / "backlog" / "tasks").glob(f"{task_id.lower()} - *.md"))
+        if len(found) != 1:
+            return f"expected one task file for {task_id}, found {len(found)}"
+        rel = found[0].relative_to(cfg.root).as_posix()
+        if git_out(cfg.root, "status", "--porcelain", "--", rel).strip():
+            return f"{rel} has uncommitted changes"
+        rc = board_backend.resolve(cfg).passthrough(
+            [
+                "task",
+                "edit",
+                task_id,
+                "-s",
+                "In Progress",
+                "-a",
+                f"@{name}",
+                "--append-notes",
+                record,
+            ]
+        )
+        if rc:
+            return f"the board's task edit exited {rc}"
+        git_out(cfg.root, "add", "--", rel)
+        git_out(cfg.root, "commit", "-q", "-m", f"Claim {task_id} for {name}", "--", rel)
+    except (adapter.AdapterError, OSError, RuntimeError) as err:
+        return str(err)
+    return None
+
+
 def launch(cfg: config.Config, args: list[str]) -> int:
     allow_mismatch = args[:1] == ["--allow-repo-mismatch"]
     if allow_mismatch:
@@ -246,7 +283,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     if kind == "codex":
         record_codex_start(cfg)
     print(f"launched {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
-    print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
+    record = f"Launched {name}: provider {kind}, model {model}, effort {effort}."
+    problem = claim(cfg, task_id, name, base, record)
+    if problem is None:
+        print(f"claimed {task_id} on {base} for @{name}")
+    else:
+        print(f"ravdo: worker: could not claim {task_id}: {problem}", file=sys.stderr)
+        print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
     print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
     return 0
 

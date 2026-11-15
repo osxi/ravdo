@@ -92,8 +92,14 @@ else:
 """
 
 FAKE_BOARD = """#!/bin/sh
-cat >/dev/null
+[ "$1" = cli ] || cat >/dev/null
 case "$1 $2" in
+  "capabilities "*) echo '{"protocol": 1, "name": "fake", "verbs": ["get"], "passthrough": true}' ;;
+  "cli task")
+    shift 2
+    echo "$@" >> "$FAKE_DIR/claims.log"
+    [ -n "$FAKE_CLI_FAILS" ] && { echo "boom" >&2; exit 1; }
+    echo "claimed" >> "$FAKE_REPO/backlog/tasks/rv-8 - worker.md" ;;
   "get RV-8") echo '{"task": {"id": "RV-8", "title": "Worker launch and watch"}}' ;;
   "get RV-9") printf '%s\\n' '{"task": {"id": "RV-9", "title": "Asks first",
     "body": "## Open questions\\n- [ ] Which provider?\\n- [~] Name? deferred\\n"}}' ;;
@@ -156,6 +162,7 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_CLOSE_FAILS",
             "FAKE_HERDR_095",
             "FAKE_FOCUS_LINKED",
+            "FAKE_CLI_FAILS",
         ):
             os.environ.pop(var, None)
 
@@ -295,7 +302,60 @@ class LaunchTest(WorkerTestBase):
         self.assertIn(
             f"watch: .ravdo/ravdo worker watch rv8 {self.wt} {self.wt}/reports/rv-8-handoff.md", out
         )
-        self.assertIn('task edit RV-8 -s "In Progress"', out)  # the claim stays a reminder
+        self.assertIn(
+            'task edit RV-8 -s "In Progress"', out
+        )  # no task file here: the manual claim line
+
+    def seed_task_file(self):
+        git(self.root, "config", "user.name", "t")
+        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
+        tasks = self.root / "backlog" / "tasks"
+        tasks.mkdir(parents=True)
+        (tasks / "rv-8 - worker.md").write_text("task\n")
+        (self.root / "other.txt").write_text("a\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "base")
+
+    def head_files(self):
+        done = subprocess.run(
+            ["git", "-C", str(self.root), "show", "--name-only", "--format=%s", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return done.stdout.split("\n")[0], done.stdout.split("\n")[1:]
+
+    def test_launch_claims_the_task_on_main_and_commits_only_the_task_file(self):
+        self.seed_task_file()
+        (self.root / "other.txt").write_text("b\n")  # unrelated dirt stays out of the claim
+        git(self.root, "add", "other.txt")
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        logged = (self.state / "claims.log").read_text()
+        for part in ("edit RV-8", "-s In Progress", "-a @rv8", "sonnet", "medium", "claude"):
+            self.assertIn(part, logged)
+        subject, files = self.head_files()
+        self.assertIn("RV-8", subject)
+        self.assertEqual([f for f in files if f], ["backlog/tasks/rv-8 - worker.md"])
+        self.assertNotIn("claim on main:", out)
+        self.assertIn("claimed RV-8", out)
+
+    def test_failed_claim_still_launches_and_prints_the_manual_command(self):
+        self.seed_task_file()
+        os.environ["FAKE_CLI_FAILS"] = "1"
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        self.assertIn("claim on main:", out)
+        self.assertIn("could not claim", err)
+        self.assertEqual(self.head_files()[0], "base")
+
+    def test_claim_is_skipped_when_the_checkout_is_not_on_the_base_branch(self):
+        self.seed_task_file()
+        git(self.root, "checkout", "-qb", "side")
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        self.assertFalse((self.state / "claims.log").exists())
+        self.assertIn("claim on main:", out)
 
     def test_launch_refuses_a_task_with_unanswered_open_questions(self):
         rc, out, err = self.run_worker(

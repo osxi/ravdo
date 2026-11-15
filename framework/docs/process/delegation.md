@@ -128,8 +128,8 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 worktree and branch (`feat/<prefix>-N-slug`, label `<prefix>-N`), installs the worker permissions
 (a local settings file, or for Codex `.codex/rules/worker.local.rules`; push, remote and `gh` denied), starts
 the agent (the kinds are in the command's usage) with an explicit model and effort, and sends the filled contract. The model must be in
-`models.allowed`. It prints the claim command and the watch line to arm a Monitor with. Claiming stays
-your step; see [Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; without it, launch uses the
+`models.allowed`. It claims the task and prints the watch line to arm a Monitor with; see
+[Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; without it, launch uses the
 focused one, or the main checkout's workspace when focus is on a worker workspace; a closed
 workspace moves focus to another project and breaks `--base main`) and `AGENT_NAME` (two parts of
 one task at once). On `agent_not_ready`, launch sends no keys and closes its new worker pane.
@@ -138,8 +138,12 @@ does not grant trust. See [worker folder trust](../../worker/README.md) for reco
 
 ### Claiming after launch
 
-Claim a task after `worker launch` returns, not before. Run the `claim on <base>:` line that launch
-prints, on the main branch, and copy it rather than typing the assignee by hand. The assignee is
+`worker launch` claims the task itself once the worker is running: on the base branch it sets In
+Progress, the assignee and a note with provider, model and effort, then commits the task file alone
+(`Claim RV-N for <name>`). No manual step. When it cannot (the checkout is not on the base branch,
+the task file has uncommitted changes, the board edit fails) the worker keeps running, launch says
+why on stderr and prints a `claim on <base>:` line; run that line on the main branch and copy it
+rather than typing the assignee by hand. The assignee is
 `@<prefix><N>` (`@rv124` for RV-124), or `@<AGENT_NAME>` when `AGENT_NAME` is set. Launch and `worker finish` derive the name the same way, and
 the watch line launch prints already carries it, so a copied claim line matches the worker.
 

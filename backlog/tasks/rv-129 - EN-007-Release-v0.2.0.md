@@ -51,5 +51,5 @@ Release 2026-11-21: done inline by the coordinator on main.
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-CIR-0066. v0.2.0 tagged at 3472f50 (includes RV-149); VERSION, CHANGELOG, shape snapshot, managed blocks, README with public clone URL. Push awaits the human.
+CIR-0066. v0.2.0 tagged at 3472f50 (includes RV-149); VERSION, CHANGELOG, shape snapshot, managed blocks, README with public clone URL. Pushed with the human's go.
 <!-- SECTION:FINAL_SUMMARY:END -->

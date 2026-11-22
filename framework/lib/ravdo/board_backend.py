@@ -62,14 +62,14 @@ class Backend(adapter.Adapter):
             return backlog_md.handle(self.cfg, verb, args, payload)
         return super().exchange(verb, args, payload)
 
-    def passthrough(self, extra: list[str]) -> int:
+    def passthrough(self, extra: list[str], stdin=None) -> int:
         """`ravdo backlog <extra>`: the backend's own CLI, when it has one."""
         if self.in_process:
-            return backlog_md.passthrough(self.cfg, extra)
+            return backlog_md.passthrough(self.cfg, extra, stdin)
         if not self.capabilities(complete=False).get("passthrough"):  # a CLI needs no verbs
             print(f"ravdo: board backend {self.name} has no CLI passthrough", file=sys.stderr)
             return 1
-        return plugins.run(self.path, ["cli", *extra], self.cfg)
+        return plugins.run(self.path, ["cli", *extra], self.cfg, stdin)
 
 
 def resolve(cfg: config.Config) -> Backend:

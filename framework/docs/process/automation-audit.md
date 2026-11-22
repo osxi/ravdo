@@ -14,7 +14,7 @@ automation. Branch deletion stays opt-in too (`worker close --delete-branch`).
 | ---- | ------ | --------------- |
 | Pick ready work, fork-gate and gate-due hints | automated | `ready` lists ready tasks, open questions, decisions, proposed records and `HUMAN GATE DUE` |
 | Up-front confirmation (provider, model, effort, open questions) | intentionally manual | The human's go is the one prompt; `ready` and `telemetry suggest` prefill it, `worker launch` refuses unanswered questions |
-| Claim the task on the main branch | to automate (RV-138) | `worker launch` prints the claim command; the coordinator runs it |
+| Claim the task on the main branch | automated | `worker launch` claims on the base branch (In Progress, assignee, provider/model/effort note) and commits the task file alone; it prints the command only when it cannot |
 | Worktree, workspace, agent start, contract | automated | `worker launch` |
 | Watch, BLOCKED/READY events, idle and gone detection | automated | `worker watch`, monitor and notifier adapters |
 | Approval prompts inside a wave | automated | `worker approve` answers by policy and escalates only what it cannot judge |

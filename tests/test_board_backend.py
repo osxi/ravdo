@@ -81,7 +81,9 @@ class BacklogMdShapeTest(unittest.TestCase):
             "## Acceptance Criteria\n<!-- AC:BEGIN -->\n"
             "- [x] #1 First\n- [ ] #2 Second\n<!-- AC:END -->\n"
         )
-        task = board_backend.for_root(root).call("get", "ab-3")["task"]
+        got = board_backend.for_root(root).call("get", "ab-3")
+        task = got["task"]
+        self.assertEqual(got["path"], "backlog/tasks/ab-3 - t.md")
         self.assertEqual(set(task), set(board_backend.FIELDS))
         self.assertEqual(
             {

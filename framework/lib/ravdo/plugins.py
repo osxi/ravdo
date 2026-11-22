@@ -84,7 +84,7 @@ def protocol_env(cfg: config.Config):
         os.unlink(tmp)
 
 
-def run(path: Path, args: list[str], cfg: config.Config) -> int:
+def run(path: Path, args: list[str], cfg: config.Config, stdin=None) -> int:
     """Run with the protocol env and return the exit code. Remove RAVDO_CONFIG afterward."""
     if not path.is_file():
         print(f"ravdo: {path}: no such file", file=sys.stderr)
@@ -94,7 +94,7 @@ def run(path: Path, args: list[str], cfg: config.Config) -> int:
         return 126
     with protocol_env(cfg) as env:
         try:
-            rc = subprocess.call([str(path), *args], env=env)
+            rc = subprocess.call([str(path), *args], env=env, stdin=stdin)
         except OSError as err:  # no shebang, bad interpreter
             print(f"ravdo: cannot run {path}: {err.strerror}", file=sys.stderr)
             return 126

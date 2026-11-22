@@ -5,8 +5,8 @@ AI coding agents: a backlog where each task is the contract, decision and implem
 `check` gate, a coordinator that delegates slices to Claude or Codex workers, human gates, and
 lessons written down as they happen.
 
-> Status: **0.1.0**, the first tagged release. ravdo develops itself; pin it with
-> `upgrade --to v0.1.0` and see [CHANGELOG](framework/CHANGELOG.md) for what each release changes.
+> Status: **0.2.0**. ravdo develops itself; pin a release with `upgrade --to v0.2.0` and see
+> [CHANGELOG](framework/CHANGELOG.md) for what each release changes.
 
 ## What you need
 
@@ -21,7 +21,7 @@ ravdo is not on your `PATH` and has no package to install. You run it from a clo
 install it *into* your project. After that the project carries its own copy.
 
 ```sh
-git clone <this repository's URL> ravdo
+git clone https://github.com/osxi/ravdo.git ravdo
 ravdo/framework/ravdo init my-project --yes
 cd my-project
 ```
@@ -32,7 +32,8 @@ what is missing and writes nothing. It installs no tools.
 `init` creates `my-project` if needed, copies the framework into `.ravdo/`, adds `ravdo.toml`, a
 seeded board and a managed block in `AGENTS.md` and `CLAUDE.md`, and commits it all as
 `Install ravdo`. Drop `--yes` on a terminal to be asked about name, task prefix, stack and agents.
-It never overwrites a file you have.
+It never overwrites a file you have. The detected stack picks a preset (Rust, Go, Godot 4, or a
+generic fallback) that fills in `[commands]`; `.ravdo/ravdo preset conformance` tests your own.
 
 From here on, inside the project, the entry is `.ravdo/ravdo`. Type that every time; there is no
 bare `ravdo` command unless you add `.ravdo` to your `PATH` yourself.

@@ -227,7 +227,7 @@ def cli(cfg: config.Config) -> list[str] | None:
     return [npx, "--yes", f"backlog.md@{cfg.get('board', 'backlog_version')}"] if npx else None
 
 
-def passthrough(cfg: config.Config, extra: list[str]) -> int:
+def passthrough(cfg: config.Config, extra: list[str], stdin=None) -> int:
     """`ravdo backlog <extra>`: the Backlog.md CLI, with task create guarded by the reservation."""
     command = cli(cfg)
     if command is None:
@@ -235,7 +235,7 @@ def passthrough(cfg: config.Config, extra: list[str]) -> int:
         return 1
 
     def run() -> int:
-        return subprocess.call([*command, *extra], cwd=cfg.root)
+        return subprocess.call([*command, *extra], cwd=cfg.root, stdin=stdin)
 
     if extra[:2] == ["task", "create"] and not any(f in extra[2:] for f in ("-h", "--help")):
         extra = [*extra[:2], *task_fields.create_args(extra[2:])]
@@ -264,6 +264,15 @@ def _cli_run(cfg: config.Config, args: list[str]) -> None:
         raise Failure(
             f"backlog {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}"
         )
+
+
+def task_path(root: Path, task_id: str) -> str | None:
+    """The task file's path relative to the project root (posix), or None."""
+    for _folder, path in _files(root, include_drafts=True):
+        parsed = _frontmatter(path.read_text(encoding="utf-8"))
+        if parsed and str(parsed[0].get("id", "")).upper() == task_id.upper():
+            return path.relative_to(root).as_posix()
+    return None
 
 
 def _get(root: Path, task_id: str) -> dict:
@@ -410,7 +419,7 @@ def handle(
         if verb == "list":
             return 0, {"tasks": list(load(root, include_drafts="--drafts" in args).values())}
         if verb == "get" and len(args) == 1:
-            return 0, {"task": _get(root, args[0])}
+            return 0, {"task": _get(root, args[0]), "path": task_path(root, args[0])}
         if verb == "create":
             return 0, {"task": create_task(cfg, payload)}
         if verb == "update-status" and len(args) == 2:

@@ -195,13 +195,16 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
         branch = git_out(cfg.root, "rev-parse", "--abbrev-ref", "HEAD").strip()
         if branch != base:
             return f"{root} is on {branch}, not {base}"
-        found = sorted((cfg.root / "backlog" / "tasks").glob(f"{task_id.lower()} - *.md"))
-        if len(found) != 1:
-            return f"expected one task file for {task_id}, found {len(found)}"
-        rel = found[0].relative_to(cfg.root).as_posix()
+        backend = board_backend.resolve(cfg)
+        rel = backend.call("get", task_id).get("path")
+        if not isinstance(rel, str) or not rel:
+            return f"the board gave no task file path for {task_id}"
+        target = (cfg.root / rel).resolve()
+        if not target.is_file() or not target.is_relative_to(cfg.root.resolve()):
+            return f"the board's task file path {rel!r} is not a file in the project"
         if git_out(cfg.root, "status", "--porcelain", "--", rel).strip():
             return f"{rel} has uncommitted changes"
-        rc = board_backend.resolve(cfg).passthrough(
+        rc = backend.passthrough(
             [
                 "task",
                 "edit",
@@ -212,7 +215,8 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
                 f"@{name}",
                 "--append-notes",
                 record,
-            ]
+            ],
+            stdin=subprocess.DEVNULL,
         )
         if rc:
             return f"the board's task edit exited {rc}"

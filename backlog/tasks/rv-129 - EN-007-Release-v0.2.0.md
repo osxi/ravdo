@@ -1,11 +1,11 @@
 ---
 id: RV-129
 title: '[EN-007] Release v0.2.0'
-status: In Progress
+status: Done
 assignee:
   - '@coordinator'
 created_date: '2026-11-09 04:03'
-updated_date: '2026-11-22 00:57'
+updated_date: '2026-11-22 01:03'
 labels:
   - P2
   - size-S
@@ -31,11 +31,11 @@ Collects the changes since v0.1.0 into a tagged release, as RV-26 did. Known so 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -47,3 +47,9 @@ CHANGELOG: board get returns an optional top-level path (RV-138); worker launch 
 
 Release 2026-11-21: done inline by the coordinator on main.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0066. v0.2.0 tagged at 3472f50 (includes RV-149); VERSION, CHANGELOG, shape snapshot, managed blocks, README with public clone URL. Push awaits the human.
+<!-- SECTION:FINAL_SUMMARY:END -->

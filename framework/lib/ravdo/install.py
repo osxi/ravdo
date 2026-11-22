@@ -39,6 +39,7 @@ KICKOFF = {
     "labels": ["P0", "size-M", "lane-human"],
     "milestone": "m-2",
     "priority": "high",
+    "type": "human",
     "body": '## Objective\nRun the kickoff with the human: say "run the kickoff" '
     "to an agent, which follows "
     "`.ravdo/docs/process/kickoff.md` (new or existing project).\n\n## Why (user value)\n"
@@ -56,6 +57,7 @@ MAKE_CHECK_GREEN = {
     "labels": ["P0", "size-S"],
     "milestone": "m-1",
     "priority": "high",
+    "type": "chore",
     "body": "## Objective\nPut the project's real format, lint and test commands "
     "in `ravdo.toml [commands]` "
     "and make `.ravdo/ravdo check` pass with them.\n\n## Why (user value)\nWorkers and the "

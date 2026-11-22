@@ -1,9 +1,11 @@
 ---
 id: RV-149
 title: '[INS-019] Fresh installs seed typed tasks and configure task types'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@coordinator'
 created_date: '2026-11-22 00:58'
+updated_date: '2026-11-22 01:02'
 labels:
   - P1
   - size-S
@@ -23,10 +25,10 @@ Found during RV-129: on a fresh `init --yes`, `ready` prints `board warning: PR-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fresh init --yes prints no board warning from ready
-- [ ] #2 Seeded tasks carry a type (kickoff: human, make check green: chore)
-- [ ] #3 board create accepts an optional type, passed through by every bundled backend and covered by board conformance
-- [ ] #4 The scaffolded Backlog.md config lists the task types the templates use
+- [x] #1 A fresh init --yes prints no board warning from ready
+- [x] #2 Seeded tasks carry a type (kickoff: human, make check green: chore)
+- [x] #3 board create accepts an optional type: Backlog.md keeps it, backends without types ignore it, and plugins.md says so (narrowed from "every backend, covered by conformance": the task shape has no type key)
+- [x] #4 The scaffolded Backlog.md config lists the task types the templates use
 <!-- AC:END -->
 
 ## Definition of Done

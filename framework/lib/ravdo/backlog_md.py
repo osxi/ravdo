@@ -296,6 +296,7 @@ def create_task(cfg: config.Config, payload: dict) -> dict:
         ("-m", payload.get("milestone")),
         ("--dep", ",".join(payload.get("dependencies", []))),
         ("--priority", payload.get("priority") or task_fields.priority(payload.get("labels", []))),
+        ("--type", payload.get("type")),
         ("-d", payload.get("body")),
     )
     args += [x for flag, value in pairs if value for x in (flag, value)]

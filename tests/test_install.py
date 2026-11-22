@@ -317,6 +317,19 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertIn("[HU-001] Kickoff", titles(existing))
         self.assertIn("[EN-001] Make check green", titles(existing))
 
+    def test_seeded_tasks_are_typed_and_ready_prints_no_board_warning(self):
+        """A fresh install's first `ready` is clean (RV-149)."""
+        existing = self.box.existing_repo()
+        self.install_ok(existing)
+        tasks = [p.read_text() for p in (existing / "backlog/tasks").glob("*.md")]
+        kickoff = next(text for text in tasks if "[HU-001]" in text)
+        green = next(text for text in tasks if "[EN-001]" in text)
+        self.assertIn("\ntype: human\n", kickoff)
+        self.assertIn("\ntype: chore\n", green)
+        self.assertIn('"human"', (existing / "backlog/config.yml").read_text())
+        ready = self.box.ravdo(existing, "ready")
+        self.assertNotIn("board warning", ready.stdout + ready.stderr)
+
 
 CLAUDE_ONLY = ("CLAUDE.md", ".ravdo/worker/claude-settings.json")
 CODEX_ONLY = (".ravdo/worker/codex-worker.rules",)

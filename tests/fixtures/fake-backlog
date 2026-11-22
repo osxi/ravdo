@@ -31,6 +31,8 @@ def main(argv: list[str]) -> int:
         lines += ["dependencies:"] + [f"  - {x}" for x in deps] if deps else ["dependencies: []"]
         for value in option(args, "--priority"):
             lines.append(f"priority: {value}")
+        for value in option(args, "--type"):
+            lines.append(f"type: {value}")
         body = "\n".join(option(args, "-d", "--description"))
         ac = "".join(f"- [ ] #{i} {c}\n" for i, c in enumerate(option(args, "--ac"), 1))
         text = "\n".join(lines) + "\n---\n\n## Description\n\n" + body + "\n"

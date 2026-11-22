@@ -114,7 +114,7 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 | `capabilities` | | `{"protocol": 1, "name", "verbs": [...], "passthrough": bool}` |
 | `list [--drafts]` | | `{"tasks": [task, ...]}`, archived tasks included and flagged |
 | `get <id>` | | `{"task": task}`, plus an optional `"path"` (the task file, relative to the root; `worker launch` commits it when claiming); an unknown id fails |
-| `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "criteria"?: [text], "body"?}` | `{"task": task}` |
+| `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "type"?, "criteria"?: [text], "body"?}` | `{"task": task}` |
 | `update-status <id> <status>` | | `{"task": task}` |
 | `validate` | | `{"problems": [text]}`: what only the backend can see |
 | `snapshot` (optional) | | `{"tasks", "milestones", "problems"}`: `list`, `milestones` and `validate` in one call; `ready` asks for it first and falls back to the three verbs when it fails |
@@ -125,7 +125,9 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 
 `create` is atomic: it takes the backend's lock, refuses a title whose roadmap id (`[EN-012]`)
 any task already uses (drafts and archived included) and writes the task. Statuses are exactly
-`To Do`, `In Progress` and `Done`; a backend maps its own states onto them.
+`To Do`, `In Progress` and `Done`; a backend maps its own states onto them. `type` (`feature`,
+`bug`, `chore`, `spike`, `docs` or `human`) is kept by a backend that types tasks, as Backlog.md
+does, and ignored by one that does not; it is not part of the task shape.
 
 `ravdo init` calls `init` once when it installs into a project, then seeds the first tasks
 (`[HU-001]` kickoff on `m-2`, plus `[EN-001]` on `m-1` for an existing project) through `create`.

@@ -18,7 +18,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: `worker launch` claims the task on the base branch in one task-file commit; `worker
   finish` and `close` commit `backlog/` and `docs/records/` after close-out, and keep main's task
   file on a task-file-only conflict; the coordinator rebases and merges Codex branches.
-- Board: `board get` may return an optional top-level `path` to the task file.
+- Board: `board get` may return an optional top-level `path` to the task file; `create` takes an
+  optional `type`. Fresh installs seed typed tasks and configure Backlog.md task types, so the
+  first `ready` no longer warns `has no type`.
 - Telemetry: cost per slice from tokens and prices; dated session model ids map to price keys;
   refreshed prices live in `telemetry_prices.local.json` and survive upgrade;
   `telemetry coordinator <ID>` records slices the coordinator does itself, and `suggest` ignores

@@ -5,6 +5,7 @@ import unittest
 
 import support  # noqa: F401
 from ravdo import config  # noqa: E402
+from ravdo.telemetry import harvest  # noqa: E402
 
 DOCS = support.REPO / "framework" / "docs" / "process"
 NAMES = (
@@ -237,9 +238,6 @@ class ProcessDocsTest(unittest.TestCase):
             "telemetry outcome",
             "check_full",
             "corrections",
-            "first_pass",
-            "after_rework",
-            "rejected",
             "escalated_to",
             "regression",
             "fresh start",
@@ -261,6 +259,17 @@ class ProcessDocsTest(unittest.TestCase):
         ):
             self.assertLess(body.index(early), body.index(late))
         self.assertIn("Exit the worker", body)
+
+    def test_integration_accepted_values_match_telemetry(self):
+        # RV-144: telemetry outcome (RV-82) is the source of truth; accepted is a bool signal.
+        self.assertIs(harvest.SIGNALS["accepted"], bool)
+        body = text("integration.md")
+        start = body.index("`accepted`")
+        end = body.index("`escalated_to`", start)
+        step = body[start:end]
+        self.assertIn("true or false", step)
+        self.assertNotIn("first_pass", body)
+        self.assertNotIn("after_rework", body)
 
     def test_integration_has_the_post_push_ci_step(self):
         body = text("integration.md")

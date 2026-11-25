@@ -16,7 +16,8 @@ conflicts inside a worker's branch.
 5. `.ravdo/ravdo format`, then `.ravdo/ravdo check --full`. Read the result line; never chain
    `check | tail && git commit`.
 6. Record outcomes: `.ravdo/ravdo telemetry outcome <ID> <signal> <value>` for `check_full`,
-   `corrections`, `accepted` (`first_pass`, `after_rework` or `rejected`), `escalated_to`
+   `corrections` (a count), `accepted` (true or false; first-pass means accepted with
+   `corrections` 0), `escalated_to`
    (when you escalated), `regression` (if a later slice finds one), `handoff_complete` and
    `human_intervention` (true or false); add `--jobs a,b` to a `check_full false`. Harvest
    derives `merged`, post-merge fixes and the merge's shape from git and keeps yours. A slice

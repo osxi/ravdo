@@ -1,11 +1,11 @@
 ---
 id: RV-82
 title: '[CORE-047] Telemetry derived outcomes and the remaining outcome signals'
-status: In Progress
+status: Done
 assignee:
   - '@rv82'
 created_date: '2026-10-31 04:42'
-updated_date: '2026-11-25 04:27'
+updated_date: '2026-11-25 04:54'
 labels:
   - P2
   - size-M
@@ -38,18 +38,18 @@ Failing tests first on a scratch git repo with synthetic merges.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 outcome accepts the three new signals and validates each value
-- [ ] #2 harvest derives merged and a post-merge fix count from a synthetic git history
-- [ ] #3 derived records never store file paths and never replace a coordinator record
+- [x] #1 outcome accepts the three new signals and validates each value
+- [x] #2 harvest derives merged and a post-merge fix count from a synthetic git history
+- [x] #3 derived records never store file paths and never replace a coordinator record
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -59,3 +59,9 @@ Claimed 2026-11-24: claude opus medium.
 
 Launched rv82: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0082 (docs/records/cir/0082-telemetry-derives-merged-post-merge-fixes-and-merge-shape-from-git.md). Follow-up RV-160.
+<!-- SECTION:FINAL_SUMMARY:END -->

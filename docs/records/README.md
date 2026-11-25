@@ -22,6 +22,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0003: Applied telemetry prices are a local override](cdr/0003-applied-telemetry-prices-are-a-local-override.md) (accepted)
 - [CDR-0004: Close-out commit paths come from an optional adapter paths capability](cdr/0004-close-out-commit-paths-come-from-an-optional-adapter-paths-capability.md) (accepted)
 - [CDR-0005: Install records a cleaned network origin URL as the lock source](cdr/0005-install-records-a-cleaned-network-origin-url-as-the-lock-source.md) (accepted)
+- [CDR-0006: Telemetry accepted stays a bool; first pass is accepted with zero corrections](cdr/0006-telemetry-accepted-stays-a-bool-first-pass-is-accepted-with-zero-corrections.md) (proposed; waiting on the human)
 
 
 ## Change implementation records

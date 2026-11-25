@@ -262,6 +262,21 @@ class ProcessDocsTest(unittest.TestCase):
             self.assertLess(body.index(early), body.index(late))
         self.assertIn("Exit the worker", body)
 
+    def test_preset_helper_files_convention_is_documented_and_used(self):
+        body = (DOCS / "presets.md").read_text(encoding="utf-8")
+        self.assertIn("## Helper files", body)
+        for phrase in (
+            "framework/presets/<name>/",
+            "sh .ravdo/presets/<name>/<tool>",
+            "Install copies all of",
+        ):
+            self.assertIn(phrase, body)
+        # The Godot preset is the reference use: its helper sits where the doc says and its
+        # commands call it the way the doc says.
+        godot = (support.REPO / "framework" / "presets" / "godot.toml").read_text(encoding="utf-8")
+        self.assertTrue((support.REPO / "framework" / "presets" / "godot" / "godot-tool").is_file())
+        self.assertIn('"sh .ravdo/presets/godot/godot-tool test"', godot)
+
     def test_lessons_cover_the_generic_rules(self):
         body = text("lessons.md")
         for phrase in (

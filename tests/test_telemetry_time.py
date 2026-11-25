@@ -190,5 +190,40 @@ class HarvestTimeTest(unittest.TestCase):
         self.assertIn("wrote 0", self.harvest()[1])
 
 
+class ReportSplitTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = make_project()
+        self.db = store.Store(self.cfg.root)
+
+    def add(self, ident, time=None):
+        rec = {"id": ident, "task": "AB-7", "model": "m", "duration_s": 60}
+        if time:
+            rec["time"] = time
+        self.db.append(store.ATTEMPTS, rec)
+
+    def test_report_averages_the_split_over_attempts_with_a_time_record(self):
+        from ravdo.telemetry import report
+
+        self.add("a", {"model_s": 60, "check_s": 120, "tools_s": 0, "idle_s": 600})
+        self.add("b", {"model_s": 180, "check_s": 0, "tools_s": 60, "idle_s": 0})
+        self.add("old")  # no time record: stays out of the averages
+        (row,) = report.summarize(self.db, "model", {})
+        self.assertEqual(row["attempts"], 3)
+        self.assertEqual(row["avg_model_minutes"], 2.0)
+        self.assertEqual(row["avg_check_minutes"], 1.0)
+        self.assertEqual(row["avg_tools_minutes"], 0.5)
+        self.assertEqual(row["avg_idle_minutes"], 5.0)
+        data = json.loads(run(self.cfg, ["report", "--json"])[1])
+        self.assertEqual(data["model"][0]["avg_idle_minutes"], 5.0)
+
+    def test_report_leaves_the_split_blank_without_any_time_record(self):
+        from ravdo.telemetry import report
+
+        self.add("old")
+        (row,) = report.summarize(self.db, "model", {})
+        for k in ("model", "check", "tools", "idle"):
+            self.assertIsNone(row[f"avg_{k}_minutes"])
+
+
 if __name__ == "__main__":
     unittest.main()

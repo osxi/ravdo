@@ -38,6 +38,20 @@ def group_cost(table: dict, items: list[dict]):
     return "unknown" if None in costs else round(sum(costs), 6)
 
 
+SPLIT = ("model", "check", "tools", "idle")
+
+
+def split_averages(items: list[dict]) -> dict:
+    """Average minutes per time-split part over attempts with a time record; blank when none."""
+    timed = [a["time"] for a in items if isinstance(a.get("time"), dict)]
+    return {
+        f"avg_{k}_minutes": (
+            round(sum(t.get(f"{k}_s", 0) for t in timed) / len(timed) / 60, 1) if timed else None
+        )
+        for k in SPLIT
+    }
+
+
 def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> list[dict]:
     table = prices.models() if rates is None else rates
     outcomes = fold_outcomes(db)
@@ -59,6 +73,7 @@ def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> li
                 "avg_minutes": round(
                     sum(a.get("duration_s", 0) for a in items) / len(items) / 60, 1
                 ),
+                **split_averages(items),
                 "accepted": f"{sum(decided)}/{len(decided)}",
                 "avg_corrections": round(sum(fixes) / len(fixes), 2) if fixes else None,
                 "regressions": sum(bool(o.get("regression")) for o in outs),

@@ -40,7 +40,10 @@ Price lookup prefers the exact model id, then tries the base id after removing a
 `-YYYYMMDD` or `-YYYY-MM-DD` session date. Other suffixes remain unpriced.
 Each report slice sums the attempts' worker and advisor costs using the current price file,
 in both table and JSON output. If any nonzero usage is unpriced, the slice shows `unknown`
-instead of a partial total. These are API-equivalent estimates, not subscription charges.
+instead of a partial total.
+`report` also shows `avg_model_minutes`, `avg_check_minutes`, `avg_tools_minutes` and
+`avg_idle_minutes`, averaged over attempts that have a `time` record; attempts without one stay
+out of the average, and a slice with none shows them blank (`null` in JSON), not zero. These are API-equivalent estimates, not subscription charges.
 The shipped seed is `.ravdo/data/telemetry_prices.json`. `telemetry prices --apply` writes
 `.ravdo/data/telemetry_prices.local.json`, which takes precedence for reports and suggestions.
 The local file is gitignored by `*.local.*` and does not dirty the worktree. Upgrade preserves

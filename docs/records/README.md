@@ -20,6 +20,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (accepted)
 - [CDR-0002: Preset selector and the recorded preset](cdr/0002-preset-selector-and-the-recorded-preset.md) (accepted)
 - [CDR-0003: Applied telemetry prices are a local override](cdr/0003-applied-telemetry-prices-are-a-local-override.md) (accepted)
+- [CDR-0004: Close-out commit paths come from an optional adapter paths capability](cdr/0004-close-out-commit-paths-come-from-an-optional-adapter-paths-capability.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -97,3 +98,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0071: RV-107 Upgrade messages: next step, unknown tag, one-round refusal](cir/0071-rv-107-upgrade-messages-next-step-unknown-tag-one-round-refusal.md)
 - [CIR-0072: RV-132 install.sh works through a symlink](cir/0072-rv-132-install-sh-works-through-a-symlink.md)
 - [CIR-0073: RV-131 doctor --offline and check.extra tools on PATH](cir/0073-rv-131-doctor-offline-and-check-extra-tools-on-path.md)
+- [CIR-0074: RV-148 and RV-147 Close-out paths from the adapters and worker commit](cir/0074-rv-148-and-rv-147-close-out-paths-from-the-adapters-and-worker-commit.md)

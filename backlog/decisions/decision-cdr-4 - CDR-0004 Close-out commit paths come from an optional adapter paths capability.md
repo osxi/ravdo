@@ -1,0 +1,1 @@
+../../docs/records/cdr/0004-close-out-commit-paths-come-from-an-optional-adapter-paths-capability.md

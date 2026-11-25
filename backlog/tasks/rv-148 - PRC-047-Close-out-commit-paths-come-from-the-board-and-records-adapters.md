@@ -1,11 +1,11 @@
 ---
 id: RV-148
 title: '[PRC-047] Close-out commit paths come from the board and records adapters'
-status: In Progress
+status: Done
 assignee:
   - '@rv148'
 created_date: '2026-11-13 01:28'
-updated_date: '2026-11-25 02:47'
+updated_date: '2026-11-25 03:15'
 labels:
   - P3
   - size-S
@@ -25,16 +25,16 @@ Follow-up from RV-141: BOARD_PATHS is the constant (backlog, docs/records).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A project with a non-default board or records location gets its paths committed by worker finish
+- [x] #1 A project with a non-default board or records location gets its paths committed by worker finish
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -42,6 +42,12 @@ Follow-up from RV-141: BOARD_PATHS is the constant (backlog, docs/records).
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv148: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0074. Close-out paths come from the adapters' optional paths capability (CDR-0004, proposed); new worker commit verb. Follow-ups RV-151, RV-152. Reachable: yes.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Open questions
 

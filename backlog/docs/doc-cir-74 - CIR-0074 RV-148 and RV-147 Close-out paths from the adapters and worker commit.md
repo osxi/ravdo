@@ -1,0 +1,1 @@
+../../docs/records/cir/0074-rv-148-and-rv-147-close-out-paths-from-the-adapters-and-worker-commit.md

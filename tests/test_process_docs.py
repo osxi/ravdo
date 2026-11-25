@@ -262,6 +262,30 @@ class ProcessDocsTest(unittest.TestCase):
             self.assertLess(body.index(early), body.index(late))
         self.assertIn("Exit the worker", body)
 
+    def test_integration_has_the_post_push_ci_step(self):
+        body = text("integration.md")
+        self.assertIn("## Post-push CI", body)
+        for phrase in (
+            "newest hosted CI run",
+            "failure",
+            "revert",
+            "canceled",
+            "superseded",
+            "Docs-only",
+            "backlog/",
+        ):
+            self.assertIn(phrase, body)
+
+    def test_lessons_carry_the_merge_and_busy_machine_lessons(self):
+        body = text("lessons.md")
+        for phrase in (
+            "share an allowlist file",
+            "conflict on merge",
+            "busiest stretch",
+            "full check",
+        ):
+            self.assertIn(phrase, body)
+
     def test_preset_helper_files_convention_is_documented_and_used(self):
         body = (DOCS / "presets.md").read_text(encoding="utf-8")
         self.assertIn("## Helper files", body)

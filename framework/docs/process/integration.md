@@ -43,7 +43,17 @@ conflicts inside a worker's branch.
     After you commit the CIR, tick the criteria and mark Done, `.ravdo/ravdo worker commit <ID>`
     commits those edits and fails, naming them, when anything else is left uncommitted.
 13. Push only per `policy.push_after_integrate` (default false: stop and let the human push).
-    When pushed, read the CI run for that commit before the next merge.
+    When pushed, follow [post-push CI](#post-push-ci) before the next merge.
+
+## Post-push CI
+
+After each push, read the newest hosted CI run for the pushed commit before the next merge.
+
+- **Failure:** fix it or revert the commit, then push the correction and read its run. Do not
+  merge on top of a red run.
+- **Canceled:** treat the run as superseded and read the newest run for the same commit or the
+  push that replaced it. A canceled run alone is not a pass and not a failure.
+- **Docs-only:** when the push touches only `backlog/` or docs paths, skip the wait.
 
 ## Scripted steps
 

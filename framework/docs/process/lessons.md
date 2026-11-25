@@ -22,3 +22,7 @@ Generic lessons about running the process. Project-specific lessons go in the pr
   telemetry, so a `/clear` between waves loses nothing. Read logs with targeted ranges.
 - **Contracts before spawning.** Shared interfaces and file ownership are written into the tasks
   first, not negotiated afterwards.
+- **Shared allowlist files.** Two parts of one task that share an allowlist file
+  conflict on merge. Give the shared file to one part, or merge the parts into one task.
+- **Keep merges off the busiest stretch.** Run the merge-time full check when the machine is
+  not busy with other workers, so its time budgets are not the thing that fails.

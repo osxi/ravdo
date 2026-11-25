@@ -1,13 +1,14 @@
 #!/bin/sh
 # Wrapper behind the Python preset's commands: sh .ravdo/presets/python/python-tool <command> [args]
 #   test    pytest when the project configures it, else python -m unittest discover
-#   lint    ruff check
-#   format  ruff format
+#   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
+#           or on PATH; otherwise a note on stderr and exit 0
+#   format  ruff format, with the same rule
 #   run     run the project's command, given by PYTHON_CLI (for example "mycli --help")
 #   shot    run PYTHON_CLI and capture its output to reports/shot/output.txt
 # Detection: pytest if pyproject.toml has [tool.pytest, or pytest.ini, tox.ini or conftest.py exists.
 # uv if uv.lock exists and uv is on PATH (commands run as `uv run ...`); otherwise the active
-# environment, so activate .venv first. PYTHON_TOOL_DRY=1 prints the command instead of running it.
+# environment, so activate .venv first. The interpreter is python3 when on PATH, else python. PYTHON_TOOL_DRY=1 prints the command instead of running it.
 # Extra arguments after the command go to the tool.
 set -eu
 
@@ -26,6 +27,22 @@ if [ -f uv.lock ] && command -v uv >/dev/null 2>&1; then
 elif [ -f uv.lock ] && [ -n "${PYTHON_TOOL_DRY:-}" ]; then
 	runner="uv run "
 fi
+
+# The interpreter: python under uv (uv run puts the project environment first), else python3
+# when on PATH, else python.
+if [ -n "$runner" ]; then
+	py=python
+elif command -v python3 >/dev/null 2>&1; then
+	py=python3
+else
+	py=python
+fi
+
+has_ruff() {
+	[ -f ruff.toml ] || [ -f .ruff.toml ] ||
+		{ [ -f pyproject.toml ] && grep -q '^\[tool\.ruff' pyproject.toml; } ||
+		command -v ruff >/dev/null 2>&1
+}
 
 go() {
 	if [ -n "${PYTHON_TOOL_DRY:-}" ]; then
@@ -47,15 +64,17 @@ launch() {
 case "$cmd" in
 test)
 	if has_pytest; then
-		launch python -m pytest "$@"
+		launch "$py" -m pytest "$@"
 	else
-		launch python -m unittest discover "$@"
+		launch "$py" -m unittest discover "$@"
 	fi
 	;;
 lint)
+	has_ruff || { echo "python-tool: ruff not configured; lint skipped" >&2; exit 0; }
 	launch ruff check "$@"
 	;;
 format)
+	has_ruff || { echo "python-tool: ruff not configured; format skipped" >&2; exit 0; }
 	launch ruff format "$@"
 	;;
 run)

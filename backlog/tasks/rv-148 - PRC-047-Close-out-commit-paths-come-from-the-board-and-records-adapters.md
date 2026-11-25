@@ -34,3 +34,7 @@ Follow-up from RV-141: BOARD_PATHS is the constant (backlog, docs/records).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Open questions
+
+- [x] How do adapters report their paths? An optional `paths` list in each adapter's capabilities answer; finish falls back to backlog and docs/records when absent; no protocol version bump; coordinator proposes a CDR (human 2026-11-24).

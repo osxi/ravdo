@@ -34,3 +34,7 @@ Follow-up from RV-60 (CIR-0016).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Open questions
+
+- [x] Ignore .records.lock in the managed .gitignore block or move it under reports/? Managed .gitignore block (human 2026-11-24).

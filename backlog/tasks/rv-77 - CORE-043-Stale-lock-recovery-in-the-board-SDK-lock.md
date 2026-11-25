@@ -35,3 +35,7 @@ Follow-up from RV-45.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Open questions
+
+- [x] How old must a leftover .board.lock be before it is reclaimed? 60 seconds (human 2026-11-24); keep it a named constant.

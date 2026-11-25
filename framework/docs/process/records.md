@@ -60,7 +60,7 @@ stdout, root working directory, `RAVDO_ROOT`, `RAVDO_PROTOCOL` and temporary res
 
 | Verb and arguments | Input object | Result object |
 | --- | --- | --- |
-| `capabilities` | `{}` | `protocol: 1`, `name: string`, `verbs: string[]` containing all six verbs; optional `index: relative path` |
+| `capabilities` | `{}` | `protocol: 1`, `name: string`, `verbs: string[]` containing all six verbs; optional `index: relative path`; optional `paths: relative path[]` (the records' files, committed by `worker finish`, `close` and `commit`; default `["docs/records"]`) |
 | `list [adr\|cdr\|cir]` | `{}` | `records: metadata[]`, optionally filtered by kind |
 | `get <id>` | `{}` | `record: metadata` plus `body: string`; missing id fails with `not-found` |
 | `create` | `kind`, nonempty single-line `title`; optional `body`, `date`, `prefix`, `status` strings | `record: metadata` plus `body: string` |

@@ -36,8 +36,10 @@ conflicts inside a worker's branch.
     path; read the CIR draft and follow-ups from there.
 12. Close out: `.ravdo/ravdo worker close <ID>` (steps 11 and 12 in one command; it refuses an
     unmerged branch or a dirty worktree). Deleting the merged branch needs `--delete-branch`, which
-    only the human enables. Both commands then commit the board and records changes (only
-    `backlog/` and `docs/records/`); edits you make after them, such as the CIR and Done, you commit.
+    only the human enables. Both commands then commit the board and records changes (only the
+    paths the board and records adapters advertise, by default `backlog/` and `docs/records/`).
+    After you commit the CIR, tick the criteria and mark Done, `.ravdo/ravdo worker commit <ID>`
+    commits those edits and fails, naming them, when anything else is left uncommitted.
 13. Push only per `policy.push_after_integrate` (default false: stop and let the human push).
     When pushed, read the CI run for that commit before the next merge.
 
@@ -51,7 +53,8 @@ changes; the merged branch is deleted only with `--delete-branch`. It harvests a
 handoff (copied to `reports/` in the main checkout, path printed) before removing the worktree, pushes only when `policy.push_after_integrate` is true, and stops
 at the first failure without cleaning up. A conflict leaves the merge for you to resolve; run
 the command again afterward. For a worker you merged by hand, `.ravdo/ravdo worker close <ID>`
-runs just the close-out half. It prints what remains: reachability, the CIR, follow-ups and Done.
+runs just the close-out half. It prints what remains: reachability, the CIR, follow-ups and Done;
+`.ravdo/ravdo worker commit <ID>` then commits those board and records edits.
 The Herdr calls it relies on (`agent exit`, `workspace list`, `workspace close <id> --group`) are
 listed in [delegation](delegation.md#launching-and-watching).
 

@@ -6,6 +6,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 ## Unreleased
 - Workers: `worker finish` and `close` copy the handoff to the main checkout's `reports/` and print
   its path before removing the worktree. No ravdo.toml key changed.
+- Workers: the close-out commit takes its paths from the board and records adapters' optional
+  `paths` capability (still protocol 1; default `backlog` and `docs/records`). New
+  `worker commit <ID>` commits the CIR, criteria and Done edits made after the close-out.
 
 ## 0.2.0
 - ravdo.toml keys: new `policy.codex_starts_per_hour` (default 2); `worker launch` refuses a Codex

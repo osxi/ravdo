@@ -1,10 +1,11 @@
 ---
 id: RV-134
 title: '[PRE-012] preset conformance with no argument finds a path-selected adapter'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv134'
 created_date: '2026-11-09 04:13'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 14:29'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-67: when init chose a bring-your-own preset executable by path
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 3): codex gpt-6.1-sol medium.
+
+Launched rv134: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -124,3 +124,6 @@ when to write one: `docs/process/records.md`.
 - [CIR-0095: Preset conformance fails on a missing helper file](cir/0095-preset-conformance-fails-on-a-missing-helper-file.md)
 - [CIR-0096: worker finish reads the hosted CI run after its push](cir/0096-worker-finish-reads-the-hosted-ci-run-after-its-push.md)
 - [CIR-0097: Done edits remind the coordinator to record a slice with no telemetry attempt](cir/0097-done-edits-remind-the-coordinator-to-record-a-slice-with-no-telemetry-attempt.md)
+- [CIR-0098: Telemetry records context size and cache reads and writes per attempt](cir/0098-telemetry-records-context-size-and-cache-reads-and-writes-per-attempt.md)
+- [CIR-0099: The Codex start cap counts launches from any worktree](cir/0099-the-codex-start-cap-counts-launches-from-any-worktree.md)
+- [CIR-0100: Node preset reads tool configs inside package.json](cir/0100-node-preset-reads-tool-configs-inside-package-json.md)

@@ -1,0 +1,1 @@
+../../docs/records/cir/0100-node-preset-reads-tool-configs-inside-package-json.md

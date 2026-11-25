@@ -8,6 +8,13 @@ does not give legal advice and does not choose a license for your project.
 Settings live in `ravdo.toml` under `[licensing]`: `licensing.mode`, `licensing.allowlist`,
 `licensing.check`, `licensing.registry`, `licensing.credits` and `licensing.third_party`.
 
+## At install
+
+`ravdo init` asks for the mode (`--license open|closed`), whether to run the check
+(`--license-check yes|no`, default no) and the allowlist (`--allowlist MIT,ISC`, default the table
+below). `--yes` takes the defaults. It writes the `[licensing]` block and, if absent, a starter
+`CREDITS.md`; an existing credits file is kept.
+
 ## What may come in
 
 Code, assets, fonts, data and dependencies from outside the project land only when:

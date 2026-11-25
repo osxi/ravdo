@@ -91,6 +91,7 @@ class InstallTestCase(unittest.TestCase):
             "ravdo.toml",
             "AGENTS.md",
             "CLAUDE.md",
+            "CREDITS.md",
             ".gitignore",
         )
         stray = [p for p in self.committed(target) if not p.startswith(ravdo_paths)]
@@ -399,6 +400,11 @@ class QuestionsTest(InstallTestCase):
         self.assertEqual(data["project"]["agents"], ["claude", "codex"])
         self.assertEqual(data["policy"]["push_after_integrate"], False)
         self.assertEqual(data["licensing"]["mode"], "open")
+        self.assertFalse(data["licensing"]["check"])
+        self.assertEqual(data["licensing"]["allowlist"][0], "MIT")
+        credits = (target / "CREDITS.md").read_text()
+        self.assertIn("# Credits", credits)
+        self.assertIn("CREDITS.md", self.committed(target))
         self.assertEqual(data["project"]["spelling"], "off")
 
     def test_no_stack_marker_selects_the_generic_preset(self):
@@ -417,7 +423,7 @@ class QuestionsTest(InstallTestCase):
         self.install_ok(
             target, "--name", "Nine Lives", "--prefix", "nl", "--stack", "go", "--kind", "cli",
             "--agents", "codex", "--push", "yes", "--spelling", "en-US", "--license", "closed",
-            "--board-backend", "backlog-md",
+            "--board-backend", "backlog-md", "--license-check", "yes", "--allowlist", "mit,ISC",
         )  # fmt: skip
         data = tomllib.loads((target / "ravdo.toml").read_text())
         self.assertEqual(
@@ -429,6 +435,22 @@ class QuestionsTest(InstallTestCase):
         )  # fmt: skip
         self.assertTrue(data["policy"]["push_after_integrate"])
         self.assertEqual(data["licensing"]["mode"], "closed")
+        self.assertTrue(data["licensing"]["check"])
+        self.assertEqual(data["licensing"]["allowlist"], ["MIT", "ISC"])
+        self.assertIn("closed", (target / "CREDITS.md").read_text())
+
+    def test_an_existing_credits_file_is_kept(self):
+        target = self.box.base / "credited"
+        target.mkdir()
+        (target / "CREDITS.md").write_text("# Mine\n")
+        self.install_ok(target, "--allow-dirty", "--yes")
+        self.assertEqual((target / "CREDITS.md").read_text(), "# Mine\n")
+
+    def test_license_check_flag_turns_the_check_on(self):
+        target = self.box.base / "checked"
+        self.install_ok(target, "--allow-dirty", "--yes", "--license-check", "yes")
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertTrue(data["licensing"]["check"])
 
     def test_bad_flags_are_refused_before_any_write(self):
         for flag, value in (("--prefix", "a1"), ("--stack", "cobol"), ("--push", "maybe")):

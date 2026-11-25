@@ -95,6 +95,10 @@ def parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--push", help="yes/no: push after integrating (default: no)")
     p.add_argument("--spelling", help="off or en-US (default: off)")
     p.add_argument("--license", help="open or closed (default: open)")
+    p.add_argument("--license-check", help="yes/no: run the licensing check (default: no)")
+    p.add_argument(
+        "--allowlist", help="comma list of allowed third-party licenses (default: MIT, ...)"
+    )
     p.add_argument("-y", "--yes", action="store_true", help="accept every default; never prompt")
     return p.parse_args(argv)
 
@@ -306,7 +310,7 @@ def answer_tables(a: init_questions.Answers, base_branch: str) -> dict:
         },
         "board": {"backend": a.backend},
         "policy": {"base_branch": base_branch, "push_after_integrate": a.push},
-        "licensing": {"mode": a.license},
+        "licensing": {"mode": a.license, "check": a.license_check, "allowlist": a.allowlist},
     }
 
 
@@ -321,6 +325,16 @@ def config_text(a: init_questions.Answers, base_branch: str, preset: presets.Pre
         f"{presets.header(preset.name)}\n"
     )
     return tomlwrite.dumps(data, header=header, comments={"commands": COMMANDS_NOTE})
+
+
+def credits_text(a: init_questions.Answers) -> str:
+    """The starter credits file: one line per registered third-party file, none yet."""
+    return (
+        f"# Credits\n\n{a.name} ships {a.license} (docs: .ravdo/docs/process/licensing.md).\n"
+        "List every registered third-party file here, one line each:\n"
+        "`- path: Author, License`. Allowed licenses: "
+        f"{', '.join(a.allowlist)}.\n\nNo third-party material yet.\n"
+    )
 
 
 def seed_tasks(cfg: config.Config, existing: bool) -> list[str]:
@@ -370,6 +384,9 @@ def install(target: Path, args: argparse.Namespace) -> int:
         written.append(plugins_readme.as_posix())
     (target / cfg.get("plugins", "dir")).mkdir(parents=True, exist_ok=True)
     written += init.scaffold_project(target, cfg, sync_records=not index_existed)
+    credits = cfg.get("licensing", "credits")
+    if init.write_if_missing(target / credits, credits_text(answers)):
+        written.append(credits)
     warnings = seed_tasks(cfg, existing)
     if not args.preset and preset.name != answers.stack:
         warnings.insert(0, f"no preset for stack {answers.stack} yet; used {preset.name}")

@@ -65,7 +65,8 @@ class PrefixTest(unittest.TestCase):
 def args(**over):
     base = dict(
         name=None, prefix=None, stack=None, kind=None, agents=None, push=None,
-        spelling=None, license=None, board_backend=None, yes=False,
+        spelling=None, license=None, license_check=None, allowlist=None,
+        board_backend=None, yes=False,
     )  # fmt: skip
     return SimpleNamespace(**{**base, **over})
 
@@ -88,6 +89,10 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(answers.agents, ["claude", "codex"])
         self.assertFalse(answers.push)
         self.assertEqual((answers.spelling, answers.license), ("off", "open"))
+        self.assertEqual(
+            (answers.license_check, answers.allowlist),
+            (False, ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"]),
+        )
         self.assertEqual(answers.backend, "backlog-md")
         self.assertEqual(answers.prefix, iq.default_prefix(target.name))
 
@@ -103,7 +108,8 @@ class CollectTest(unittest.TestCase):
         answers, ask = self.collect(
             project("go.mod"), tty=True, typed=["", "", "", "", "", ""],
             name="Nine Lives", prefix="nl", stack="python", kind="cli", agents="claude",
-            push="yes", spelling="en-US", license="closed", board_backend="flat",
+            push="yes", spelling="en-US", license="closed", license_check="yes",
+            allowlist="mit, ISC", board_backend="flat",
         )  # fmt: skip
         ask.assert_not_called()
         self.assertEqual(
@@ -114,21 +120,23 @@ class CollectTest(unittest.TestCase):
             (answers.push, answers.spelling, answers.license, answers.backend),
             (True, "en-US", "closed", "flat"),
         )
+        self.assertEqual((answers.license_check, answers.allowlist), (True, ["MIT", "ISC"]))
 
     def test_enter_accepts_every_default_on_a_tty(self):
         target = project("package.json")
-        answers, ask = self.collect(target, tty=True, typed=[""] * 9)
-        self.assertEqual(ask.call_count, 9)
+        answers, ask = self.collect(target, tty=True, typed=[""] * 11)
+        self.assertEqual(ask.call_count, 11)
         self.assertEqual(answers.stack, "node")
 
     def test_a_bad_answer_is_asked_again(self):
-        answers, _ = self.collect(project(), tty=True, typed=["", "", "x1", "zz"] + [""] * 7)
+        answers, _ = self.collect(project(), tty=True, typed=["", "", "x1", "zz"] + [""] * 9)
         self.assertEqual(answers.prefix, "ZZ")
 
     def test_bad_flags_are_refused(self):
         for flag, value in (
             ("prefix", "a"), ("stack", "cobol"), ("kind", "toy"), ("agents", "claude,bot"),
             ("push", "maybe"), ("spelling", "fr"), ("license", "free"),
+            ("license_check", "maybe"), ("allowlist", " , "),
         ):  # fmt: skip
             with self.subTest(flag), self.assertRaises(iq.BadAnswer):
                 self.collect(project(), **{flag: value})

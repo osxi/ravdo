@@ -3,10 +3,11 @@ id: RV-146
 title: >-
   [PRC-045] Remind the coordinator to record telemetry for a slice done without
   a worker
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv146'
 created_date: '2026-11-13 01:26'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 14:46'
 labels:
   - P3
   - size-S
@@ -42,4 +43,6 @@ Follow-up from RV-123: telemetry coordinator <ID> exists but nothing prompts it.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 4): claude haiku medium.
+
+Launched rv146: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

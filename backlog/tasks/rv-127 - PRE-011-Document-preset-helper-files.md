@@ -1,9 +1,11 @@
 ---
 id: RV-127
 title: '[PRE-011] Document preset helper files'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv127'
 created_date: '2026-11-09 04:01'
+updated_date: '2026-11-25 04:16'
 labels:
   - P2
   - size-S
@@ -35,3 +37,9 @@ Follow-up from RV-17: the Godot preset ships a helper script in framework/preset
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: claude haiku medium.
+<!-- SECTION:NOTES:END -->

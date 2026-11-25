@@ -73,6 +73,18 @@ are ignored (license findings are planned as one, RV-56). Errors are `{error, co
 The bundled TOML presets are served by `ravdo-preset-toml` (in process when bundled; the executable
 gives identical results). A bundled preset therefore passes the same suite as any adapter.
 
+## Helper files
+
+A preset that needs a script of its own (a wrapper around the project's tools, for example) keeps
+it in `framework/presets/<name>/`, beside `framework/presets/<name>.toml`. Install copies all of
+`framework/` to `.ravdo/`, so the directory lands at `.ravdo/presets/<name>/` with its file modes.
+The preset's `[commands]` call a helper as `sh .ravdo/presets/<name>/<tool> <args>`; `sh` runs the
+file, so it needs no executable bit. The Godot preset is the reference: `framework/presets/godot/godot-tool`
+is called as `sh .ravdo/presets/godot/godot-tool test`.
+
+Ravdo does not read the directory or check that a command's path exists. The convention belongs to
+the preset, and a preset that breaks it fails when its command runs.
+
 ## Conformance
 
 `ravdo preset conformance [name|path]` (default: the recorded preset, else `generic`) selects the

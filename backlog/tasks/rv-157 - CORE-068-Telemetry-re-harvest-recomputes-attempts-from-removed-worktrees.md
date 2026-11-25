@@ -4,6 +4,7 @@ title: '[CORE-068] Telemetry re-harvest recomputes attempts from removed worktre
 status: To Do
 assignee: []
 created_date: '2026-11-25 04:24'
+updated_date: '2026-11-25 05:08'
 labels:
   - P2
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-5
 dependencies: []
 priority: medium
+type: bug
 ordinal: 154000
 ---
 

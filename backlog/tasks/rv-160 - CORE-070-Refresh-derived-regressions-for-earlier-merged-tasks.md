@@ -4,6 +4,7 @@ title: '[CORE-070] Refresh derived regressions for earlier merged tasks'
 status: To Do
 assignee: []
 created_date: '2026-11-25 04:54'
+updated_date: '2026-11-25 05:08'
 labels:
   - P3
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-5
 dependencies: []
 priority: low
+type: feature
 ordinal: 157000
 ---
 

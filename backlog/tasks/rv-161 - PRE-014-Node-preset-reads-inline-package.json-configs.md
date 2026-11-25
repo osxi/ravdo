@@ -4,6 +4,7 @@ title: '[PRE-014] Node preset reads inline package.json configs'
 status: To Do
 assignee: []
 created_date: '2026-11-25 05:07'
+updated_date: '2026-11-25 05:08'
 labels:
   - P3
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-6
 dependencies: []
 priority: low
+type: feature
 ordinal: 158000
 ---
 

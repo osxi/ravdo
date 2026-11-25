@@ -465,8 +465,10 @@ def protocol_main(argv: list[str]) -> int:
         return passthrough(cfg, args)
     try:
         payload = json.loads(sys.stdin.read() or "{}") if verb in PAYLOAD_VERBS else None
-    except json.JSONDecodeError as error:
-        print(json.dumps({"error": f"stdin is not JSON: {error}"}))
+        if payload is not None and not isinstance(payload, dict):
+            raise ValueError("stdin must be one JSON object")
+    except ValueError as error:
+        print(json.dumps({"error": f"stdin is not valid JSON: {error}", "code": "invalid-input"}))
         return 1
     rc, out = handle(cfg, verb, args, payload)
     print(json.dumps(out))

@@ -49,6 +49,20 @@ class Suite(adapter_conformance.Suite):
             (p.returncode, json.loads(out or "{}")) for p, out in zip(procs, outs, strict=False)
         ]
 
+    def raw_create(self, text: str) -> tuple[int, dict]:
+        """One create whose stdin is `text` verbatim (not JSON-encoded): (exit code, output)."""
+        with plugins.protocol_env(self.backend.cfg) as env:
+            proc = subprocess.run(
+                [str(self.backend.path), "create"],
+                input=text,
+                capture_output=True,
+                text=True,
+                env=env,
+                cwd=self.backend.cfg.root,
+                timeout=120,
+            )
+        return proc.returncode, json.loads(proc.stdout or "{}")
+
     def payload(self, title: str, **extra) -> dict:
         base = {"title": title, "criteria": ["It works"]}
         if self.made.get("milestone"):
@@ -93,6 +107,18 @@ def checks(s: Suite) -> None:
         assert task["milestone"] == s.made["milestone"], task["milestone"]
         s.made["first"] = task
         return task["id"]
+
+    def malformed_stdin():
+        def refuse():
+            for text in ("not json", "{", "[1]"):
+                rc, out = s.raw_create(text)
+                assert rc == 1 and out.get("code") == "invalid-input" and out.get("error"), (
+                    text,
+                    rc,
+                    out,
+                )
+
+        adapter_conformance.unchanged(s, refuse)
 
     def get():
         first = s.made["first"]
@@ -185,6 +211,7 @@ def checks(s: Suite) -> None:
         ("create", create),
         ("get", get),
         ("duplicate roadmap id refused", duplicate),
+        ("malformed stdin is invalid-input", malformed_stdin),
         ("create with a dependency", dependency),
         ("update-status", update_status),
         ("list", listing),

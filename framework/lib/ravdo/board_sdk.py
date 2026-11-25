@@ -41,7 +41,11 @@ METHODS = {  # verb -> Board method
 
 
 class Failure(Exception):
-    """A call the board refuses; its message reaches the user."""
+    """A call the board refuses; its message reaches the user. `code` is an optional error code."""
+
+    def __init__(self, message: str = "", code: str | None = None):
+        super().__init__(message)
+        self.code = code
 
 
 class Board:
@@ -174,6 +178,17 @@ def need(args: list[str], count: int, usage: str) -> list[str]:
     return args
 
 
+def read_payload() -> dict:
+    """The JSON object on stdin; anything else is an invalid-input failure."""
+    try:
+        payload = json.loads(sys.stdin.read() or "{}")
+    except ValueError as err:
+        raise Failure(f"stdin is not valid JSON: {err}", "invalid-input") from None
+    if not isinstance(payload, dict):
+        raise Failure("stdin must be one JSON object", "invalid-input")
+    return payload
+
+
 def serve(board_class: type, argv: list[str] | None = None) -> None:
     """The entry point of a backend file: one verb per call, or `--conformance`. Exits."""
     argv = sys.argv[1:] if argv is None else argv
@@ -181,10 +196,10 @@ def serve(board_class: type, argv: list[str] | None = None) -> None:
         sys.exit(conformance(sys.argv[0]))
     verb, args = (argv[0], argv[1:]) if argv else ("", [])
     try:
-        payload = json.loads(sys.stdin.read() or "{}") if verb in PAYLOAD_VERBS else {}
+        payload = read_payload() if verb in PAYLOAD_VERBS else {}
         print(json.dumps(board_class().call(verb, args, payload)))
     except Failure as err:
-        print(json.dumps({"error": str(err)}))
+        print(json.dumps({"error": str(err), **({"code": err.code} if err.code else {})}))
         sys.exit(1)
     sys.exit(0)
 

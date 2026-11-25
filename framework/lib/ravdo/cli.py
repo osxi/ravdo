@@ -9,6 +9,7 @@ USAGE = """usage: ravdo <command> [args]
 
   init [dir] [--yes] [--allow-dirty] [--name N] [--prefix AB] [--stack S] [--kind K]
        [--agents A,B] [--push yes|no] [--spelling off|en-US] [--license open|closed]
+       [--license-check yes|no] [--allowlist MIT,ISC]
        [--board-backend NAME]
                           install ravdo into dir (default .) and commit it; asks on a TTY
   init [dir] --self       set up the ravdo repo itself as a ravdo project

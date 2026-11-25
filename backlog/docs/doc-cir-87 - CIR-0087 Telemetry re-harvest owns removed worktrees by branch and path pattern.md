@@ -1,0 +1,1 @@
+../../docs/records/cir/0087-telemetry-re-harvest-owns-removed-worktrees-by-branch-and-path-pattern.md

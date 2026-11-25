@@ -1,10 +1,11 @@
 ---
 id: RV-157
 title: '[CORE-068] Telemetry re-harvest recomputes attempts from removed worktrees'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv157'
 created_date: '2026-11-25 04:24'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 13:43'
 labels:
   - P2
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-30 (CIR-0079): Settings.owns() accepts only a live git worktre
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 1): claude sonnet medium.
+
+Launched rv157: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

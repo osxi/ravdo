@@ -42,4 +42,6 @@ Follow-up from RV-17: the Godot preset ships a helper script in framework/preset
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-24: claude haiku medium.
+
+Launched rv127: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -157,10 +157,25 @@ def agent_args(kind: str, model: str, effort: str) -> list[str]:
     ]
 
 
+def starts_path(cfg: config.Config) -> Path:
+    """The start record lives in the main checkout, so every linked worktree shares one cap."""
+    done = subprocess.run(
+        ["git", "-C", str(cfg.root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    common = Path(done.stdout.strip()) if done.returncode == 0 and done.stdout.strip() else None
+    if common is not None and common.name == ".git":
+        return common.parent / STARTS_FILE
+    return cfg.root / STARTS_FILE
+
+
 def recent_codex_starts(cfg: config.Config) -> list[float]:
     """Launch times within the last hour, oldest first; a missing or bad file is empty."""
     try:
-        times = json.loads((cfg.root / STARTS_FILE).read_text(encoding="utf-8"))
+        times = json.loads(starts_path(cfg).read_text(encoding="utf-8"))
         cutoff = time.time() - 3600
         return sorted(t for t in times if isinstance(t, (int, float)) and t > cutoff)
     except (OSError, ValueError, TypeError):
@@ -180,7 +195,7 @@ def codex_cap_refusal(cfg: config.Config) -> str | None:
 
 
 def record_codex_start(cfg: config.Config) -> None:
-    path = cfg.root / STARTS_FILE
+    path = starts_path(cfg)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(recent_codex_starts(cfg) + [time.time()]), encoding="utf-8")

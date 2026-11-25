@@ -1,9 +1,11 @@
 ---
 id: RV-155
 title: '[PRC-051] worker exit answers Claude''s background-tasks exit dialog'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv155'
 created_date: '2026-11-25 03:20'
+updated_date: '2026-11-25 03:54'
 labels:
   - P2
   - size-S
@@ -35,3 +37,9 @@ Found 2026-11-24 (RV-91): /exit opened 'Background work is running' (the worker'
 - [ ] #5 Follow-ups filed as tasks
 - [ ] #6 check --full is green
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: claude sonnet high. One worker also does RV-154 (same launcher code).
+<!-- SECTION:NOTES:END -->

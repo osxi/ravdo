@@ -3,10 +3,11 @@ id: RV-30
 title: >-
   [CORE-010] Telemetry: split attempt time into model, check/test, other tools
   and idle
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv30'
 created_date: '2026-10-30 20:24'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 03:54'
 labels:
   - P2
   - size-S
@@ -39,3 +40,9 @@ Port the time split from the source project: pair Claude and Codex tool calls by
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: claude opus medium.
+<!-- SECTION:NOTES:END -->

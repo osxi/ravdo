@@ -1,9 +1,11 @@
 ---
 id: RV-154
 title: '[PRC-050] worker launch confirms the contract was submitted'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv155'
 created_date: '2026-11-25 03:19'
+updated_date: '2026-11-25 03:54'
 labels:
   - P2
   - size-S
@@ -35,3 +37,9 @@ Found 2026-11-24 (RV-132, claude haiku): launch reported success but the contrac
 - [ ] #5 Follow-ups filed as tasks
 - [ ] #6 check --full is green
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: done by the RV-155 worker (claude sonnet high).
+<!-- SECTION:NOTES:END -->

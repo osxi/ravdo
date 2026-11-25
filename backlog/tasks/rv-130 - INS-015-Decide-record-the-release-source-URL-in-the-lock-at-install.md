@@ -1,10 +1,11 @@
 ---
 id: RV-130
 title: '[INS-015] Decide: record the release source URL in the lock at install'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv130'
 created_date: '2026-11-09 04:09'
-updated_date: '2026-11-25 03:37'
+updated_date: '2026-11-25 03:54'
 labels:
   - P2
   - size-S
@@ -41,5 +42,5 @@ Follow-up from RV-5 (CDR candidate). doctor's newer-release check needs a URL so
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Decided by the human 2026-11-24: record a cleaned network origin URL (https userinfo, query and fragment stripped; file paths and local remotes stay local). CDR-0005 accepted. AC #2 is ready for a worker.
+Claimed 2026-11-24: claude sonnet medium. Implement CDR-0005.
 <!-- SECTION:NOTES:END -->

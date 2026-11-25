@@ -54,8 +54,8 @@ allowed = ["opus", "sonnet", "haiku", "gpt-6.1-sol"]
 ask_first = ["xhigh", "max", "opus-high-on-size-L"]
 
 [policy]
-max_workers = 6
+max_workers = 3  # human 2026-11-24: at most 3 concurrent workers
 approval_table = true
-max_codex = 2
+max_codex = 0  # human 2026-11-24: Claude only for about a day; restore to 2 around 2026-11-25/26
 codex_starts_per_hour = 2  # human 2026-10-30: about 2 Codex starts per hour
 push_after_integrate = true  # coordinator pushes main after each integrated slice whose check --full is green

@@ -54,6 +54,18 @@ class RecordsStoreTest(unittest.TestCase):
             self.assertEqual(records.main(["sync", "--check"], self.root), 0)
         self.assertEqual(records.validate(self.root), [])
 
+    def test_check_passes_on_a_fresh_clone_without_the_disposable_views(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(records.main(["new", "adr", "Synthetic choice"], self.root), 0)
+        # A fresh clone keeps the committed store and Backlog links; gitignored views are gone.
+        shutil.rmtree(self.root / "reports")
+        self.assertEqual(records.validate(self.root), [])
+        self.assertFalse((self.root / "reports/records").exists(), "check must not repair")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(records.main(["sync"], self.root), 0)
+        self.assertTrue(list((self.root / "reports/records").glob("*.md")))
+        self.assertEqual(records.validate(self.root), [])
+
     def test_check_quick_gate_uses_the_store(self):
         cfg = config.load(self.root)
         out = io.StringIO()

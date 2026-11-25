@@ -1,0 +1,36 @@
+---
+id: RV-157
+title: '[CORE-068] Telemetry re-harvest recomputes attempts from removed worktrees'
+status: To Do
+assignee: []
+created_date: '2026-11-25 04:24'
+labels:
+  - P2
+  - size-S
+  - lane-core
+milestone: m-5
+dependencies: []
+priority: medium
+ordinal: 154000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-30 (CIR-0079): Settings.owns() accepts only a live git worktree, so once worker finish/close removes a worktree its transcripts are never harvested again. harvest --all on 2026-11-24 recomputed 3 sessions; RV-155 and RV-130 kept records with no time split although their transcripts still exist. Own a transcript by its recorded branch (feat/<prefix>-N-*) or the worktree root's path pattern, without storing paths.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 harvest --all recomputes the time split for a synthetic attempt whose worktree was removed but whose transcript remains
+- [ ] #2 No path is stored in the record
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

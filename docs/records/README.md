@@ -104,3 +104,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0076: RV-91 Ignore the .records.lock directory at the project root](cir/0076-rv-91-ignore-the-records-lock-directory-at-the-project-root.md)
 - [CIR-0077: Worker exit answers the background-work dialog; launch confirms submission](cir/0077-worker-exit-answers-the-background-work-dialog-launch-confirms-submission.md)
 - [CIR-0078: Install records a cleaned origin URL as the lock source](cir/0078-install-records-a-cleaned-origin-url-as-the-lock-source.md)
+- [CIR-0079: Telemetry splits attempt time into model, check/test, tools and idle](cir/0079-telemetry-splits-attempt-time-into-model-check-test-tools-and-idle.md)

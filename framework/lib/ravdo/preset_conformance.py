@@ -185,11 +185,18 @@ def main(cfg: config.Config, args: list[str]) -> int:
     if args[:1] != ["conformance"] or len(args) > 2:
         print(USAGE, file=sys.stderr)
         return 2
-    ref = args[1] if len(args) == 2 else (presets.selected(cfg) or "generic")
+    recorded = presets.selected(cfg) if len(args) == 1 else None
+    ref = args[1] if len(args) == 2 else (recorded or "generic")
     try:
         results = run(ref, cfg)
     except presets.PresetError as err:
         print(f"ravdo: {err}", file=sys.stderr)
+        if recorded:
+            print(
+                "ravdo: init records only the preset name. If it was selected by path, "
+                "pass its path: ravdo preset conformance <path>",
+                file=sys.stderr,
+            )
         return 1
     print(f"preset {ref}")
     for name, ok, detail in results:

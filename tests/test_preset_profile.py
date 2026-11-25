@@ -293,6 +293,14 @@ class InitWithAdapterTest(InstallTestCase):
         self.assertIn("Keep the widgets tidy.", (target / "AGENTS.md").read_text())
         done = self.box.ravdo(target, "doctor")
         self.assertIn("presets: synthetic selected at init", done.stdout)
+        done = self.box.ravdo(target, "preset", "conformance")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("unknown preset 'synthetic'", done.stderr)
+        self.assertIn("pass its path", done.stderr)
+        self.assertIn("ravdo preset conformance <path>", done.stderr)
+        done = self.box.ravdo(target, "preset", "conformance", str(FIXTURE))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertRegex(done.stdout, r"preset conformance: (\d+) of \1 passed")
 
     def test_a_failing_byo_executable_is_refused_before_any_write(self):
         for bad in (

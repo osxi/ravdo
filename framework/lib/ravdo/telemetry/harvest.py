@@ -66,6 +66,8 @@ def attempt_record(cfg: Settings, sess: sources.Session, timings: dict | None = 
     }
     # duration_s is active time (wall_s minus idle_s); wall_s is first-to-last timestamp.
     rec.update(timesplit.split(sess, timesplit.runs(timings or {}, task) if task else []))
+    if sess.context:  # absent when the log has no per-request usage
+        rec["context"] = sess.context
     if sess.advisor:  # absent for sessions without /advisor, so their records are unchanged
         rec["advisor"] = merge_advisor(sess.advisor)
     rec.update(cfg.task_meta(task) if task else {"category": "unknown", "size": "unknown"})

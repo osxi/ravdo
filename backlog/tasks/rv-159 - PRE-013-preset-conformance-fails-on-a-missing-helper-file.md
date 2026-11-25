@@ -1,10 +1,11 @@
 ---
 id: RV-159
 title: '[PRE-013] preset conformance fails on a missing helper file'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv159'
 created_date: '2026-11-25 04:25'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 14:46'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-127: presets.md now documents helpers under framework/presets/
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 4): claude sonnet medium.
+
+Launched rv159: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

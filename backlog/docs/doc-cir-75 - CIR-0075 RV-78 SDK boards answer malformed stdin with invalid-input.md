@@ -1,0 +1,1 @@
+../../docs/records/cir/0075-rv-78-sdk-boards-answer-malformed-stdin-with-invalid-input.md

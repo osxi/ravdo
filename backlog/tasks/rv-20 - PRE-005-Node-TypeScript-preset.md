@@ -1,10 +1,11 @@
 ---
 id: RV-20
 title: '[PRE-005] Node/TypeScript preset'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv20'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 04:57'
 labels:
   - P2
   - size-S
@@ -50,3 +51,9 @@ Fixture package.json install; commands wired from scripts.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: claude sonnet medium.
+<!-- SECTION:NOTES:END -->

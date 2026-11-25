@@ -3,10 +3,11 @@
 import hashlib
 import re
 
-from . import sources, store, timesplit
+from . import derive, sources, store, timesplit
+from .derive import COORDINATOR, outcome_record
 from .settings import Settings, git, label
 
-COORDINATOR = "coordinator"  # the `source` of records for slices without a worker
+COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 
 SIGNALS = {
     "check_full": bool,
@@ -14,7 +15,12 @@ SIGNALS = {
     "accepted": bool,
     "escalated_to": str,
     "regression": bool,
+    "handoff_complete": bool,
+    "merged": "commit",
+    "human_intervention": bool,
 }
+NOTE_MAX = 200
+NOTE_BAD = re.compile(r"[/\\~@]")  # paths and addresses stay out of the store
 
 
 def diff_shape(cfg: Settings, branch: str) -> dict:
@@ -93,30 +99,6 @@ def coordinator_run(
         db.append(store.OUTCOMES, outcome_record(task, "accepted", True, COORDINATOR))
 
 
-def git_outcomes(cfg: Settings, db: store.AdapterStore, task: str) -> None:
-    """accepted=true when the base branch has this task's merge or done commit subject."""
-    if db.load(store.OUTCOMES).get(f"{task}:accepted", {}).get("source") == "manual":
-        return
-    subjects = git(cfg.root, "log", cfg.base_branch, "--format=%s").splitlines()
-    pats = [
-        re.compile(p.replace("{id}", re.escape(task)), re.I) for p in (cfg.merge_re, cfg.done_re)
-    ]
-    if any(p.search(s) for p in pats for s in subjects):
-        db.append(store.OUTCOMES, outcome_record(task, "accepted", True, "git"))
-
-
-def outcome_record(task: str, signal: str, value, source: str = "manual") -> dict:
-    return {
-        "id": f"{task}:{signal}",
-        "kind": "outcome",
-        "task": task,
-        "signal": signal,
-        "value": value,
-        "source": source,
-        "at": store.now(),
-    }
-
-
 def run(
     cfg: Settings, db: store.AdapterStore, task: str | None, claude=None, codex=None
 ) -> tuple[int, int, int]:
@@ -133,8 +115,12 @@ def run(
         written += db.append(store.ATTEMPTS, rec)
         if rec["task"]:
             tasks.add(rec["task"])
-    for t in sorted(tasks):
-        git_outcomes(cfg, db, t)
+    # Derive from git even when no session is seen any more (the worktree is gone by then).
+    if task:
+        tasks.add(task)
+    else:
+        tasks.update(a["task"] for a in db.load(store.ATTEMPTS).values() if a.get("task"))
+    derive.run(cfg, db, tasks)
     return seen, written, skipped
 
 
@@ -146,6 +132,10 @@ def parse_value(signal: str, raw: str):
         if raw.lower() in ("false", "no", "0"):
             return False
         raise ValueError(f"{signal} takes true or false")
+    if kind == "commit":
+        if not COMMIT.match(raw.lower()):
+            raise ValueError(f"{signal} takes a commit id (7 to 40 hex digits)")
+        return raw.lower()
     if kind is int:
         if not raw.isdigit():
             raise ValueError(f"{signal} takes a whole number")
@@ -153,3 +143,35 @@ def parse_value(signal: str, raw: str):
     if label(raw) == "unknown":
         raise ValueError(f"{signal} takes a short model name")
     return raw
+
+
+def parse_flags(signal: str, value, flags: list[str]) -> dict:
+    """--attempt N, --note TEXT and --jobs a,b (failed jobs, only with check_full false)."""
+    out: dict = {}
+    if len(flags) % 2:
+        raise ValueError("each of --attempt, --note and --jobs takes a value")
+    for flag, raw in zip(flags[::2], flags[1::2], strict=True):
+        name = flag.removeprefix("--")
+        if name not in ("attempt", "note", "jobs") or not flag.startswith("--") or name in out:
+            raise ValueError(f"unknown or repeated flag {flag!r}")
+        if name == "attempt":
+            if not raw.isdigit() or int(raw) < 1:
+                raise ValueError("--attempt takes a whole number from 1")
+            out[name] = int(raw)
+        elif name == "note":
+            if (
+                not raw.strip()
+                or len(raw) > NOTE_MAX
+                or NOTE_BAD.search(raw)
+                or not raw.isprintable()
+            ):
+                raise ValueError(f"--note takes up to {NOTE_MAX} plain characters, no paths")
+            out[name] = raw.strip()
+        else:
+            if (signal, value) != ("check_full", False):
+                raise ValueError("--jobs goes only with check_full false")
+            jobs = [j.strip() for j in raw.split(",")]
+            if not all(jobs) or any(label(j) != j for j in jobs):
+                raise ValueError("--jobs takes comma-separated job names")
+            out[name] = jobs
+    return out

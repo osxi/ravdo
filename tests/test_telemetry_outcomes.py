@@ -1,0 +1,197 @@
+"""Outcome signals and flags, and outcomes derived from git at harvest time (RV-82)."""
+
+import subprocess
+import unittest
+
+import support  # noqa: F401
+from ravdo.telemetry import report, store
+from test_telemetry import git, make_project, run
+
+
+def outcomes(db) -> dict:
+    return db.load(store.OUTCOMES)
+
+
+class OutcomeSignalsTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = make_project()
+        self.db = store.Store(self.cfg.root)
+
+    def ok(self, *args):
+        rc, _, err = run(self.cfg, ["outcome", "AB-7", *args])
+        self.assertEqual(rc, 0, err)
+
+    def bad(self, *args):
+        with self.subTest(args=args):
+            self.assertEqual(run(self.cfg, ["outcome", "AB-7", *args])[0], 2)
+
+    def test_new_signals_validate_their_values(self):
+        self.ok("handoff_complete", "yes")
+        self.ok("human_intervention", "false")
+        self.ok("merged", "ABCDEF1234567")
+        self.assertEqual(
+            report.fold_outcomes(self.db)["AB-7"],
+            {"handoff_complete": True, "human_intervention": False, "merged": "abcdef1234567"},
+        )
+        self.bad("handoff_complete", "maybe")
+        self.bad("human_intervention", "2")
+        self.bad("merged", "xyz1234")
+        self.bad("merged", "abc12")
+        self.bad("merged", "a" * 41)
+
+    def test_manual_records_carry_source_coordinator_and_the_latest_wins(self):
+        self.ok("check_full", "false", "--jobs", "lint,test", "--attempt", "1")
+        self.ok("check_full", "true", "--attempt", "2", "--note", "flaky timing fixed")
+        rec = outcomes(self.db)["AB-7:check_full"]
+        self.assertEqual(
+            {k: rec.get(k) for k in ("value", "source", "attempt", "note", "jobs")},
+            {
+                "value": True,
+                "source": "coordinator",
+                "attempt": 2,
+                "note": "flaky timing fixed",
+                "jobs": None,
+            },
+        )
+
+    def test_failed_jobs_are_stored_as_labels(self):
+        self.ok("check_full", "false", "--jobs", "lint, test")
+        self.assertEqual(outcomes(self.db)["AB-7:check_full"]["jobs"], ["lint", "test"])
+
+    def test_flags_are_validated(self):
+        self.bad("check_full", "true", "--jobs", "lint")
+        self.bad("accepted", "false", "--jobs", "lint")
+        self.bad("check_full", "false", "--jobs", "../etc")
+        self.bad("check_full", "false", "--jobs", "")
+        self.bad("accepted", "true", "--attempt", "0")
+        self.bad("accepted", "true", "--attempt", "x")
+        self.bad("accepted", "true", "--note", "see /tmp/log")
+        self.bad("accepted", "true", "--note", "ask someone@example.com")  # privacy-ok
+        self.bad("accepted", "true", "--note", "x" * 201)
+        self.bad("accepted", "true", "--note")
+        self.bad("accepted", "true", "--oops", "1")
+        self.bad("accepted", "true", "--attempt", "1", "--attempt", "2")
+        self.assertFalse(self.db.path(store.OUTCOMES).exists())
+
+
+class DerivedOutcomesTest(unittest.TestCase):
+    """A scratch repo: AB-7 merged with --no-ff, then fixes and decoys on main."""
+
+    def setUp(self):
+        self.cfg = make_project()
+        self.db = store.Store(self.cfg.root)
+        root = self.cfg.root
+        git(root, "checkout", "-q", "feat/ab-7-thing")
+        (root / "src/extra.py").write_text("z\n")
+        git(root, "add", "-A")
+        git(root, "commit", "-qm", "Fix AB-7 typo before the merge")
+        git(root, "checkout", "-q", "main")
+        git(
+            root,
+            "merge",
+            "-q",
+            "--no-ff",
+            "-m",
+            "Merge branch 'feat/ab-7-thing'",
+            "feat/ab-7-thing",
+        )
+        self.merge = self.sha("HEAD")
+        for subject in ("Record AB-7: board", "Fix AB-70 parser", "Fix AB-7 crash after merge"):
+            git(root, "commit", "-q", "--allow-empty", "-m", subject)
+
+    def sha(self, ref):
+        return subprocess.run(
+            ["git", "-C", str(self.cfg.root), "rev-parse", ref],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    def harvest(self, arg="AB-7"):
+        empty = support.mkdtemp()  # no session logs at all: the worktree is long gone
+        return run(self.cfg, ["harvest", arg], claude=empty, codex=empty)
+
+    def test_harvest_derives_merged_shape_and_post_merge_fixes_without_sessions(self):
+        self.assertEqual(self.harvest()[0], 0)
+        folded = report.fold_outcomes(self.db)["AB-7"]
+        self.assertEqual(folded["merged"], self.merge)
+        self.assertEqual(folded["post_merge_fixes"], 1)
+        self.assertIs(folded["regression"], True)
+        self.assertEqual(folded["merge_subsystems"], ["lib"])
+        self.assertEqual(folded["merge_hotspots"], 1)
+        self.assertIs(folded["accepted"], True)
+        for rec in outcomes(self.db).values():
+            self.assertEqual(rec["source"], "auto")
+
+    def test_no_fix_after_merge_means_no_regression(self):
+        git(self.cfg.root, "reset", "-q", "--hard", self.merge)
+        self.harvest()
+        folded = report.fold_outcomes(self.db)["AB-7"]
+        self.assertEqual((folded["post_merge_fixes"], folded["regression"]), (0, False))
+
+    def test_unmerged_task_gets_no_derived_regression(self):
+        git(self.cfg.root, "reset", "-q", "--hard", "HEAD~4")
+        self.harvest()
+        self.assertEqual(report.fold_outcomes(self.db).get("AB-7", {}), {})
+
+    def test_harvest_twice_writes_nothing_new(self):
+        self.harvest()
+        before = self.db.path(store.OUTCOMES).read_text()
+        self.harvest()
+        self.assertEqual(self.db.path(store.OUTCOMES).read_text(), before)
+
+    def test_derived_records_never_replace_coordinator_records(self):
+        run(self.cfg, ["outcome", "AB-7", "regression", "false"])
+        run(self.cfg, ["outcome", "AB-7", "merged", "1234567"])
+        run(self.cfg, ["outcome", "AB-7", "accepted", "false"])
+        self.harvest()
+        folded = report.fold_outcomes(self.db)["AB-7"]
+        self.assertEqual(
+            (folded["regression"], folded["merged"], folded["accepted"]),
+            (False, "1234567", False),
+        )
+        self.assertEqual(folded["post_merge_fixes"], 1)
+
+    def test_legacy_manual_source_is_kept_and_legacy_git_source_is_updated(self):
+        self.db.append(
+            store.OUTCOMES,
+            {
+                "id": "AB-7:merged",
+                "kind": "outcome",
+                "task": "AB-7",
+                "signal": "merged",
+                "value": "7654321",
+                "source": "manual",
+                "at": "2026-01-01T00:00:00Z",
+            },
+        )
+        self.db.append(
+            store.OUTCOMES,
+            {
+                "id": "AB-7:regression",
+                "kind": "outcome",
+                "task": "AB-7",
+                "signal": "regression",
+                "value": False,
+                "source": "git",
+                "at": "2026-01-01T00:00:00Z",
+            },
+        )
+        self.harvest()
+        folded = report.fold_outcomes(self.db)["AB-7"]
+        self.assertEqual((folded["merged"], folded["regression"]), ("7654321", True))
+
+    def test_all_derives_for_tasks_already_in_the_store(self):
+        self.db.append(store.ATTEMPTS, {"id": "claude:x", "kind": "attempt", "task": "AB-7"})
+        self.harvest("--all")
+        self.assertEqual(report.fold_outcomes(self.db)["AB-7"]["merged"], self.merge)
+
+    def test_derived_records_hold_no_paths(self):
+        self.harvest()
+        text = self.db.path(store.OUTCOMES).read_text()
+        for forbidden in ("src/", "big.py", "extra.py", str(self.cfg.root), "feat/"):
+            self.assertNotIn(forbidden, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

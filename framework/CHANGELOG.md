@@ -6,6 +6,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 ## Unreleased
 - Workers: `worker finish` and `close` copy the handoff to the main checkout's `reports/` and print
   its path before removing the worktree. No ravdo.toml key changed.
+- Install and upgrade: the managed `.gitignore` block now ignores the project-root
+  `.records.lock/` directory. No ravdo.toml key changed.
 
 ## 0.2.0
 - ravdo.toml keys: new `policy.codex_starts_per_hour` (default 2); `worker launch` refuses a Codex

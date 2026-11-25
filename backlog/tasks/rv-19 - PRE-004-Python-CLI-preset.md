@@ -56,4 +56,6 @@ Fixture pyproject install; commands wired.
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-24: claude sonnet medium.
+
+Launched rv19: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

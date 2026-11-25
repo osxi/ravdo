@@ -121,3 +121,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0092: check --jobs N gives each check job RAVDO_JOBS](cir/0092-check-jobs-n-gives-each-check-job-ravdo-jobs.md)
 - [CIR-0093: worker refresh rebases an idle worker's branch on the base](cir/0093-worker-refresh-rebases-an-idle-worker-s-branch-on-the-base.md)
 - [CIR-0094: Preset conformance says to pass the path of a path-selected preset](cir/0094-preset-conformance-says-to-pass-the-path-of-a-path-selected-preset.md)
+- [CIR-0095: Preset conformance fails on a missing helper file](cir/0095-preset-conformance-fails-on-a-missing-helper-file.md)

@@ -1,11 +1,11 @@
 ---
 id: RV-77
 title: '[CORE-043] Stale-lock recovery in the board SDK lock'
-status: In Progress
+status: Done
 assignee:
   - '@rv77'
 created_date: '2026-10-31 04:22'
-updated_date: '2026-11-25 02:28'
+updated_date: '2026-11-25 02:51'
 labels:
   - P3
   - size-S
@@ -25,16 +25,16 @@ Follow-up from RV-45.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a lock dir left by a killed process older than N seconds is reclaimed
+- [x] #1 a lock dir left by a killed process older than N seconds is reclaimed
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -42,6 +42,12 @@ Follow-up from RV-45.
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv77: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0069. Board SDK lock reclaims a lock dir older than 60s. Reachable: yes, every SDK board.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## Open questions
 

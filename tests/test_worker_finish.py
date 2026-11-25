@@ -64,6 +64,22 @@ else:
     print('{"result": {}}')
 """
 
+# A fake `gh`: logs its argv; prints the next canned `run list` answer from state/gh.json
+# (a list of JSON values, one per call, the last repeating); exits 1 (not logged in) without it.
+FAKE_GH = r"""#!/usr/bin/env python3
+import json, os, sys
+state = os.environ["FAKE_DIR"]
+with open(os.path.join(state, "gh_calls.jsonl"), "a") as fh:
+    fh.write(json.dumps(sys.argv[1:]) + "\n")
+path = os.path.join(state, "gh.json")
+if not os.path.exists(path):
+    print("To get started with GitHub CLI, please run: gh auth login", file=sys.stderr)
+    sys.exit(1)
+answers = json.load(open(path))
+print(json.dumps(answers.pop(0) if len(answers) > 1 else answers[0]))
+json.dump(answers, open(path, "w"))
+"""
+
 BACKGROUND_DIALOG = (
     "  Background work is running\n"
     "  The following will stop when you exit:\n\n"
@@ -127,6 +143,9 @@ class FinishTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
         for var in ("FAKE_EXIT_FAILS", "AGENT_NAME", "FAKE_HERDR_095", "FAKE_EXIT_DIALOG"):
             os.environ.pop(var, None)
+        gh = bin_dir / "gh"
+        gh.write_text(FAKE_GH)
+        gh.chmod(gh.stat().st_mode | stat.S_IXUSR)
         self.cli = []
         self.fail_cli = None
 
@@ -307,6 +326,122 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertEqual(self.pushed, [("push",)])
         self.assertFalse(self.wt.exists())
+
+    def with_upstream(self):
+        """Give main an upstream at the base commit, so a push has a known 'before'."""
+        remote = self.tmp / "remote.git"
+        git(self.tmp, "init", "-q", "--bare", str(remote))
+        git(self.root, "remote", "add", "origin", str(remote))
+        git(self.root, "push", "-q", "-u", "origin", "main")
+
+    def gh_answers(self, *answers):
+        (self.state / "gh.json").write_text(json.dumps(list(answers)))
+
+    def gh_calls(self):
+        path = self.state / "gh_calls.jsonl"
+        return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+    def finish_ci(self, wait=0.05, **kw):
+        with (
+            patch.object(worker_finish, "CI_POLL_SECONDS", 0),
+            patch.object(worker_finish, "CI_WAIT_SECONDS", wait),
+        ):
+            return self.finish("RV-33", push=True, **kw)
+
+    def test_push_reads_the_ci_run_for_the_pushed_commit(self):
+        self.with_upstream()
+        self.gh_answers(
+            [{"status": "in_progress", "conclusion": "", "url": "u/1", "name": "ci"}],
+            [{"status": "completed", "conclusion": "success", "url": "u/1", "name": "ci"}],
+        )
+        rc, out, err = self.finish_ci(wait=30)
+        self.assertEqual(rc, 0, err)
+        head = git(self.root, "rev-parse", "HEAD").strip()
+        call = self.gh_calls()[0]
+        self.assertEqual(call[:2], ["run", "list"])
+        self.assertEqual(call[call.index("--commit") + 1], head)
+        self.assertIn("CI passed", out)
+        self.assertIn("u/1", out)
+
+    def test_failed_ci_run_is_reported_and_fails_the_command(self):
+        self.with_upstream()
+        self.gh_answers([{"status": "completed", "conclusion": "failure", "url": "u/2"}])
+        rc, out, err = self.finish_ci()
+        self.assertEqual(rc, 1)
+        self.assertIn("CI failed", out + err)
+        self.assertIn("u/2", out + err)
+
+    def test_canceled_ci_run_is_neither_pass_nor_failure(self):
+        self.with_upstream()
+        value = "cancel" + "led"  # the spelling gh reports
+        self.gh_answers([{"status": "completed", "conclusion": value, "url": "u/3"}])
+        rc, out, err = self.finish_ci()
+        self.assertEqual(rc, 0, err)
+        self.assertIn("canceled", out)
+        self.assertNotIn("CI passed", out)
+
+    def test_missing_gh_says_ci_was_not_read(self):
+        self.with_upstream()
+        with patch.object(worker_finish.shutil, "which", lambda name: None):
+            rc, out, err = self.finish_ci()
+        self.assertEqual(rc, 0, err)
+        self.assertIn("CI was not read", out)
+        self.assertNotIn("CI passed", out)
+
+    def test_unauthenticated_gh_says_ci_was_not_read(self):
+        self.with_upstream()  # the fake gh exits 1 without answers
+        rc, out, err = self.finish_ci()
+        self.assertEqual(rc, 0, err)
+        self.assertIn("CI was not read", out)
+        self.assertNotIn("CI passed", out)
+
+    def test_no_run_before_the_wait_ends_says_ci_was_not_read(self):
+        self.with_upstream()
+        self.gh_answers([])
+        rc, out, err = self.finish_ci()
+        self.assertEqual(rc, 0, err)
+        self.assertIn("CI was not read", out)
+
+    def test_unfinished_run_at_the_deadline_is_not_a_pass(self):
+        self.with_upstream()
+        self.gh_answers([{"status": "in_progress", "conclusion": "", "url": "u/4"}])
+        rc, out, err = self.finish_ci()
+        self.assertEqual(rc, 0, err)
+        self.assertIn("CI was not read", out)
+        self.assertNotIn("CI passed", out)
+
+    def test_docs_only_push_skips_the_ci_wait(self):
+        (self.wt / "b.txt").unlink()
+        (self.wt / "backlog").mkdir()
+        (self.wt / "backlog" / "t.md").write_text("x\n")
+        (self.wt / "docs").mkdir()
+        (self.wt / "docs" / "d.md").write_text("x\n")
+        git(self.wt, "add", "-A")
+        git(self.wt, "commit", "-qm", "docs only")
+        self.with_upstream()
+        self.gh_answers([{"status": "completed", "conclusion": "success", "url": "u"}])
+        rc, out, err = self.finish_ci()
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.gh_calls(), [])
+        self.assertIn("skipped the CI wait", out)
+
+    def test_push_touching_code_does_not_skip(self):
+        self.with_upstream()
+        self.gh_answers([{"status": "completed", "conclusion": "success", "url": "u"}])
+        self.finish_ci()
+        self.assertTrue(self.gh_calls())
+
+    def test_unknown_upstream_never_skips(self):
+        self.gh_answers([{"status": "completed", "conclusion": "success", "url": "u"}])
+        rc, out, err = self.finish_ci()  # no remote: the pushed range is unknown
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(self.gh_calls())
+
+    def test_no_push_no_ci_read(self):
+        self.with_upstream()
+        self.gh_answers([{"status": "completed", "conclusion": "success", "url": "u"}])
+        self.assertEqual(self.finish("RV-33", push=False)[0], 0)
+        self.assertEqual(self.gh_calls(), [])
 
     def test_finish_keeps_the_branch_without_the_flag(self):
         self.assertEqual(self.finish("RV-33")[0], 0)

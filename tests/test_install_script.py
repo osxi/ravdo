@@ -1,6 +1,7 @@
 """install.sh: refuses clearly on an old Python or a missing git, otherwise runs `ravdo init`."""
 
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -28,8 +29,10 @@ class InstallScriptTest(unittest.TestCase):
         self.bin.mkdir()
         (self.base / "gitconfig").write_text(GITCONFIG, encoding="utf-8")
 
-    def run_script(self, *args, path=None, extra_env=None, cwd=None):
-        """Run install.sh under /bin/sh; `path` replaces PATH (None keeps the real one)."""
+    def run_script(
+        self, *args, path=None, extra_env=None, cwd=None, shell="/bin/sh", script=SCRIPT
+    ):
+        """Run install.sh under `shell` (default /bin/sh); `path` replaces PATH (None keeps it)."""
         env = {
             k: v for k, v in os.environ.items() if not k.startswith(("RAVDO_", "GIT_", "PYTHON"))
         }
@@ -39,7 +42,7 @@ class InstallScriptTest(unittest.TestCase):
             env["PATH"] = path
         env.update(extra_env or {})
         return subprocess.run(
-            ["/bin/sh", str(SCRIPT), *args],
+            [shell, str(script), *args],
             cwd=cwd or self.base,
             env=env,
             capture_output=True,
@@ -128,6 +131,47 @@ class InstallScriptTest(unittest.TestCase):
         out = self.run_script("--yes", extra_env={"PYTHON": sys.executable}, cwd=target)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / "ravdo.toml").is_file())
+
+    def test_a_symlinked_invocation_installs_from_the_real_checkout(self):
+        link = self.bin / "x"
+        os.symlink(SCRIPT, link)
+        target = self.base / "linked"
+        out = self.run_script(
+            str(target), "--yes", extra_env={"PYTHON": sys.executable}, script=link
+        )
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertTrue((target / ".ravdo" / "ravdo").is_file())
+
+    def test_a_relative_symlink_chain_is_followed_to_the_real_checkout(self):
+        real = self.bin / "real"
+        real.mkdir()
+        os.symlink(SCRIPT, real / "install.sh")
+        os.symlink(os.path.join("real", "install.sh"), self.bin / "x")
+        target = self.base / "chained"
+        out = self.run_script(
+            str(target), "--yes", extra_env={"PYTHON": sys.executable}, script=self.bin / "x"
+        )
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertTrue((target / ".ravdo" / "ravdo").is_file())
+
+    @unittest.skipUnless(shutil.which("dash"), "dash is not installed")
+    def test_the_install_runs_under_dash(self):
+        out = self.run_script(
+            str(self.base / "dashed"),
+            "--yes",
+            extra_env={"PYTHON": sys.executable},
+            shell=shutil.which("dash"),
+        )
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertTrue((self.base / "dashed" / ".ravdo" / "ravdo").is_file())
+
+    @unittest.skipUnless(shutil.which("dash"), "dash is not installed")
+    def test_the_refusal_runs_under_dash(self):
+        self.old_python()
+        fake(self.bin / "git", "exit 0\n")
+        out = self.run_script("target", path=str(self.bin), shell=shutil.which("dash"))
+        self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+        self.assertIn("Python 3.11+ is required", out.stderr)
 
     def test_it_works_when_started_from_another_directory_by_relative_path(self):
         target = self.base / "rel"

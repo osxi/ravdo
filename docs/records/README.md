@@ -115,3 +115,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0086: integration.md accepted values match telemetry outcome](cir/0086-integration-md-accepted-values-match-telemetry-outcome.md)
 - [CIR-0087: Telemetry re-harvest owns removed worktrees by branch and path pattern](cir/0087-telemetry-re-harvest-owns-removed-worktrees-by-branch-and-path-pattern.md)
 - [CIR-0088: records new cir seeds the body from a handoff's CIR draft](cir/0088-records-new-cir-seeds-the-body-from-a-handoff-s-cir-draft.md)
+- [CIR-0089: Cancelling a check kills job descendants in their own session](cir/0089-cancelling-a-check-kills-job-descendants-in-their-own-session.md)

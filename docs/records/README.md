@@ -94,3 +94,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0068: RV-145 worker finish keeps the handoff](cir/0068-rv-145-worker-finish-keeps-the-handoff.md)
 - [CIR-0069: RV-77 Stale-lock recovery in the board SDK lock](cir/0069-rv-77-stale-lock-recovery-in-the-board-sdk-lock.md)
 - [CIR-0070: RV-90 Pathless records views survive a fresh clone](cir/0070-rv-90-pathless-records-views-survive-a-fresh-clone.md)
+- [CIR-0071: RV-107 Upgrade messages: next step, unknown tag, one-round refusal](cir/0071-rv-107-upgrade-messages-next-step-unknown-tag-one-round-refusal.md)

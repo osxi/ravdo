@@ -1,11 +1,11 @@
 ---
 id: RV-107
 title: '[INS-011] Upgrade messages: next step, unknown tag, one-round refusal'
-status: In Progress
+status: Done
 assignee:
   - '@rv107'
 created_date: '2026-11-01 19:51'
-updated_date: '2026-11-25 02:28'
+updated_date: '2026-11-25 03:06'
 labels:
   - P3
   - size-S
@@ -42,19 +42,19 @@ Assert each message in tests/test_upgrade.py.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 check ends with the command to run
-- [ ] #2 An unknown tag lists the available tags and hides the raw git error
-- [ ] #3 The dirty-tree refusal also names differing managed files
-- [ ] #4 Both refusals use the same wording
+- [x] #1 check ends with the command to run
+- [x] #2 An unknown tag lists the available tags and hides the raw git error
+- [x] #3 The dirty-tree refusal also names differing managed files
+- [x] #4 Both refusals use the same wording
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -62,3 +62,9 @@ Assert each message in tests/test_upgrade.py.
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv107: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0071. upgrade --check ends with the next command; an unknown tag lists available tags; the refusals share one wording. Reachable: yes.
+<!-- SECTION:FINAL_SUMMARY:END -->

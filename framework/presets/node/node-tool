@@ -1,0 +1,103 @@
+#!/bin/sh
+# Wrapper behind the Node/TypeScript preset's commands: sh .ravdo/presets/node/node-tool <command> [args]
+#   test    the package.json "test" script; else vitest or jest when its config file exists
+#   lint    the "lint" script; else eslint when an eslint config file exists
+#   format  the "format" script; else prettier when a prettier config file exists
+# A tool the project does not configure is skipped with a note on stderr and exit 0.
+# Package manager from the lockfile: pnpm-lock.yaml, yarn.lock, bun.lock or bun.lockb, else npm.
+# NODE_TOOL_DRY=1 prints the command instead of running it. Extra arguments go to the tool.
+set -eu
+
+cmd="${1:-}"
+[ "$#" -gt 0 ] && shift
+
+case "$cmd" in
+test | lint | format) ;;
+*)
+	echo "usage: node-tool test|lint|format [args]" >&2
+	exit 2
+	;;
+esac
+
+[ -f package.json ] || { echo "node-tool: no package.json in $(pwd)" >&2; exit 2; }
+
+if [ -f pnpm-lock.yaml ]; then
+	pm=pnpm
+elif [ -f yarn.lock ]; then
+	pm=yarn
+elif [ -f bun.lock ] || [ -f bun.lockb ]; then
+	pm=bun
+else
+	pm=npm
+fi
+
+has_script() {
+	grep -q "\"$1\"[[:space:]]*:" package.json
+}
+
+has_file() {
+	for f in "$@"; do
+		[ -f "$f" ] && return 0
+	done
+	return 1
+}
+
+go() {
+	if [ -n "${NODE_TOOL_DRY:-}" ]; then
+		echo "$*"
+		exit 0
+	fi
+	exec "$@"
+}
+
+# Run a package.json script; npm needs -- before arguments meant for the script.
+script() {
+	name="$1"
+	shift
+	if [ "$pm" = npm ] && [ "$#" -gt 0 ]; then
+		go npm run "$name" -- "$@"
+	fi
+	go "$pm" run "$name" "$@"
+}
+
+# Run a tool the project's dependencies provide.
+tool() {
+	case "$pm" in
+	npm) go npm exec -- "$@" ;;
+	pnpm) go pnpm exec "$@" ;;
+	yarn) go yarn "$@" ;;
+	bun) go bun x "$@" ;;
+	esac
+}
+
+skip() {
+	echo "node-tool: no $cmd configured; $cmd skipped" >&2
+	exit 0
+}
+
+if has_script "$cmd"; then
+	script "$cmd" "$@"
+fi
+
+case "$cmd" in
+test)
+	if has_file vitest.config.ts vitest.config.js vitest.config.mts vitest.config.mjs vite.config.ts vite.config.js; then
+		tool vitest run "$@"
+	elif has_file jest.config.ts jest.config.js jest.config.mjs jest.config.cjs jest.config.json; then
+		tool jest "$@"
+	fi
+	skip
+	;;
+lint)
+	if has_file eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts .eslintrc .eslintrc.js .eslintrc.cjs .eslintrc.json .eslintrc.yml .eslintrc.yaml; then
+		tool eslint . "$@"
+	fi
+	skip
+	;;
+format)
+	if has_file .prettierrc .prettierrc.json .prettierrc.yml .prettierrc.yaml .prettierrc.js .prettierrc.cjs .prettierrc.mjs prettier.config.js prettier.config.mjs prettier.config.cjs; then
+		tool prettier --write . "$@"
+	fi
+	skip
+	;;
+esac

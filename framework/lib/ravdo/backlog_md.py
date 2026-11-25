@@ -249,7 +249,9 @@ def passthrough(cfg: config.Config, extra: list[str], stdin=None) -> int:
         and statuses[-1].lower() == "done"
     ):
         for task_id in task_fields.values(extra[2:], ""):
-            task_fields.warn_done(_get(cfg.root, task_id))
+            task = _get(cfg.root, task_id)
+            task_fields.warn_done(task)
+            _remind_telemetry(cfg, task["id"])
     return result
 
 
@@ -320,7 +322,15 @@ def update_status(cfg: config.Config, task_id: str, status: str) -> dict:
     updated = _get(cfg.root, task_id)
     if status == "Done":
         task_fields.warn_done(updated)
+        _remind_telemetry(cfg, updated["id"])
     return updated
+
+
+def _remind_telemetry(cfg: config.Config, task_id: str) -> None:
+    # Imported here: telemetry imports board_backend, which imports this module.
+    from .telemetry import prompt
+
+    prompt.remind(cfg, task_id)
 
 
 # --- records and scaffold ---

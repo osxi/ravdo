@@ -57,6 +57,10 @@ After each push, read the newest hosted CI run for the pushed commit before the 
   push that replaced it. A canceled run alone is not a pass and not a failure.
 - **Docs-only:** when the push touches only `backlog/` or docs paths, skip the wait.
 
+`worker finish` does this after its own push: it reads the run with `gh` and prints passed,
+failed (the command then fails), canceled, or "CI was not read" (no `gh`, not signed in, no run
+or still running at the deadline: never a pass). It skips the wait for a docs-only push.
+
 ## Scripted steps
 
 `.ravdo/ravdo worker finish <ID>` runs the mechanical steps once the handoff review is done

@@ -5,7 +5,10 @@ exit the agent, harvest telemetry (and share it when [telemetry] share = auto), 
 to the main checkout's reports/ (printing its path), remove the worktree, close the Herdr
 workspace, commit the board and records changes, then push only when policy.push_after_integrate
 is true. Deleting the merged branch needs --delete-branch. The first failure stops the command
-with everything after it untouched. Judgment stays with the coordinator.
+with everything after it untouched. After a push it reads the hosted CI run for the pushed
+commit with `gh` (skipped for a board, records or docs-only push); a run it cannot read is
+reported as not read, never as a pass, and a red run fails the command.
+Judgment stays with the coordinator.
 
 `ravdo worker close <ID>` is the close-out half alone, for a worker merged by hand: it refuses an
 unmerged branch or a dirty worktree, then exits the agent, harvests, keeps the handoff, removes
@@ -44,6 +47,9 @@ LEFT = (
     "check off the criteria and mark the task Done; then `.ravdo/ravdo worker commit {task}` "
     "commits those board and records edits."
 )
+CI_WAIT_SECONDS = 900  # how long finish waits for the pushed commit's hosted run
+CI_POLL_SECONDS = 15
+CI_BAD = {"failure", "timed_out", "startup_failure", "action_required"}
 FALLBACK_PATHS = {"board": "backlog", "records": "docs/records"}  # an adapter without `paths`
 
 
@@ -254,6 +260,81 @@ def commit_board(
     return rest
 
 
+def pushed_paths(cfg: config.Config, before: str) -> list[str] | None:
+    """Paths the push changed since `before` (the upstream tip); None when that is unknown."""
+    if not before:
+        return None
+    code, text = git_run(cfg.root, "diff", "--name-only", before, "HEAD")
+    return text.splitlines() if not code else None
+
+
+def docs_only(changed: list[str] | None, paths: list[str]) -> bool:
+    """True when every changed path is under the board, records or a `docs` directory."""
+    if not changed:  # unknown or empty: never skip
+        return False
+    roots = tuple(p.rstrip("/") + "/" for p in paths)
+    return all(c.startswith(roots) or "docs" in Path(c).parts[:-1] for c in changed)
+
+
+def read_ci(cfg: config.Config, sha: str) -> tuple[str, str]:
+    """(state, detail) of the hosted CI runs for `sha`, read with `gh`.
+
+    State is passed, failed, canceled or unread. Anything that could not be read (no `gh`, not
+    signed in, no run yet, still running at the deadline) is `unread`, never a pass.
+    """
+    if not shutil.which("gh"):
+        return "unread", "gh is not installed"
+    deadline = time.monotonic() + CI_WAIT_SECONDS
+    why = "no run found for the commit"
+    while True:
+        try:
+            done = subprocess.run(
+                ["gh", "run", "list", "--commit", sha, "--limit", "20",
+                 "--json", "status,conclusion,url,name"],
+                cwd=cfg.root, capture_output=True, text=True, check=False, timeout=120,
+            )  # fmt: skip
+            runs = json.loads(done.stdout) if not done.returncode else None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            runs, done = None, None
+        if runs is None:
+            err = ((done.stderr or done.stdout) if done else "").strip()
+            return "unread", f"gh could not list runs: {err.splitlines()[0] if err else 'failed'}"
+        bad = [r for r in runs if r.get("conclusion") in CI_BAD]
+        if bad:
+            return "failed", bad[0].get("url", "")
+        if runs and all(r.get("status") == "completed" for r in runs):
+            good = [r for r in runs if r.get("conclusion") == "success"]
+            if good or all(r.get("conclusion") == "skipped" for r in runs):
+                return "passed", runs[0].get("url", "")
+            return "canceled", runs[0].get("url", "")
+        if runs:
+            why = "a run was still going at the deadline"
+        if time.monotonic() >= deadline:
+            return "unread", why
+        time.sleep(CI_POLL_SECONDS)
+
+
+def report_ci(cfg: config.Config, paths: list[str], before: str) -> str:
+    """Print the hosted CI result for the pushed commit; return the state.
+
+    Skips the wait when the push touched only board, records or docs paths (integration.md).
+    """
+    if docs_only(pushed_paths(cfg, before), paths):
+        print("ok: skipped the CI wait: the push touches only board, records or docs paths")
+        return "skipped"
+    sha = git_run(cfg.root, "rev-parse", "HEAD")[1]
+    state, detail = read_ci(cfg, sha)
+    if state == "passed":
+        print(f"ok: CI passed for {sha[:12]} {detail}".rstrip(), flush=True)
+    elif state == "failed":
+        print(f"CI failed for {sha[:12]}: {detail}: fix or revert before the next merge")
+    elif state == "canceled":
+        print(f"CI run was canceled for {sha[:12]} {detail}: superseded, read the newest run")
+    else:
+        print(f"CI was not read for {sha[:12]}: {detail}; check the hosted run yourself")
+    return state
+
+
 def commit(cfg: config.Config, task: str) -> None:
     """`worker commit`: the board and records edits made after the close-out, nothing else."""
     task, _num, _name = parse_task(cfg, task)
@@ -324,12 +405,17 @@ def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     )
     close_out(cfg, task, branch, wt, name, delete_branch)
     commit_board(cfg, task, paths)
+    state = ""
     if cfg.get("policy", "push_after_integrate") is True:
+        before = git_run(cfg.root, "rev-parse", "--verify", "-q", "@{u}")[1]
         code, text = git_run(cfg.root, "push")
         step("push (policy.push_after_integrate)", code, text)
+        state = report_ci(cfg, paths, before)
     else:
         print("not pushing: policy.push_after_integrate is not true")
     print(LEFT.format(task=task))
+    if state == "failed":
+        raise Stop("the hosted CI run failed (see above)")
 
 
 def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:

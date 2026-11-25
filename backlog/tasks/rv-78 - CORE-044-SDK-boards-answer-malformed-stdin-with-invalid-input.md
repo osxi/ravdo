@@ -1,10 +1,11 @@
 ---
 id: RV-78
 title: '[CORE-044] SDK boards answer malformed stdin with invalid-input'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv78'
 created_date: '2026-10-31 04:25'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 02:49'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-59.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv78: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

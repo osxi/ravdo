@@ -1,10 +1,11 @@
 ---
 id: RV-54
 title: '[INS-006] Licensing questions at install'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv54'
 created_date: '2026-10-31 01:24'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 04:27'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ From RV-38: init should offer the licensing setup.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: claude sonnet medium.
+<!-- SECTION:NOTES:END -->

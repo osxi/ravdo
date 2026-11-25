@@ -1,10 +1,11 @@
 ---
 id: RV-143
 title: '[PRC-042] worker finish reads the CI run after an enabled push'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv143'
 created_date: '2026-11-12 02:56'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 14:46'
 labels:
   - P3
   - size-S
@@ -42,4 +43,6 @@ From the RV-51 automation audit (F6), related to RV-80 (the documented post-push
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 4): claude sonnet medium.
+
+Launched rv143: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

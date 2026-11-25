@@ -18,7 +18,7 @@ automation. Branch deletion stays opt-in too (`worker close --delete-branch`).
 | Worktree, workspace, agent start, contract | automated | `worker launch` |
 | Watch, BLOCKED/READY events, idle and gone detection | automated | `worker watch`, monitor and notifier adapters |
 | Approval prompts inside a wave | automated | `worker approve` answers by policy and escalates only what it cannot judge |
-| Stale Codex branch refresh | to automate (RV-142) | The Codex sandbox cannot rebase; the coordinator runs `git rebase` in the worktree |
+| Stale Codex branch refresh | automated | `worker refresh <ID>` rebases an idle worker's worktree on the base branch; a conflict aborts the rebase and lists the files |
 | Handoff read | automated | `ravdo handoff <file>` summarizes the required headings |
 | Handoff review and correction round | intentionally manual | Accepting a slice is a judgment call; the correction text is a template |
 | CDR candidate disposition | intentionally manual | Promotion needs human acceptance ([decisions](decisions.md)) |

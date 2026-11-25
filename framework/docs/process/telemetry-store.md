@@ -65,6 +65,23 @@ report store errors and fail; recording a timing always remains best effort, inc
 selection, negotiation, malformed output, timeout, signal and storage errors. A failed
 timing write preserves the command's result and never switches to JSONL.
 
+## Attempt time
+
+Harvest splits each attempt's wall time. `wall_s` is first-to-last log timestamp, which is
+what `duration_s` meant before RV-30. `duration_s` is now active time: `wall_s` minus
+`time.idle_s`. `time` holds `model_s`, `check_s`, `tools_s` and `idle_s`, which sum to `wall_s`.
+A turn runs from a prompt (Claude: a real user message; Codex: `turn_context`) to the
+last model reply or tool result before the next prompt. Gaps between turns are idle: waiting
+for input, a resumed conversation, and the tail after the handoff, where hook and status lines
+do not count as work. Tool calls pair by id (Claude `tool_use`/`tool_result`, Codex
+`call_id`). A call is clipped to its turn, and overlapping calls are merged. A call without a
+result ends at the next logged event. `check_s` is the overlap of those calls with the task's
+`timings` records, taken as `[at - seconds, at]`. `tools_s` is the rest of the call time, and
+`model_s` is the remainder of the turn. `active_s` appears only when the provider logs an API
+duration (Claude's `totalAPIDuration`). Rerunning harvest recomputes stored attempts.
+Check timings recorded in a worker worktree reach the selected store only with RV-84, so until
+then `check_s` counts only runs whose timings are in that store.
+
 ## Conformance
 
 Run `.ravdo/ravdo telemetry conformance [name|path]`. Omit the argument to test the selected

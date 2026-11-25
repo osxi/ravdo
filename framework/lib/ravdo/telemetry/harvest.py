@@ -2,9 +2,8 @@
 
 import hashlib
 import re
-from datetime import datetime
 
-from . import sources, store
+from . import sources, store, timesplit
 from .settings import Settings, git, label
 
 COORDINATOR = "coordinator"  # the `source` of records for slices without a worker
@@ -16,14 +15,6 @@ SIGNALS = {
     "escalated_to": str,
     "regression": bool,
 }
-
-
-def seconds(a: str, b: str) -> int:
-    try:
-        fmt = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))  # noqa: E731
-        return max(int((fmt(b) - fmt(a)).total_seconds()), 0)
-    except ValueError:
-        return 0
 
 
 def diff_shape(cfg: Settings, branch: str) -> dict:
@@ -51,7 +42,7 @@ def merge_advisor(advisor: dict) -> dict:
     return out
 
 
-def attempt_record(cfg: Settings, sess: sources.Session) -> dict:
+def attempt_record(cfg: Settings, sess: sources.Session, timings: dict | None = None) -> dict:
     task = cfg.task_from_branch(sess.branch)
     # A session id is hashed so the store never carries the provider's own identifiers.
     digest = hashlib.sha256(f"{sess.provider}:{sess.session_id}".encode()).hexdigest()[:16]
@@ -64,10 +55,11 @@ def attempt_record(cfg: Settings, sess: sources.Session) -> dict:
         "effort": label(sess.effort),
         "started": sess.started,
         "ended": sess.ended,
-        "duration_s": seconds(sess.started, sess.ended),
         "turns": sess.turns,
         "tokens": sess.tokens,
     }
+    # duration_s is active time (wall_s minus idle_s); wall_s is first-to-last timestamp.
+    rec.update(timesplit.split(sess, timesplit.runs(timings or {}, task) if task else []))
     if sess.advisor:  # absent for sessions without /advisor, so their records are unchanged
         rec["advisor"] = merge_advisor(sess.advisor)
     rec.update(cfg.task_meta(task) if task else {"category": "unknown", "size": "unknown"})
@@ -131,8 +123,9 @@ def run(
     """Harvest a task (all when None). Returns (sessions seen, records written, lines skipped)."""
     seen = written = skipped = 0
     tasks: set[str] = set()
+    timings = db.load(store.TIMINGS)
     for sess in sources.sessions(cfg.owns, claude, codex):
-        rec = attempt_record(cfg, sess)
+        rec = attempt_record(cfg, sess, timings)
         if task and rec["task"] != task:
             continue
         seen += 1

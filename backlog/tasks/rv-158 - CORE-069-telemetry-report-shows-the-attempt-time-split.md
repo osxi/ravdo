@@ -1,10 +1,11 @@
 ---
 id: RV-158
 title: '[CORE-069] telemetry report shows the attempt time split'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv158'
 created_date: '2026-11-25 04:25'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 14:03'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-30 (CIR-0079): attempt records carry time{model_s,check_s,tool
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 2): claude sonnet medium.
+
+Launched rv158: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

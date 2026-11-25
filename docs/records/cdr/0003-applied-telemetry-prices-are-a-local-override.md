@@ -2,12 +2,12 @@
 id: decision-cdr-3
 title: 'CDR-0003: Applied telemetry prices are a local override'
 date: '2026-11-11'
-status: proposed
+status: accepted
 ---
 
 # CDR-0003: Applied telemetry prices are a local override
 
-Status: proposed
+Status: accepted
 
 **Context.** `telemetry_prices.json` is managed data under `.ravdo/data/`. `telemetry prices --apply` rewrote it in place, so the next `upgrade` either refused (an edited managed file) or, with `--force`, threw the refresh away (RV-76).
 
@@ -17,4 +17,4 @@ Status: proposed
 
 **Links.** RV-76, CIR-0059, framework/lib/ravdo/telemetry/prices.py, framework/lib/ravdo/lock.py, tests/test_upgrade.py.
 
-**Acceptance.** Proposed by the coordinator 2026-11-11 at RV-76 integration; awaiting the human's yes.
+**Acceptance.** Proposed by the coordinator 2026-11-11 at RV-76 integration. Accepted by the human 2026-11-24 (coordinator prompt, after the v0.2.0 release that ships it). Follow-ups: none.

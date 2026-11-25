@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv75'
 created_date: '2026-10-31 04:18'
-updated_date: '2026-11-12 02:48'
+updated_date: '2026-11-25 02:06'
 labels:
   - P2
   - size-S
@@ -36,6 +36,12 @@ Follow-up from RV-13: prices are managed data, so upgrade overwrites a local ref
 - [x] #4 Docs updated if behavior changed
 - [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+CDR-0003 (applied telemetry prices are a local override) accepted by the human 2026-11-24.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

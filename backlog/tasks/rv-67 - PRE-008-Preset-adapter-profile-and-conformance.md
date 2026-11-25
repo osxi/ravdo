@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv67'
 created_date: '2026-10-31 02:43'
-updated_date: '2026-11-09 04:13'
+updated_date: '2026-11-25 02:06'
 labels:
   - P1
   - size-M
@@ -45,6 +45,8 @@ RV-49 presets gap: supplement RV-16, which implements the TOML loader. After ADR
 Wave 2 (2026-11-08): claude opus high, launched without HERDR_WS.
 
 Preset profile (protocol 1): capabilities + describe {name} -> {preset, config}; bundled TOML presets served by ravdo-preset-toml (in process, identical executable). --preset resolves .toml file, executable path, or name (project plugin dir, bundled, PATH), no fallback. ravdo preset conformance [name|path] checks describe read-only, known keys, command values, init loads it, merge order via install.config_text, project-file ownership via init.apply_blocks, plus shared ADR-0007 checks. Doctor reads the # Preset: header (no adapter calls). Tests: tests/test_preset_profile.py, fixture tests/fixtures/ravdo-preset-synthetic.
+
+CDR-0002 (preset selector and recorded preset) accepted by the human 2026-11-24.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -2,12 +2,12 @@
 id: decision-cdr-2
 title: 'CDR-0002: Preset selector and the recorded preset'
 date: '2026-11-08'
-status: proposed
+status: accepted
 ---
 
 # CDR-0002: Preset selector and the recorded preset
 
-Status: proposed
+Status: accepted
 
 **Context.** ADR-0007 gives every swappable part one adapter contract and leaves the selector and seam names to the task that implements each one. RV-67 implemented presets and had to choose how `init --preset` resolves a preset and where the chosen preset is recorded for doctor.
 
@@ -17,4 +17,4 @@ Status: proposed
 
 **Links.** ADR-0007, RV-67, CIR for RV-67, tests/test_preset_profile.py (SelectionTest, DoctorTest), framework/docs/process/presets.md.
 
-**Acceptance.** Proposed by the coordinator 2026-11-08 at RV-67 integration; awaiting the human's yes.
+**Acceptance.** Proposed by the coordinator 2026-11-08 at RV-67 integration. Accepted by the human 2026-11-24 (coordinator prompt, after the v0.2.0 release that ships it). Follow-ups: none.

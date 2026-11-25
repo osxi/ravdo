@@ -18,8 +18,8 @@ when to write one: `docs/process/records.md`.
 ## Change decisions
 
 - [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (accepted)
-- [CDR-0002: Preset selector and the recorded preset](cdr/0002-preset-selector-and-the-recorded-preset.md) (proposed; waiting on the human)
-- [CDR-0003: Applied telemetry prices are a local override](cdr/0003-applied-telemetry-prices-are-a-local-override.md) (proposed; waiting on the human)
+- [CDR-0002: Preset selector and the recorded preset](cdr/0002-preset-selector-and-the-recorded-preset.md) (accepted)
+- [CDR-0003: Applied telemetry prices are a local override](cdr/0003-applied-telemetry-prices-are-a-local-override.md) (accepted)
 
 
 ## Change implementation records

@@ -83,6 +83,12 @@ file, so it needs no executable bit. The Godot preset is the reference: `framewo
 is called as `sh .ravdo/presets/godot/godot-tool test`. The Python preset's `python-tool` is a smaller
 example: it picks pytest or unittest and uv or the active environment when the command runs.
 
+The Node helper prefers `package.json` scripts. Without a script, it detects tool config
+files or top-level `eslintConfig`, `prettier`, and `jest` keys in `package.json`. An empty
+config object counts as configured. It parses JSON with Python's standard library; nested
+keys and text mentioning config names do not configure tools. Existing Vitest config-file
+detection takes precedence over Jest. Unconfigured tools skip with a note and exit zero.
+
 Ravdo does not read the directory when it runs a command. `ravdo preset conformance` does check
 the "helper files" item: each `.ravdo/presets/<name>/<tool>` a command names must exist under the
 bundled `presets/`, or beside a preset given by path. A missing one fails and names the path.

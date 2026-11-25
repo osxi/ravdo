@@ -63,6 +63,17 @@ class NodePresetTest(InstallTestCase):
         self.assertEqual(out.returncode, 0)
         self.assertIn("format skipped", out.stderr)
 
+        (target / "package.json").write_text('{"eslintConfig": {}}')
+        out = subprocess.run(
+            ["sh", ".ravdo/presets/node/node-tool", "lint"],
+            cwd=target,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout.strip(), "stub-npm exec -- eslint .")
+
 
 class NodeToolTest(InstallTestCase):
     def run_helper(self, files, word, *args):
@@ -119,6 +130,30 @@ class NodeToolTest(InstallTestCase):
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertEqual(out.stdout, "")
             self.assertIn(f"node-tool: no {word} configured; {word} skipped", out.stderr)
+
+    def test_inline_configs_stand_in_for_missing_scripts(self):
+        cases = (
+            ("eslintConfig", "lint", {}, "npm exec -- eslint ."),
+            ("prettier", "format", {}, "npm exec -- prettier --write ."),
+            ("jest", "test", {"test": "fixture"}, "npm exec -- jest"),
+        )
+        for key, word, config, expected in cases:
+            with self.subTest(key=key):
+                files = {"package.json": json.dumps({key: config})}
+                self.assertEqual(self.dry(files, word, "--extra"), expected + " --extra")
+                files["package.json"] = json.dumps({key: config, "scripts": {word: "x"}})
+                self.assertEqual(self.dry(files, word), f"npm run {word}")
+
+    def test_config_names_inside_other_values_do_not_configure_tools(self):
+        data = {
+            "description": '"eslintConfig": {}, "prettier": {}, "jest": {}',
+            "metadata": {"eslintConfig": {}, "prettier": {}, "jest": {}},
+        }
+        for word in ("lint", "format", "test"):
+            out = self.run_helper({"package.json": json.dumps(data)}, word)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertEqual(out.stdout, "")
+            self.assertIn(f"{word} skipped", out.stderr)
 
     def test_missing_package_json_fails(self):
         out = self.run_helper({}, "test")

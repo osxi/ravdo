@@ -1,10 +1,11 @@
 ---
 id: RV-44
 title: '[CORE-016] Telemetry: context size and cache-read per iteration'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv44'
 created_date: '2026-10-31 00:46'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 15:09'
 labels:
   - P2
   - size-M
@@ -50,4 +51,6 @@ Harvest fixtures for Claude and Codex transcripts.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 5): claude opus medium.
+
+Launched rv44: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -64,6 +64,20 @@ class Settings:
         here = Path(cwd).resolve()
         return any(here == t or t in here.parents for t in self.worktrees())
 
+    def owns_removed(self, cwd, branch) -> bool:
+        """True for a session whose worktree is gone: its recorded branch names one of this
+        project's tasks and its path looks like a worktree of this checkout (a path part is the
+        checkout's name, or it sits beside a live worktree). Nothing about the path is stored."""
+        if not (isinstance(cwd, str) and cwd and self.task_from_branch(branch)):
+            return False
+        here = Path(cwd)
+        if here.exists():
+            return False  # a live directory is decided by owns()
+        if self.root.name in here.parts:
+            return True
+        siblings = {t.parent for t in self.worktrees() if t != self.root}
+        return any(s in here.parents for s in siblings)
+
     def task_meta(self, task: str) -> dict:
         """Category (roadmap prefix of the title) and size label, from the board backend."""
         meta = {"category": "unknown", "size": "unknown"}

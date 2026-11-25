@@ -106,7 +106,7 @@ def run(
     seen = written = skipped = 0
     tasks: set[str] = set()
     timings = db.load(store.TIMINGS)
-    for sess in sources.sessions(cfg.owns, claude, codex):
+    for sess in sources.sessions(cfg.owns, claude, codex, cfg.owns_removed):
         rec = attempt_record(cfg, sess, timings)
         if task and rec["task"] != task:
             continue

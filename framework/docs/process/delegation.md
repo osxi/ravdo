@@ -85,7 +85,8 @@ weigh waits for the next up-front confirmation.
   slot opens (`0` disables the cap). Instead, launch a worker of another provider the project allows, or wait for the slot.
 - The git directory is read-only in a Codex sandbox: a worker can commit but not rebase, merge or
   amend. The coordinator rebases or merges a Codex branch itself (a stale branch is refreshed with
-  `git rebase <base>` in its worktree once the worker is idle); the worker rules file forbids
+  `.ravdo/ravdo worker refresh <ID>` once the worker is idle: it refuses a busy worker or dirty
+  worktree and, on a conflict, aborts the rebase and lists the files); the worker rules file forbids
   those commands so the worker reports instead of waiting on an approval prompt. A worker parked on
   a prompt is reported as BLOCKED; see approval prompts below.
 - A capacity error is on the provider side. The session stays open: re-prompt

@@ -56,4 +56,6 @@ Fixture package.json install; commands wired from scripts.
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-24: claude sonnet medium.
+
+Launched rv20: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

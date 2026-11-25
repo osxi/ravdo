@@ -191,10 +191,6 @@ class DoctorTest(unittest.TestCase):
         self.assertIn("MISSING check adapter 'nope': no ravdo-check-nope", out)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CancelKillsJobs(unittest.TestCase):
     @slow
     def test_ctrl_c_kills_jobs_including_ones_that_start_their_own_session(self):
@@ -217,4 +213,26 @@ class CancelKillsJobs(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 check_runner.wait_jobs([job], 60)
         for name in ("child.pid", "plain.pid"):
-            self.assertFalse(check_conformance.alive(int((cfg.root / name).read_text())), name)
+            self.assertTrue(gone(int((cfg.root / name).read_text())), name)
+
+
+def gone(pid: int, wait: float = 10.0) -> bool:
+    """True once `pid` has exited: no /proc entry, or a zombie its new parent has not reaped yet
+    (under load the reaper can lag the SIGKILL)."""
+    import time
+
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except (OSError, IndexError):
+            return True
+        if state in ("Z", "X") or not check_conformance.alive(pid):
+            return True
+        if time.monotonic() > deadline:
+            return False
+        time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    unittest.main()

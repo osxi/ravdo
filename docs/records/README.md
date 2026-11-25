@@ -123,3 +123,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0094: Preset conformance says to pass the path of a path-selected preset](cir/0094-preset-conformance-says-to-pass-the-path-of-a-path-selected-preset.md)
 - [CIR-0095: Preset conformance fails on a missing helper file](cir/0095-preset-conformance-fails-on-a-missing-helper-file.md)
 - [CIR-0096: worker finish reads the hosted CI run after its push](cir/0096-worker-finish-reads-the-hosted-ci-run-after-its-push.md)
+- [CIR-0097: Done edits remind the coordinator to record a slice with no telemetry attempt](cir/0097-done-edits-remind-the-coordinator-to-record-a-slice-with-no-telemetry-attempt.md)

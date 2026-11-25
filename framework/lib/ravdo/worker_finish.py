@@ -10,6 +10,12 @@ with everything after it untouched. Judgment stays with the coordinator.
 `ravdo worker close <ID>` is the close-out half alone, for a worker merged by hand: it refuses an
 unmerged branch or a dirty worktree, then exits the agent, harvests, keeps the handoff, removes
 the worktree, closes the workspace and commits the board and records changes.
+
+`ravdo worker commit <ID>` commits the board and records edits made after the close-out (the CIR,
+ticked criteria, Done) and fails when anything else is left uncommitted.
+
+The board and records paths come from each adapter's optional `paths` capability; an adapter
+that lists none falls back to FALLBACK_PATHS. They are resolved before anything changes.
 """
 
 import json
@@ -20,21 +26,24 @@ import sys
 import time
 from pathlib import Path
 
-from . import config
+from . import adapter, board_backend, config, records_store, recordshape
 from .launcher_herdr import herdr
 
 USAGE = (
     "usage: ravdo worker finish <ID> [--delete-branch]   "
     "(run from the main checkout, after the handoff review)\n"
     "usage: ravdo worker close <ID> [--delete-branch]   "
-    "(close out a worker whose branch is already merged)"
+    "(close out a worker whose branch is already merged)\n"
+    "usage: ravdo worker commit <ID>   "
+    "(commit the board and records edits made after the close-out)"
 )
 LEFT = (
     "left for you: confirm a user can reach the work from a fresh start (reachability); "
     "commit the CIR from the handoff draft; file follow-ups with criteria and a milestone; "
-    "check off the criteria and mark the task Done (then commit those board and records edits)."
+    "check off the criteria and mark the task Done; then `.ravdo/ravdo worker commit {task}` "
+    "commits those board and records edits."
 )
-BOARD_PATHS = ("backlog", "docs/records")  # the only paths the close-out commit may touch
+FALLBACK_PATHS = {"board": "backlog", "records": "docs/records"}  # an adapter without `paths`
 
 
 class Stop(Exception):
@@ -170,20 +179,50 @@ def close_out(
         print("note: no Herdr workspace matched the worktree; nothing to close")
 
 
-def commit_board(cfg: config.Config, task: str) -> None:
+def board_paths(cfg: config.Config) -> list[str]:
+    """The paths the close-out commit may touch: the board and records adapters' `paths`.
+
+    A missing or broken selected adapter, or an unsafe path, stops the command (ADR-0007).
+    """
+    out = []
+    for seam, found in (("board", board_backend.resolve), ("records", records_store.resolve)):
+        try:
+            caps = found(cfg).capabilities(complete=False)
+        except adapter.AdapterError as err:
+            raise Stop(f"cannot read the {seam} paths: {err}") from None
+        paths = caps.get("paths", [FALLBACK_PATHS[seam]])
+        if not isinstance(paths, list) or not all(recordshape.relative_path(p) for p in paths):
+            raise Stop(f"the {seam} adapter's paths must be a list of project-relative paths")
+        out += [p for p in paths if p not in out]
+    return out
+
+
+def commit_board(
+    cfg: config.Config, task: str, paths: list[str], message: str = "Close out {task}"
+) -> str:
     """Commit board and records changes in the main checkout; nothing else is ever staged.
 
-    The commit is limited to BOARD_PATHS (`git commit --only`), so an unrelated edit or an
-    already staged file stays out. Whatever remains dirty afterwards is named, not committed.
+    The commit is limited to `paths` (`git commit --only`), so an unrelated edit or an already
+    staged file stays out. Whatever remains dirty afterwards is named, not committed, and
+    returned.
     """
-    paths = [p for p in BOARD_PATHS if (cfg.root / p).exists()]  # git rejects a missing pathspec
+    paths = [p for p in paths if (cfg.root / p).exists()]  # git rejects a missing pathspec
+    if not paths:  # an empty pathspec would mean the whole tree
+        print("ok: no board or records paths exist; nothing to commit")
+        return git_run(cfg.root, "status", "--porcelain", "--untracked-files=no")[1]
     code, text = git_run(cfg.root, "status", "--porcelain", "--", *paths)
     if code:
         raise Stop(f"git status failed: {text}")
     if text:
         step("stage board and records", git_run(cfg.root, "add", "-A", "--", *paths)[0])
         code, text = git_run(
-            cfg.root, "commit", "--only", "-m", f"Close out {task}: board and records", "--", *paths
+            cfg.root,
+            "commit",
+            "--only",
+            "-m",
+            f"{message.format(task=task)}: board and records",
+            "--",
+            *paths,
         )
         step("commit board and records", code, text)
     else:
@@ -191,11 +230,20 @@ def commit_board(cfg: config.Config, task: str) -> None:
     code, rest = git_run(cfg.root, "status", "--porcelain", "--untracked-files=no")
     if rest:
         print(f"left uncommitted outside the board and records:\n{rest}")
+    return rest
+
+
+def commit(cfg: config.Config, task: str) -> None:
+    """`worker commit`: the board and records edits made after the close-out, nothing else."""
+    task, _num, _name = parse_task(cfg, task)
+    if commit_board(cfg, task, board_paths(cfg), "Record {task}"):
+        raise Stop("the tree is not clean: commit or revert the files named above")
 
 
 def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     task, _num, name = parse_task(cfg, task)
     branch, wt = find_worker(cfg, task)
+    paths = board_paths(cfg)
     code, text = git_run(cfg.root, "merge-base", "--is-ancestor", branch, "HEAD")
     if code:
         raise Stop(f"{branch} is not merged into the main checkout's HEAD; merge it first")
@@ -203,7 +251,7 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     if dirt:
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
     close_out(cfg, task, branch, wt, name, delete_branch)
-    commit_board(cfg, task)
+    commit_board(cfg, task, paths)
 
 
 def keep_main_task_file(cfg: config.Config, task: str, unmerged: str) -> str:
@@ -235,6 +283,7 @@ def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     code, dirt = git_run(wt, "status", "--porcelain")
     if dirt:
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
+    paths = board_paths(cfg)
 
     code, text = git_run(cfg.root, "merge", "--no-ff", "--no-edit", branch)
     unmerged = git_run(cfg.root, "diff", "--name-only", "--diff-filter=U")[1]
@@ -253,13 +302,13 @@ def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
         run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),
     )
     close_out(cfg, task, branch, wt, name, delete_branch)
-    commit_board(cfg, task)
+    commit_board(cfg, task, paths)
     if cfg.get("policy", "push_after_integrate") is True:
         code, text = git_run(cfg.root, "push")
         step("push (policy.push_after_integrate)", code, text)
     else:
         print("not pushing: policy.push_after_integrate is not true")
-    print(LEFT)
+    print(LEFT.format(task=task))
 
 
 def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:
@@ -269,7 +318,12 @@ def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:
         print(f"ravdo: worker: {USAGE}", file=sys.stderr)
         return 2
     try:
-        if mode == "close":
+        if mode == "commit" and delete:
+            print(f"ravdo: worker: {USAGE}", file=sys.stderr)
+            return 2
+        if mode == "commit":
+            commit(cfg, ids[0])
+        elif mode == "close":
             close(cfg, ids[0], delete)
         else:
             finish(cfg, ids[0], delete)

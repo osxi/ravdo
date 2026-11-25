@@ -416,6 +416,7 @@ def handle(
                 "name": NAME,
                 "verbs": [*VERBS, "init", "snapshot"],
                 "passthrough": True,
+                "paths": ["backlog"],
             }
         if verb == "list":
             return 0, {"tasks": list(load(root, include_drafts="--drafts" in args).values())}

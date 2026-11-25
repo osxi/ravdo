@@ -57,7 +57,17 @@ else:
     print('{"result": {}}')
 """
 
-TOML = '[project]\nname = "demo"\nprefix = "rv"\n[board]\nbackend = "./none"\n'
+TOML = '[project]\nname = "demo"\nprefix = "rv"\n'
+
+# A synthetic adapter that answers only `capabilities`, with CAPS spliced in.
+FAKE_ADAPTER = """#!/usr/bin/env python3
+import json, sys
+if sys.argv[1:] == ["capabilities"]:
+    print(json.dumps({"protocol": 1, "name": "fake", "verbs": ["capabilities"], **CAPS}))
+else:
+    print(json.dumps({"error": "unsupported"}))
+    sys.exit(1)
+"""
 
 
 def git(cwd, *args):
@@ -475,6 +485,121 @@ class FinishTest(unittest.TestCase):
         self.merge_by_hand()
         self.assertEqual(self.finish("RV-33", verb="close")[0], 1)
         self.assertFalse((self.root / "reports/rv-33-handoff.md").exists())
+
+    def adapters(self, board=None, records=None):
+        """Select synthetic board and records adapters whose capabilities carry these fields."""
+        lines = []
+        for seam, key, caps in (("board", "backend", board), ("records", "store", records)):
+            if caps is None:
+                continue
+            exe = self.root / f"fake-{seam}"
+            exe.write_text(FAKE_ADAPTER.replace("CAPS", repr(caps)))
+            exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
+            lines.append(f'[{seam}]\n{key} = "./fake-{seam}"\n')
+        (self.root / "ravdo.toml").write_text(TOML + "".join(lines))
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "select adapters")
+        self.cfg = config.load(self.root)
+
+    def dirty(self, *paths):
+        for rel in paths:
+            (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / rel).write_text("edit\n")
+
+    def test_finish_commits_the_paths_the_board_and_records_adapters_advertise(self):
+        self.adapters(board={"paths": ["tracker"]}, records={"paths": ["decisions"]})
+
+        def cli(cfg, *args):
+            if args[0] == "format":
+                self.dirty("tracker/rv-33.json", "decisions/cir-1.json", "backlog/stray.md")
+            return 0
+
+        self.fake_cli = cli
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(
+            sorted(self.committed_files()), ["decisions/cir-1.json", "tracker/rv-33.json"]
+        )
+        self.assertIn("backlog/", git(self.root, "status", "--porcelain"))  # not advertised
+
+    def test_adapters_without_paths_fall_back_to_backlog_and_docs_records(self):
+        self.adapters(board={}, records={})
+        self.merge_by_hand()
+        self.dirty_board()
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+        self.assertEqual(len(self.committed_files()), 2)
+
+    def test_an_unsafe_advertised_path_stops_finish_before_the_merge(self):
+        for bad in (["../outside"], ["/abs"], "backlog", [3]):
+            with self.subTest(bad=bad):
+                self.adapters(board={"paths": bad})
+                head = git(self.root, "rev-parse", "HEAD")
+                rc, out, err = self.finish("RV-33")
+                self.assertEqual(rc, 1)
+                self.assertIn("paths", err)
+                self.assertEqual(git(self.root, "rev-parse", "HEAD"), head)
+                self.assertEqual(self.cli, [])
+
+    def test_an_unavailable_board_adapter_stops_finish_before_the_merge(self):
+        (self.root / "ravdo.toml").write_text(TOML + '[board]\nbackend = "./none"\n')
+        git(self.root, "commit", "-qam", "missing board")
+        self.cfg = config.load(self.root)
+        head = git(self.root, "rev-parse", "HEAD")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("board", err)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), head)
+        self.assertTrue(self.wt.exists())
+
+    def test_no_existing_board_path_commits_nothing_else(self):
+        self.adapters(board={"paths": ["tracker"]}, records={"paths": ["decisions"]})
+        self.merge_by_hand()
+        self.dirty("a.txt")
+        before = git(self.root, "rev-parse", "HEAD")
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), before)
+        self.assertIn("a.txt", git(self.root, "status", "--porcelain"))
+
+    def test_commit_verb_commits_post_finish_board_and_records_edits(self):
+        self.assertEqual(self.finish("RV-33")[0], 0)
+        self.dirty_board()  # the CIR, ticked criteria and Done, after the close-out
+        rc, out, err = self.finish("RV-33", verb="commit")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+        self.assertEqual(len(self.committed_files()), 2)
+        self.assertIn("RV-33", git(self.root, "log", "-1", "--format=%s"))
+
+    def test_commit_verb_uses_the_advertised_paths(self):
+        self.adapters(board={"paths": ["tracker"]})
+        self.dirty("tracker/rv-33.json", "docs/records/cir/0001-slice.md")
+        rc, out, err = self.finish("RV-33", verb="commit")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(
+            sorted(self.committed_files()), ["docs/records/cir/0001-slice.md", "tracker/rv-33.json"]
+        )
+
+    def test_commit_verb_fails_and_names_what_it_left_dirty(self):
+        self.dirty_board(extra=True)
+        rc, out, err = self.finish("RV-33", verb="commit")
+        self.assertEqual(rc, 1)
+        self.assertNotIn("a.txt", self.committed_files())
+        self.assertIn("a.txt", out + err)
+
+    def test_commit_verb_without_changes_adds_no_commit(self):
+        before = git(self.root, "rev-parse", "HEAD")
+        rc, out, err = self.finish("RV-33", verb="commit")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), before)
+        self.assertEqual(self.finish("XX-1", verb="commit")[0], 1)
+        self.assertEqual(self.finish(verb="commit")[0], 2)
+
+    def test_finish_points_at_the_commit_verb_for_later_edits(self):
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("worker commit RV-33", out)
 
     def test_usage_and_unknown_task(self):
         self.assertEqual(self.finish()[0], 2)

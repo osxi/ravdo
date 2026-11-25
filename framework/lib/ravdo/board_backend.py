@@ -47,7 +47,7 @@ class Backend(adapter.Adapter):
             path,
             required=taskshape.VERBS,
             results=RESULTS,
-            extra={"passthrough": bool},
+            extra={"passthrough": bool, "paths": list},
             negotiate=False,
             timeout=TIMEOUT,
         )

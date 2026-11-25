@@ -255,6 +255,7 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict) -> tup
                 "name": "markdown-files",
                 "verbs": list(recordshape.VERBS),
                 "index": INDEX,
+                "paths": ["docs/records"],
             }
         if verb == "list":
             if len(args) > 1 or (args and args[0] not in KINDS):

@@ -102,3 +102,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0074: RV-148 and RV-147 Close-out paths from the adapters and worker commit](cir/0074-rv-148-and-rv-147-close-out-paths-from-the-adapters-and-worker-commit.md)
 - [CIR-0075: RV-78 SDK boards answer malformed stdin with invalid-input](cir/0075-rv-78-sdk-boards-answer-malformed-stdin-with-invalid-input.md)
 - [CIR-0076: RV-91 Ignore the .records.lock directory at the project root](cir/0076-rv-91-ignore-the-records-lock-directory-at-the-project-root.md)
+- [CIR-0077: Worker exit answers the background-work dialog; launch confirms submission](cir/0077-worker-exit-answers-the-background-work-dialog-launch-confirms-submission.md)

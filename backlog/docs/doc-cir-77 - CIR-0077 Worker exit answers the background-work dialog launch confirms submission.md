@@ -1,0 +1,1 @@
+../../docs/records/cir/0077-worker-exit-answers-the-background-work-dialog-launch-confirms-submission.md

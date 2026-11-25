@@ -1,0 +1,38 @@
+---
+id: RV-156
+title: >-
+  [PRC-052] Live trial: worker close exits a Claude worker with a running
+  monitor; slow launch submits
+status: To Do
+assignee: []
+created_date: '2026-11-25 04:15'
+labels:
+  - P2
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: medium
+ordinal: 153000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-155/RV-154 (CIR-0077): both were tested against a fake Herdr. Herdr's enter key name and agent wait's nonzero timeout exit were confirmed live by the coordinator; the dialog answer and the launch re-send were not.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A real Claude worker with a running monitor is closed by worker close without manual keys
+- [ ] #2 A launch whose contract is slow to submit either proceeds or reports agent_not_ready
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

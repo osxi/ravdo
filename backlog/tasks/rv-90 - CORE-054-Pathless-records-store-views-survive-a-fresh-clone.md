@@ -1,9 +1,11 @@
 ---
 id: RV-90
 title: '[CORE-054] Pathless records-store views survive a fresh clone'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv90'
 created_date: '2026-10-31 05:19'
+updated_date: '2026-11-25 02:28'
 labels:
   - P3
   - size-S
@@ -34,3 +36,9 @@ Follow-up from RV-60 (CIR-0016).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv90: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

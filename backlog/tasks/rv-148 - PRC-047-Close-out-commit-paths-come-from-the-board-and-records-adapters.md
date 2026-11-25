@@ -1,9 +1,11 @@
 ---
 id: RV-148
 title: '[PRC-047] Close-out commit paths come from the board and records adapters'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv148'
 created_date: '2026-11-13 01:28'
+updated_date: '2026-11-25 02:47'
 labels:
   - P3
   - size-S
@@ -34,6 +36,12 @@ Follow-up from RV-141: BOARD_PATHS is the constant (backlog, docs/records).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv148: provider claude, model opus, effort medium.
+<!-- SECTION:NOTES:END -->
 
 ## Open questions
 

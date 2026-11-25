@@ -96,3 +96,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0070: RV-90 Pathless records views survive a fresh clone](cir/0070-rv-90-pathless-records-views-survive-a-fresh-clone.md)
 - [CIR-0071: RV-107 Upgrade messages: next step, unknown tag, one-round refusal](cir/0071-rv-107-upgrade-messages-next-step-unknown-tag-one-round-refusal.md)
 - [CIR-0072: RV-132 install.sh works through a symlink](cir/0072-rv-132-install-sh-works-through-a-symlink.md)
+- [CIR-0073: RV-131 doctor --offline and check.extra tools on PATH](cir/0073-rv-131-doctor-offline-and-check-extra-tools-on-path.md)

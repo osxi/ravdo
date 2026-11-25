@@ -4,7 +4,7 @@ title: '[PRC-042] worker finish reads the CI run after an enabled push'
 status: To Do
 assignee: []
 created_date: '2026-11-12 02:56'
-updated_date: '2026-11-25 05:01'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -37,3 +37,9 @@ From the RV-51 automation audit (F6), related to RV-80 (the documented post-push
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 4): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

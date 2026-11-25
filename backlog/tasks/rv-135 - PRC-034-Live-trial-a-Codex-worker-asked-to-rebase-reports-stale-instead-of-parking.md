@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-12 02:43'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -37,3 +38,9 @@ Follow-up from RV-69: only the rules file text and contract are tested. Try it o
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25: coordinator runs this live trial on the batch's real workers (RV-116 panes scrubbed and leak-scanned before commit; RV-135 on the RV-134 or RV-161 Codex worker).
+<!-- SECTION:NOTES:END -->

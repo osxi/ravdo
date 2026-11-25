@@ -4,6 +4,7 @@ title: '[PRC-035] Codex start cap counts launches from any worktree'
 status: To Do
 assignee: []
 created_date: '2026-11-12 02:43'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-70: starts are recorded under the checkout launch runs in, so 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 5): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

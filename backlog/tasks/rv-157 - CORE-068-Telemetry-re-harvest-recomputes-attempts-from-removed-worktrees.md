@@ -4,7 +4,7 @@ title: '[CORE-068] Telemetry re-harvest recomputes attempts from removed worktre
 status: To Do
 assignee: []
 created_date: '2026-11-25 04:24'
-updated_date: '2026-11-25 05:08'
+updated_date: '2026-11-25 12:52'
 labels:
   - P2
   - size-S
@@ -36,3 +36,9 @@ Follow-up from RV-30 (CIR-0079): Settings.owns() accepts only a live git worktre
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 1): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

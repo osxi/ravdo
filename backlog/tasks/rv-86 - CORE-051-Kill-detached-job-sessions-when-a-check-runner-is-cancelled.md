@@ -4,7 +4,7 @@ title: '[CORE-051] Kill detached job sessions when a check runner is cancelled'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:52'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -35,3 +35,9 @@ Follow-up from RV-62.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 2): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

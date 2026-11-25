@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-13 01:26'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -36,3 +37,9 @@ Follow-up from RV-123: telemetry coordinator <ID> exists but nothing prompts it.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 4): claude haiku medium.
+<!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: '[CORE-016] Telemetry: context size and cache-read per iteration'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:46'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 12:52'
 labels:
   - P2
   - size-M
@@ -45,3 +45,9 @@ Harvest fixtures for Claude and Codex transcripts.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 5): claude opus medium.
+<!-- SECTION:NOTES:END -->

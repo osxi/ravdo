@@ -4,6 +4,7 @@ title: '[PRC-039] File follow-ups from a handoff''s Follow-ups section'
 status: To Do
 assignee: []
 created_date: '2026-11-12 02:56'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ From the RV-51 automation audit (F3): follow-ups are written by hand from the ha
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 2): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

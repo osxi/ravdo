@@ -4,6 +4,7 @@ title: '[PRC-038] records new cir seeds the body from a handoff''s CIR draft'
 status: To Do
 assignee: []
 created_date: '2026-11-12 02:56'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ From the RV-51 automation audit (F2): the CIR content is copied from the handoff
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 1): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

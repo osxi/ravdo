@@ -4,7 +4,7 @@ title: '[PRC-028] Replace hand-written approval-pane fixtures with captured real
 status: To Do
 assignee: []
 created_date: '2026-11-04 22:28'
-updated_date: '2026-11-09 03:58'
+updated_date: '2026-11-25 12:52'
 labels:
   - P2
   - size-S
@@ -35,3 +35,9 @@ RV-104 fixtures are written from remembered Claude and Codex prompt text. Whethe
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25: coordinator runs this live trial on the batch's real workers (RV-116 panes scrubbed and leak-scanned before commit; RV-135 on the RV-134 or RV-161 Codex worker).
+<!-- SECTION:NOTES:END -->

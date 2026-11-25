@@ -4,6 +4,7 @@ title: '[PRE-012] preset conformance with no argument finds a path-selected adap
 status: To Do
 assignee: []
 created_date: '2026-11-09 04:13'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-67: when init chose a bring-your-own preset executable by path
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 3): codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

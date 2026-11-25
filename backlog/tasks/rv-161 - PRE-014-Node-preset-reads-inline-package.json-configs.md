@@ -4,7 +4,7 @@ title: '[PRE-014] Node preset reads inline package.json configs'
 status: To Do
 assignee: []
 created_date: '2026-11-25 05:07'
-updated_date: '2026-11-25 05:08'
+updated_date: '2026-11-25 12:52'
 labels:
   - P3
   - size-S
@@ -35,3 +35,9 @@ Follow-up from RV-20 (CIR-0085): node-tool detects eslint/prettier/jest by confi
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 15, wave 5): codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

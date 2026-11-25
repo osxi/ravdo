@@ -1,10 +1,11 @@
 ---
 id: RV-136
 title: '[PRC-035] Codex start cap counts launches from any worktree'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv136'
 created_date: '2026-11-12 02:43'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 15:09'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-70: starts are recorded under the checkout launch runs in, so 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 5): claude sonnet medium.
+
+Launched rv136: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

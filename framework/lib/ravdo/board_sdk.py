@@ -26,6 +26,7 @@ from pathlib import Path
 
 from . import board_conformance, plugins
 
+STALE_LOCK_SECONDS = 60  # a lock dir older than this was left by a killed process
 PAYLOAD_VERBS = ("create", "records-sync", "init")
 METHODS = {  # verb -> Board method
     "list": "list_tasks",
@@ -57,7 +58,10 @@ class Board:
 
     @contextlib.contextmanager
     def lock(self, wait: float = 30):
-        """A cross-process lock for writes; creates must hold it from the id check to the write."""
+        """A cross-process lock for writes; creates must hold it from the id check to the write.
+
+        A lock dir older than STALE_LOCK_SECONDS (a killed holder) is reclaimed, so keep the
+        critical section well under that."""
         path = self.root / ".board.lock"
         deadline = time.monotonic() + wait
         while True:
@@ -65,13 +69,16 @@ class Board:
                 path.mkdir()
                 break
             except FileExistsError:
+                if reclaim_stale(path):
+                    continue
                 if time.monotonic() > deadline:
                     raise Failure("board lock is busy") from None
                 time.sleep(0.01)
         try:
             yield
         finally:
-            path.rmdir()
+            with contextlib.suppress(FileNotFoundError):
+                path.rmdir()
 
     def list_tasks(self, drafts: bool = False) -> list[dict]:
         raise NotImplementedError
@@ -146,6 +153,19 @@ class Board:
         if verb == "init":
             return {"created": self.init(payload.get("name", ""), payload.get("prefix", ""))}
         return self.snapshot()
+
+
+def reclaim_stale(path: Path) -> bool:
+    """Remove a lock dir older than STALE_LOCK_SECONDS; True when it is gone."""
+    try:
+        age = time.time() - path.stat().st_mtime
+    except FileNotFoundError:
+        return True
+    if age < STALE_LOCK_SECONDS:
+        return False
+    with contextlib.suppress(FileNotFoundError):
+        path.rmdir()
+    return not path.exists()
 
 
 def need(args: list[str], count: int, usage: str) -> list[str]:

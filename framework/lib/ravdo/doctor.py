@@ -1,5 +1,6 @@
 """`ravdo doctor`: tools, configuration, plugins and overrides."""
 
+import argparse
 import importlib.util
 import shutil
 import sys
@@ -21,7 +22,12 @@ from . import (
 from .telemetry import store as telemetry_store
 
 
-def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
+def main(
+    cfg: config.Config, builtins: frozenset[str] = frozenset(), args: list[str] | None = None
+) -> int:
+    parser = argparse.ArgumentParser(prog="ravdo doctor")
+    parser.add_argument("--offline", action="store_true", help="skip the newer-release check")
+    offline = parser.parse_args(args or []).offline
     bad = 0
 
     def line(ok: bool, text: str, required: bool = True) -> None:
@@ -37,6 +43,10 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
         if cmd and isinstance(cmd, str):
             exe = cmd.split()[0]
             line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
+    for name, cmd in cfg.get("check", "extra", default={}).items():
+        if cmd and isinstance(cmd, str):
+            exe = cmd.split()[0]
+            line(shutil.which(exe) is not None, f"check.extra.{name}: {exe}", required=False)
     board_lines(cfg, line)
     runner_lines(cfg, line)
     records_lines(cfg, line)
@@ -47,7 +57,7 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     notifier_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
-    integrity_report(cfg, line)
+    integrity_report(cfg, line, offline=offline)
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
         status = "available" if ruff_available() else "not installed"
@@ -57,13 +67,14 @@ def main(cfg: config.Config, builtins: frozenset[str] = frozenset()) -> int:
     return 1 if bad else 0
 
 
-def integrity_report(cfg: config.Config, line) -> None:
+def integrity_report(cfg: config.Config, line, *, offline: bool = False) -> None:
     """INS-004 findings: managed files, ravdo.toml keys, board capabilities, tools, new tag."""
     doctor_checks.integrity_lines(cfg, line)
     doctor_checks.config_key_lines(cfg, line)
     doctor_checks.capabilities_lines(cfg, line)
     doctor_checks.tool_lines(cfg)
-    doctor_checks.release_lines(cfg)
+    if not offline:
+        doctor_checks.release_lines(cfg)
 
 
 def ruff_available() -> bool:

@@ -27,7 +27,7 @@ def installed(toml: str = "", source: str = lock.LOCAL, version: str = "0.1.0") 
     return root
 
 
-def run_doctor(root: Path, tools=None) -> tuple[int, str]:
+def run_doctor(root: Path, tools=None, args=()) -> tuple[int, str]:
     """Doctor on `root`; `tools` maps a tool name to its path (default: everything is found)."""
     cfg = config.load(root)
 
@@ -40,7 +40,7 @@ def run_doctor(root: Path, tools=None) -> tuple[int, str]:
         patch.object(doctor.shutil, "which", side_effect=which),
         patch.object(doctor.presets, "names", return_value=["generic"]),
     ):
-        rc = doctor.main(cfg, frozenset(dispatch.BUILTINS))
+        rc = dispatch.dispatch("doctor", list(args), cfg)
     return rc, buf.getvalue()
 
 
@@ -159,6 +159,17 @@ cheap = "haiku"
 
 
 class ToolsTest(unittest.TestCase):
+    def test_extra_tools_are_checked_without_running_them_or_failing(self):
+        root = installed(
+            '[check.extra]\nmissing = "synthetic-missing-tool --all"\n'
+            'present = "python3 synthetic.py"\nempty = ""\n'
+        )
+        rc, out = run_doctor(root, tools={"git": "git", "python3": "python3"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("missing check.extra.missing: synthetic-missing-tool", out)
+        self.assertIn("ok      check.extra.present: python3", out)
+        self.assertNotIn("check.extra.empty:", out)
+
     def test_agent_tools_and_the_pinned_backlog_are_information(self):
         tools = {"git": "git", "claude": "claude", "npx": "npx"}
         rc, out = run_doctor(installed(), tools=tools)
@@ -188,6 +199,21 @@ def tagged_repo(*tags: str) -> str:
 
 
 class NewerTagTest(unittest.TestCase):
+    def test_offline_skips_the_network_and_only_removes_the_release_line(self):
+        root = installed(source="https://example.invalid/ravdo.git")
+        with patch("ravdo.doctor_checks.newest_release", return_value="0.2.0") as newest:
+            rc, online = run_doctor(root)
+            self.assertEqual(rc, 0, online)
+            newest.assert_called_once_with("https://example.invalid/ravdo.git")
+        with patch("ravdo.doctor_checks.subprocess.run") as network:
+            rc, offline = run_doctor(root, args=["--offline"])
+            self.assertEqual(network.call_count, 0, "offline must not launch a network probe")
+        self.assertEqual(rc, 0, offline)
+        self.assertEqual(
+            offline,
+            "".join(line for line in online.splitlines(keepends=True) if "newer release" not in line),
+        )
+
     def test_a_newer_tag_is_reported_and_never_fails(self):
         root = installed(source=tagged_repo("v0.1.0", "v0.2.0", "v0.10.0", "nightly"))
         rc, out = run_doctor(root)

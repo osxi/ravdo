@@ -1,10 +1,11 @@
 ---
 id: RV-19
 title: '[PRE-004] Python CLI preset'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv19'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 04:27'
 labels:
   - P2
   - size-S
@@ -50,3 +51,9 @@ Fixture pyproject install; commands wired.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: claude sonnet medium.
+<!-- SECTION:NOTES:END -->

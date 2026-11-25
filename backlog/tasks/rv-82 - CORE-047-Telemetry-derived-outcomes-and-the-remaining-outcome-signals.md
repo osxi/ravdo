@@ -1,10 +1,11 @@
 ---
 id: RV-82
 title: '[CORE-047] Telemetry derived outcomes and the remaining outcome signals'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv82'
 created_date: '2026-10-31 04:42'
-updated_date: '2026-11-22 00:26'
+updated_date: '2026-11-25 04:27'
 labels:
   - P2
   - size-M
@@ -54,9 +55,5 @@ Failing tests first on a scratch git repo with synthetic merges.
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Decided 2026-11-12: accepted values become first_pass|after_rework|rejected (RV-144 folded in; keep reading legacy true/false records as first_pass/rejected).
-
-From RV-123: telemetry coordinator writes accepted=true with source coordinator; map it with the legacy values, and treat source coordinator like manual (never replaced by a derived record).
-
-Backfill when the values land: RV-138 accepted = after_rework (1 correction).
+Claimed 2026-11-24: claude opus medium.
 <!-- SECTION:NOTES:END -->

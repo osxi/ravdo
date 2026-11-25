@@ -98,6 +98,43 @@ class RecordsTest(unittest.TestCase):
         self.assertIn("cdr/0001-use-thing-because.md", (d / INDEX).read_text())
         self.assertEqual(records.new("cdr", "Second", d).name, "0002-second.md")
 
+    def test_new_cir_from_handoff_seeds_body_from_the_cir_draft(self):
+        d = tree()
+        handoff = d / "h.md"
+        handoff.write_text(
+            "# AB-1: slice\n\n## CIR draft\n\nStatus: done 2026-01-02\n\n"
+            "**Scope / outcome.** Did it.\n\n```\n## in a fence\n```\n\n"
+            "## Implementation notes (worker)\n\nNotes.\n\n## Fresh-start reachability\n\n"
+            "Reachable.\n\nHANDOFF COMPLETE\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = records.main(["new", "cir", "Slice", "--from-handoff", str(handoff)], d)
+        self.assertEqual(rc, 0)
+        text = (d / out.getvalue().strip()).read_text()
+        self.assertIn("**Scope / outcome.** Did it.", text)
+        self.assertIn("## Implementation notes (worker)", text)
+        self.assertNotIn("Reachable.", text)
+        self.assertEqual(records.validate(d), [])
+
+    def test_new_cir_from_handoff_without_a_draft_fails_and_creates_nothing(self):
+        d = tree()
+        handoff = d / "h.md"
+        handoff.write_text("## Changes (files)\n\nx\n", encoding="utf-8")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rc = records.main(["new", "cir", "Slice", "--from-handoff", str(handoff)], d)
+        self.assertEqual(rc, 1)
+        self.assertIn("CIR draft", err.getvalue())
+        self.assertEqual(list((d / "docs/records/cir").glob("0*.md")), [])
+
+    def test_from_handoff_only_applies_to_cir(self):
+        d = tree()
+        with contextlib.redirect_stderr(io.StringIO()):
+            rc = records.main(["new", "adr", "X", "--from-handoff", "h.md"], d)
+        self.assertEqual(rc, 2)
+
     def test_templates_carry_the_project_prefix(self):
         d = tree()
         cir = records.new("cir", "Done thing", d, prefix="RV")

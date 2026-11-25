@@ -95,6 +95,17 @@ class HandoffTest(unittest.TestCase):
         self.assertEqual(run(brief.handoff_main, [])[0], 2)
 
 
+class HandoffSectionTest(unittest.TestCase):
+    def test_keeps_nested_headings_and_stops_at_template_headings(self):
+        text = "## A\nx\n## CIR draft\none\n## Notes\ntwo\n## Commit\nabc\n"
+        self.assertEqual(brief.handoff_section(text, "CIR draft"), "one\n## Notes\ntwo")
+        self.assertEqual(brief.handoff_section(text, "Commit"), "abc")
+
+    def test_absent_or_empty_is_none(self):
+        self.assertIsNone(brief.handoff_section("## Commit\nabc\n", "CIR draft"))
+        self.assertIsNone(brief.handoff_section("## CIR draft\n\n## Commit\nx\n", "CIR draft"))
+
+
 class BriefListTest(unittest.TestCase):
     def setUp(self):
         self.tasks = {

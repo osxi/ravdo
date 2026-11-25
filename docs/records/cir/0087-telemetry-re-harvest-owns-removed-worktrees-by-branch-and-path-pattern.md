@@ -13,7 +13,7 @@ Status: done 2026-11-25 · Tasks: RV-157 · Decisions: none · Commits: c223137,
 
 **Changes** (significant only). `Settings.owns_removed` (telemetry/settings.py), `sources.peek_branch` and the `sessions()` fallback (telemetry/sources.py), harvest wiring, tests/test_telemetry.py.
 
-**Verification** RED with the harvest wiring removed, GREEN on test_telemetry (26 tests). Worker `check --jobs 4`: All checks passed (309s). `worker finish`: `check --full` All checks passed (98s). Not verified: real Herdr transcripts; the test checks ownership and that no path is stored, not the recomputed time split itself.
+**Verification** RED with the harvest wiring removed, GREEN on test_telemetry (26 tests). Worker `check --jobs 4`: All checks passed (309s). `worker finish`: `check --full` All checks passed (98s). Real data: after the batch, the coordinator ran `telemetry harvest --all` (38 sessions, 35 records); RV-155 and RV-130, whose worktrees were removed, now have records with the time split (and RV-44 context).
 
 **Deviations.** Branch alone is not enough: the existing decoy fixture shares a branch with another cwd, so the path pattern is required.
 

@@ -11,6 +11,7 @@ the project. So the templates, VERSION, migrations and changelog all come from o
 import argparse
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -102,7 +103,11 @@ def hand_over(cfg: config.Config, args: argparse.Namespace) -> int:
         cmd = [sys.executable, str(entry), "upgrade", "--label", label, *flags]
         # No bytecode in the release (it would mark its commit -dirty in the lock). The target
         # replaces this .ravdo/, so nothing here may run after it returns.
-        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "RAVDO_UPGRADE_NEXT_COMMAND": next_command(args, source),
+        }
         return subprocess.call(cmd, cwd=cfg.root, env=env)
 
 
@@ -117,7 +122,18 @@ def fetch(source: str, tag: str | None, tmp: Path) -> tuple[Path, str]:
     if not tag:
         tag = newest_tag(url, tmp)
     tag = tag if tag.startswith("v") else "v" + tag
-    install.git(tmp, "clone", "-q", "--depth", "1", "--branch", tag, url, "release")
+    try:
+        install.git(tmp, "clone", "-q", "--depth", "1", "--branch", tag, url, "release")
+    except Refused:
+        # Diagnose a missing tag without hiding other clone failures (network, permissions).
+        found = install.git(tmp, "ls-remote", "--tags", "--refs", url, check=False)
+        if found.returncode == 0:
+            tags = sorted(line.rpartition("refs/tags/")[2] for line in found.stdout.splitlines())
+            if tag not in tags:
+                raise Refused(
+                    f"tag {tag} not found at {source}\navailable tags: {', '.join(tags) or 'none'}"
+                ) from None
+        raise
     return tmp / "release", lock.LOCAL if local else source
 
 
@@ -131,6 +147,33 @@ def newest_tag(url: str, tmp: Path) -> str:
 
 
 # --- the target side: this code is the release being installed ---
+
+
+def next_command(args: argparse.Namespace, source: str) -> str:
+    command = [".ravdo/ravdo", "upgrade", "--from", source]
+    if args.to:
+        command += ["--to", args.to]
+    if args.force:
+        command.append("--force")
+    if args.sync_agents:
+        command.append("--sync-agents")
+    return shlex.join(command)
+
+
+def next_step(args: argparse.Namespace, label: str) -> None:
+    if label == lock.LOCAL:
+        print("ravdo: source: local means a checkout; its path is not stored in the lock")
+    source = str(init.REPO) if label == lock.LOCAL else label
+    command = os.environ.get("RAVDO_UPGRADE_NEXT_COMMAND") or next_command(args, source)
+    print(f"next: {command}")
+
+
+def managed_message(listing: str) -> str:
+    return (
+        f"managed files differ from {lock.PATH}:{listing}\n"
+        "move local changes out of .ravdo/ (plugins go in .ravdo-plugins/), "
+        "or pass --force to replace them"
+    )
 
 
 def drift(root: Path, recorded: dict[str, str]) -> list[str]:
@@ -155,6 +198,8 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         raise Refused(f"v{new} is older than the installed v{old}; upgrade does not downgrade")
     if order == 0 and not args.sync_agents:
         print(f"ravdo: up to date (v{old})")
+        if args.check:
+            next_step(args, label)
         return 0
     if order and args.sync_agents:
         raise Refused(f"--sync-agents works at the installed version v{old}; v{new} is a release")
@@ -171,17 +216,17 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     if args.check:
         print(f"ravdo: installed v{old}; available v{new} (source: {label})")
         if edited:
-            print(f"ravdo: managed files differ from the lock (upgrade needs --force):{listing}")
+            print(f"ravdo: {managed_message(listing)}")
         print("\n\n".join(notes(old, new)) or "(no changelog entries)")
+        next_step(args, label)
         return 0
     if install.changed_paths(root):
-        raise Refused(f"{root} has uncommitted changes; commit or stash them first")
+        message = f"{root} has uncommitted changes; commit or stash them first"
+        if edited:
+            message += "\n" + managed_message(listing)
+        raise Refused(message)
     if edited and not args.force:
-        raise Refused(
-            f"managed files differ from {lock.PATH}:{listing}\n"
-            "move local changes out of .ravdo/ (plugins go in .ravdo-plugins/), "
-            "or pass --force to replace them"
-        )
+        raise Refused(managed_message(listing))
     shutil.rmtree(root / ".ravdo")
     install.copy_framework(root, cfg.get("project", "agents"))
     if price_data is not None:

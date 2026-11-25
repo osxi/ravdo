@@ -1,10 +1,11 @@
 ---
 id: RV-144
 title: '[PRC-043] integration.md accepted values match telemetry outcome'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv144'
 created_date: '2026-11-12 03:00'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 13:43'
 labels:
   - P3
   - size-S
@@ -42,4 +43,6 @@ Found closing Wave 3: integration.md step 6 says accepted takes first_pass, afte
 Decided 2026-11-12 (human deferred to coordinator recommendation): accepted takes first_pass, after_rework or rejected; telemetry outcome changes to match integration.md. Implemented inside RV-82.
 
 Approved 2026-11-25 (batch of 15, wave 1): claude haiku medium.
+
+Launched rv144: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

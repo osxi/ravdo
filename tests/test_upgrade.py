@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import re
+import shlex
 import shutil
 import sys
 import unittest
@@ -168,9 +169,31 @@ class UpgradeTest(UpgradeTestCase):
         self.assertIn("uncommitted changes", refused.stderr)
         self.assertEqual(self.lock(target)["version"], "0.1.0")
 
+    def test_dirty_managed_edit_reports_both_blockers_with_the_check_wording(self):
+        target = self.installed()
+        new = self.source("0.1.1")
+        edited = target / ".ravdo/templates/task.md"
+        edited.write_text(edited.read_text() + "local tweak\n")
+        before = self.box.git(target, "rev-parse", "HEAD")
+        check = self.upgrade(target, "--check", "--from", str(new))
+        refused = self.upgrade(target, "--from", str(new), ok=False)
+        diagnostic = (
+            "managed files differ from .ravdo/lock.json:\n  .ravdo/templates/task.md\n"
+            "move local changes out of .ravdo/ (plugins go in .ravdo-plugins/), "
+            "or pass --force to replace them"
+        )
+        self.assertIn(diagnostic, check.stdout)
+        self.assertIn(diagnostic, refused.stderr)
+        self.assertIn("uncommitted changes", refused.stderr)
+        self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), before)
+        self.assertEqual(self.lock(target)["version"], "0.1.0")
+        self.box.git(target, "commit", "-qam", "Tweak template")
+        self.assertIn(diagnostic, self.upgrade(target, "--from", str(new), ok=False).stderr)
+
     def test_check_reports_and_changes_nothing(self):
         target = self.installed()
         new = self.source("0.1.1", migration=True)
+        new = new.rename(new.with_name("release checkout"))
         head = self.box.git(target, "rev-parse", "HEAD")
         before = {
             p: p.read_bytes()
@@ -181,6 +204,12 @@ class UpgradeTest(UpgradeTestCase):
         self.assertIn("v0.1.0", done.stdout)
         self.assertIn("v0.1.1", done.stdout)
         self.assertIn("Fixture release with one migration.", done.stdout)
+        self.assertIn("source: local", done.stdout)
+        self.assertIn("local means a checkout", done.stdout)
+        self.assertEqual(
+            done.stdout.splitlines()[-1],
+            "next: " + shlex.join([".ravdo/ravdo", "upgrade", "--from", str(new)]),
+        )
         after = {
             p: p.read_bytes()
             for p in target.rglob("*")
@@ -189,6 +218,9 @@ class UpgradeTest(UpgradeTestCase):
         self.assertEqual(after, before)
         self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        applied = self.box.run(shlex.split(done.stdout.splitlines()[-1][len("next: ") :]), target)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertEqual(self.lock(target)["version"], "0.1.1")
 
     def test_tag_from_a_git_url_is_shallow_cloned(self):
         target = self.installed()
@@ -201,6 +233,35 @@ class UpgradeTest(UpgradeTestCase):
         self.assertEqual(lock["source_commit"], self.box.git(new, "rev-parse", "HEAD").strip())
         # The lock remembers the url, so a later upgrade needs no --from.
         self.assertIn("up to date", self.upgrade(target, "--check").stdout)
+
+    def test_check_next_command_preserves_source_tag_and_force(self):
+        target = self.installed()
+        new = self.source("0.1.1", tag=True)
+        args = ["--from", new.as_uri(), "--to", "v0.1.1", "--force"]
+        done = self.upgrade(target, "--check", *args)
+        command = done.stdout.splitlines()[-1].removeprefix("next: ")
+        self.assertEqual(shlex.split(command), [".ravdo/ravdo", "upgrade", *args])
+        applied = self.box.run(shlex.split(command), target)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertEqual(self.lock(target)["version"], "0.1.1")
+
+    def test_unknown_tag_lists_available_tags_without_git_error(self):
+        target = self.installed()
+        new = self.source("0.1.1", tag=True)
+        self.box.git(new, "tag", "v0.1.2")
+        before = self.box.git(target, "rev-parse", "HEAD")
+        refused = self.upgrade(target, "--from", new.as_uri(), "--to", "9.9.9", ok=False)
+        self.assertIn(f"tag v9.9.9 not found at {new.as_uri()}", refused.stderr)
+        self.assertIn("available tags: v0.1.1, v0.1.2", refused.stderr)
+        for raw in ("git clone", "Remote branch", "ravdo-upgrade-", "Traceback"):
+            self.assertNotIn(raw, refused.stderr)
+        self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), before)
+        self.assertEqual(self.lock(target)["version"], "0.1.0")
+
+        self.box.git(new, "tag", "-d", "v0.1.1", "v0.1.2")
+        empty = self.upgrade(target, "--from", str(new), "--to", "v9.9.9", ok=False)
+        self.assertIn(f"tag v9.9.9 not found at {new}", empty.stderr)
+        self.assertIn("available tags: none", empty.stderr)
 
     def test_without_to_the_highest_of_several_tags_is_installed(self):
         target = self.installed()

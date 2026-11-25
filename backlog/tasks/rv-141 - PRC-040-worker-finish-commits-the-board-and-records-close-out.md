@@ -5,12 +5,11 @@ status: Done
 assignee:
   - '@rv141'
 created_date: '2026-11-12 02:56'
-updated_date: '2026-11-13 01:28'
+updated_date: '2026-11-25 03:37'
 labels:
   - P3
   - size-S
   - lane-process
-  - review-debt
 milestone: m-4
 dependencies:
   - RV-51
@@ -43,6 +42,8 @@ From the RV-51 automation audit (F4): after finish the coordinator commits board
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 4 2026-11-12: claude sonnet high (worker rv141).
+
+Review debt cleared by the human 2026-11-24: RV-147's worker commit (CIR-0074) closes the post-finish commit gap; used live on RV-148, RV-78 and RV-91.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

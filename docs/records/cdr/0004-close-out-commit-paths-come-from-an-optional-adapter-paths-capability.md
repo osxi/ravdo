@@ -2,12 +2,12 @@
 id: decision-cdr-4
 title: 'CDR-0004: Close-out commit paths come from an optional adapter paths capability'
 date: '2026-11-24'
-status: proposed
+status: accepted
 ---
 
 # CDR-0004: Close-out commit paths come from an optional adapter paths capability
 
-Status: proposed
+Status: accepted
 
 **Context.** `worker finish` committed close-out edits only under the constant paths `backlog` and `docs/records`, so a project whose board or records live elsewhere got none of its own committed (RV-148). ADR-0007 lets a v1 profile document optional capability fields.
 
@@ -17,4 +17,4 @@ Status: proposed
 
 **Links.** ADR-0007, RV-148, RV-147, framework/lib/ravdo/worker_finish.py (`board_paths`), tests/test_worker_finish.py, framework/docs/process/plugins.md, framework/docs/process/records.md.
 
-**Acceptance.** Proposed by the coordinator 2026-11-24 at the RV-148 integration. Pending human review.
+**Acceptance.** Proposed by the coordinator 2026-11-24 at the RV-148 integration. Accepted by the human 2026-11-24 (coordinator prompt, after live use on the RV-78 and RV-91 integrations). Follow-ups: RV-151, RV-152.

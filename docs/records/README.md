@@ -20,7 +20,8 @@ when to write one: `docs/process/records.md`.
 - [CDR-0001: User telemetry store record shape](cdr/0001-user-telemetry-store-record-shape.md) (accepted)
 - [CDR-0002: Preset selector and the recorded preset](cdr/0002-preset-selector-and-the-recorded-preset.md) (accepted)
 - [CDR-0003: Applied telemetry prices are a local override](cdr/0003-applied-telemetry-prices-are-a-local-override.md) (accepted)
-- [CDR-0004: Close-out commit paths come from an optional adapter paths capability](cdr/0004-close-out-commit-paths-come-from-an-optional-adapter-paths-capability.md) (proposed; waiting on the human)
+- [CDR-0004: Close-out commit paths come from an optional adapter paths capability](cdr/0004-close-out-commit-paths-come-from-an-optional-adapter-paths-capability.md) (accepted)
+- [CDR-0005: Install records a cleaned network origin URL as the lock source](cdr/0005-install-records-a-cleaned-network-origin-url-as-the-lock-source.md) (accepted)
 
 
 ## Change implementation records

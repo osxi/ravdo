@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv148'
 created_date: '2026-11-13 01:28'
-updated_date: '2026-11-25 03:15'
+updated_date: '2026-11-25 03:37'
 labels:
   - P3
   - size-S
@@ -41,6 +41,8 @@ Follow-up from RV-141: BOARD_PATHS is the constant (backlog, docs/records).
 
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv148: provider claude, model opus, effort medium.
+
+CDR-0004 (close-out paths from an optional adapter paths capability) accepted by the human 2026-11-24.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -1,9 +1,11 @@
 ---
 id: RV-131
 title: '[INS-016] doctor --offline and check.extra tools on PATH'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv131'
 created_date: '2026-11-09 04:09'
+updated_date: '2026-11-25 02:28'
 labels:
   - P3
   - size-S
@@ -36,3 +38,9 @@ Follow-up from RV-5: the newer-release check can wait up to 10s offline, and doc
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv131: provider codex, model gpt-6.1-sol, effort medium.
+<!-- SECTION:NOTES:END -->

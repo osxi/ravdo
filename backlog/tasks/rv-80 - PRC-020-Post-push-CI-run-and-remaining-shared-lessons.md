@@ -1,10 +1,11 @@
 ---
 id: RV-80
 title: '[PRC-020] Post-push CI run and remaining shared lessons'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv80'
 created_date: '2026-10-31 04:42'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 04:49'
 labels:
   - P2
   - size-S
@@ -50,3 +51,9 @@ Process-docs test pins the new sections.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24: claude haiku medium.
+<!-- SECTION:NOTES:END -->

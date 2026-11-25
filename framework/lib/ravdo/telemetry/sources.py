@@ -136,6 +136,19 @@ def peek_cwd(path: Path, limit: int = 40) -> str:
     return ""
 
 
+def peek_branch(path: Path, limit: int = 40) -> str:
+    """The first recorded git branch in the head of a log (empty when none)."""
+    for i, obj in enumerate(records(path)):
+        if i >= limit:
+            break
+        payload = obj.get("payload") if isinstance(obj.get("payload"), dict) else {}
+        git = payload.get("git") if isinstance(payload.get("git"), dict) else {}
+        for val in (obj.get("gitBranch"), git.get("branch")):
+            if isinstance(val, str) and val not in ("", "HEAD"):
+                return val
+    return ""
+
+
 def parse_claude(path: Path) -> Session:
     sess = Session("claude", path.stem)
     models: Counter = Counter()
@@ -243,7 +256,9 @@ def find_logs(base: Path, pattern: str) -> list[Path]:
         return []
 
 
-def sessions(owns, claude: Path | None = None, codex: Path | None = None) -> list[Session]:
+def sessions(
+    owns, claude: Path | None = None, codex: Path | None = None, owns_removed=lambda c, b: False
+) -> list[Session]:
     """Every session whose cwd satisfies `owns(cwd)`, from both providers."""
     out: list[Session] = []
     for base, pattern, parse in (
@@ -251,6 +266,7 @@ def sessions(owns, claude: Path | None = None, codex: Path | None = None) -> lis
         (codex or codex_dir(), "**/rollout-*.jsonl", parse_codex),
     ):
         for path in find_logs(base, pattern):
-            if owns(peek_cwd(path)):
+            cwd = peek_cwd(path)
+            if owns(cwd) or (cwd and owns_removed(cwd, peek_branch(path))):
                 out.append(parse(path))
     return out

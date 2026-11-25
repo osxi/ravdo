@@ -197,6 +197,14 @@ class TelemetryTest(unittest.TestCase):
         claude_session(self.claude, "wt", str(wt / "src"), "feat/ab-7-thing")
         self.assertIn("harvested 3", self.harvest()[1])
 
+    def test_removed_worktree_session_is_owned_by_branch_and_path_pattern(self):
+        gone = Path("/nonexistent-wts") / self.cfg.root.name / "feat-ab-7-gone"  # never created
+        claude_session(self.claude, "gone", str(gone / "src"), "feat/ab-7-thing")
+        claude_session(self.claude, "other", str(gone / "src"), "feat/zz-9-thing")
+        self.assertIn("harvested 3", self.harvest()[1])
+        text = "".join(p.read_text() for p in self.db.dir.glob("*.jsonl"))
+        self.assertNotIn(gone.name, text)
+
     def test_store_never_holds_prompts_paths_or_account_ids(self):
         self.harvest()
         run(self.cfg, ["outcome", "AB-7", "accepted", "true"])

@@ -88,7 +88,13 @@ def ok(payload: dict) -> int:
 
 def main(argv: list[str]) -> int:
     verb, args = (argv[0], argv[1:]) if argv else ("", [])
-    payload = json.loads(sys.stdin.read() or "{}") if verb in ("create", "records-sync", "init") else {}
+    try:
+        payload = json.loads(sys.stdin.read() or "{}") if verb in ("create", "records-sync", "init") else {}
+        if not isinstance(payload, dict):
+            raise ValueError("stdin must be one JSON object")
+    except ValueError as err:
+        print(json.dumps({"error": f"stdin is not valid JSON: {err}", "code": "invalid-input"}))
+        return 1
     if verb == "capabilities":
         return ok({"protocol": 1, "name": "reference", "verbs": VERBS, "passthrough": False})
     if verb == "init":

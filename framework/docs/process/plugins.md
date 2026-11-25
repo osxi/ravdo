@@ -140,7 +140,8 @@ A task has exactly these keys: `id`, `title`, `status`, `lane`, `labels`, `miles
 ravdo computes the ready list, gates and board checks from this shape only.
 
 `ravdo board conformance [name|path]` runs every verb against a fresh scratch project,
-concurrent creates included, and prints one line per check. The shared adapter checks
+concurrent creates included, and prints one line per check. A `create` whose stdin is not one JSON
+object must exit 1 with `code: invalid-input` and change nothing (the Python SDK does this for you). The shared adapter checks
 (`ravdo/adapter_conformance.py`) open and close it: valid capabilities, a `capabilities` call
 that changes no file, and an unknown verb refused with exit 1, an error and no change.
 A backend is done when it passes.

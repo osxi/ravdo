@@ -1,0 +1,1 @@
+../../docs/records/cir/0072-rv-132-install-sh-works-through-a-symlink.md

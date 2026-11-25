@@ -4,6 +4,8 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Install: `install.sh` follows a symlink (or a chain of them) to the real checkout and runs
+  under dash.
 - Workers: `worker finish` and `close` copy the handoff to the main checkout's `reports/` and print
   its path before removing the worktree. No ravdo.toml key changed.
 

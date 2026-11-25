@@ -16,6 +16,7 @@ from . import (
     config,
     docs_budget,
     doctor,
+    followups,
     hotspots,
     init,
     install,
@@ -79,6 +80,7 @@ BUILTINS: dict[str, Builtin] = {
         )
     ),
     "handoff": Builtin(lambda cfg, rest: brief.handoff_main(rest), needs_project=False),
+    "followups": Builtin(lambda cfg, rest: followups.main(rest, cfg.root)),
     "tasks": Builtin(lambda cfg, rest: brief.tasks_main(rest, cfg.root)),
     "resume": Builtin(lambda cfg, rest: resume.main(cfg, rest)),
     "backlog": Builtin(cmd_backlog),

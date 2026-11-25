@@ -56,4 +56,6 @@ Process-docs test pins the new sections.
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-24: claude haiku medium.
+
+Launched rv80: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

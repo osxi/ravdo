@@ -119,3 +119,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0090: Telemetry report shows the attempt time split](cir/0090-telemetry-report-shows-the-attempt-time-split.md)
 - [CIR-0091: ravdo followups files a handoff's Follow-ups as tasks](cir/0091-ravdo-followups-files-a-handoff-s-follow-ups-as-tasks.md)
 - [CIR-0092: check --jobs N gives each check job RAVDO_JOBS](cir/0092-check-jobs-n-gives-each-check-job-ravdo-jobs.md)
+- [CIR-0093: worker refresh rebases an idle worker's branch on the base](cir/0093-worker-refresh-rebases-an-idle-worker-s-branch-on-the-base.md)
+- [CIR-0094: Preset conformance says to pass the path of a path-selected preset](cir/0094-preset-conformance-says-to-pass-the-path-of-a-path-selected-preset.md)

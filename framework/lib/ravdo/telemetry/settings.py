@@ -33,6 +33,7 @@ class Settings:
     branch_re: re.Pattern
     merge_re: str  # contains {id}
     done_re: str
+    fix_re: str  # a post-merge commit subject that also names the task counts as a fix
     base_branch: str
     categories: dict
     subsystems: dict
@@ -89,6 +90,7 @@ def load(cfg: Config) -> Settings:
         branch_re=re.compile(tel.get("branch_regex") or default_re, re.I),
         merge_re=tel.get("merge_subject", r"^Merge .*\b{id}\b"),
         done_re=tel.get("done_subject", r"^Done:? .*\b{id}\b"),
+        fix_re=tel.get("fix_subject", r"\bfix(e[sd]|up)?\b"),
         base_branch=tel.get("base_branch", "main"),
         categories=cfg.get("board", "roadmap_categories", default={}),
         subsystems=tel.get("subsystems", {}),

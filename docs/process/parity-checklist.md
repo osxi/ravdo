@@ -116,9 +116,9 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | T-03 | Append-only store, last line per id wins, gitignored | done: `telemetry/` |
 | T-04 | Task ids read from the branch name | done: `task_from_branch` |
 | T-05 | Manual signals: check_full, corrections, accepted, escalated_to, regression | done: `telemetry outcome` |
-| T-06 | Manual signals: handoff_complete, merged, human_intervention | RV-82 |
-| T-07 | Outcome flags for attempt, note and failed jobs | RV-82 |
-| T-08 | Outcomes derived from git: merge, post-merge fixes, subsystems, hotspots | RV-82 |
+| T-06 | Manual signals: handoff_complete, merged, human_intervention | done: `telemetry outcome` (RV-82) |
+| T-07 | Outcome flags for attempt, note and failed jobs | done: `--attempt`, `--note`, `--jobs` (RV-82) |
+| T-08 | Outcomes derived from git: merge, post-merge fixes, subsystems, hotspots | done: `telemetry harvest` (RV-82) |
 | T-09 | Timed check and test runs recorded per checkout | done: `record_timing` |
 | T-10 | Timings from worktrees imported at harvest | RV-84 |
 | T-11 | Store directory override by environment variable | RV-84 |

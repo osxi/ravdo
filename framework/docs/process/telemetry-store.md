@@ -82,6 +82,27 @@ duration (Claude's `totalAPIDuration`). Rerunning harvest recomputes stored atte
 Check timings recorded in a worker worktree reach the selected store only with RV-84, so until
 then `check_s` counts only runs whose timings are in that store.
 
+## Outcomes
+
+`telemetry outcome <ID> <signal> <value>` records one coordinator signal: `check_full`,
+`accepted`, `regression`, `handoff_complete` and `human_intervention` take true or false,
+`corrections` a whole number, `escalated_to` a model label and `merged` a commit id (7 to 40
+hex digits). Optional flags: `--attempt N` (the nth attempt at the task), `--note TEXT` (up to
+200 characters, no `/`, `\`, `~` or `@`) and `--jobs a,b` (failed check job names, only with
+`check_full false`). Each record has id `<ID>:<signal>`, so the latest per task and signal wins,
+and a `source`: `coordinator` for these, `auto` for derived ones (older stores say `manual` and
+`git`, read as the same two).
+
+Harvest derives outcomes from the base branch for the given task, or with `--all` for every
+task with a stored or harvested attempt, whether or not its sessions still exist. `accepted`
+is true once a merge or done subject names the task (`[telemetry] merge_subject`,
+`done_subject`). The first first-parent merge subject naming it gives `merged` (its commit id),
+`merge_subsystems` (subsystem labels) and `merge_hotspots` (hotspot count, both against the
+merge's first parent), `post_merge_fixes` (later commits whose subject names the task and
+matches `[telemetry] fix_subject`, default `\bfix(e[sd]|up)?\b`) and `regression` (fixes above
+0). An unmerged task gets none of these. Derived records hold commit ids, counts and labels,
+never paths, and never replace a coordinator record; an unchanged value is not rewritten.
+
 ## Conformance
 
 Run `.ravdo/ravdo telemetry conformance [name|path]`. Omit the argument to test the selected
@@ -98,7 +119,7 @@ A slice done inline on the main branch has no worker session to harvest. Record 
 `.ravdo/ravdo telemetry coordinator <ID> [--seconds N]`: one attempt `coordinator:<ID>` with
 `provider` and `source` `coordinator`, the task's category and size, no tokens, and the duration
 if given; plus `accepted = true` with source `coordinator` unless an `accepted` outcome already
-exists (a hand-set or git-derived one is kept). Run it again to update the duration. `report`
+exists (a hand-set or derived one is kept). Run it again to update the duration. `report`
 lists it under provider `coordinator`. `telemetry suggest` excludes every record whose `source`
 is `coordinator`, so no model pick is learned from slices where no worker ran; the other
 outcomes (`corrections`, `check_full`) still go through `telemetry outcome`.

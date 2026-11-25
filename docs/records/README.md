@@ -109,3 +109,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0081: Install asks the licensing questions and writes CREDITS.md](cir/0081-install-asks-the-licensing-questions-and-writes-credits-md.md)
 - [CIR-0082: Telemetry derives merged, post-merge fixes and merge shape from git](cir/0082-telemetry-derives-merged-post-merge-fixes-and-merge-shape-from-git.md)
 - [CIR-0083: Python CLI preset](cir/0083-python-cli-preset.md)
+- [CIR-0084: Integration reads the post-push CI run; two shared lessons](cir/0084-integration-reads-the-post-push-ci-run-two-shared-lessons.md)

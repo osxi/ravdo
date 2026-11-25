@@ -4,6 +4,7 @@ title: '[PRC-042] worker finish reads the CI run after an enabled push'
 status: To Do
 assignee: []
 created_date: '2026-11-12 02:56'
+updated_date: '2026-11-25 05:01'
 labels:
   - P3
   - size-S
@@ -25,6 +26,7 @@ From the RV-51 automation audit (F6), related to RV-80 (the documented post-push
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 After a push, finish prints the hosted CI result for the pushed commit
+- [ ] #2 finish skips the CI wait when the push touches only backlog/ or docs paths (integration.md, RV-80)
 <!-- AC:END -->
 
 ## Definition of Done

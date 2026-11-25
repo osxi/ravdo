@@ -1,11 +1,11 @@
 ---
 id: RV-80
 title: '[PRC-020] Post-push CI run and remaining shared lessons'
-status: In Progress
+status: Done
 assignee:
   - '@rv80'
 created_date: '2026-10-31 04:42'
-updated_date: '2026-11-25 04:49'
+updated_date: '2026-11-25 05:01'
 labels:
   - P2
   - size-S
@@ -38,18 +38,18 @@ Process-docs test pins the new sections.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 integration.md has a post-push step that reads the newest hosted run and states the failure, canceled and docs-only cases
-- [ ] #2 lessons.md carries the allowlist-merge-conflict and busy-machine lessons
-- [ ] #3 tests/test_process_docs.py pins both
+- [x] #1 integration.md has a post-push step that reads the newest hosted run and states the failure, canceled and docs-only cases
+- [x] #2 lessons.md carries the allowlist-merge-conflict and busy-machine lessons
+- [x] #3 tests/test_process_docs.py pins both
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -59,3 +59,9 @@ Claimed 2026-11-24: claude haiku medium.
 
 Launched rv80: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0084 (docs/records/cir/0084-integration-reads-the-post-push-ci-run-two-shared-lessons.md).
+<!-- SECTION:FINAL_SUMMARY:END -->

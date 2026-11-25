@@ -7,12 +7,11 @@ status: Done
 assignee:
   - '@rv30'
 created_date: '2026-10-30 20:24'
-updated_date: '2026-11-25 04:25'
+updated_date: '2026-11-25 12:00'
 labels:
   - P2
   - size-S
   - lane-core
-  - review-debt
 milestone: m-5
 dependencies:
   - RV-12
@@ -48,10 +47,12 @@ Port the time split from the source project: pair Claude and Codex tool calls by
 Claimed 2026-11-24: claude opus medium.
 
 Launched rv30: provider claude, model opus, effort medium.
+
+2026-11-25: human accepted Done with AC #2's live-worktree limit; RV-157 stays a normal follow-up.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-CIR-0079 (docs/records/cir/0079-telemetry-splits-attempt-time-into-model-check-test-tools-and-idle.md). AC #2 holds for live worktrees only; RV-157 covers removed worktrees (review-debt).
+CIR-0079 (docs/records/cir/0079-telemetry-splits-attempt-time-into-model-check-test-tools-and-idle.md). AC #2 holds for live worktrees only; RV-157 covers removed worktrees. Human accepted Done with this limit (2026-11-25).
 <!-- SECTION:FINAL_SUMMARY:END -->

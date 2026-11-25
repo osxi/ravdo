@@ -83,8 +83,9 @@ file, so it needs no executable bit. The Godot preset is the reference: `framewo
 is called as `sh .ravdo/presets/godot/godot-tool test`. The Python preset's `python-tool` is a smaller
 example: it picks pytest or unittest and uv or the active environment when the command runs.
 
-Ravdo does not read the directory or check that a command's path exists. The convention belongs to
-the preset, and a preset that breaks it fails when its command runs.
+Ravdo does not read the directory when it runs a command. `ravdo preset conformance` does check
+the "helper files" item: each `.ravdo/presets/<name>/<tool>` a command names must exist under the
+bundled `presets/`, or beside a preset given by path. A missing one fails and names the path.
 
 ## Conformance
 

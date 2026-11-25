@@ -213,6 +213,26 @@ class ConformanceTest(unittest.TestCase):
                 bad = {n for n, ok, _ in preset_conformance.run(str(variant(old, new))) if not ok}
                 self.assertIn(check, bad)
 
+    def test_a_command_naming_a_missing_helper_fails_and_names_the_path(self):
+        missing = ".ravdo/presets/synthetic/missing-tool"
+        text = SYNTHETIC.replace('test = "widgettest"', f'test = "sh {missing} test"')
+        broken = support.mkdtemp() / "synthetic.toml"
+        broken.write_text(text, encoding="utf-8")
+        results = preset_conformance.run(str(broken), self.cfg)
+        bad = {name: detail for name, ok, detail in results if not ok}
+        self.assertEqual(list(bad), ["helper files"])
+        self.assertIn(missing, bad["helper files"])
+        helper = broken.parent / "synthetic" / "missing-tool"
+        helper.parent.mkdir()
+        helper.write_text("echo ok\n", encoding="utf-8")
+        self.assertEqual(failed(preset_conformance.run(str(broken), self.cfg)), [])
+        bundled = {n: ok for n, ok, _ in preset_conformance.run("godot", self.cfg)}
+        self.assertTrue(bundled["helper files"])
+        self.assertCountEqual(
+            preset_conformance.helpers({"commands": {"a": "sh .ravdo/presets/x/y z"}}),
+            [(".ravdo/presets/x/y", "x/y")],
+        )
+
     def test_suite_catches_a_broken_merge_order_and_a_rules_leak(self):
         def preset_wins(baseline, preset, answers):
             return config.merge(config.merge(baseline, answers), preset)

@@ -129,6 +129,7 @@ store = "jsonl"
 branch_regex = "x"
 merge_subject = "y"
 done_subject = "z"
+fix_subject = "w"
 [telemetry.subsystems]
 core = ["a/"]
 [models.tiers]

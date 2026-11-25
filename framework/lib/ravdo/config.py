@@ -78,7 +78,8 @@ DEFAULTS: dict = {
         "share": "ask",
         "base_branch": "main",
         "subsystems": {},  # name -> list of repo path prefixes
-        # Optional: branch_regex (named group n), merge_subject / done_subject ({id} placeholder).
+        # Optional: branch_regex (named group n), merge_subject / done_subject ({id} placeholder),
+        # fix_subject (a post-merge fix commit that also names the task).
     },
 }
 

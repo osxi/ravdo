@@ -86,6 +86,12 @@ class DerivedOutcomesTest(unittest.TestCase):
         git(root, "add", "-A")
         git(root, "commit", "-qm", "Fix AB-7 typo before the merge")
         git(root, "checkout", "-q", "main")
+        git(root, "commit", "-q", "--allow-empty", "-m", "Unrelated work on main")
+        git(root, "checkout", "-q", "feat/ab-7-thing")  # a worker's own merge stays off main's line
+        git(
+            root, "merge", "-q", "--no-ff", "-m", "Merge branch 'main' into feat/ab-7-thing", "main"
+        )
+        git(root, "checkout", "-q", "main")
         git(
             root,
             "merge",
@@ -130,7 +136,7 @@ class DerivedOutcomesTest(unittest.TestCase):
         self.assertEqual((folded["post_merge_fixes"], folded["regression"]), (0, False))
 
     def test_unmerged_task_gets_no_derived_regression(self):
-        git(self.cfg.root, "reset", "-q", "--hard", "HEAD~4")
+        git(self.cfg.root, "reset", "-q", "--hard", "HEAD~3^1")
         self.harvest()
         self.assertEqual(report.fold_outcomes(self.db).get("AB-7", {}), {})
 

@@ -26,6 +26,7 @@ OPTIONAL_KEYS = (
     "telemetry.branch_regex",
     "telemetry.merge_subject",
     "telemetry.done_subject",
+    "telemetry.fix_subject",
 )
 # Tables whose keys the project chooses (on top of the empty tables in config.DEFAULTS).
 OPEN_TABLES = ("commands", "board.cli", "models.tiers", "worker.approvals")

@@ -112,3 +112,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0083: Python CLI preset](cir/0083-python-cli-preset.md)
 - [CIR-0084: Integration reads the post-push CI run; two shared lessons](cir/0084-integration-reads-the-post-push-ci-run-two-shared-lessons.md)
 - [CIR-0085: Node/TypeScript preset](cir/0085-node-typescript-preset.md)
+- [CIR-0086: integration.md accepted values match telemetry outcome](cir/0086-integration-md-accepted-values-match-telemetry-outcome.md)

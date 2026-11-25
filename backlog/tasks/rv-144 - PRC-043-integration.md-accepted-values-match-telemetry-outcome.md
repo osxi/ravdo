@@ -1,15 +1,16 @@
 ---
 id: RV-144
 title: '[PRC-043] integration.md accepted values match telemetry outcome'
-status: In Progress
+status: Done
 assignee:
   - '@rv144'
 created_date: '2026-11-12 03:00'
-updated_date: '2026-11-25 13:43'
+updated_date: '2026-11-25 13:56'
 labels:
   - P3
   - size-S
   - lane-process
+  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -25,16 +26,16 @@ Found closing Wave 3: integration.md step 6 says accepted takes first_pass, afte
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The accepted values in integration.md are the ones telemetry outcome accepts, with a docs test
+- [x] #1 The accepted values in integration.md are the ones telemetry outcome accepts, with a docs test
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,4 +46,12 @@ Decided 2026-11-12 (human deferred to coordinator recommendation): accepted take
 Approved 2026-11-25 (batch of 15, wave 1): claude haiku medium.
 
 Launched rv144: provider claude, model haiku, effort medium.
+
+2026-11-25 coordinator: the 2026-11-12 enum note above was not implemented by RV-82; accepted stays true/false (CDR-0006, proposed, for the human). review-debt: confirm bool vs enum.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0086 (docs/records/cir/0086-integration-md-accepted-values-match-telemetry-outcome.md). Decision: CDR-0006 (proposed).
+<!-- SECTION:FINAL_SUMMARY:END -->

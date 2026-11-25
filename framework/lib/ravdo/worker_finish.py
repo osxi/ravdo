@@ -20,6 +20,7 @@ that lists none falls back to FALLBACK_PATHS. They are resolved before anything 
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -76,6 +77,23 @@ def find_worker(cfg: config.Config, task: str) -> tuple[str, Path]:
 
 
 EXIT_WAIT_SECONDS = 30
+# Claude's /exit asks first while a background monitor runs; option 1 is the default one.
+BACKGROUND_DIALOG = "Background work is running"
+EXIT_AND_STOP = re.compile(r"^\s*❯\s*1\.\s*Exit and stop tasks\s*$", re.M)
+
+
+def answer_background_dialog(name: str) -> bool:
+    """Press Enter once when the visible pane is Claude's background-work dialog on option 1.
+
+    "Exit and stop tasks" is right for a finished worker whose worktree is about to go. Any
+    other screen (a permission or trust prompt, the cursor on another option) gets no key.
+    """
+    shown = herdr("agent", "read", name, "--source", "visible")
+    if shown.returncode or BACKGROUND_DIALOG not in shown.stdout:
+        return False
+    if not EXIT_AND_STOP.search(shown.stdout):
+        return False
+    return herdr("agent", "send-keys", name, "enter").returncode == 0
 
 
 def workspace_for(root: Path, wt: Path) -> str | None:
@@ -109,10 +127,13 @@ def exit_agent(name: str) -> subprocess.CompletedProcess:
     done = herdr("agent", "prompt", name, "/exit")
     if done.returncode:  # already gone counts as exited
         return gone if "agent_not_found" in done.stdout + done.stderr else done
+    answered = False
     for _ in range(EXIT_WAIT_SECONDS):
         got = herdr("agent", "get", name)
         if got.returncode and "agent_not_found" in got.stdout + got.stderr:
             return gone
+        if not answered:
+            answered = answer_background_dialog(name)
         time.sleep(1)
     return subprocess.CompletedProcess(
         done.args, 1, "", f"still running {EXIT_WAIT_SECONDS}s after /exit"

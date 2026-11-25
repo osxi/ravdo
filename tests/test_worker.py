@@ -78,6 +78,12 @@ elif argv[:2] == ["agent", "read"]:
         sys.exit(1)
     print(os.environ.get("FAKE_PANE") or "Do you trust the files in this folder?")
 elif argv[:2] == ["agent", "wait"]:
+    keyed = any(json.loads(x)[:2] == ["agent", "send-keys"]
+                for x in open(os.path.join(state, "calls.jsonl")))
+    mode = os.environ.get("FAKE_WAIT")  # never: stays idle; after_key: leaves idle on Enter
+    if mode == "never" or (mode == "after_key" and not keyed):
+        print("timed out waiting for the agent", file=sys.stderr)
+        sys.exit(1)
     out({})
 elif argv[:2] == ["agent", "get"]:
     path = os.path.join(state, "status")
@@ -168,6 +174,7 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_START_FAILS",
             "FAKE_START_TRUST",
             "FAKE_PANE",
+            "FAKE_WAIT",
             "FAKE_WS_REPO",
             "FAKE_CLOSE_FAILS",
             "FAKE_HERDR_095",
@@ -695,6 +702,48 @@ class LaunchTest(WorkerTestBase):
         os.environ["FAKE_PANE"] = "Working on the task..."
         rc, out, err = self.launch()
         self.assertEqual(rc, 0, err)
+
+    def test_launch_waits_for_the_agent_to_leave_idle_and_sends_no_key_when_it_did(self):
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        calls = self.calls()
+        wait = next(c for c in calls if c[:2] == ["agent", "wait"])
+        self.assertEqual(wait[2], "rv8")
+        for state in ("working", "blocked", "done"):
+            self.assertIn(state, wait)
+        self.assertNotIn("idle", wait)
+        self.assertFalse(any(c[:2] == ["agent", "send-keys"] for c in calls))
+
+    def test_launch_resends_enter_once_when_the_contract_sat_unsent(self):
+        os.environ["FAKE_WAIT"] = "after_key"
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 0, err)
+        keys = [c for c in self.calls() if c[:2] == ["agent", "send-keys"]]
+        self.assertEqual(keys, [["agent", "send-keys", "rv8", "enter"]])
+        self.assertEqual(len([c for c in self.calls() if c[:2] == ["agent", "wait"]]), 2)
+        self.assertIn("launched", out)
+
+    def test_launch_reports_agent_not_ready_when_enter_does_not_start_a_turn(self):
+        os.environ["FAKE_WAIT"] = "never"
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 1)
+        self.assertNotIn("launched", out)
+        self.assertIn("agent_not_ready", err)
+        self.assertIn(str(self.wt), err)
+        calls = self.calls()
+        self.assertEqual(len([c for c in calls if c[:2] == ["agent", "send-keys"]]), 1)
+        self.assertEqual(len([c for c in calls if c[:2] == ["agent", "wait"]]), 2)
+        self.assertFalse(any(c[:2] == ["pane", "close"] for c in calls))  # contract stays visible
+
+    def test_a_rejected_launch_reports_the_rejection_before_any_submit_check(self):
+        os.environ["FAKE_PANE"] = "error: unexpected argument '-m' found"
+        os.environ["FAKE_WAIT"] = "never"
+        rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
+        self.assertEqual(rc, 1)
+        self.assertIn("rejected", err)
+        self.assertFalse(
+            any(c[:2] in (["agent", "wait"], ["agent", "send-keys"]) for c in self.calls())
+        )
 
     def test_failed_startup_read_is_not_reported_as_success(self):
         with patch.dict(os.environ, {"FAKE_READ_FAILS": "1"}):

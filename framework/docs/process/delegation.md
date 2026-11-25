@@ -133,7 +133,10 @@ the agent (the kinds are in the command's usage) with an explicit model and effo
 [Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; without it, launch uses the
 focused one, or the main checkout's workspace when focus is on a worker workspace; a closed
 workspace moves focus to another project and breaks `--base main`) and `AGENT_NAME` (two parts of
-one task at once). On `agent_not_ready`, launch sends no keys and closes its new worker pane.
+one task at once). On `agent_not_ready` at startup or when the prompt is refused, launch sends no keys and closes its new
+worker pane. After the contract is accepted, launch waits for the agent to leave idle; if the contract
+sat unsent, it presses Enter once, then reports `agent_not_ready` and leaves the pane open. A blocked
+agent is never sent a key.
 The human must review and grant folder trust manually in the retained worktree; installing ravdo
 does not grant trust. See [worker folder trust](../../worker/README.md) for recovery steps.
 
@@ -168,8 +171,9 @@ below. Both run through the command table, so a project can replace either with 
 Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `workspace list`
 (`result.workspaces[].workspace_id`, `focused`), `worktree list --workspace`
 (`result.source.repo_root` and `source_workspace_id`, Herdr 0.9.5+), `worktree create` (`result.worktree.path`,
-`result.root_pane.pane_id`), `agent start|prompt|read`, `pane close`, `agent exit` (0.9.5: an `/exit` prompt, then
-`agent get` until `agent_not_found`), `workspace close <id> --group` (finish; the workspace is matched by
+`result.root_pane.pane_id`), `agent start|prompt|read|wait`, `agent send-keys` (`enter`), `pane close`, `agent exit` (0.9.5: an `/exit`
+prompt, then `agent get` until `agent_not_found`; an agent's "Background work is running" dialog is answered
+with Enter on its default "Exit and stop tasks", read from the visible pane, and no other screen gets a key), `workspace close <id> --group` (finish; the workspace is matched by
 `worktree.path` in `workspace list`, or 0.9.5 `worktree list` `worktrees[].path`/`open_workspace_id`), and `agent get`
 (`result.agent.agent_status`: working, idle, blocked, done). Re-check these after a Herdr update.
 

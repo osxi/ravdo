@@ -50,7 +50,9 @@ Run these in order:
 ```
 
 `doctor` checks tools, configuration, plugins, the board backend and that `.ravdo/` still matches its
-lock, reports a newer release, and should end with `doctor: clean`. `ready` shows the
+lock, reports a newer release, and should end with `doctor: clean`. Use `doctor --offline` to skip
+the newer-release check without contacting the release source. Missing tools in `[commands]` and
+`[check.extra]` are reported without failing doctor. `ready` shows the
 board; a new project has one task, the kickoff. `check` is the single gate; it passes trivially until you
 set real commands in `ravdo.toml [commands]` (the seeded `[EN-001] Make check green` task covers that).
 

@@ -71,7 +71,7 @@ BUILTINS: dict[str, Builtin] = {
     "version": Builtin(cmd_version, needs_project=False),
     "init": Builtin(lambda cfg, rest: install.main(rest), needs_project=False),
     "upgrade": Builtin(lambda cfg, rest: upgrade.main(cfg, rest)),
-    "doctor": Builtin(lambda cfg, rest: doctor.main(cfg, frozenset(BUILTINS))),
+    "doctor": Builtin(lambda cfg, rest: doctor.main(cfg, frozenset(BUILTINS), rest)),
     "config": Builtin(cmd_config),
     "ready": Builtin(
         lambda cfg, rest: board.main(

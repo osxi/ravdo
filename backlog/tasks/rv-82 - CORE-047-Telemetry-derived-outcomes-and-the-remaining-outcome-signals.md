@@ -56,4 +56,6 @@ Failing tests first on a scratch git repo with synthetic merges.
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-24: claude opus medium.
+
+Launched rv82: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

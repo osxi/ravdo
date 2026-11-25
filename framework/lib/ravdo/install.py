@@ -382,7 +382,11 @@ def install(target: Path, args: argparse.Namespace) -> int:
         f"restored {path}: it changed during the install and is not ravdo's to change"
         for path in restore_tracked(target, before)
     ]
-    written.append(lock.write(target, init.version(), lock.LOCAL, lock.source_commit(init.REPO)))
+    written.append(
+        lock.write(
+            target, init.version(), lock.origin_source(init.REPO), lock.source_commit(init.REPO)
+        )
+    )
 
     paths = sorted(set(written) | (set(changed_paths(target)) - set(before)))
     message = f"Install ravdo v{init.version()}"

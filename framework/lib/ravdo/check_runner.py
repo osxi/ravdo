@@ -6,6 +6,7 @@ specs to a runner: this code in process, or any `ravdo-check-<name>` executable 
 `log` a root-relative path the runner must write the job's combined output to.
 """
 
+import contextlib
 import json
 import os
 import subprocess
@@ -14,6 +15,30 @@ import time
 from pathlib import Path
 
 from . import plugins
+
+
+def descendants(pid: int) -> list[int]:
+    """Pids below `pid` in the process tree (Linux /proc; empty elsewhere)."""
+    children: dict[int, list[int]] = {}
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return []
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat", encoding="utf-8") as fh:
+                ppid = int(fh.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(entry))
+    found, todo = [], [pid]
+    while todo:
+        for child in children.get(todo.pop(), []):
+            found.append(child)
+            todo.append(child)
+    return found
 
 
 class Job:
@@ -40,6 +65,8 @@ class Job:
         )
 
     def kill(self) -> None:
+        # Descendants first: one that started its own session is outside the process group.
+        strays = descendants(self.proc.pid)
         try:
             if os.name == "posix":
                 os.killpg(self.proc.pid, 9)
@@ -47,6 +74,9 @@ class Job:
                 self.proc.kill()
         except OSError:
             pass
+        for pid in strays:
+            with contextlib.suppress(OSError):
+                os.kill(pid, 9)
         self.proc.wait()
 
     def close(self) -> None:
@@ -88,6 +118,7 @@ def wait_jobs(jobs: list[Job], timeout: int, limit: int | None = None, done=None
     except KeyboardInterrupt:  # jobs run in their own sessions: Ctrl-C does not reach them
         for job in pending:
             job.kill()
+            job.close()
         raise
     return failed
 

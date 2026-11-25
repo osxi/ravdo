@@ -193,3 +193,28 @@ class DoctorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CancelKillsJobs(unittest.TestCase):
+    @slow
+    def test_ctrl_c_kills_jobs_including_ones_that_start_their_own_session(self):
+        import time
+        from unittest import mock
+
+        cfg = project('[commands]\nlint = "true"\ntest = "true"\n')
+        script = "setsid sleep 600 & echo $! > child.pid; sleep 600 & echo $! > plain.pid; wait"
+        job = check_runner.Job(cfg.root, "lint", script, "reports/check/lint.log")
+        calls = {"n": 0}
+        real_sleep = time.sleep
+
+        def interrupt(secs):
+            calls["n"] += 1
+            if calls["n"] > 15 and (cfg.root / "plain.pid").exists():
+                raise KeyboardInterrupt
+            real_sleep(secs)
+
+        with mock.patch.object(check_runner.time, "sleep", interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                check_runner.wait_jobs([job], 60)
+        for name in ("child.pid", "plain.pid"):
+            self.assertFalse(check_conformance.alive(int((cfg.root / name).read_text())), name)

@@ -1,10 +1,11 @@
 ---
 id: RV-87
 title: '[CORE-052] Pass the check job cap to check jobs as RAVDO_JOBS'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv87'
 created_date: '2026-10-31 05:01'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 14:29'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-63 (CIR in Final Summary when written). check --jobs caps the 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 3): claude sonnet medium.
+
+Launched rv87: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

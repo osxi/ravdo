@@ -94,6 +94,9 @@ nothing, known keys, command values, init loads it, merge order (`install.config
 defaults < preset < answers), and project-file ownership (`init.apply_blocks` leaves an existing
 `AGENTS.md` and other project files alone and adds rules only below the managed block of a new
 one). Executable adapters also get the shared capabilities and unknown-verb checks.
+Init records only the preset name, so an adapter selected by path may not be found by name
+later. If no-argument conformance fails for a recorded preset, it explains how to retry with
+`ravdo preset conformance <path>`; pass the original adapter path explicitly.
 `tests/test_preset_profile.py` gates every bundled preset (in process and through the executable),
 the independent `tests/fixtures/ravdo-preset-synthetic` adapter and a synthetic TOML file, and
 proves the suite catches broken presets.

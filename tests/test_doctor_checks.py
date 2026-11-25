@@ -211,7 +211,9 @@ class NewerTagTest(unittest.TestCase):
         self.assertEqual(rc, 0, offline)
         self.assertEqual(
             offline,
-            "".join(line for line in online.splitlines(keepends=True) if "newer release" not in line),
+            "".join(
+                line for line in online.splitlines(keepends=True) if "newer release" not in line
+            ),
         )
 
     def test_a_newer_tag_is_reported_and_never_fails(self):

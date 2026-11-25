@@ -1,11 +1,11 @@
 ---
 id: RV-20
 title: '[PRE-005] Node/TypeScript preset'
-status: In Progress
+status: Done
 assignee:
   - '@rv20'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-25 04:57'
+updated_date: '2026-11-25 05:07'
 labels:
   - P2
   - size-S
@@ -39,17 +39,17 @@ Fixture package.json install; commands wired from scripts.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Preset reads test/lint/format scripts from package.json
-- [ ] #2 Installs on a package.json fixture with commands wired into check
+- [x] #1 Preset reads test/lint/format scripts from package.json
+- [x] #2 Installs on a package.json fixture with commands wired into check
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -59,3 +59,9 @@ Claimed 2026-11-24: claude sonnet medium.
 
 Launched rv20: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0085 (docs/records/cir/0085-node-typescript-preset.md). Follow-up RV-161.
+<!-- SECTION:FINAL_SUMMARY:END -->

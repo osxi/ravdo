@@ -44,6 +44,11 @@ def files(root: Path, skip_prefixes: tuple[str, ...] = ()) -> list[str]:
     ]
 
 
+def lock_source(rel: str, line: str) -> bool:
+    """The lock's cleaned source line may carry an ssh user (`git@host:path`, CDR-0005)."""
+    return rel == ".ravdo/lock.json" and line.startswith('  "source": ')
+
+
 def main(
     root: Path, skip_prefixes: tuple[str, ...] = (), allow_emails: tuple[str, ...] = ()
 ) -> int:
@@ -64,7 +69,9 @@ def main(
                 if not m:
                     continue
                 if name == "email address" and (
-                    EMAIL_ALLOW.search(m.group(0)) or m.group(0).lower().endswith(allow_emails)
+                    lock_source(rel, line)
+                    or EMAIL_ALLOW.search(m.group(0))
+                    or m.group(0).lower().endswith(allow_emails)
                 ):
                     continue
                 if name == "home path" and HOME_ALLOW.match(m.group(0)):

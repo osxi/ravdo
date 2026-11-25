@@ -45,6 +45,19 @@ class TestScan(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(privacy_scan.main(ok), 0)
 
+    def test_lock_source_line_may_carry_an_ssh_user_but_nothing_else_in_the_lock(self):
+        root = self.repo("lock.json", "")
+        (root / ".ravdo").mkdir()
+        (root / "lock.json").unlink()
+        text = (
+            '{\n  "source": "git@host.test:org/repo.git",\n  "x": "me@corp.test"\n}\n'  # privacy-ok
+        )
+        (root / ".ravdo/lock.json").write_text(text, encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(privacy_scan.main(root), 1)
+        self.assertIn("lock.json:3:", out.getvalue())
+        self.assertNotIn("lock.json:2:", out.getvalue())
+
     def test_skip_prefixes(self):
         root = support.mkdtemp()
         subprocess.run(["git", "init", "-q", str(root)], check=True)

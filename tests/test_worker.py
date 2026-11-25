@@ -510,6 +510,31 @@ class LaunchTest(WorkerTestBase):
         self.assertEqual(rc, 0, err)
         self.assertEqual(json.loads(starts.read_text()), [now - 100, now])
 
+    def test_codex_starts_from_a_linked_worktree_count_with_the_main_checkout(self):
+        git(
+            self.root,
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "i",
+        )
+        linked = self.tmp / "linked"
+        git(self.root, "worktree", "add", "-q", "-b", "side", str(linked))
+        (linked / "ravdo.toml").write_text(TOML)
+        other = config.load(linked)
+        now = 1_000_000.0
+        with patch.object(worker.time, "time", return_value=now):
+            worker.record_codex_start(other)
+            worker.record_codex_start(self.cfg)
+            self.assertEqual(worker.recent_codex_starts(other), [now, now])
+            self.assertEqual(worker.recent_codex_starts(self.cfg), [now, now])
+        self.assertFalse((linked / "reports" / "codex-starts.json").exists())
+
     def test_claude_launches_ignore_the_cap_and_a_zero_cap_disables_it(self):
         self.cfg.data["policy"]["codex_starts_per_hour"] = 0
         for _ in range(2):

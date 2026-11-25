@@ -1,10 +1,11 @@
 ---
 id: RV-86
 title: '[CORE-051] Kill detached job sessions when a check runner is cancelled'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv86'
 created_date: '2026-10-31 04:52'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 13:59'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-62.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 2): claude sonnet medium.
+
+Launched rv86: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

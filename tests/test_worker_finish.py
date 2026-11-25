@@ -82,6 +82,7 @@ class FinishTest(unittest.TestCase):
         git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
         (self.root / "ravdo.toml").write_text(TOML)
         (self.root / "a.txt").write_text("base\n")
+        (self.root / ".gitignore").write_text("reports/\n")
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "base")
         git(self.root, "worktree", "add", "-qb", "feat/rv-33-slug", str(self.wt))
@@ -425,6 +426,55 @@ class FinishTest(unittest.TestCase):
         rc, out, err = self.finish("RV-33", verb="close")
         self.assertEqual(rc, 1)
         self.assertIn("??", git(self.root, "status", "--porcelain"))
+
+    def write_handoff(self, text="# RV-33\n\nHANDOFF COMPLETE\n"):
+        (self.wt / "reports").mkdir(exist_ok=True)
+        (self.wt / "reports/rv-33-handoff.md").write_text(text)
+
+    def test_finish_keeps_the_handoff_in_the_main_checkouts_reports_and_prints_its_path(self):
+        self.write_handoff("# RV-33\n\nCIR draft\n\nHANDOFF COMPLETE\n")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        kept = self.root / "reports/rv-33-handoff.md"
+        self.assertFalse(self.wt.exists())
+        self.assertIn("CIR draft", kept.read_text())
+        self.assertIn(str(kept), out)
+        self.assertEqual(git(self.root, "status", "--porcelain"), "")
+
+    def test_the_handoff_is_copied_before_the_worktree_is_removed(self):
+        self.write_handoff()
+        seen = []
+        real = worker_finish.git_run
+
+        def spy(cwd, *a):
+            if a[:2] == ("worktree", "remove"):
+                seen.append((self.root / "reports/rv-33-handoff.md").is_file())
+            return real(cwd, *a)
+
+        with patch.object(worker_finish, "git_run", spy):
+            self.merge_by_hand()
+            self.assertEqual(self.finish("RV-33", verb="close")[0], 0)
+        self.assertEqual(seen, [True])
+
+    def test_close_keeps_the_handoff_too(self):
+        self.write_handoff()
+        self.merge_by_hand()
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 0, err)
+        self.assertTrue((self.root / "reports/rv-33-handoff.md").is_file())
+
+    def test_a_missing_handoff_is_noted_and_does_not_stop_the_close_out(self):
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("no handoff", out)
+        self.assertFalse(self.wt.exists())
+
+    def test_a_failed_close_out_before_removal_copies_nothing(self):
+        self.write_handoff()
+        os.environ["FAKE_EXIT_FAILS"] = "1"
+        self.merge_by_hand()
+        self.assertEqual(self.finish("RV-33", verb="close")[0], 1)
+        self.assertFalse((self.root / "reports/rv-33-handoff.md").exists())
 
     def test_usage_and_unknown_task(self):
         self.assertEqual(self.finish()[0], 2)

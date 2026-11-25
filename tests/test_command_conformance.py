@@ -67,10 +67,12 @@ class CheckBoundaryTest(unittest.TestCase):
         self.assertEqual((cfg.root / "ran").read_text().strip(), "shell")
 
     @patch.dict(os.environ)
-    def test_check_jobs_cap_does_not_set_ravdo_jobs(self):
+    def test_check_jobs_cap_reaches_the_job_as_ravdo_jobs(self):
         os.environ.pop("RAVDO_JOBS", None)
         cfg = project('[commands]\nlint = "true"\ntest = "echo [$RAVDO_JOBS] > jobs.out"\n')
         self.assertEqual(run(cfg, jobs=2)[0], 0)
+        self.assertEqual((cfg.root / "jobs.out").read_text().strip(), "[2]")
+        self.assertEqual(run(cfg)[0], 0)
         self.assertEqual((cfg.root / "jobs.out").read_text().strip(), "[]")
 
 

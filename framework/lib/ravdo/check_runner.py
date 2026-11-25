@@ -44,8 +44,9 @@ def descendants(pid: int) -> list[int]:
 class Job:
     """A shell command run in the background with its output kept in a log file."""
 
-    def __init__(self, root: Path, name: str, cmd: str, log: str):
+    def __init__(self, root: Path, name: str, cmd: str, log: str, cap: int | None = None):
         self.root, self.name, self.cmd, self.log = root, name, cmd, root / log
+        self.env = {**os.environ, "RAVDO_JOBS": str(cap)} if cap else None
         self.proc = None
         self.started = 0.0
         self.rc = None
@@ -59,6 +60,7 @@ class Job:
             self.cmd,
             shell=True,
             cwd=self.root,
+            env=self.env,
             stdout=self._out,
             stderr=subprocess.STDOUT,
             start_new_session=os.name == "posix",  # so a timeout can kill the children too
@@ -137,7 +139,8 @@ def run(root: Path, payload: dict, done=None) -> dict:
 
     Result order follows the spec order; `rc` is the exit code, -1 for a timeout.
     """
-    jobs = [Job(root, s["name"], s["cmd"], s["log"]) for s in payload["specs"]]
+    cap = payload.get("jobs")  # also the job's RAVDO_JOBS, as for `ravdo test --jobs N`
+    jobs = [Job(root, s["name"], s["cmd"], s["log"], cap) for s in payload["specs"]]
     failed = wait_jobs(jobs, payload["timeout"], payload.get("jobs"), done)
     return {"success": not failed, "jobs": [result(j) for j in jobs]}
 

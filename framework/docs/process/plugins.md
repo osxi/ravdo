@@ -180,7 +180,7 @@ The runner gets the adapter transport (one call per verb, JSON in and out, exit 
 
 Run each `cmd` as a shell string in the project root (the runner calls the configured strings
 directly, not through `ravdo test` or a `[commands.override]`; `ravdo command conformance` pins this), writing stdout and stderr to the root-relative `log` path.
-At most `jobs` run at once (all when null). A job still running `timeout` seconds after it
+At most `jobs` run at once (all when null); a non-null cap is also each job's `RAVDO_JOBS`. A job still running `timeout` seconds after it
 started is killed with its children, the log ends with `timed out after Ns`, and `rc` is nonzero.
 A job that fails does not stop the others. `ravdo` waits for the runner `timeout` seconds per
 wave of jobs plus a minute. A bundled runner prints each job as it ends; for a runner executable

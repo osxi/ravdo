@@ -30,7 +30,8 @@ Investigation findings live in research notes under `docs/research/` (see
 [kickoff.md](kickoff.md)). A record cites its research note by path instead of repeating the
 findings, so the evidence is written once.
 
-Create with `.ravdo/ravdo records new <adr|cdr|cir> "Title"`; `records check` runs inside `check`
+Create with `.ravdo/ravdo records new <adr|cdr|cir> "Title"`; for a CIR add
+`--from-handoff <file>` to seed the body from the handoff's `## CIR draft` section; `records check` runs inside `check`
 and `records sync` rebuilds the index and the Backlog links. After editing a record's status,
 use `.ravdo/ravdo records sync --check` to rebuild and validate in one command; commit the
 record and generated changes together. Accepted records are authoritative:

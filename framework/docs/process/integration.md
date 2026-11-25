@@ -27,8 +27,8 @@ conflicts inside a worker's branch.
    follow-up and say so in the CIR.
 8. Check off the criteria and the Definition of Done items, set the Final Summary to the CIR link
    (step 9), and mark the task Done.
-9. Write the CIR (`.ravdo/ravdo records new cir "Title"`) from the handoff's draft, the
-   integration notes, the model and effort, and what was not verified.
+9. Write the CIR (`.ravdo/ravdo records new cir "Title" --from-handoff <handoff>` seeds the body
+   from the handoff's `## CIR draft`), then add the integration notes, the model and effort, and what was not verified.
 10. File follow-ups, each with an acceptance criterion and a milestone (`-m m-N`). Apply
     `gates.debt_label` when "Not verified" names something a human must judge.
 11. Exit the worker (the agent writes its cost totals only on exit), then run

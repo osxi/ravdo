@@ -1,10 +1,11 @@
 ---
 id: RV-161
 title: '[PRE-014] Node preset reads inline package.json configs'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv161'
 created_date: '2026-11-25 05:07'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-25 15:09'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-20 (CIR-0085): node-tool detects eslint/prettier/jest by confi
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 15, wave 5): codex gpt-6.1-sol medium.
+
+Launched rv161: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

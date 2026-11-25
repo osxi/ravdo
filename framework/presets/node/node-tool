@@ -1,8 +1,10 @@
 #!/bin/sh
 # Wrapper behind the Node/TypeScript preset's commands: sh .ravdo/presets/node/node-tool <command> [args]
-#   test    the package.json "test" script; else vitest or jest when its config file exists
-#   lint    the "lint" script; else eslint when an eslint config file exists
-#   format  the "format" script; else prettier when a prettier config file exists
+#   test    the package.json "test" script; else configured vitest or jest
+#   lint    the "lint" script; else configured eslint
+#   format  the "format" script; else configured prettier
+# Config files and top-level package.json keys (jest, eslintConfig, prettier) configure tools.
+# JSON parsing uses python3, already required by ravdo; scripts take precedence over configs.
 # A tool the project does not configure is skipped with a note on stderr and exit 0.
 # Package manager from the lockfile: pnpm-lock.yaml, yarn.lock, bun.lock or bun.lockb, else npm.
 # NODE_TOOL_DRY=1 prints the command instead of running it. Extra arguments go to the tool.
@@ -31,8 +33,25 @@ else
 	pm=npm
 fi
 
+has_package_entry() {
+	python3 -c '
+import json
+import sys
+
+try:
+    with open("package.json") as source:
+        value = json.load(source)
+except (OSError, ValueError):
+    sys.exit(1)
+for key in sys.argv[1:]:
+    if not isinstance(value, dict) or key not in value:
+        sys.exit(1)
+    value = value[key]
+' "$@"
+}
+
 has_script() {
-	grep -q "\"$1\"[[:space:]]*:" package.json
+	has_package_entry scripts "$1"
 }
 
 has_file() {
@@ -83,19 +102,19 @@ case "$cmd" in
 test)
 	if has_file vitest.config.ts vitest.config.js vitest.config.mts vitest.config.mjs vite.config.ts vite.config.js; then
 		tool vitest run "$@"
-	elif has_file jest.config.ts jest.config.js jest.config.mjs jest.config.cjs jest.config.json; then
+	elif has_file jest.config.ts jest.config.js jest.config.mjs jest.config.cjs jest.config.json || has_package_entry jest; then
 		tool jest "$@"
 	fi
 	skip
 	;;
 lint)
-	if has_file eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts .eslintrc .eslintrc.js .eslintrc.cjs .eslintrc.json .eslintrc.yml .eslintrc.yaml; then
+	if has_file eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts .eslintrc .eslintrc.js .eslintrc.cjs .eslintrc.json .eslintrc.yml .eslintrc.yaml || has_package_entry eslintConfig; then
 		tool eslint . "$@"
 	fi
 	skip
 	;;
 format)
-	if has_file .prettierrc .prettierrc.json .prettierrc.yml .prettierrc.yaml .prettierrc.js .prettierrc.cjs .prettierrc.mjs prettier.config.js prettier.config.mjs prettier.config.cjs; then
+	if has_file .prettierrc .prettierrc.json .prettierrc.yml .prettierrc.yaml .prettierrc.js .prettierrc.cjs .prettierrc.mjs prettier.config.js prettier.config.mjs prettier.config.cjs || has_package_entry prettier; then
 		tool prettier --write . "$@"
 	fi
 	skip

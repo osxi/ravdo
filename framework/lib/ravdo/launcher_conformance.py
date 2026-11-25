@@ -54,6 +54,8 @@ if tool == "herdr":
         output({})
     elif args[:2] == ["agent", "read"]:
         print("unsupported model: synthetic rejection" if mode == "reject" else "working")
+    elif args[:2] == ["agent", "wait"]:
+        output({})
     elif args[:2] == ["pane", "close"]:
         output({})
     else:

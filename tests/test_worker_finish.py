@@ -42,7 +42,14 @@ elif argv[:2] == ["agent", "exit"] and new:
     print("herdr agent commands:\n  herdr agent list", file=sys.stderr)
     sys.exit(2)
 elif argv[:2] == ["agent", "prompt"] and argv[3:] == ["/exit"]:
-    open(gone, "w").close()
+    if not os.environ.get("FAKE_EXIT_DIALOG"):
+        open(gone, "w").close()
+    print('{"result": {}}')
+elif argv[:2] == ["agent", "read"]:
+    print(os.environ.get("FAKE_EXIT_DIALOG") or "idle prompt")
+elif argv[:2] == ["agent", "send-keys"]:
+    if os.environ.get("FAKE_EXIT_DIALOG") and argv[3:] == ["enter"]:
+        open(gone, "w").close()
     print('{"result": {}}')
 elif argv[:2] == ["agent", "get"] and os.path.exists(gone):
     print('{"error": {"code": "agent_not_found"}}')
@@ -56,6 +63,16 @@ elif argv[:2] == ["agent", "exit"] and os.environ.get("FAKE_EXIT_FAILS"):
 else:
     print('{"result": {}}')
 """
+
+BACKGROUND_DIALOG = (
+    "  Background work is running\n"
+    "  The following will stop when you exit:\n\n"
+    "  monitor · synthetic watch\n\n"
+    "  ❯ 1. Exit and stop tasks\n"
+    "    2. Move to background and exit\n"
+    "    3. Stay\n\n"
+    "  Enter to confirm · Esc to cancel"
+)
 
 TOML = '[project]\nname = "demo"\nprefix = "rv"\n'
 
@@ -108,7 +125,7 @@ class FinishTest(unittest.TestCase):
         patcher = patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
-        for var in ("FAKE_EXIT_FAILS", "AGENT_NAME", "FAKE_HERDR_095"):
+        for var in ("FAKE_EXIT_FAILS", "AGENT_NAME", "FAKE_HERDR_095", "FAKE_EXIT_DIALOG"):
             os.environ.pop(var, None)
         self.cli = []
         self.fail_cli = None
@@ -340,6 +357,44 @@ class FinishTest(unittest.TestCase):
         self.assertIn(["workspace", "close", "w9", "--group"], calls)
         self.assertEqual(self.cli, [["telemetry", "harvest", "RV-33"]])
         self.assertFalse(self.wt.exists())
+
+    def exit_with_dialog(self, screen):
+        """Close on Herdr 0.9.5 where /exit leaves the agent up behind `screen`."""
+        os.environ["FAKE_HERDR_095"] = "1"
+        os.environ["FAKE_EXIT_DIALOG"] = screen
+        self.merge_by_hand()
+        with (
+            patch.object(worker_finish, "EXIT_WAIT_SECONDS", 3),
+            patch.object(worker_finish.time, "sleep", lambda _s: None),
+        ):
+            return self.finish("RV-33", verb="close")
+
+    def test_close_answers_the_background_work_dialog_with_enter_once(self):
+        rc, out, err = self.exit_with_dialog(BACKGROUND_DIALOG)
+        self.assertEqual(rc, 0, err)
+        calls = self.herdr_calls()
+        self.assertEqual(calls.count(["agent", "send-keys", "rv33", "enter"]), 1)
+        self.assertIn(["agent", "read", "rv33", "--source", "visible"], calls)
+        self.assertLess(
+            calls.index(["agent", "send-keys", "rv33", "enter"]),
+            next(i for i, c in enumerate(calls) if c[:1] == ["worktree"]),
+        )
+        self.assertFalse(self.wt.exists())
+
+    def test_close_sends_no_key_when_the_cursor_is_not_on_exit_and_stop(self):
+        moved = BACKGROUND_DIALOG.replace("❯ 1.", "  1.").replace("  3. Stay", "❯ 3. Stay")
+        rc, out, err = self.exit_with_dialog(moved)
+        self.assertEqual(rc, 1)
+        self.assertIn("still running", err)
+        self.assertNotIn("send-keys", [c[1] for c in self.herdr_calls() if len(c) > 1])
+        self.assertTrue(self.wt.exists())
+
+    def test_close_sends_no_key_for_any_other_screen(self):
+        rc, out, err = self.exit_with_dialog("Allow this tool?\n  ❯ 1. Yes\n    2. No")
+        self.assertEqual(rc, 1)
+        self.assertIn("still running", err)
+        self.assertNotIn("send-keys", [c[1] for c in self.herdr_calls() if len(c) > 1])
+        self.assertTrue(self.wt.exists())
 
     def test_close_deletes_the_merged_branch_only_with_the_flag(self):
         self.merge_by_hand()

@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker launch` confirms the agent left idle after the contract, presses Enter once if it
+  did not, then reports `agent_not_ready`. `worker finish` and `close` answer Claude's "Background
+  work is running" exit dialog with "Exit and stop tasks". No ravdo.toml key changed.
 - Install: `install.sh` follows a symlink (or a chain of them) to the real checkout and runs
   under dash.
 - Workers: `worker finish` and `close` copy the handoff to the main checkout's `reports/` and print

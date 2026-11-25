@@ -11,6 +11,7 @@ from pathlib import Path
 from . import adapter, config, launcher
 
 SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
+SUBMIT_WAIT_MS = 10000  # one wait per attempt; `herdr()` stops a call at 15s
 REJECTED = re.compile(
     r"not supported|unsupported model|unknown model|invalid model|model .*not found"
     r"|unexpected argument|unrecognized (?:option|arguments?)|^\s*usage:",
@@ -88,6 +89,45 @@ def rejection(name: str) -> str | None:
         if REJECTED.search(line):
             return line.strip().lstrip("■•> ").strip()
     return None
+
+
+def left_idle(name: str) -> bool:
+    """True once the agent works, blocks or finishes; a blocked agent has at least seen the text."""
+    done = herdr(
+        "agent",
+        "wait",
+        name,
+        "--until",
+        "working",
+        "--until",
+        "blocked",
+        "--until",
+        "done",
+        "--timeout",
+        str(SUBMIT_WAIT_MS),
+    )
+    return done.returncode == 0
+
+
+def confirm_submitted(name: str, pane: str, wt: Path) -> None:
+    """The contract can sit unsent in the input box; press Enter once if the agent stays idle.
+
+    A blocked agent is never sent a key: its dialog (trust, permission) belongs to the human.
+    """
+    if left_idle(name):
+        return
+    sent = herdr("agent", "send-keys", name, "enter")
+    if sent.returncode:
+        raise RuntimeError(f"agent send-keys failed: {(sent.stderr or sent.stdout).strip()}")
+    if left_idle(name):
+        return
+    raise RuntimeError(
+        f"agent_not_ready: {name} stayed idle after the contract and one Enter. "
+        f"The worker pane {pane} is left open so the contract stays visible: submit it "
+        f"yourself in the retained worktree {wt}, or close the pane with "
+        f"`herdr pane close {pane}`. The branch and checkout remain; "
+        "do not repeat launch with the same slug."
+    )
 
 
 def repo_root(workspace: dict) -> str:
@@ -204,6 +244,7 @@ def launch(cfg, req):
     rejected = rejection(name)
     if rejected:
         raise RuntimeError(f"{name} rejected its launch (check the model and flags): {rejected}")
+    confirm_submitted(name, pane, wt)
     return {"worker": name, "worktree": str(wt), "handoff": str(handoff), "base": base}
 
 

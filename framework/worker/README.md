@@ -10,6 +10,10 @@ without sending keys and closes only the newly created worker pane. The error
 reports the retained checkout path. If pane cleanup fails, it also reports the
 exact pane-close command to run.
 
+After the contract is accepted, launch confirms the agent left idle and presses Enter once if
+the contract sat unsent; it never sends a key to a blocked agent. If the agent stays idle it
+reports `agent_not_ready` and leaves the pane open for you.
+
 Open that checkout in a terminal and run the chosen agent (`claude` or `codex`)
 manually. Review the trust dialog and select its affirmative option only if you
 trust those files. Continue the assigned task manually using its board description

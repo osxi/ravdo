@@ -80,7 +80,7 @@ and unknown verbs fail without mutation. Non-idempotent writes are never retried
 need only return metadata and body: the host builds disposable board copies in
 `reports/records/`, then uses the board's existing `records-sync` contract. These copies are
 generated views, not canonical records. `sync` converges the store index and board views;
-`check` reports staleness without repairing it. The board schema is unchanged. Proposed
+`check` reports staleness without repairing it; a missing view is not stale, so a fresh clone passes `check` before `sync`. The board schema is unchanged. Proposed
 decisions appear in `ready` by metadata, even when no local canonical file exists.
 
 The bundled implementation keeps existing filenames, frontmatter, index text and tracker

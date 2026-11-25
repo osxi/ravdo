@@ -91,3 +91,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0065: worker launch claims the task on main](cir/0065-worker-launch-claims-the-task-on-main.md)
 - [CIR-0066: RV-129 Release v0.2.0](cir/0066-rv-129-release-v0-2-0.md)
 - [CIR-0067: RV-149 Fresh installs seed typed tasks](cir/0067-rv-149-fresh-installs-seed-typed-tasks.md)
+- [CIR-0068: RV-145 worker finish keeps the handoff](cir/0068-rv-145-worker-finish-keeps-the-handoff.md)

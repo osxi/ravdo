@@ -1,9 +1,11 @@
 ---
 id: RV-147
 title: '[PRC-046] worker commit verb for post-finish board and records edits'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv148'
 created_date: '2026-11-13 01:28'
+updated_date: '2026-11-25 02:47'
 labels:
   - P2
   - size-S
@@ -35,3 +37,9 @@ Follow-up from RV-141: finish commits close-out, but the CIR, criteria and Done 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Claimed 2026-11-24 by coordinator. Provider/model/effort: claude/opus/medium. Carried on branch feat/rv-148-closeout-paths-and-commit-verb with RV-148.
+<!-- SECTION:NOTES:END -->

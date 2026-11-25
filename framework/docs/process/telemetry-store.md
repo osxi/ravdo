@@ -124,8 +124,8 @@ A slice done inline on the main branch has no worker session to harvest. Record 
 `provider` and `source` `coordinator`, the task's category and size, no tokens, and the duration
 if given; plus `accepted = true` with source `coordinator` unless an `accepted` outcome already
 exists (a hand-set or derived one is kept). Run it again to update the duration. Marking a task
-Done (`backlog task edit <ID> -s Done`) with no worker attempt on record prints this command as a
-reminder; the edit still succeeds. `report`
+Done (`backlog task edit <ID> -s Done`) with no telemetry attempt on record prints this command as a
+reminder; the edit still succeeds. A slice already recorded this way stays quiet. `report`
 lists it under provider `coordinator`. `telemetry suggest` excludes every record whose `source`
 is `coordinator`, so no model pick is learned from slices where no worker ran; the other
 outcomes (`corrections`, `check_full`) still go through `telemetry outcome`.

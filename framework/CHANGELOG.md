@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Telemetry: marking a task Done (`backlog task edit -s Done`, or the board's status update) with no
+  worker attempt on record prints the `telemetry coordinator <ID>` command. Advisory: the edit still
+  succeeds and no ravdo.toml key changed.
 - Workers: `worker launch` confirms the agent left idle after the contract, presses Enter once if it
   did not, then reports `agent_not_ready`. `worker finish` and `close` answer Claude's "Background
   work is running" exit dialog with "Exit and stop tasks". No ravdo.toml key changed.

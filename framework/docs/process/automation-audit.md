@@ -26,7 +26,7 @@ automation. Branch deletion stays opt-in too (`worker close --delete-branch`).
 | Agent exit, telemetry harvest, worktree and workspace removal | automated | `worker finish` and `worker close` |
 | Telemetry share to the user store | automated | `[telemetry] share = auto`, run by `worker finish` and `worker close` |
 | Telemetry outcomes `accepted`, `corrections`, `escalated_to` | intentionally manual | They record the coordinator's judgment of the slice |
-| Telemetry for slices the coordinator does itself | intentionally manual | No worker exists to trigger it; one command, `telemetry coordinator <ID>`, records it and `telemetry suggest` excludes it |
+| Telemetry for slices the coordinator does itself | intentionally manual | No worker exists to trigger it; a Done edit with no worker attempt prints the one command, `telemetry coordinator <ID>`, which the coordinator runs (`telemetry suggest` excludes it) |
 | Reachability from a fresh start | intentionally manual | Needs someone to try the work; `lane-human` checks cover what a person must see |
 | Tick criteria and Definition of Done, Final Summary, mark Done | intentionally manual | Done is the coordinator's acceptance; it is one `backlog task edit` command |
 | CIR | to automate (RV-139) | `records new cir` scaffolds; the content is copied from the handoff draft by hand |

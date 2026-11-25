@@ -1,9 +1,11 @@
 ---
 id: RV-107
 title: '[INS-011] Upgrade messages: next step, unknown tag, one-round refusal'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv107'
 created_date: '2026-11-01 19:51'
+updated_date: '2026-11-25 02:28'
 labels:
   - P3
   - size-S
@@ -54,3 +56,9 @@ Assert each message in tests/test_upgrade.py.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv107: provider codex, model gpt-6.1-sol, effort medium.
+<!-- SECTION:NOTES:END -->

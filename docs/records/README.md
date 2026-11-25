@@ -118,3 +118,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0089: Cancelling a check kills job descendants in their own session](cir/0089-cancelling-a-check-kills-job-descendants-in-their-own-session.md)
 - [CIR-0090: Telemetry report shows the attempt time split](cir/0090-telemetry-report-shows-the-attempt-time-split.md)
 - [CIR-0091: ravdo followups files a handoff's Follow-ups as tasks](cir/0091-ravdo-followups-files-a-handoff-s-follow-ups-as-tasks.md)
+- [CIR-0092: check --jobs N gives each check job RAVDO_JOBS](cir/0092-check-jobs-n-gives-each-check-job-ravdo-jobs.md)

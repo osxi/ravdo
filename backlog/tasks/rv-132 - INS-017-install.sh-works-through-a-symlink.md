@@ -1,9 +1,11 @@
 ---
 id: RV-132
 title: '[INS-017] install.sh works through a symlink'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv132'
 created_date: '2026-11-09 04:09'
+updated_date: '2026-11-25 02:29'
 labels:
   - P3
   - size-S
@@ -36,3 +38,9 @@ Follow-up from RV-5: install.sh does not resolve a symlinked invocation, and it 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv132: provider claude, model haiku, effort medium.
+<!-- SECTION:NOTES:END -->

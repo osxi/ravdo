@@ -2,7 +2,8 @@
 
 Each parser keeps a whitelist of scalar facts (cwd for filtering, branch, model, effort,
 token counts, timestamps). Prompt text, tool inputs and outputs, paths and account ids are
-never copied out; the cwd is returned only so the caller can filter, and is not stored.
+never copied out; tool call ids only pair a call with its result in memory (timesplit);
+the cwd is returned only so the caller can filter, and is not stored.
 Formats are undocumented: unknown shapes are skipped and counted, never fatal.
 """
 
@@ -30,6 +31,16 @@ class Session:
     skipped: int = 0
     # Tokens of /advisor calls by the advisor's model; the top-level usage excludes them.
     advisor: dict = field(default_factory=dict)
+    # Timeline for timesplit: turn starts, model replies and tool results, and call id ->
+    # (start stamps, result stamps). In memory only; the store gets durations.
+    prompts: list = field(default_factory=list)
+    work: list = field(default_factory=list)
+    calls: dict = field(default_factory=dict)
+    api_ms: int | None = None  # the provider's cumulative API duration, when it logs one
+
+
+CODEX_CALLS = ("function_call", "custom_tool_call", "local_shell_call")
+CODEX_WORK = ("token_count", "agent_message", "agent_reasoning", "item_completed", "task_complete")
 
 
 def claude_dir() -> Path:
@@ -97,6 +108,16 @@ def add_advisor(sess: Session, usage: dict) -> None:
             into[key] = into.get(key, 0) + value
 
 
+def call(sess: Session, cid, ts, result: bool) -> None:
+    if isinstance(cid, str) and cid and isinstance(ts, str) and ts:
+        sess.calls.setdefault(cid, ([], []))[result].append(ts)
+
+
+def blocks(msg) -> list[dict]:
+    content = msg.get("content") if isinstance(msg, dict) else None
+    return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+
+
 def stamp(sess: Session, ts) -> None:
     if isinstance(ts, str) and ts:
         sess.started = min(sess.started or ts, ts)
@@ -131,12 +152,25 @@ def parse_claude(path: Path) -> Session:
         for key in ("effort", "effortLevel", "reasoningEffort"):
             if isinstance(obj.get(key), str):
                 efforts[obj[key]] += 1
-        msg = obj.get("message")
+        msg, ts = obj.get("message"), obj.get("timestamp")
+        if obj.get("type") == "cost-state" and "totalAPIDuration" in obj:
+            sess.api_ms = max(sess.api_ms or 0, num(obj["totalAPIDuration"]))
         if obj.get("type") == "user" and isinstance(msg, dict) and msg.get("role") == "user":
+            results = [b.get("tool_use_id") for b in blocks(msg) if b.get("type") == "tool_result"]
             if not obj.get("isMeta") and not obj.get("toolUseResult"):
                 sess.turns += 1
+                if not results:
+                    sess.prompts.append(ts)
+            if results or obj.get("toolUseResult"):
+                sess.work.append(ts)
+            for cid in results:
+                call(sess, cid, ts, True)
         if obj.get("type") != "assistant" or not isinstance(msg, dict):
             continue
+        sess.work.append(ts)
+        for b in blocks(msg):
+            if b.get("type") == "tool_use":
+                call(sess, b.get("id"), ts, False)
         model = msg.get("model")
         if isinstance(model, str) and not model.startswith("<"):
             models[model] += 1
@@ -175,12 +209,21 @@ def parse_codex(path: Path) -> Session:
                 sess.branch = sess.branch or git["branch"]
         elif kind == "turn_context":
             sess.turns += 1
+            sess.prompts.append(obj.get("timestamp"))
             if isinstance(payload.get("model"), str):
                 models[payload["model"]] += 1
             eff = payload.get("effort") or payload.get("reasoning_effort")
             if isinstance(eff, str):
                 efforts[eff] += 1
-        elif kind == "event_msg" and payload.get("type") == "token_count":
+        elif kind == "response_item" and payload.get("role") not in ("user", "developer"):
+            sess.work.append(obj.get("timestamp"))
+            ptype = str(payload.get("type") or "")
+            is_output = ptype.endswith("_output")
+            if ptype.removesuffix("_output") in CODEX_CALLS:
+                call(sess, payload.get("call_id"), obj.get("timestamp"), is_output)
+        if kind == "event_msg" and payload.get("type") in CODEX_WORK:
+            sess.work.append(obj.get("timestamp"))
+        if kind == "event_msg" and payload.get("type") == "token_count":
             info = payload.get("info")
             if isinstance(info, dict) and isinstance(info.get("total_token_usage"), dict):
                 total = info["total_token_usage"]

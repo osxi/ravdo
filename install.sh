@@ -5,8 +5,28 @@
 # no tools; a missing one is reported and nothing is written. Set PYTHON to pick an interpreter.
 set -eu
 
-case $0 in
-  */*) here=${0%/*} ;;
+# Follow symlinks (a link to this script, or a link to a link) to the real file, so the checkout
+# is found from a symlinked invocation. Plain POSIX sh: readlink without -f, which macOS lacks.
+script=$0
+hops=0
+while [ -L "$script" ]; do
+  hops=$((hops + 1))
+  [ "$hops" -le 40 ] || {
+    echo "install.sh: too many symlinks while resolving $0" >&2
+    exit 1
+  }
+  target=$(readlink "$script") || break
+  case $target in
+    /*) script=$target ;;
+    *) case $script in
+         */*) script=${script%/*}/$target ;;
+         *) script=$target ;;
+       esac ;;
+  esac
+done
+
+case $script in
+  */*) here=${script%/*} ;;
   *) here=. ;;
 esac
 here=$(CDPATH= cd -- "$here" && pwd)

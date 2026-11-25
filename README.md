@@ -27,7 +27,8 @@ cd my-project
 ```
 
 `ravdo/install.sh my-project --yes` does the same after checking for Python 3.11+ and git; it names
-what is missing and writes nothing. It installs no tools.
+what is missing and writes nothing. It installs no tools. A symlink to it works too, for example
+`ln -s "$PWD/ravdo/install.sh" ~/bin/ravdo-install`, and it installs from the real checkout.
 
 `init` creates `my-project` if needed, copies the framework into `.ravdo/`, adds `ravdo.toml`, a
 seeded board and a managed block in `AGENTS.md` and `CLAUDE.md`, and commits it all as

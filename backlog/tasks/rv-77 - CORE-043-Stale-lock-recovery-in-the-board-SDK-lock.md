@@ -1,10 +1,11 @@
 ---
 id: RV-77
 title: '[CORE-043] Stale-lock recovery in the board SDK lock'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv77'
 created_date: '2026-10-31 04:22'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-25 02:28'
 labels:
   - P3
   - size-S
@@ -35,6 +36,12 @@ Follow-up from RV-45.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv77: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->
 
 ## Open questions
 

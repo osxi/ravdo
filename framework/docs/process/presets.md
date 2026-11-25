@@ -80,7 +80,8 @@ it in `framework/presets/<name>/`, beside `framework/presets/<name>.toml`. Insta
 `framework/` to `.ravdo/`, so the directory lands at `.ravdo/presets/<name>/` with its file modes.
 The preset's `[commands]` call a helper as `sh .ravdo/presets/<name>/<tool> <args>`; `sh` runs the
 file, so it needs no executable bit. The Godot preset is the reference: `framework/presets/godot/godot-tool`
-is called as `sh .ravdo/presets/godot/godot-tool test`.
+is called as `sh .ravdo/presets/godot/godot-tool test`. The Python preset's `python-tool` is a smaller
+example: it picks pytest or unittest and uv or the active environment when the command runs.
 
 Ravdo does not read the directory or check that a command's path exists. The convention belongs to
 the preset, and a preset that breaks it fails when its command runs.

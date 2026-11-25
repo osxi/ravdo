@@ -45,6 +45,13 @@ instead of a partial total. These are API-equivalent estimates, not subscription
 `avg_idle_minutes`, averaged over attempts that have a `time` record; attempts without one stay
 out of the average, and a slice with none shows them blank (`null` in JSON), not zero. So the
 parts need not add up to `avg_minutes`, which averages every attempt.
+Harvest adds a `context` object when the log has per-request usage: `peak` and `avg` prompt
+tokens per model request (Claude: input plus cache read and write; Codex: the last turn's
+input), `requests`, and the session's `cache_read` and `cache_write` (`null` when the source
+logs no cache writes). `report` averages them per attempt as `avg_context`,
+`avg_peak_context`, `avg_cache_read` and `avg_cache_write` over attempts that record each,
+blank otherwise; period rows add `context_delta`, the change from the last earlier period
+with a value. `--by` takes a comma-separated list, such as `--by size,period`.
 The shipped seed is `.ravdo/data/telemetry_prices.json`. `telemetry prices --apply` writes
 `.ravdo/data/telemetry_prices.local.json`, which takes precedence for reports and suggestions.
 The local file is gitignored by `*.local.*` and does not dirty the worktree. Upgrade preserves

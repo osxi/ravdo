@@ -52,6 +52,33 @@ def split_averages(items: list[dict]) -> dict:
     }
 
 
+CONTEXT = {
+    "avg_context": "avg",
+    "avg_peak_context": "peak",
+    "avg_cache_read": "cache_read",
+    "avg_cache_write": "cache_write",
+}
+
+
+def context_averages(items: list[dict]) -> dict:
+    """Average tokens per attempt over attempts whose context logs each value; blank when none."""
+    ctx = [a["context"] for a in items if isinstance(a.get("context"), dict)]
+    out = {}
+    for col, key in CONTEXT.items():
+        vals = [c[key] for c in ctx if isinstance(c.get(key), int)]
+        out[col] = round(sum(vals) / len(vals)) if vals else None
+    return out
+
+
+def period_deltas(rows: list[dict]) -> None:
+    """context_delta: avg_context minus the last earlier period that has one; blank otherwise."""
+    prev = None
+    for row in rows:
+        cur = row["avg_context"]
+        row["context_delta"] = cur - prev if cur is not None and prev is not None else None
+        prev = cur if cur is not None else prev
+
+
 def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> list[dict]:
     table = prices.models() if rates is None else rates
     outcomes = fold_outcomes(db)
@@ -74,6 +101,7 @@ def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> li
                     sum(a.get("duration_s", 0) for a in items) / len(items) / 60, 1
                 ),
                 **split_averages(items),
+                **context_averages(items),
                 "accepted": f"{sum(decided)}/{len(decided)}",
                 "avg_corrections": round(sum(fixes) / len(fixes), 2) if fixes else None,
                 "regressions": sum(bool(o.get("regression")) for o in outs),
@@ -81,6 +109,8 @@ def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> li
                 "check_full": sum(bool(o.get("check_full")) for o in outs),
             }
         )
+    if dim == "period":
+        period_deltas(rows)
     return rows
 
 

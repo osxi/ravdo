@@ -24,7 +24,7 @@ USAGE = (
     "  coordinator <ID> [--seconds N]     record a slice the coordinator did itself "
     "(excluded from suggest)\n"
     "  prices [--apply]                   propose price changes from the public pages (network)\n"
-    "  report [--by DIM] [--json]         DIM: provider, model, effort, category, size, "
+    "  report [--by DIM[,DIM]] [--json]   DIM: provider, model, effort, category, size, "
     "period (default: all)\n"
     "  share [--yes]                      copy this project's records to the user store "
     "([telemetry] share)\n"
@@ -128,8 +128,8 @@ def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -
     if cmd == "report":
         dims = report.DIMENSIONS
         if "--by" in rest:
-            dims = rest[rest.index("--by") + 1 : rest.index("--by") + 2] or ("",)
-            if dims[0] not in report.DIMENSIONS:
+            dims = (rest[rest.index("--by") + 1 :] or [""])[0].split(",")
+            if any(d not in report.DIMENSIONS for d in dims):
                 print(USAGE, file=sys.stderr)
                 return 2
         data = {d: report.summarize(db, d) for d in dims}

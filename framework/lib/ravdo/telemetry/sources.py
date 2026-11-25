@@ -37,6 +37,9 @@ class Session:
     work: list = field(default_factory=list)
     calls: dict = field(default_factory=dict)
     api_ms: int | None = None  # the provider's cumulative API duration, when it logs one
+    # Prompt size per model request: peak, avg, requests, cache_read and cache_write (None
+    # when the source does not log writes). None when the log has no per-request usage.
+    context: dict | None = None
 
 
 CODEX_CALLS = ("function_call", "custom_tool_call", "local_shell_call")
@@ -86,6 +89,19 @@ def cache_writes(usage: dict) -> dict:
         else max(num(usage.get("cache_creation_input_tokens")) - long, 0)
     )
     return {"cache_write": short, "cache_write_long": long}
+
+
+def context(sizes: list[int], cache_read: int, cache_write: int | None) -> dict | None:
+    sizes = [s for s in sizes if s > 0]
+    if not sizes:
+        return None
+    return {
+        "peak": max(sizes),
+        "avg": round(sum(sizes) / len(sizes)),
+        "requests": len(sizes),
+        "cache_read": cache_read,
+        "cache_write": cache_write,
+    }
 
 
 def add_advisor(sess: Session, usage: dict) -> None:
@@ -190,13 +206,23 @@ def parse_claude(path: Path) -> Session:
         usage = msg.get("usage")
         if isinstance(usage, dict):
             last_usage[str(msg.get("id") or f"line{n}")] = usage
+    sizes, logs_writes = [], False
     for usage in last_usage.values():
         add_advisor(sess, usage)
+        writes = cache_writes(usage)
+        logs_writes |= "cache_creation_input_tokens" in usage or "cache_creation" in usage
+        sizes.append(
+            num(usage.get("input_tokens"))
+            + num(usage.get("cache_read_input_tokens"))
+            + sum(writes.values())
+        )
         sess.tokens["input"] += num(usage.get("input_tokens"))
         sess.tokens["output"] += num(usage.get("output_tokens"))
         sess.tokens["cache_read"] += num(usage.get("cache_read_input_tokens"))
-        for key, value in cache_writes(usage).items():
+        for key, value in writes.items():
             sess.tokens[key] += value
+    written = sess.tokens["cache_write"] + sess.tokens["cache_write_long"]
+    sess.context = context(sizes, sess.tokens["cache_read"], written if logs_writes else None)
     sess.model = models.most_common(1)[0][0] if models else "unknown"
     sess.effort = efforts.most_common(1)[0][0] if efforts else "unknown"
     return sess
@@ -207,6 +233,7 @@ def parse_codex(path: Path) -> Session:
     models: Counter = Counter()
     efforts: Counter = Counter()
     total: dict = {}
+    sizes: list[int] = []
     for obj in records(path):
         if "__bad__" in obj:
             sess.skipped += obj["__bad__"]
@@ -239,11 +266,17 @@ def parse_codex(path: Path) -> Session:
         if kind == "event_msg" and payload.get("type") == "token_count":
             info = payload.get("info")
             if isinstance(info, dict) and isinstance(info.get("total_token_usage"), dict):
+                last = info.get("last_token_usage")
+                # A repeated event (same running total) is the same request, counted once.
+                if isinstance(last, dict) and info["total_token_usage"] != total:
+                    sizes.append(num(last.get("input_tokens")))  # includes cached input
                 total = info["total_token_usage"]
     cached = num(total.get("cached_input_tokens"))
     sess.tokens["input"] = max(num(total.get("input_tokens")) - cached, 0)
     sess.tokens["cache_read"] = cached
     sess.tokens["output"] = num(total.get("output_tokens"))
+    writes = total.get("cache_write_input_tokens")
+    sess.context = context(sizes, cached, num(writes) if writes is not None else None)
     sess.model = models.most_common(1)[0][0] if models else "unknown"
     sess.effort = efforts.most_common(1)[0][0] if efforts else "unknown"
     return sess

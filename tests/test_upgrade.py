@@ -92,6 +92,15 @@ class UpgradeTestCase(InstallTestCase):
 
 
 class UpgradeTest(UpgradeTestCase):
+    def test_upgrade_adds_the_records_lock_to_an_older_gitignore_block(self):
+        target = self.installed()
+        path = target / ".gitignore"
+        path.write_text(path.read_text().replace("/.records.lock/\n", ""))
+        self.box.git(target, "commit", "-qam", "Older block")
+        self.assertNotIn(".records.lock", path.read_text())
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        self.assertIn("/.records.lock/\n", path.read_text())
+
     def test_upgrade_replaces_framework_runs_migration_once_and_keeps_project_files(self):
         target = self.installed()
         before = self.snapshot(target)

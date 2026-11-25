@@ -85,6 +85,7 @@ decisions appear in `ready` by metadata, even when no local canonical file exist
 
 The bundled implementation keeps existing filenames, frontmatter, index text and tracker
 symlinks. It publishes complete new records atomically under a project `.records.lock`
-directory, with a 30-second bounded wait; an interrupted lock needs manual inspection.
+directory (ignored by the managed `.gitignore` block), with a 30-second bounded wait; an
+interrupted lock needs manual inspection.
 The optional capabilities index lets install preserve an existing index without assuming
 the store's layout. No new dependencies are required.

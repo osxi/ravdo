@@ -11,6 +11,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: the close-out commit takes its paths from the board and records adapters' optional
   `paths` capability (still protocol 1; default `backlog` and `docs/records`). New
   `worker commit <ID>` commits the CIR, criteria and Done edits made after the close-out.
+- Install and upgrade: the managed `.gitignore` block now ignores the project-root
+  `.records.lock/` directory. No ravdo.toml key changed.
 
 ## 0.2.0
 - ravdo.toml keys: new `policy.codex_starts_per_hour` (default 2); `worker launch` refuses a Codex

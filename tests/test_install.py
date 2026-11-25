@@ -154,6 +154,7 @@ class DirectoryCasesTest(InstallTestCase):
         gitignore = (target / ".gitignore").read_text()
         self.assertTrue(gitignore.startswith("build/\n"))
         self.assertIn("# ravdo:begin", gitignore)
+        self.assertIn("/.records.lock/", gitignore)
 
 
 class SafetyTest(InstallTestCase):

@@ -3,6 +3,10 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+- Workers: `worker finish` and `close` copy the handoff to the main checkout's `reports/` and print
+  its path before removing the worktree. No ravdo.toml key changed.
+
 ## 0.2.0
 - ravdo.toml keys: new `policy.codex_starts_per_hour` (default 2); `worker launch` refuses a Codex
   start over the cap and names the next free slot. `[project] agents` now selects the installed

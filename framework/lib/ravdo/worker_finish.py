@@ -1,18 +1,20 @@
 """`ravdo worker finish <ID>`: the mechanical half of integration (docs/process/integration.md).
 
 Order: merge --no-ff, unmerged-path check, format, check --full, record the check_full outcome,
-exit the agent, harvest telemetry (and share it when [telemetry] share = auto), remove the
-worktree, close the Herdr workspace, commit the board and records changes, then push only when
-policy.push_after_integrate is true. Deleting the merged branch needs --delete-branch. The first
-failure stops the command with everything after it untouched. Judgment stays with the coordinator.
+exit the agent, harvest telemetry (and share it when [telemetry] share = auto), copy the handoff
+to the main checkout's reports/ (printing its path), remove the worktree, close the Herdr
+workspace, commit the board and records changes, then push only when policy.push_after_integrate
+is true. Deleting the merged branch needs --delete-branch. The first failure stops the command
+with everything after it untouched. Judgment stays with the coordinator.
 
 `ravdo worker close <ID>` is the close-out half alone, for a worker merged by hand: it refuses an
-unmerged branch or a dirty worktree, then exits the agent, harvests, removes the worktree, closes
-the workspace and commits the board and records changes.
+unmerged branch or a dirty worktree, then exits the agent, harvests, keeps the handoff, removes
+the worktree, closes the workspace and commits the board and records changes.
 """
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -123,16 +125,37 @@ def step(label: str, code: int, detail: str = "") -> None:
     print(f"ok: {label}", flush=True)
 
 
+def keep_handoff(cfg: config.Config, task: str, wt: Path) -> None:
+    """Copy the worker's handoff into the main checkout's reports/ before the worktree goes.
+
+    The handoff lives in the worktree's ignored reports/, so removing the worktree would delete
+    the CIR draft and follow-ups the coordinator still has to copy. A missing handoff is noted.
+    """
+    rel = Path("reports") / f"{task.lower()}-handoff.md"
+    src, dest = wt / rel, cfg.root / rel
+    if not src.is_file():
+        print(f"note: no handoff at {src}; nothing to keep")
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not (dest.exists() and dest.samefile(src)):
+        shutil.copyfile(src, dest)
+    print(f"ok: kept the handoff at {dest}", flush=True)
+
+
 def close_out(
     cfg: config.Config, task: str, branch: str, wt: Path, name: str, delete_branch: bool
 ) -> None:
-    """Exit the agent, harvest, remove the worktree, close the workspace; branch only on request."""
+    """Exit the agent, harvest, keep the handoff, remove the worktree, close the workspace.
+
+    The branch is deleted only on request.
+    """
     done = exit_agent(name)
     step(f"exit agent {name}", done.returncode, (done.stderr or done.stdout).strip())
     step("telemetry harvest", run_cli(cfg, "telemetry", "harvest", task))
     if cfg.get("telemetry", "share") == "auto":
         step("telemetry share", run_cli(cfg, "telemetry", "share"))
     workspace = workspace_for(cfg.root, wt)  # look it up while the worktree still exists
+    keep_handoff(cfg, task, wt)
     code, text = git_run(cfg.root, "worktree", "remove", str(wt))
     step("remove worktree", code, text)
     if delete_branch:

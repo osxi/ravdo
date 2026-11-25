@@ -31,7 +31,9 @@ conflicts inside a worker's branch.
 11. Exit the worker (the agent writes its cost totals only on exit), then run
     `.ravdo/ravdo telemetry harvest <ID>`. Command-run data is lost with the worktree, so
     harvest first. With `[telemetry] share = auto`, `worker close`/`finish` then also run
-    `telemetry share`, copying the project's records to the user store.
+    `telemetry share`, copying the project's records to the user store. Both also copy the
+    worker's handoff to the main checkout's `reports/` before removing the worktree and print its
+    path; read the CIR draft and follow-ups from there.
 12. Close out: `.ravdo/ravdo worker close <ID>` (steps 11 and 12 in one command; it refuses an
     unmerged branch or a dirty worktree). Deleting the merged branch needs `--delete-branch`, which
     only the human enables. Both commands then commit the board and records changes (only
@@ -45,8 +47,8 @@ conflicts inside a worker's branch.
 (order 3–6 and 11–13 above): `merge --no-ff`, the unmerged-path check, `format`,
 `check --full`, the `check_full` outcome, agent exit, `telemetry harvest`, then removal of the
 worktree and the Herdr workspace (closed with `--group`), and one commit of the board and records
-changes; the merged branch is deleted only with `--delete-branch`. It harvests
-before removing the worktree, pushes only when `policy.push_after_integrate` is true, and stops
+changes; the merged branch is deleted only with `--delete-branch`. It harvests and keeps the
+handoff (copied to `reports/` in the main checkout, path printed) before removing the worktree, pushes only when `policy.push_after_integrate` is true, and stops
 at the first failure without cleaning up. A conflict leaves the merge for you to resolve; run
 the command again afterward. For a worker you merged by hand, `.ravdo/ravdo worker close <ID>`
 runs just the close-out half. It prints what remains: reachability, the CIR, follow-ups and Done.

@@ -41,4 +41,6 @@ From RV-38: init should offer the licensing setup.
 
 <!-- SECTION:NOTES:BEGIN -->
 Claimed 2026-11-24: claude sonnet medium.
+
+Launched rv54: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

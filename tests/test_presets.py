@@ -1,5 +1,6 @@
 """Presets (PRE-001): file format, loader, key validation, merge order and init integration."""
 
+import shutil
 import tomllib
 import unittest
 
@@ -211,8 +212,15 @@ class InitIntegrationTest(InstallTestCase):
         self.assertIn("# Preset: generic", (target / "ravdo.toml").read_text())
 
     def test_unmatched_stack_notes_the_fallback_to_generic(self):
+        # Every bundled stack has a preset, so run a copy of ravdo that lacks the rails one.
+        source = self.box.base / "source"
+        for name in ("framework", "scaffold"):
+            shutil.copytree(support.REPO / name, source / name)
+        (source / "framework" / "presets" / "rails.toml").unlink()
         target = self.box.base / "unmatched"
-        done = self.install_ok(target, "--stack", "rails")
+        cli = str(source / "framework" / "ravdo")
+        done = self.box.run([cli, "init", str(target), "--stack", "rails"], self.box.base)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("no preset for stack rails", done.stderr)
         self.assertEqual(self.toml(target)["project"]["stack"], "rails")
 

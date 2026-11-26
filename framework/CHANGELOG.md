@@ -7,6 +7,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Follow-ups: `followups` gives each task a type (`feature`, or the bullet's new `type:` field) and
   the description "Follow-up from <task-id>.". An unknown type, or a handoff without a
   `# <task-id>: <title>` heading, now files nothing. No ravdo.toml key changed.
+- Presets: a new `rails` preset, picked by default for a detected Rails app, which used to get
+  `generic`. It tests with rspec when present, else `bin/rails test`, lints and formats with rubocop,
+  sets `[commands] setup` to `bundle install` and `run` to `bin/dev`, and adds database and
+  Playwright screenshot rules to a new `AGENTS.md`. Its `[privacy] skip_prefixes` names Rails' stock
+  `.kamal/hooks/pre-deploy.sample`. No ravdo.toml key changed and existing projects
+  keep their settings.
 - Telemetry: `harvest <ID>`, which `worker finish` and `close` run, now derives git outcomes for
   every stored task, so a later fix updates an older task's `post_merge_fixes` and `regression`. No
   ravdo.toml key changed.

@@ -1,0 +1,5 @@
+# Synthetic Rails-shaped fixture: only what stack detection and the preset read.
+source "https://rubygems.org"
+
+gem "rails"
+gem "rubocop-rails-omakase", group: :development

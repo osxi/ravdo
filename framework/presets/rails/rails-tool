@@ -1,0 +1,67 @@
+#!/bin/sh
+# Wrapper behind the Rails preset's commands: sh .ravdo/presets/rails/rails-tool <command> [args]
+#   test    rspec when the project has it, else rails test (minitest; system tests are not included)
+#   lint    rubocop
+#   format  rubocop -a (safe autocorrections; exits nonzero while offenses remain)
+# rspec is detected by .rspec, spec/rails_helper.rb or rspec-rails in Gemfile.lock.
+# rubocop is configured by bin/rubocop, .rubocop.yml or rubocop in Gemfile.lock; without any of
+# them lint and format are skipped with a note on stderr and exit 0.
+# A bin/ stub (bin/rspec, bin/rails, bin/rubocop) is used when present, else `bundle exec`.
+# RAILS_TOOL_DRY=1 prints the command instead of running it. Extra arguments go to the tool.
+set -eu
+
+cmd="${1:-}"
+[ "$#" -gt 0 ] && shift
+
+case "$cmd" in
+test | lint | format) ;;
+*)
+	echo "usage: rails-tool test|lint|format [args]" >&2
+	exit 2
+	;;
+esac
+
+[ -f Gemfile ] || { echo "rails-tool: no Gemfile in $(pwd)" >&2; exit 2; }
+
+locked() {
+	[ -f Gemfile.lock ] && grep -q "^ *$1 " Gemfile.lock
+}
+
+has_rspec() {
+	[ -f .rspec ] || [ -f spec/rails_helper.rb ] || locked rspec-rails
+}
+
+has_rubocop() {
+	[ -f bin/rubocop ] || [ -f .rubocop.yml ] || locked rubocop
+}
+
+go() {
+	if [ -n "${RAILS_TOOL_DRY:-}" ]; then
+		echo "$*"
+		exit 0
+	fi
+	exec "$@"
+}
+
+# Run bin/<tool> when the project has the stub, else the gem's command through Bundler.
+launch() {
+	name="$1"
+	shift
+	if [ -f "bin/$name" ]; then
+		go "bin/$name" "$@"
+	fi
+	go bundle exec "$name" "$@"
+}
+
+if [ "$cmd" = test ]; then
+	if has_rspec; then
+		launch rspec "$@"
+	fi
+	launch rails test "$@"
+fi
+
+has_rubocop || { echo "rails-tool: rubocop not configured; $cmd skipped" >&2; exit 0; }
+if [ "$cmd" = format ]; then
+	launch rubocop -a "$@"
+fi
+launch rubocop "$@"

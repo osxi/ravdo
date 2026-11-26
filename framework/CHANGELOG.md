@@ -4,6 +4,8 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` no longer denies a `grep` whose pattern looks like a path outside the
+  worktree; file arguments are still checked. No ravdo.toml key changed.
 - Workers: `worker approve` never answers with a "switch to auto mode" option, as once or always. A
   prompt offering no other yes escalates. No ravdo.toml key changed.
 - Workers: `worker approve` reads Claude's command from between the dashed rules instead of taking a

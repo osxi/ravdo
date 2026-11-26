@@ -199,6 +199,45 @@ class PolicyTest(unittest.TestCase):
         ):
             self.assertEqual(verdict(command)["verdict"], "escalate", command)
 
+    def test_a_grep_pattern_is_not_read_as_a_path(self):
+        for command in (
+            'grep -E "/home/|@" notes.txt',
+            'grep -nE "/home/|@" notes.txt docs/a.md',
+            "grep -- /etc/x notes.txt",
+            "grep -n -A 3 -m1 /etc/x notes.txt",
+            "grep -rn --include=*.py /etc/x framework",
+            "grep -e /etc/x -e /usr/y notes.txt",
+            "grep -ne /etc/x notes.txt",
+            "grep --regexp=/etc/x notes.txt",
+            "grep --regexp /etc/x notes.txt",
+            "grep -n '..' notes.txt",
+            "git diff | grep /etc/x",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "allow", command)
+        self.assertEqual(verdict("grep /etc/x notes.txt", worktree="")["verdict"], "allow")
+
+    def test_a_grep_file_argument_outside_the_worktree_is_still_denied(self):
+        for command in (
+            'grep -E "/home/|@" /etc/passwd',
+            "grep x notes.txt ../other",
+            "grep /etc/x /etc/x",
+            "grep -e x /etc/passwd",
+            "grep /etc/passwd -e x",  # an -e after it makes the first word a file
+            "grep /etc/passwd -ex",
+            "grep -f /etc/patterns notes.txt",
+            "grep --file=/etc/patterns notes.txt",
+            "grep /etc/passwd -f patterns.txt",
+            "grep --file patterns.txt /etc/passwd",
+            "grep -d skip x /etc/passwd",  # an option the policy does not know
+            "grep -A x /etc/passwd",
+            "grep -r /etc/*",  # the shell can expand a pattern into files
+            "grep /etc/pass?d",
+            "grep /etc/[p]asswd",
+            "grep x < /etc/passwd",
+            "POSIXLY_CORRECT=1 grep -f /etc/x notes.txt",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "deny", command)
+
     def test_absolute_paths_escalate_when_the_worktree_is_unknown(self):
         self.assertEqual(verdict("cat /work/demo-wt/a", worktree="")["verdict"], "escalate")
         self.assertEqual(verdict("cat a.txt", worktree="")["verdict"], "allow")

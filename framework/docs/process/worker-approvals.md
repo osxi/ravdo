@@ -48,7 +48,9 @@ any unknown command escalates it, all allowed allows it. Defaults, in `approvals
   `wget`, `ssh`, `scp`, `rsync`, `sudo`, package installs (`pip`, `npm`, `npx`, `yarn`, `pnpm`,
   `cargo`, `go`, `gem`, `bundle`, `apt`, `brew`) and `rm -r`, `rm -rf`.
 - **deny, built in**: any path (argument, `--opt=path`, redirect target, env value) outside the
-  worktree, except `/dev/null`.
+  worktree, except `/dev/null`. A `grep` pattern (the first non-option word, or each `-e` /
+  `--regexp` value) is not a path. It is still checked when it holds `*`, `?`, `[` or `{`, or when
+  the command has `-f`, an option the policy does not know, or `-e` after a non-option word.
 - **env prefix** (RV-69): leading `NAME=value` words and `env NAME=value` are stripped, so
   `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Variables that change what runs
   (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate.

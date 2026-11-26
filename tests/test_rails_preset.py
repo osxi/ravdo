@@ -1,0 +1,162 @@
+"""PRE-003: the Rails preset installs into a Rails-shaped fixture; its helper detects tools."""
+
+import shutil
+import subprocess
+import tomllib
+
+import support
+from ravdo import presets
+from test_preset_setup import SetupCase
+
+HELPER = support.REPO / "framework" / "presets" / "rails" / "rails-tool"
+TOOL = "sh .ravdo/presets/rails/rails-tool"
+CATEGORIES = {"FE", "BE", "API", "DB", "UX", "OPS", "EN", "HU"}
+
+
+class RailsPresetTest(SetupCase):
+    def test_detected_fixture_installs_with_helper_commands(self):
+        target = self.box.base / "rails"
+        shutil.copytree(support.REPO / "tests" / "fixtures" / "presets" / "rails", target)
+        done = self.install_ok(target, "--yes", "--allow-dirty")
+        text = (target / "ravdo.toml").read_text()
+        data = tomllib.loads(text)
+        self.assertIn("# Preset: rails", text)
+        self.assertNotIn("no preset for stack", done.stderr)
+        self.assertEqual(
+            data["commands"],
+            {
+                "setup": "bundle install",
+                "format": f"{TOOL} format",
+                "lint": f"{TOOL} lint",
+                "test": f"{TOOL} test",
+                "run": "bin/dev",
+            },
+        )
+        self.assertEqual(set(data["board"]["roadmap_categories"]), CATEGORIES)
+        self.assertTrue((target / ".ravdo" / "presets" / "rails" / "rails-tool").is_file())
+        agents = (target / "AGENTS.md").read_text()
+        self.assertIn("bin/rails db:prepare", agents)
+        self.assertIn("playwright screenshot", agents)
+
+    def test_check_runs_lint_and_tests_through_the_helper(self):
+        target = self.project("check", fixture="rails")
+        self.stub("bundle")
+        done = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("All checks passed.", done.stdout)
+        logs = target / "reports" / "check"
+        self.assertIn("stub-bundle exec rubocop", (logs / "lint.log").read_text())
+        self.assertIn("stub-bundle exec rails test", (logs / "test.log").read_text())
+
+    def test_check_skips_only_the_stock_kamal_sample_in_the_privacy_scan(self):
+        # `rails new` writes this sample, whose git remote prefix reads as an email address.
+        stock = ".kamal/hooks/pre-deploy.sample"
+        line = 'url.start_with?("git@' + 'github.com:")\n'  # privacy-ok
+        target = self.box.base / "kamal"
+        shutil.copytree(support.REPO / "tests" / "fixtures" / "presets" / "rails", target)
+        (target / stock).parent.mkdir(parents=True)
+        (target / stock).write_text(line)
+        self.install_ok(target, "--yes", "--allow-dirty")
+        self.stub("bundle")
+        done = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        (target / ".kamal" / "hooks" / "pre-deploy").write_text(line)
+        done = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(".kamal/hooks/pre-deploy:1: possible email", done.stdout)
+
+    def test_check_runs_rspec_when_the_project_has_it(self):
+        target = self.project("spec", fixture="rails", files={".rspec": "--require spec_helper\n"})
+        self.stub("bundle")
+        done = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        log = (target / "reports" / "check" / "test.log").read_text()
+        self.assertIn("stub-bundle exec rspec", log)
+        self.assertNotIn("rails test", log)
+
+    def test_a_failing_test_command_fails_check(self):
+        target = self.project("red", fixture="rails")
+        self.stub("bundle", code=1)
+        done = self.box.ravdo(target, "check", "--jobs", "2")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_bundle_install_is_the_setup_default(self):
+        target = self.project("setup", fixture="rails")
+        self.stub("bundle")
+        self.assertEqual(self.setup_output(target), "stub-bundle install")
+
+    def test_preset_states_the_database_and_screenshot_rules(self):
+        rules = presets.load("rails").rules()
+        for phrase in ("db/schema.rb", "bin/rails db:prepare", "playwright screenshot"):
+            self.assertIn(phrase, rules)
+
+
+class RailsToolTest(SetupCase):
+    def run_helper(self, files, word, *args):
+        root = support.mkdtemp(prefix="ravdo-rails-tool-")
+        for name, body in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(body)
+        env = {"PATH": "/usr/bin:/bin", "RAILS_TOOL_DRY": "1"}
+        return subprocess.run(
+            ["sh", str(HELPER), word, *args], cwd=root, env=env, capture_output=True, text=True
+        )
+
+    def dry(self, files, word, *args):
+        out = self.run_helper({"Gemfile": "", **files}, word, *args)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return out.stdout.strip()
+
+    def test_minitest_is_the_default(self):
+        self.assertEqual(self.dry({}, "test"), "bundle exec rails test")
+        self.assertEqual(self.dry({"bin/rails": ""}, "test"), "bin/rails test")
+        files = {"bin/rails": "", "test/test_helper.rb": ""}
+        self.assertEqual(self.dry(files, "test"), "bin/rails test")
+
+    def test_each_rspec_marker_picks_rspec(self):
+        lock = "GEM\n  specs:\n    rspec-rails (8.0.0)\n"
+        for files in ({".rspec": ""}, {"spec/rails_helper.rb": ""}, {"Gemfile.lock": lock}):
+            with self.subTest(files=list(files)):
+                with_rails = {"bin/rails": "", **files}
+                self.assertEqual(self.dry(with_rails, "test"), "bundle exec rspec")
+                with_binstub = {"bin/rspec": "", **with_rails}
+                self.assertEqual(self.dry(with_binstub, "test"), "bin/rspec")
+
+    def test_rspec_wins_over_a_test_directory(self):
+        files = {"test/test_helper.rb": "", "spec/rails_helper.rb": ""}
+        self.assertEqual(self.dry(files, "test"), "bundle exec rspec")
+
+    def test_other_names_do_not_pick_rspec(self):
+        lock = "GEM\n  specs:\n    rspec-mocks (3.13.0)\n      rspec-rails-extras (1.0)\n"
+        files = {"spec/javascript/app_spec.js": "", "Gemfile.lock": lock}
+        self.assertEqual(self.dry(files, "test"), "bundle exec rails test")
+
+    def test_extra_arguments_reach_the_tool(self):
+        self.assertEqual(
+            self.dry({"bin/rails": ""}, "test", "test/models"), "bin/rails test test/models"
+        )
+        self.assertEqual(self.dry({"bin/rubocop": ""}, "format", "app"), "bin/rubocop -a app")
+
+    def test_rubocop_comes_from_the_binstub_else_bundle(self):
+        self.assertEqual(self.dry({"bin/rubocop": ""}, "lint"), "bin/rubocop")
+        self.assertEqual(self.dry({".rubocop.yml": ""}, "lint"), "bundle exec rubocop")
+        self.assertEqual(self.dry({".rubocop.yml": ""}, "format"), "bundle exec rubocop -a")
+        lock = "GEM\n  specs:\n    rubocop (1.80.0)\n"
+        self.assertEqual(self.dry({"Gemfile.lock": lock}, "lint"), "bundle exec rubocop")
+
+    def test_without_rubocop_lint_and_format_are_skipped_with_a_message(self):
+        for word in ("lint", "format"):
+            out = self.run_helper({"Gemfile": ""}, word)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertEqual(out.stdout, "")
+            self.assertIn(f"rails-tool: rubocop not configured; {word} skipped", out.stderr)
+
+    def test_without_a_gemfile_the_helper_fails(self):
+        out = self.run_helper({}, "test")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("rails-tool: no Gemfile", out.stderr)
+
+    def test_unknown_command_prints_usage(self):
+        out = self.run_helper({"Gemfile": ""}, "deploy")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("usage: rails-tool test|lint|format", out.stderr)

@@ -136,6 +136,27 @@ class RecordsTest(unittest.TestCase):
         self.assertIn("CIR draft", err.getvalue())
         self.assertEqual(list((d / "docs/records/cir").glob("0*.md")), [])
 
+    def test_new_cir_from_handoff_replaces_the_drafts_leading_title(self):
+        d = tree()
+        handoff = d / "h.md"
+        handoff.write_text(
+            "## CIR draft\n\n# CIR: Draft title\n\nStatus: done 2026-01-02\n\n"
+            "**Scope / outcome.** Did it.\n\n```\n# Keep fenced heading\n```\n\n"
+            "## Details\n\nKeep details.\n\n## Fresh-start reachability\n\nReachable.\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = records.main(["new", "cir", "Slice", "--from-handoff", str(handoff)], d)
+        self.assertEqual(rc, 0)
+        _, body = parse((d / out.getvalue().strip()).read_text())
+        self.assertTrue(body.lstrip().startswith("# CIR-0001: Slice\n\nStatus: done"))
+        self.assertNotIn("# CIR: Draft title", body)
+        self.assertIn("```\n# Keep fenced heading\n```", body)
+        self.assertIn("## Details\n\nKeep details.", body)
+        self.assertNotIn("Reachable.", body)
+        self.assertEqual(records.validate(d), [])
+
     def test_from_handoff_only_applies_to_cir(self):
         d = tree()
         with contextlib.redirect_stderr(io.StringIO()):

@@ -51,6 +51,12 @@ def auto_only_pane(label="Yes, and switch to auto mode · auto mode handles thes
     return f"Bash command\n\n git status\n\nDo you want to proceed?\n❯ 1. {label}\n  2. No\n"
 
 
+def stale_header_pane(between="", question="Do you want to make this edit to x.py?"):
+    """Synthetic (risk read from code): old `Bash command` text above a live non-Bash prompt."""
+    old = "Bash command\n\n   git status\n   Show the tree\n\n"
+    return f"{old}{between}{question}\n❯ 1. Yes\n  2. No\n"
+
+
 def verdict(command, cfg=None, worktree=WT):
     return approvals.classify(cfg or config.Config(Path("/x"), {}), command, worktree)
 
@@ -134,6 +140,26 @@ class ParseTest(unittest.TestCase):
 
     def test_an_answered_prompt_further_up_the_pane_is_not_live(self):
         self.assertIsNone(approvals.parse(pane("stale-after-answer.txt")))
+
+    def test_a_stale_bash_header_does_not_name_a_later_prompts_command(self):
+        proceed = "Do you want to proceed?"
+        old_options = f"{proceed}\n❯ 1. Yes\n  2. No\n\n"
+        for name, text in {
+            "another question": stale_header_pane(),
+            "old options": stale_header_pane(old_options, proceed),
+            "agent output": stale_header_pane("● Ran git status.\n\n", proceed),
+            "new frame": stale_header_pane(f"{'─' * 40}\n Tool use\n\n", proceed),
+            "new box": stale_header_pane(f"╭{'─' * 40}╮\n│ Tool use │\n", proceed),
+        }.items():
+            p = approvals.parse(text)
+            self.assertEqual((p.shape, p.command, p.reason), ("other", "", ""), name)
+            out = approvals.assess(config.Config(Path("/x"), {}), p, WT)
+            self.assertEqual(out["verdict"], "escalate", name)
+
+    def test_rules_and_bullets_inside_the_command_keep_the_live_header(self):
+        p = approvals.parse(real_pane("git push origin x", "─" * 40, "● done"))
+        self.assertEqual(p.shape, "claude")
+        self.assertEqual(approvals.assess(config.Config(Path("/x"), {}), p, WT)["verdict"], "deny")
 
     def test_text_without_a_prompt_is_none(self):
         self.assertIsNone(approvals.parse("working on it\n"))

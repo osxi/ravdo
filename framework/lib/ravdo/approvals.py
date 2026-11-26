@@ -96,6 +96,9 @@ ALWAYS = re.compile(r"don.?t ask again|always|for this session|allow all", re.I)
 AUTO = re.compile(r"\bswitch to\b|\bauto mode\b", re.I)  # changes the mode: never chosen
 REASON = re.compile(r"^Reason:\s*(.*)$")
 RULE = re.compile(r"^╌{3,}$")  # frames Claude's command
+BASH_QUESTION = "Do you want to proceed?"
+# Unindented agent output or a new prompt frame: whatever is above it is not the live prompt.
+BREAK = re.compile(r"^([●⏺]|[╭╰]?─{10,}[╮╯]?\s*$)")
 TRUST = re.compile(r"do you trust|trust the (files|contents)|work in this folder", re.I)
 BOX = " │┃╭╮╰╯─┌┐└┘├┤\t"
 FOOTER_LINES = 3  # lines after the options that still count as a live prompt
@@ -163,6 +166,15 @@ def claude_body(below: list[str]) -> tuple[str, str]:
     return command, " ".join(described)
 
 
+def passed(between: list[str]) -> bool:
+    """Whether these raw lines show that the screen moved past what is above them."""
+    for line in between:
+        option = OPTION.match(line.strip(BOX).rstrip())
+        if BREAK.match(line) or (option and option.group(2).lower().startswith(("yes", "no"))):
+            return True
+    return False
+
+
 def parse(text: str) -> Prompt | None:
     """The live approval prompt at the end of a pane, or None when the pane shows none."""
     lines = [line.strip(BOX).rstrip() for line in text.splitlines()]
@@ -203,8 +215,10 @@ def parse(text: str) -> Prompt | None:
             prompt.reason = reasons[0].strip() if reasons else ""
             return prompt
         if re.match(r"^Bash command\b", above[n]):
-            prompt.shape = "claude"
-            prompt.command, prompt.reason = claude_body(above[n + 1 :])
+            between = text.splitlines()[n + 1 : block[0][0]]
+            if prompt.question == BASH_QUESTION and not passed(between):
+                prompt.shape = "claude"
+                prompt.command, prompt.reason = claude_body(above[n + 1 :])
             return prompt
     return prompt
 

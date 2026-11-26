@@ -76,6 +76,9 @@ The policy judges the command line. Claude's description line is also scanned an
 on it denies the prompt. A prompt of another kind is escalated with its question. Unrecognized panes
 are reported, never answered.
 
+A `Bash command` header names the command only when the live question is "Do you want to proceed?"
+and no earlier option, unindented `●` output or new prompt frame follows the header.
+
 ## BLOCKED event
 
 `worker watch` reads the pane when a stretch of BLOCKED begins and appends the verdict:

@@ -1,11 +1,11 @@
 ---
 id: RV-99
 title: '[PRC-022] Kickoff task wording matches the agent-led kickoff'
-status: In Progress
+status: Done
 assignee:
   - '@rv99'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-26 04:14'
+updated_date: '2026-11-26 04:29'
 labels:
   - P3
   - size-S
@@ -27,17 +27,17 @@ The seeded kickoff task is lane-human with the title 'Kickoff: vision, charter, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The seeded kickoff task says the agent leads and the human answers and accepts
-- [ ] #2 init's next-step line and kickoff.md agree
+- [x] #1 The seeded kickoff task says the agent leads and the human answers and accepts
+- [x] #2 init's next-step line and kickoff.md agree
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -46,4 +46,12 @@ The seeded kickoff task is lane-human with the title 'Kickoff: vision, charter, 
 Approved 2026-11-25 (batch of 12, wave 4): claude haiku medium.
 
 Launched rv99: provider claude, model haiku, effort medium.
+
+2026-11-25 coordinator: merged, check --full green. claude haiku medium. Reachable: ravdo init in a new directory prints the new next line and seeds the reworded HU-001 task.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Seeded kickoff task, init next line and kickoff.md say the agent leads and the human answers and accepts. CIR-0112.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -4,6 +4,7 @@ title: '[CORE-074] Bundled backlog-md conformance finds Node under asdf'
 status: To Do
 assignee: []
 created_date: '2026-11-26 04:13'
+updated_date: '2026-11-26 04:29'
 labels:
   - P3
   - size-S
@@ -26,3 +27,9 @@ ordinal: 176000
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-25 coordinator: RV-99's worker also saw test_task_fields fail once under check --jobs 4 with 'npx (Node.js) is required for the backlog CLI'; it passed alone and on rerun. Likely the same asdf Node lookup.
+<!-- SECTION:NOTES:END -->

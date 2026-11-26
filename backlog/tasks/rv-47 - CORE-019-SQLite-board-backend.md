@@ -1,15 +1,16 @@
 ---
 id: RV-47
 title: '[CORE-019] SQLite board backend'
-status: In Progress
+status: Done
 assignee:
   - '@rv47'
 created_date: '2026-10-31 00:47'
-updated_date: '2026-11-26 18:35'
+updated_date: '2026-11-26 19:06'
 labels:
   - P2
   - size-M
   - lane-core
+  - review-debt
 milestone: m-9
 dependencies:
   - RV-29
@@ -33,18 +34,18 @@ Conformance suite plus a concurrency test.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Passes the conformance suite including concurrent creates
-- [ ] #2 Schema versioned with a migration path
-- [ ] #3 Export to the flat-files layout round-trips
+- [x] #1 Passes the conformance suite including concurrent creates
+- [x] #2 Schema versioned with a migration path
+- [x] #3 Export to the flat-files layout round-trips
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -54,3 +55,9 @@ Approved 2026-11-26 (batch of 12, wave 1): claude opus medium.
 
 Launched rv47: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0116; proposed CDR-0009 (binary DB in git does not merge across worktrees; review-debt). Bundled sqlite backend, conformance 19/19, export/import round-trip. Reachable: ravdo init --board-backend sqlite. No new follow-ups (RV-151 covers close-out paths).
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -25,6 +25,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0006: Telemetry accepted stays a bool; first pass is accepted with zero corrections](cdr/0006-telemetry-accepted-stays-a-bool-first-pass-is-accepted-with-zero-corrections.md) (accepted)
 - [CDR-0007: Preset setup defaults: optional key, venv-only pip, non-frozen node install](cdr/0007-preset-setup-defaults-optional-key-venv-only-pip-non-frozen-node-install.md) (accepted)
 - [CDR-0008: Rails preset: privacy skip for the stock Kamal sample, runtime rspec detection](cdr/0008-rails-preset-privacy-skip-for-the-stock-kamal-sample-runtime-rspec-detection.md) (accepted)
+- [CDR-0009: SQLite board: transaction lock, user_version schema, DB committed to git](cdr/0009-sqlite-board-transaction-lock-user-version-schema-db-committed-to-git.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -144,3 +145,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0113: followups sets the task type and names the source task](cir/0113-followups-sets-the-task-type-and-names-the-source-task.md)
 - [CIR-0114: Rails preset](cir/0114-rails-preset.md)
 - [CIR-0115: RV-180: union merge for the framework CHANGELOG](cir/0115-rv-180-union-merge-for-the-framework-changelog.md)
+- [CIR-0116: RV-47: SQLite board backend](cir/0116-rv-47-sqlite-board-backend.md)

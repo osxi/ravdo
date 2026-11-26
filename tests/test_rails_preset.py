@@ -29,6 +29,7 @@ class RailsPresetTest(SetupCase):
                 "format": f"{TOOL} format",
                 "lint": f"{TOOL} lint",
                 "test": f"{TOOL} test",
+                "test_full": f"{TOOL} test-full",
                 "run": "bin/dev",
             },
         )
@@ -75,6 +76,18 @@ class RailsPresetTest(SetupCase):
         log = (target / "reports" / "check" / "test.log").read_text()
         self.assertIn("stub-bundle exec rspec", log)
         self.assertNotIn("rails test", log)
+
+    def test_only_test_full_runs_the_system_tests(self):
+        target = self.project("full", fixture="rails")
+        self.stub("bundle")
+        for args, call in (
+            (("test",), "stub-bundle exec rails test"),
+            (("test", "--full"), "stub-bundle exec rails test:all"),
+        ):
+            with self.subTest(args=args):
+                done = self.box.ravdo(target, *args)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(done.stdout.strip(), call)
 
     def test_a_failing_test_command_fails_check(self):
         target = self.project("red", fixture="rails")
@@ -142,14 +155,19 @@ class RailsToolTest(SetupCase):
         files = {"bin/rails": "", "test/test_helper.rb": ""}
         self.assertEqual(self.dry(files, "test"), "bin/rails test")
 
+    def test_minitest_full_runs_test_all(self):
+        self.assertEqual(self.dry({}, "test-full"), "bundle exec rails test:all")
+        self.assertEqual(self.dry({"bin/rails": ""}, "test-full"), "bin/rails test:all")
+
     def test_each_rspec_marker_picks_rspec(self):
         lock = "GEM\n  specs:\n    rspec-rails (8.0.0)\n"
         for files in ({".rspec": ""}, {"spec/rails_helper.rb": ""}, {"Gemfile.lock": lock}):
-            with self.subTest(files=list(files)):
-                with_rails = {"bin/rails": "", **files}
-                self.assertEqual(self.dry(with_rails, "test"), "bundle exec rspec")
-                with_binstub = {"bin/rspec": "", **with_rails}
-                self.assertEqual(self.dry(with_binstub, "test"), "bin/rspec")
+            for word in ("test", "test-full"):
+                with self.subTest(files=list(files), word=word):
+                    with_rails = {"bin/rails": "", **files}
+                    self.assertEqual(self.dry(with_rails, word), "bundle exec rspec")
+                    with_binstub = {"bin/rspec": "", **with_rails}
+                    self.assertEqual(self.dry(with_binstub, word), "bin/rspec")
 
     def test_rspec_wins_over_a_test_directory(self):
         files = {"test/test_helper.rb": "", "spec/rails_helper.rb": ""}
@@ -165,6 +183,9 @@ class RailsToolTest(SetupCase):
             self.dry({"bin/rails": ""}, "test", "test/models"), "bin/rails test test/models"
         )
         self.assertEqual(self.dry({"bin/rubocop": ""}, "format", "app"), "bin/rubocop -a app")
+        self.assertEqual(
+            self.dry({"bin/rails": ""}, "test-full", "--seed=1"), "bin/rails test:all --seed=1"
+        )
 
     def test_rubocop_comes_from_the_binstub_else_bundle(self):
         self.assertEqual(self.dry({"bin/rubocop": ""}, "lint"), "bin/rubocop")
@@ -188,4 +209,4 @@ class RailsToolTest(SetupCase):
     def test_unknown_command_prints_usage(self):
         out = self.run_helper({"Gemfile": ""}, "deploy")
         self.assertEqual(out.returncode, 2)
-        self.assertIn("usage: rails-tool setup|test|lint|format", out.stderr)
+        self.assertIn("usage: rails-tool setup|test|test-full|lint|format", out.stderr)

@@ -21,6 +21,7 @@ setup = "sh .ravdo/presets/rails/rails-tool setup"
 format = "sh .ravdo/presets/rails/rails-tool format"
 lint = "sh .ravdo/presets/rails/rails-tool lint"
 test = "sh .ravdo/presets/rails/rails-tool test"
+test_full = "sh .ravdo/presets/rails/rails-tool test-full"
 run = "bin/dev"
 
 [board.roadmap_categories]

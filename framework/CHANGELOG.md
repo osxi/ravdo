@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: in a minitest app the `rails` preset's `test --full` and `check --full` now run
+  `rails test:all`, which includes system tests and so needs their browser; `test` and the fast
+  `check` still leave them out. rspec apps run `rspec` for both. No ravdo.toml key changed; the
+  `rails` preset now sets `[commands] test_full`. Upgrade rewrites no `ravdo.toml`: an existing
+  Rails project adds `test_full = "sh .ravdo/presets/rails/rails-tool test-full"` itself.
 - Follow-ups: `followups` checks Backlog.md's configured type list before filing anything,
   accepting custom types and refusing unconfigured ones. Other board backends can advertise
   the optional `types` verb; those without it retain the six default types. No ravdo.toml key changed.

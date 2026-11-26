@@ -3,6 +3,8 @@
 #   setup   bundle install; frozen (BUNDLE_FROZEN=true) when Gemfile.lock exists, so it is never
 #           rewritten
 #   test    rspec when the project has it, else rails test (minitest; system tests are not included)
+#   test-full  rspec when the project has it, else rails test:all (minitest with system tests,
+#           which need the browser the app's test/application_system_test_case.rb drives)
 #   lint    rubocop
 #   format  rubocop -a (safe autocorrections; exits nonzero while offenses remain)
 # rspec is detected by .rspec, spec/rails_helper.rb or rspec-rails in Gemfile.lock.
@@ -16,9 +18,9 @@ cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
 
 case "$cmd" in
-setup | test | lint | format) ;;
+setup | test | test-full | lint | format) ;;
 *)
-	echo "usage: rails-tool setup|test|lint|format [args]" >&2
+	echo "usage: rails-tool setup|test|test-full|lint|format [args]" >&2
 	exit 2
 	;;
 esac
@@ -62,9 +64,12 @@ if [ "$cmd" = setup ]; then
 	go bundle install "$@"
 fi
 
-if [ "$cmd" = test ]; then
+if [ "$cmd" = test ] || [ "$cmd" = test-full ]; then
 	if has_rspec; then
 		launch rspec "$@"
+	fi
+	if [ "$cmd" = test-full ]; then
+		launch rails test:all "$@"
 	fi
 	launch rails test "$@"
 fi

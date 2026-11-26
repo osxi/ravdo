@@ -113,6 +113,8 @@ GREP_FLAGS = set(
 )
 GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-count"}
 EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
+# The only redirects beside which a quoted glob is trusted.
+PLAIN_REDIRECT = re.compile(r"(?<![^ \t])2>(?:&1|/dev/null)(?![^ \t;|&])")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
@@ -126,6 +128,15 @@ GUIDANCE = (
 
 class ApprovalError(Exception):
     pass
+
+
+class Word(str):
+    """A shell word; `globs` when bash may expand it into several file names."""
+
+    def __new__(cls, text: str, globs: bool):
+        word = super().__new__(cls, text)
+        word.globs = globs
+        return word
 
 
 @dataclass
@@ -273,7 +284,7 @@ def outside(value: str, worktree: str) -> str:
     )
 
 
-def grep_patterns(words: list[str]) -> set[int]:
+def grep_patterns(words: list[Word]) -> set[int]:
     """Indexes of the words `grep` reads as patterns, not files; none when that is unsure."""
     patterns, positional, options, n = [], [], True, 1
     while n < len(words):
@@ -301,17 +312,76 @@ def grep_patterns(words: list[str]) -> set[int]:
             return set()  # -f, --file and unknown options: every word stays a possible file
         n += 1
     patterns = patterns or positional[:1]
-    return {n for n in patterns if n < len(words) and not EXPANDS.search(words[n])}
+    return {n for n in patterns if n < len(words) and not words[n].globs}
 
 
-def split(command: str) -> list[list[str]] | None:
+def scan(command: str) -> tuple[str, str]:
+    """(`command` with quoted and escaped text masked as `_`, the first live `$` expansion)."""
+    bare, dollar, quote, n = [], "", "", 0
+    while n < len(command):
+        char, after = command[n], command[n + 1 : n + 2]
+        if quote != "'" and char == "$" and not dollar:
+            if DOLLAR.match(after) or (not quote and after in ("'", '"')):
+                dollar = char + after
+        if char == "\\" and quote != "'":
+            bare.append("__")
+            n += 2
+            continue
+        if char == quote:
+            quote = ""
+        elif not quote and char in "'\"":
+            quote = char
+        elif not quote:
+            bare.append(char)
+            n += 1
+            continue
+        bare.append("_")
+        n += 1
+    return "".join(bare), dollar
+
+
+def expansion(command: str) -> str:
+    """The first text bash would expand into something the policy did not read, else ''."""
+    bare, dollar = scan(command)
+    if dollar:
+        return dollar
+    found = HIDDEN.search(bare)
+    return found[0] if found else ""
+
+
+def live_globs(command: str) -> str:
+    """`command` with each quoted or escaped `*`, `?`, `[` and `{` replaced by `_`.
+
+    Quoting is not trusted, and the line is returned unchanged, when the policy may misread which
+    word `grep` gets as its pattern: a live expansion, a carriage return, a quoted or escaped
+    operator, or a redirect other than `2>&1` and `2>/dev/null`.
+    """
+    bare = scan(command)[0]
+    pairs = list(zip(command, bare, strict=False))
+    if (
+        expansion(command)
+        or "\r" in command
+        or any(masked == "_" and char in "<>;|&" for char, masked in pairs)
+        or re.search(r"[<>]", PLAIN_REDIRECT.sub("", bare))
+    ):
+        return command
+    return "".join("_" if masked == "_" and EXPANDS.match(char) else char for char, masked in pairs)
+
+
+def lex(line: str) -> list[str]:
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+    lexer.whitespace_split, lexer.commenters = True, ""
+    return list(lexer)
+
+
+def split(command: str) -> list[list[Word]] | None:
     """Simple commands from a shell line; None when it uses syntax the policy cannot judge."""
     if re.search(r"\$\(|`|\$\{|<<|\n", command):
         return None
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-    lexer.whitespace_split, lexer.commenters = True, ""
     try:
-        tokens = list(lexer)
+        # Both lines lex alike: `_` and the characters it replaces are ordinary word text.
+        pairs = zip(lex(command), lex(live_globs(command)), strict=True)
+        tokens = [Word(token, bool(EXPANDS.search(live))) for token, live in pairs]
     except ValueError:
         return None
     segments, current = [], []
@@ -327,33 +397,7 @@ def split(command: str) -> list[list[str]] | None:
     return segments
 
 
-def expansion(command: str) -> str:
-    """The first text bash would expand into something the policy did not read, else ''."""
-    bare, quote, n = [], "", 0  # bare: the line with quoted and escaped text masked out
-    while n < len(command):
-        char, after = command[n], command[n + 1 : n + 2]
-        if quote != "'" and char == "$":
-            if DOLLAR.match(after) or (not quote and after in ("'", '"')):
-                return char + after
-        if char == "\\" and quote != "'":
-            bare.append("__")
-            n += 2
-            continue
-        if char == quote:
-            quote = ""
-        elif not quote and char in "'\"":
-            quote = char
-        elif not quote:
-            bare.append(char)
-            n += 1
-            continue
-        bare.append("_")
-        n += 1
-    found = HIDDEN.search("".join(bare))
-    return found[0] if found else ""
-
-
-def judge(settings_: dict, tokens: list[str], worktree: str) -> tuple[str, str, str]:
+def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str, str]:
     """(verdict, rule, reason) for one simple command."""
     words, paths, skip = [], [], False
     for token in tokens:
@@ -380,6 +424,8 @@ def judge(settings_: dict, tokens: list[str], worktree: str) -> tuple[str, str, 
     if not words:
         return "escalate", "", "no command"
     skipped = grep_patterns(words) if words[0] == "grep" else set()
+    if tokens[0] != "grep":  # behind a prefix (`'X=1' grep`) bash may not run grep
+        skipped = {n for n in skipped if not EXPANDS.search(words[n])}
     arguments = [word for n, word in enumerate(words) if n and n not in skipped]
     for value in [*env, *arguments, *paths]:
         why = outside(value, worktree)

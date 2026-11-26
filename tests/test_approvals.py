@@ -238,6 +238,17 @@ class PolicyTest(unittest.TestCase):
             "grep --regexp /etc/x notes.txt",
             "grep -n '..' notes.txt",
             "git diff | grep /etc/x",
+            'grep -E "/home/[^/]+" notes.txt',  # RV-177: a quoted glob never expands
+            "grep '/etc/*' notes.txt",
+            'grep "/etc/pass?d" notes.txt',
+            r"grep /etc/\[p]asswd notes.txt",
+            'grep -e "/usr/{a}" notes.txt',
+            "grep -e'/etc/[x]' notes.txt",
+            "grep --regexp='/etc/x?' notes.txt",
+            'grep "/etc/\\[x]" notes.txt',
+            "git status && grep '/etc/[x]' notes.txt",
+            "grep '/etc/[x]' notes.txt 2>/dev/null",
+            "grep '/etc/[x]' notes.txt 2>&1 | head",
         ):
             self.assertEqual(verdict(command)["verdict"], "allow", command)
         self.assertEqual(verdict("grep /etc/x notes.txt", worktree="")["verdict"], "allow")
@@ -259,10 +270,35 @@ class PolicyTest(unittest.TestCase):
             "grep -r /etc/*",  # the shell can expand a pattern into files
             "grep /etc/pass?d",
             "grep /etc/[p]asswd",
+            'grep "/etc/"* notes.txt',  # one unquoted glob character is enough
+            "grep /etc/'pass'?d",
+            "grep '/etc/'[p]asswd",
+            r"grep '/etc/\'* notes.txt",
+            r'grep "a\"" /etc/*',
+            "grep '/home/[x]' /etc/passwd",
+            "grep -e '[x]' /etc/*",
+            "grep '/etc/[x]' notes.txt && grep /etc/*",
+            # on a line with a live expansion, quoting is not trusted
+            'grep "/etc/[$X]" notes.txt',
+            "grep '/etc/[x]' {a,b}",
+            "grep '/etc/[x]' $'y' notes.txt",
             "grep x < /etc/passwd",
             "POSIXLY_CORRECT=1 grep -f /etc/x notes.txt",
         ):
             self.assertEqual(verdict(command)["verdict"], "deny", command)
+
+    def test_a_quoted_glob_never_softens_a_deny_on_a_line_the_policy_may_misread(self):
+        for command in (
+            "grep '<' notes.txt '/etc/pass*'",  # a quoted operator is read as a redirect
+            r"grep \> notes.txt '/etc/pass*'",
+            "grep ';' grep '/etc/pass*'",
+            "grep 5 >out '/etc/pass*'",  # bash reads 5 as an argument, the policy as a descriptor
+            "grep '5'>out '/etc/pass*'",
+            "grep -e\r '/etc/pass*'",  # bash does not end a word at a carriage return
+            "'X=1' grep '/etc/pass*'",  # bash does not read a quoted assignment
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
 
     def test_an_expansion_that_can_hide_a_path_escalates(self):
         for command in (

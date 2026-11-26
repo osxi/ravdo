@@ -49,8 +49,13 @@ any unknown command escalates it, all allowed allows it. Defaults, in `approvals
   `cargo`, `go`, `gem`, `bundle`, `apt`, `brew`) and `rm -r`, `rm -rf`.
 - **deny, built in**: any path (argument, `--opt=path`, redirect target, env value) outside the
   worktree, except `/dev/null`. A `grep` pattern (the first non-option word, or each `-e` /
-  `--regexp` value) is not a path. It is still checked when it holds `*`, `?`, `[` or `{`, or when
-  the command has `-f`, an option the policy does not know, or `-e` after a non-option word.
+  `--regexp` value) is not a path. It is still checked when it holds an unquoted, unescaped `*`,
+  `?`, `[` or `{` (`grep /etc/*` is denied, `grep "/etc/*" notes.txt` is not), or when the command
+  has `-f`, an option the policy does not know, or `-e` after a non-option word. Quoted and escaped
+  ones are checked too when the simple command does not start with `grep` (an env prefix), or the
+  line has a shell expansion that can hide a path (below), a carriage return, a quoted or escaped
+  `<`, `>`, `;`, `|` or `&` (also inside a pattern), or a redirect other than `2>&1` and
+  `2>/dev/null`.
 - **env prefix** (RV-69): leading `NAME=value` words and `env NAME=value` are stripped, so
   `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Variables that change what runs
   (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate.

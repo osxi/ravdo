@@ -18,6 +18,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   reported. The `rails` preset no longer sets `[privacy] skip_prefixes`, so Rails' stock
   `.kamal/hooks/pre-deploy.sample` is scanned. Upgrade rewrites no `ravdo.toml`: an existing Rails
   project may delete that entry. No ravdo.toml key changed.
+- Workers: `worker approve` no longer denies a `grep` pattern for a quoted or escaped `*`, `?`, `[`
+  or `{`, such as `grep -E "/home/[^/]+" notes.txt`. Unquoted ones are still checked as paths, and
+  so are quoted ones on a line the policy may misread (see worker-approvals.md). No ravdo.toml key
+  changed.
 - Workers: `worker approve` no longer allows a command whose shell expansion (`$VAR`, a brace list,
   a `~` after `=` or `:`) can hide a path outside the worktree; it escalates. Deny rules still deny.
   No ravdo.toml key changed.

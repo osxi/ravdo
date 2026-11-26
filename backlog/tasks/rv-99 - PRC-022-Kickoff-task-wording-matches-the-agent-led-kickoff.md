@@ -1,10 +1,11 @@
 ---
 id: RV-99
 title: '[PRC-022] Kickoff task wording matches the agent-led kickoff'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv99'
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 04:14'
 labels:
   - P3
   - size-S
@@ -43,4 +44,6 @@ The seeded kickoff task is lane-human with the title 'Kickoff: vision, charter, 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 4): claude haiku medium.
+
+Launched rv99: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

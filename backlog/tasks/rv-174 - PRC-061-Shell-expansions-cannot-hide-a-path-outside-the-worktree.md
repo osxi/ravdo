@@ -1,10 +1,11 @@
 ---
 id: RV-174
 title: '[PRC-061] Shell expansions cannot hide a path outside the worktree'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv174'
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 18:35'
 labels:
   - P2
   - size-S
@@ -33,4 +34,6 @@ ordinal: 171000
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 1): claude sonnet medium. Human: a path hidden by an expansion (brace, $VAR, ~) is not auto-allowed; it escalates (exit 3), not a hard deny. approvals.py: serial with RV-177/175/176.
+
+Launched rv174: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

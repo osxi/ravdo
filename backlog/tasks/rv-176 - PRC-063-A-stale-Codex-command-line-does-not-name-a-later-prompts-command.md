@@ -1,10 +1,11 @@
 ---
 id: RV-176
 title: '[PRC-063] A stale Codex command line does not name a later prompt''s command'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv176'
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 20:38'
 labels:
   - P3
   - size-S
@@ -33,4 +34,6 @@ ordinal: 173000
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 4): claude sonnet medium. Runs after RV-175 (same approvals.py).
+
+Launched rv176: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

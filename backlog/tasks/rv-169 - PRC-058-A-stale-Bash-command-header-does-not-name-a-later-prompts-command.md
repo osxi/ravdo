@@ -1,10 +1,11 @@
 ---
 id: RV-169
 title: '[PRC-058] A stale Bash command header does not name a later prompt''s command'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv168'
 created_date: '2026-11-26 00:39'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 03:27'
 labels:
   - P2
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-116: risk read from code, not reproduced; old Bash command tex
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 1): claude sonnet medium, after RV-167 on the same worker.
+
+2026-11-25 coordinator: claimed for rv168 (claude sonnet medium) on feat/rv-168-approval-choices, after RV-168.
 <!-- SECTION:NOTES:END -->

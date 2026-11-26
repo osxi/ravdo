@@ -36,6 +36,10 @@ at the 1-hour rate). Harvest preserves these disjoint buckets for worker and adv
 Older logs or stored records with only aggregate cache writes use the 5-minute rate;
 harvest again to recover the split where the source logs provide it. A missing rate for
 a nonzero bucket makes cost unknown.
+Codex cumulative `cache_write_input_tokens`, when reported, populate `tokens.cache_write`
+and use the model's short-write rate. Harvest subtracts both cache reads and writes from
+Codex's inclusive input total so costs count each token once. Missing write counts stay zero;
+harvest again to update previously stored Codex attempts.
 Price lookup prefers the exact model id, then tries the base id after removing a trailing
 `-YYYYMMDD` or `-YYYY-MM-DD` session date. Other suffixes remain unpriced.
 Each report slice sums the attempts' worker and advisor costs using the current price file,

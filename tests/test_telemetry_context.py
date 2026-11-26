@@ -99,7 +99,55 @@ class HarvestContextTest(unittest.TestCase):
             sess.context,
             {"peak": 3000, "avg": 2000, "requests": 2, "cache_read": 2400, "cache_write": 50},
         )
-        self.assertEqual(sess.tokens["cache_write"], 0)  # pricing input stays unchanged
+        self.assertEqual(
+            sess.tokens,
+            {
+                "input": 1550,
+                "output": 5,
+                "cache_read": 2400,
+                "cache_write": 50,
+                "cache_write_long": 0,
+            },
+        )
+
+    def test_codex_cache_writes_are_priced_once_on_the_harvested_attempt(self):
+        codex_log(
+            self.dir / "codex" / "rollout-priced.jsonl",
+            [
+                codex_usage(5, (1000, 400, 30)),
+                codex_usage(6, (1000, 400, 30)),
+                codex_usage(9, (4000, 2400, 50)),
+            ],
+            str(self.cfg.root),
+        )
+        rc, _, _ = run(
+            self.cfg, ["harvest", "--all"], claude=self.dir / "claude", codex=self.dir / "codex"
+        )
+        self.assertEqual(rc, 0)
+        db = store.Store(self.cfg.root)
+        (attempt,) = db.load(store.ATTEMPTS).values()
+        self.assertEqual(attempt["tokens"]["cache_write"], 50)
+        self.assertEqual(attempt["tokens"]["input"], 1550)
+        rates = {"gpt-x": {"input": 2, "output": 4, "cache_read": 1, "cache_write": 3}}
+        (row,) = report.summarize(db, "provider", rates)
+        self.assertAlmostEqual(row["cost_usd"], (1550 * 2 + 5 * 4 + 2400 + 50 * 3) / 1e6)
+
+    def test_codex_cache_write_counts_are_sanitized_and_input_is_nonnegative(self):
+        for writes, expected_write, expected_input in (
+            (None, 0, 600),
+            (0, 0, 600),
+            (-1, 0, 600),
+            (True, 0, 600),
+            ("30", 0, 600),
+            (700, 700, 0),
+        ):
+            with self.subTest(writes=writes):
+                path = codex_log(
+                    self.dir / "rollout-sanitized.jsonl", [codex_usage(5, (1000, 400, writes))]
+                )
+                tokens = sources.parse_codex(path).tokens
+                self.assertEqual(tokens["cache_write"], expected_write)
+                self.assertEqual(tokens["input"], expected_input)
 
     def test_codex_without_turn_usage_or_cache_writes_leaves_them_out(self):
         totals_only = codex_log(

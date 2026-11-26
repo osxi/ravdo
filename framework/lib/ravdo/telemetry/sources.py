@@ -272,11 +272,14 @@ def parse_codex(path: Path) -> Session:
                     sizes.append(num(last.get("input_tokens")))  # includes cached input
                 total = info["total_token_usage"]
     cached = num(total.get("cached_input_tokens"))
-    sess.tokens["input"] = max(num(total.get("input_tokens")) - cached, 0)
-    sess.tokens["cache_read"] = cached
-    sess.tokens["output"] = num(total.get("output_tokens"))
     writes = total.get("cache_write_input_tokens")
-    sess.context = context(sizes, cached, num(writes) if writes is not None else None)
+    written = num(writes)
+    # Codex input totals include cache reads and writes; price each bucket once.
+    sess.tokens["input"] = max(num(total.get("input_tokens")) - cached - written, 0)
+    sess.tokens["cache_read"] = cached
+    sess.tokens["cache_write"] = written
+    sess.tokens["output"] = num(total.get("output_tokens"))
+    sess.context = context(sizes, cached, written if writes is not None else None)
     sess.model = models.most_common(1)[0][0] if models else "unknown"
     sess.effort = efforts.most_common(1)[0][0] if efforts else "unknown"
     return sess

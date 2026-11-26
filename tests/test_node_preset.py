@@ -76,20 +76,73 @@ class NodePresetTest(InstallTestCase):
 
 
 class NodeToolTest(InstallTestCase):
-    def run_helper(self, files, word, *args):
+    def run_helper(self, files, word, *args, path="/usr/bin:/bin"):
         root = self.box.base / f"proj-{word}-{len(list(self.box.base.iterdir()))}"
         root.mkdir()
         for name, body in files.items():
             (root / name).write_text(body)
-        env = {"PATH": "/usr/bin:/bin", "NODE_TOOL_DRY": "1"}
+        env = {"PATH": path, "NODE_TOOL_DRY": "1"}
         return subprocess.run(
             ["sh", str(HELPER), word, *args], cwd=root, env=env, capture_output=True, text=True
         )
 
-    def dry(self, files, word, *args):
-        out = self.run_helper(files, word, *args)
+    def dry(self, files, word, *args, **env):
+        out = self.run_helper(files, word, *args, **env)
         self.assertEqual(out.returncode, 0, out.stderr)
         return out.stdout.strip()
+
+    def yarn_path(self, body):
+        """A PATH whose yarn is a stand-in running `body`."""
+        folder = self.box.base / f"yarn-{len(list(self.box.base.iterdir()))}"
+        folder.mkdir()
+        (folder / "yarn").write_text(f"#!/bin/sh\n{body}\n")
+        (folder / "yarn").chmod(0o755)
+        return f"{folder}:/usr/bin:/bin"
+
+    def test_setup_with_a_lockfile_is_frozen(self):
+        cases = {
+            "package-lock.json": "npm ci",
+            "npm-shrinkwrap.json": "npm ci",
+            "pnpm-lock.yaml": "pnpm install --frozen-lockfile",
+            "bun.lock": "bun install --frozen-lockfile",
+            "bun.lockb": "bun install --frozen-lockfile",
+        }
+        for lock, expected in cases.items():
+            with self.subTest(lock):
+                files = {"package.json": "{}", lock: ""}
+                self.assertEqual(self.dry(files, "setup"), expected)
+                self.assertEqual(self.dry(files, "setup", "--extra"), expected + " --extra")
+
+    def test_setup_without_a_lockfile_is_the_plain_install(self):
+        files = {"package.json": "{}"}
+        self.assertEqual(self.dry(files, "setup"), "npm install")
+        self.assertEqual(self.dry(files, "setup", "--extra"), "npm install --extra")
+
+    def test_the_running_yarn_picks_the_frozen_flag(self):
+        # Classic yarn ignores --immutable and rewrites the lockfile, so only a yarn that
+        # reports 2 or newer gets it, whatever format the lockfile has.
+        classic, berry = "# yarn lockfile v1\n", "__metadata:\n  version: 8\n"
+        for version, flag in (
+            ("1.22.22", "--frozen-lockfile"),
+            ("2.4.3", "--immutable"),
+            ("4.9.2", "--immutable"),
+            ("10.0.0", "--immutable"),
+            ("not a version", "--frozen-lockfile"),
+        ):
+            for lock in (classic, berry):
+                with self.subTest(version=version, lock=lock):
+                    files = {"package.json": "{}", "yarn.lock": lock}
+                    path = self.yarn_path(f'echo "{version}"')
+                    self.assertEqual(
+                        self.dry(files, "setup", "--extra", path=path),
+                        f"yarn install {flag} --extra",
+                    )
+
+    def test_an_unreadable_yarn_version_stays_frozen(self):
+        files = {"package.json": "{}", "yarn.lock": ""}
+        expected = "yarn install --frozen-lockfile"
+        self.assertEqual(self.dry(files, "setup", path=self.yarn_path("exit 1")), expected)
+        self.assertEqual(self.dry(files, "setup"), expected)  # no yarn on PATH
 
     def test_script_is_preferred(self):
         files = {"package.json": SCRIPTS}

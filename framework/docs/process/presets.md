@@ -52,11 +52,15 @@ only when the stack has a sensible default; otherwise it stays unset and `setup`
 | Preset | Default |
 | --- | --- |
 | `python` | `uv sync` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none); with neither file, a note and exit 0 |
-| `node` | `<package manager> install`, picked from the lockfile; needs `package.json` |
+| `node` | the lockfile's package manager, frozen: `npm ci`, `pnpm`/`bun install --frozen-lockfile`, `yarn install --immutable` (classic: `--frozen-lockfile`); without a lockfile `npm install`; needs `package.json` |
 | `rust` | `cargo fetch` |
 | `go` | `go mod download` |
-| `rails` | `bundle install`; gems only, the database is not prepared |
+| `rails` | `bundle install`, with `BUNDLE_FROZEN=true` when `Gemfile.lock` exists; gems only, the database is not prepared |
 | `godot`, `generic` | unset |
+
+A frozen install never rewrites a committed lockfile; when the lockfile no longer matches the
+manifest it fails. After changing dependencies, run the package manager's plain install and commit
+the lockfile. A `frozen` setting in a project's own `.bundle/config` outranks `BUNDLE_FROZEN`.
 
 Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
 

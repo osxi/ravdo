@@ -109,9 +109,15 @@ class PythonSetupTest(SetupCase):
 
 
 class NodeSetupTest(SetupCase):
-    def test_npm_install_runs_for_the_fixture(self):
+    def test_npm_ci_runs_for_the_fixture_lockfile(self):
         target = self.project("node", "--preset", "node", fixture="node")
         self.assertEqual(self.configured(target), "sh .ravdo/presets/node/node-tool setup")
+        self.stub("npm")
+        self.assertEqual(self.setup_output(target), "stub-npm ci")
+        self.assertEqual(self.setup_output(target, "--no-audit"), "stub-npm ci --no-audit")
+
+    def test_without_a_lockfile_npm_installs_plainly(self):
+        target = self.project("nolock", "--preset", "node", files={"package.json": "{}"})
         self.stub("npm")
         self.assertEqual(self.setup_output(target), "stub-npm install")
         self.assertEqual(self.setup_output(target, "--no-audit"), "stub-npm install --no-audit")
@@ -119,14 +125,17 @@ class NodeSetupTest(SetupCase):
     def test_the_lockfile_picks_the_package_manager(self):
         target = self.project("locks", "--preset", "node", files={"package.json": "{}"})
         self.stub("pnpm", "yarn", "bun")
-        for lockfile, manager in (
-            ("bun.lockb", "bun"),
-            ("bun.lock", "bun"),
-            ("yarn.lock", "yarn"),
-            ("pnpm-lock.yaml", "pnpm"),
+        for lockfile, call in (
+            ("package-lock.json", "npm ci"),
+            ("bun.lockb", "bun install --frozen-lockfile"),
+            ("bun.lock", "bun install --frozen-lockfile"),
+            ("yarn.lock", "yarn install --frozen-lockfile"),
+            ("pnpm-lock.yaml", "pnpm install --frozen-lockfile"),
         ):  # each lockfile outranks the ones before it
             (target / lockfile).write_text("")
-            self.assertEqual(self.setup_output(target), f"stub-{manager} install", lockfile)
+            if lockfile == "package-lock.json":
+                self.stub("npm")
+            self.assertEqual(self.setup_output(target), f"stub-{call}", lockfile)
 
     def test_a_setup_script_does_not_replace_the_install(self):
         scripts = '{"scripts": {"setup": "echo other"}}'

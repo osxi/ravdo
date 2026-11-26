@@ -1,5 +1,7 @@
 #!/bin/sh
 # Wrapper behind the Rails preset's commands: sh .ravdo/presets/rails/rails-tool <command> [args]
+#   setup   bundle install; frozen (BUNDLE_FROZEN=true) when Gemfile.lock exists, so it is never
+#           rewritten
 #   test    rspec when the project has it, else rails test (minitest; system tests are not included)
 #   lint    rubocop
 #   format  rubocop -a (safe autocorrections; exits nonzero while offenses remain)
@@ -14,9 +16,9 @@ cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
 
 case "$cmd" in
-test | lint | format) ;;
+setup | test | lint | format) ;;
 *)
-	echo "usage: rails-tool test|lint|format [args]" >&2
+	echo "usage: rails-tool setup|test|lint|format [args]" >&2
 	exit 2
 	;;
 esac
@@ -52,6 +54,13 @@ launch() {
 	fi
 	go bundle exec "$name" "$@"
 }
+
+if [ "$cmd" = setup ]; then
+	if [ -f Gemfile.lock ]; then
+		go env BUNDLE_FROZEN=true bundle install "$@"
+	fi
+	go bundle install "$@"
+fi
 
 if [ "$cmd" = test ]; then
 	if has_rspec; then

@@ -4,12 +4,20 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: `setup` is now frozen when a lockfile exists, so it never rewrites a committed one and
+  fails when it no longer matches the manifest. `node` runs `npm ci`, `pnpm` or `bun install
+  --frozen-lockfile`, or `yarn install --immutable` (classic: `--frozen-lockfile`); `rails` runs
+  `bundle install` with `BUNDLE_FROZEN=true` through `rails-tool setup`. Without a lockfile both
+  install as before. No ravdo.toml key changed; the `rails` preset's `[commands] setup` value did.
+  Upgrade rewrites no `ravdo.toml`: a Node project calling `node-tool setup` gets the new behavior,
+  a Rails one keeps plain `bundle install` until it sets
+  `sh .ravdo/presets/rails/rails-tool setup`.
 - Follow-ups: `followups` gives each task a type (`feature`, or the bullet's new `type:` field) and
   the description "Follow-up from <task-id>.". An unknown type, or a handoff without a
   `# <task-id>: <title>` heading, now files nothing. No ravdo.toml key changed.
 - Presets: a new `rails` preset, picked by default for a detected Rails app, which used to get
   `generic`. It tests with rspec when present, else `bin/rails test`, lints and formats with rubocop,
-  sets `[commands] setup` to `bundle install` and `run` to `bin/dev`, and adds database and
+  sets `[commands] setup` to install gems and `run` to `bin/dev`, and adds database and
   Playwright screenshot rules to a new `AGENTS.md`. Its `[privacy] skip_prefixes` names Rails' stock
   `.kamal/hooks/pre-deploy.sample`. No ravdo.toml key changed and existing projects
   keep their settings.

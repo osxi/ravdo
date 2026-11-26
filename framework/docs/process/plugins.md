@@ -124,15 +124,18 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 | `validate` | | `{"problems": [text]}`: what only the backend can see |
 | `snapshot` (optional) | | `{"tasks", "milestones", "problems"}`: `list`, `milestones` and `validate` in one call; `ready` asks for it first and falls back to the three verbs when it fails |
 | `milestones` | | `{"milestones": [{"id", "title"}]}` |
+| `types` (optional) | | `{"types": [text, ...]}`: the configured task types; `followups` validates every item against this list before creating any tasks |
 | `records-sync [--check]` | `{"records": [{"kind", "id", "number", "title", "path"}]}` | `{"changes": n}`, or with `--check` `{"problems": [text]}` |
 | `init` (optional) | `{"name", "prefix"}` | `{"created": [path]}`: the backend's own scaffold |
 | `cli <args>` (when `passthrough`) | | not JSON: serves `ravdo backlog <args>` directly |
 
 `create` is atomic: it takes the backend's lock, refuses a title whose roadmap id (`[EN-012]`)
 any task already uses (drafts and archived included) and writes the task. Statuses are exactly
-`To Do`, `In Progress` and `Done`; a backend maps its own states onto them. `type` (`feature`,
-`bug`, `chore`, `spike`, `docs` or `human`) is kept by a backend that types tasks, as Backlog.md
-does, and ignored by one that does not; it is not part of the task shape.
+`To Do`, `In Progress` and `Done`; a backend maps its own states onto them. `type` is kept by a
+backend that types tasks, as Backlog.md does, and ignored by one that does not; it is not part
+of the task shape. Backlog.md's `types` verb reads its configured list through `config get types`.
+For backends without `types`, `followups` retains the defaults (`feature`, `bug`, `chore`,
+`spike`, `docs`, `human`). A failing advertised `types` verb aborts filing; it never falls back.
 
 `ravdo init` calls `init` once when it installs into a project, then seeds the first tasks
 (`[HU-001]` kickoff on `m-2`, plus `[EN-001]` on `m-1` for an existing project) through `create`.

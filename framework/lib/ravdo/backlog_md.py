@@ -255,7 +255,7 @@ def passthrough(cfg: config.Config, extra: list[str], stdin=None) -> int:
     return result
 
 
-def _cli_run(cfg: config.Config, args: list[str]) -> None:
+def _cli_run(cfg: config.Config, args: list[str]) -> str:
     command = cli(cfg)
     if command is None:
         raise Failure("npx (Node.js) is required for the backlog CLI")
@@ -266,6 +266,7 @@ def _cli_run(cfg: config.Config, args: list[str]) -> None:
         raise Failure(
             f"backlog {' '.join(args[:2])} failed: {(done.stderr or done.stdout).strip()}"
         )
+    return done.stdout.strip()
 
 
 def task_path(root: Path, task_id: str) -> str | None:
@@ -424,7 +425,7 @@ def handle(
             return 0, {
                 "protocol": 1,
                 "name": NAME,
-                "verbs": [*VERBS, "init", "snapshot"],
+                "verbs": [*VERBS, "init", "snapshot", "types"],
                 "passthrough": True,
                 "paths": ["backlog"],
             }
@@ -447,6 +448,9 @@ def handle(
             return 0, {"problems": validate(root), "warnings": field_warnings(root)}
         if verb == "milestones":
             return 0, {"milestones": milestones(root)}
+        if verb == "types":
+            listed = _cli_run(cfg, ["config", "get", "types"])
+            return 0, {"types": [t.strip() for t in listed.split(",") if t.strip()]}
         if verb == "records-sync":
             return 0, records_sync(root, payload.get("records", []), "--check" in args)
         if verb == "init":

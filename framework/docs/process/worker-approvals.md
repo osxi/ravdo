@@ -23,6 +23,8 @@ Flags resolve an escalation. `--once` answers yes once and `--deny` refuses with
 guidance; neither is needed for allow and deny. `--once` and `--always` are refused for a command a
 deny rule matches. `--always` ("yes, do not ask again") is refused unless
 `[worker.approvals] always = true`; no verdict ever picks it. `--dry-run` prints and sends nothing.
+A "yes, and switch to auto mode" option is never chosen by any verdict or flag. A prompt with no
+other yes option escalates an allowed command, and only `--deny` can answer it.
 A folder-trust prompt (the RV-95 case) always escalates and rejects every flag: trust belongs to the
 human, see [worker folder trust](../../worker/README.md).
 

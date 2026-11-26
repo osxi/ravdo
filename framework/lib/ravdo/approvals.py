@@ -93,6 +93,7 @@ ASSIGN = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.S)
 OPTION = re.compile(r"^[❯›>▶*]?\s*(\d+)[.)]\s+(\S.*)$")
 HOTKEY = re.compile(r"\((esc|[a-z])\)\s*$", re.I)
 ALWAYS = re.compile(r"don.?t ask again|always|for this session|allow all", re.I)
+AUTO = re.compile(r"\bswitch to\b|\bauto mode\b", re.I)  # changes the mode: never chosen
 REASON = re.compile(r"^Reason:\s*(.*)$")
 RULE = re.compile(r"^╌{3,}$")  # frames Claude's command
 TRUST = re.compile(r"do you trust|trust the (files|contents)|work in this folder", re.I)
@@ -129,7 +130,7 @@ class Prompt:
     def choice(self, kind: str) -> Option | None:
         """The option for `once`, `always` or `deny`; None when the prompt has none."""
         for option in self.options:
-            yes = option.label.lower().startswith("yes")
+            yes = option.label.lower().startswith("yes") and not AUTO.search(option.label)
             no = option.label.lower().startswith("no")
             if (
                 (kind == "deny" and no)
@@ -175,7 +176,8 @@ def parse(text: str) -> Prompt | None:
         key = hotkey.group(1).lower() if hotkey else match.group(1)
         options.append(Option(int(match.group(1)), label, key))
     prompt = Prompt("other", options=options)
-    if not prompt.choice("once") or not prompt.choice("deny"):
+    switches = any(AUTO.search(o.label) for o in options)  # still a live prompt to show or deny
+    if not (prompt.choice("once") or switches) or not prompt.choice("deny"):
         return None
     above = [line.strip() for line in lines[: block[0][0]]]
     prompt.question = next((line for line in reversed(above) if line), "")
@@ -346,6 +348,9 @@ def assess(cfg: config.Config, prompt: Prompt, worktree: str = "") -> dict:
         extra = classify(cfg, text, worktree)
         if extra["verdict"] == "deny":
             return {**extra, "reason": f"{what}: {extra['reason']}"}
+    if out["verdict"] == "allow" and prompt.choice("once") is None:
+        reason = "no plain yes option (switching to auto mode is never chosen)"
+        return {"verdict": "escalate", "rule": "", "reason": reason}
     return out
 
 
@@ -466,9 +471,10 @@ def main(cfg: config.Config, args: list[str]) -> int:
             article = "a" if prompt.shape == "trust" else "an"
             what = f"`{prompt.command}`" if prompt.command else f"{article} {unnamed(prompt)}"
             why = f" ({prompt.reason})" if prompt.reason else ""
+            flags = "--once|--deny" if prompt.choice("once") else "--deny"
             print(
                 f"ESCALATE: {agent} asks to run {what}{why}; {verdict['reason']}. "
-                f"To answer: {cfg.cli} worker approve {agent} --once|--deny"
+                f"To answer: {cfg.cli} worker approve {agent} {flags}"
             )
             return 0 if dry else ESCALATED
         if dry:

@@ -4,7 +4,7 @@ import re
 import unittest
 
 import support  # noqa: F401
-from ravdo import dispatch  # noqa: E402
+from ravdo import dispatch, presets  # noqa: E402
 
 README = (support.REPO / "README.md").read_text(encoding="utf-8")
 ENTRY = re.compile(r"(?:^|\s)(?:\.ravdo/ravdo|ravdo/framework/ravdo|framework/ravdo)\s+(\S+)")
@@ -37,6 +37,14 @@ class ReadmeCommandsTest(unittest.TestCase):
         self.assertIn("not on your `PATH`", README)
         self.assertIn(".ravdo/ravdo", README)
         self.assertIn("framework/ravdo", README)
+
+    def test_readme_names_every_bundled_preset(self):
+        match = re.search(r"The detected stack picks a preset.*?fills in", README, re.S)
+        self.assertIsNotNone(match, "README no longer describes how the stack picks a preset")
+        sentence = match.group(0).lower()
+        self.assertTrue(presets.names(), "no bundled presets found")
+        for name in presets.names():
+            self.assertIn(name, sentence, f"README preset sentence omits bundled preset {name!r}")
 
     def test_contributing_explains_self_hosting(self):
         body = (support.REPO / "CONTRIBUTING.md").read_text(encoding="utf-8")

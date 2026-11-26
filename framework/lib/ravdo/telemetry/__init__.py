@@ -15,7 +15,8 @@ from . import harvest, prices, report, settings, share, store, suggest
 
 USAGE = (
     "usage: ravdo telemetry <command>\n\n"
-    "  harvest <ID>|--all                 one attempt record per session of this project\n"
+    "  harvest <ID>|--all                 one attempt record per session of this project;\n"
+    "                                     git outcomes refresh for every stored task\n"
     "  outcome <ID> <signal> <value> [--attempt N] [--note TEXT] [--jobs a,b]\n"
     "                                     signals: check_full, corrections, accepted, "
     "escalated_to,\n"

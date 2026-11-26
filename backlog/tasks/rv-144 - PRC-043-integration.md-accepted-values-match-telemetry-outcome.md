@@ -5,12 +5,11 @@ status: Done
 assignee:
   - '@rv144'
 created_date: '2026-11-12 03:00'
-updated_date: '2026-11-25 13:56'
+updated_date: '2026-11-26 00:16'
 labels:
   - P3
   - size-S
   - lane-process
-  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -48,6 +47,8 @@ Approved 2026-11-25 (batch of 15, wave 1): claude haiku medium.
 Launched rv144: provider claude, model haiku, effort medium.
 
 2026-11-25 coordinator: the 2026-11-12 enum note above was not implemented by RV-82; accepted stays true/false (CDR-0006, proposed, for the human). review-debt: confirm bool vs enum.
+
+2026-11-25: the human accepted CDR-0006 (keep the bool); review-debt removed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

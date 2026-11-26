@@ -332,6 +332,20 @@ class ConfigLockAndTasksTest(InstallTestCase):
         ready = self.box.ravdo(existing, "ready")
         self.assertNotIn("board warning", ready.stdout + ready.stderr)
 
+    def test_kickoff_wording_says_the_agent_leads_and_the_human_answers(self):
+        """The seeded kickoff and the init next line name who does what (RV-99)."""
+        fresh = self.box.base / "fresh"
+        done = self.install_ok(fresh)
+        kickoff = next(
+            p.read_text()
+            for p in (fresh / "backlog/tasks").glob("*.md")
+            if "[HU-001]" in p.read_text()
+        )
+        self.assertIn("agent leads", kickoff.lower())
+        self.assertIn("you answer and accept", kickoff.lower())
+        self.assertIn("the agent leads, you answer and accept", done.stdout.lower())
+        self.assertIn("kickoff.md", kickoff)
+
 
 CLAUDE_ONLY = ("CLAUDE.md", ".ravdo/worker/claude-settings.json")
 CODEX_ONLY = (".ravdo/worker/codex-worker.rules",)

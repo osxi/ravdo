@@ -35,14 +35,14 @@ backend. This folder belongs to the project: upgrades never touch it and `.ravdo
 lists it. Contract: `.ravdo/docs/process/plugins.md`.
 """
 KICKOFF = {
-    "title": "[HU-001] Kickoff: vision, charter, first records and tasks",
+    "title": "[HU-001] Kickoff: the agent leads, you answer and accept",
     "labels": ["P0", "size-M", "lane-human"],
     "milestone": "m-2",
     "priority": "high",
     "type": "human",
-    "body": '## Objective\nRun the kickoff with the human: say "run the kickoff" '
-    "to an agent, which follows "
-    "`.ravdo/docs/process/kickoff.md` (new or existing project).\n\n## Why (user value)\n"
+    "body": '## Objective\nSay "run the kickoff" to an agent. The agent leads the conversation '
+    "and follows `.ravdo/docs/process/kickoff.md` (new or existing project); you answer its "
+    "questions and accept or amend each proposed record.\n\n## Why (user value)\n"
     "Everything after it needs agreed goals, a stack decision and a first slice on the board.\n",
     "criteria": [
         "docs/product/vision.md and docs/process/charter.md are filled in "
@@ -413,5 +413,8 @@ def install(target: Path, args: argparse.Namespace) -> int:
     print(
         f"ravdo: installed v{init.version()} in {target} ({len(paths)} files, commit '{message}')"
     )
-    print('next: cd there, run `.ravdo/ravdo doctor`, then ask an agent to "run the kickoff"')
+    print(
+        'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
+        "the agent leads, you answer and accept"
+    )
     return 0

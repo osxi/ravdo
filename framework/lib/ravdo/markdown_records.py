@@ -169,6 +169,7 @@ def new(
     prefix: str = "AB",
     body: str | None = None,
     status: str = "proposed",
+    cir_draft: str | None = None,
 ) -> Path:
     numbers = [n for n, _ in records(kind, root)]
     number = max(numbers + [0]) + 1
@@ -178,6 +179,11 @@ def new(
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "record"
     path = root / KINDS[kind]["dir"] / f"{number:04d}-{slug}.md"
     label = f"{kind.upper()}-{number:04d}"
+    if cir_draft is not None:
+        body = (
+            f"\n# {label}: {title}\n\n{cir_draft.strip()}\n\n"
+            "## Implementation notes (worker)\n\n## Integration notes (coordinator)\n"
+        )
     if kind == "cir":
         template = (
             f"# {label}: {title}\n\nStatus: done {date} · Tasks: {prefix}-n "
@@ -280,6 +286,7 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict) -> tup
                     prefix=payload.get("prefix", cfg.prefix),
                     body=payload.get("body"),
                     status=payload.get("status", "proposed"),
+                    cir_draft=payload.get("cir_draft"),
                 )
             rec = next(r for r in listing(root) if r["path"] == path.relative_to(root).as_posix())
             return handle(cfg, "get", [rec["id"]], {})

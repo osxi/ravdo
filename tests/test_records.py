@@ -5,7 +5,7 @@ from pathlib import Path
 
 import support  # noqa: F401
 from ravdo import board, records  # noqa: E402
-from ravdo.markdown_records import INDEX  # noqa: E402
+from ravdo.markdown_records import INDEX, parse  # noqa: E402
 
 
 def tree() -> Path:
@@ -113,6 +113,13 @@ class RecordsTest(unittest.TestCase):
             rc = records.main(["new", "cir", "Slice", "--from-handoff", str(handoff)], d)
         self.assertEqual(rc, 0)
         text = (d / out.getvalue().strip()).read_text()
+        _, body = parse(text)
+        self.assertTrue(body.lstrip().startswith("# CIR-0001: Slice\n\nStatus: done"))
+        self.assertTrue(
+            body.endswith(
+                "## Implementation notes (worker)\n\n## Integration notes (coordinator)\n"
+            )
+        )
         self.assertIn("**Scope / outcome.** Did it.", text)
         self.assertIn("## Implementation notes (worker)", text)
         self.assertNotIn("Reachable.", text)

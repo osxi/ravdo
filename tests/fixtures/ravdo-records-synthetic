@@ -49,9 +49,11 @@ def run(verb, args, payload):
         status = payload.get("status", "" if kind == "cir" else "proposed")
         if status not in ({""} if kind == "cir" else STATUSES):
             raise ValueError("invalid record status")
-        for key in ("body", "date", "prefix"):
+        for key in ("body", "date", "prefix", "cir_draft"):
             if key in payload and not isinstance(payload[key], str):
                 raise ValueError(f"{key} must be text")
+        if "cir_draft" in payload and (kind != "cir" or "body" in payload):
+            raise ValueError("cir_draft requires kind cir and no body")
         with (ROOT / "synthetic-write.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             rows = load()
@@ -60,6 +62,10 @@ def run(verb, args, payload):
                    "kind": kind, "number": number, "title": f"{kind.upper()}-{number:04d}: {title}",
                    "status": status, "date": payload.get("date", datetime.date.today().isoformat()),
                    "body": payload.get("body", f"Synthetic body for {cfg['project']['prefix']}.")}
+            if "cir_draft" in payload:
+                rec["body"] = (f"# {rec['title']}\n\n{payload['cir_draft'].strip()}\n\n"
+                               "## Implementation notes (worker)\n\n"
+                               "## Integration notes (coordinator)\n")
             rows.append(rec)
             staged = DATA.with_suffix(".tmp")
             staged.write_text(json.dumps(rows))

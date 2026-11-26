@@ -204,6 +204,7 @@ def checks(s: Suite) -> None:
         assert got["problems"] == s.call("validate")["problems"], "problems differ from validate"
 
     adapter_conformance.first(s)
+    adapter_conformance.paths(s)
     for name, test in (
         ("init", init),
         ("empty board", empty),

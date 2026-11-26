@@ -10,7 +10,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from . import adapter, config
+from . import adapter, config, recordshape
 
 UNKNOWN = "ravdo-conformance-no-such-verb"
 
@@ -60,6 +60,21 @@ def first(s: Suite) -> None:
         return s.backend.capabilities().get("name", "")
 
     s.check("capabilities", capabilities)
+
+
+def paths(s: Suite) -> None:
+    """For a profile whose capabilities may list `paths` (board and records, CDR-0004): each
+    entry is project-relative, the rule `worker finish` applies to the paths it commits."""
+
+    def project_relative():
+        caps = s.backend.capabilities(complete=False)
+        if "paths" not in caps:
+            return "none listed (optional)"
+        bad = [p for p in caps["paths"] if not recordshape.relative_path(p)]
+        assert not bad, f"not project-relative: {', '.join(map(repr, bad))}"
+        return ", ".join(caps["paths"])
+
+    s.check("advertised paths", project_relative)
 
 
 def last(s: Suite) -> None:

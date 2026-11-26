@@ -127,6 +127,7 @@ def checks(s):
         s.fails("create", payload={"kind": "adr", "title": "Invalid", "cir_draft": draft})
 
     adapter_conformance.first(s)
+    adapter_conformance.paths(s)
     for name, test in (
         ("empty store and read-only list", empty),
         ("create metadata and body", create),

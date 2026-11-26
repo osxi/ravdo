@@ -124,6 +124,16 @@ class ConformanceTest(unittest.TestCase):
     def test_the_reference_backend_conforms(self):
         self.assertConforms(str(REFERENCE))
 
+    @support.slow
+    def test_an_unsafe_advertised_path_fails_the_suite(self):
+        for bad in ("/synthetic/board", "../outside"):
+            with self.subTest(path=bad):
+                spec = support.advertising(REFERENCE, ["backlog", bad])
+                results = board_conformance.run(str(spec))
+                failed = {name: detail for name, ok, detail in results if not ok}
+                self.assertEqual(list(failed), ["advertised paths"])
+                self.assertIn(repr(bad), failed["advertised paths"])
+
     def test_a_broken_backend_fails_the_suite(self):
         root = support.mkdtemp()
         broken = root / "ravdo-board-broken"

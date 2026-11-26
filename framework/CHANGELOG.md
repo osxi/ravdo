@@ -7,6 +7,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Telemetry: `harvest <ID>`, which `worker finish` and `close` run, now derives git outcomes for
   every stored task, so a later fix updates an older task's `post_merge_fixes` and `regression`. No
   ravdo.toml key changed.
+- Adapters: `board conformance` and `records conformance` now run an `advertised paths` check that
+  fails an adapter listing an absolute, `..`, backslash or empty `paths` entry. An adapter that lists
+  none still passes. No ravdo.toml key changed.
 - Presets: `ravdo init` with the `python`, `node`, `rust` or `go` preset writes a default
   `[commands] setup`; `godot` and `generic` leave it unset, and a preset may now set it. No
   ravdo.toml default changed and existing projects keep their settings.

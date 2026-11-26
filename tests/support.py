@@ -25,6 +25,24 @@ def mkdtemp(**kwargs) -> Path:
     return path
 
 
+def advertising(real: Path, paths: list[str]) -> Path:
+    """An adapter that forwards every verb to `real` and adds `paths` to its capabilities."""
+    wrapper = mkdtemp() / "ravdo-adapter-advertising"
+    wrapper.write_text(
+        f"""#!{sys.executable}
+import json, os, subprocess, sys
+
+args = [{str(real)!r}, *sys.argv[1:]]
+if sys.argv[1] != "capabilities":
+    os.execv(args[0], args)
+done = subprocess.run(args, input=sys.stdin.read(), capture_output=True, text=True)
+print(json.dumps({{**json.loads(done.stdout), "paths": {paths!r}}}))
+"""
+    )
+    wrapper.chmod(0o755)
+    return wrapper
+
+
 def contain_temp() -> Path:
     """Send tempfile's default directory to a private one until the module finishes.
 

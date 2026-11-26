@@ -33,6 +33,18 @@ class RecordsStoreTest(unittest.TestCase):
                 self.assertGreaterEqual(len(results), 12)
                 self.assertEqual([r for r in results if not r[1]], [], results)
 
+    @slow
+    def test_an_unsafe_advertised_path_fails_the_profile_suite(self):
+        from ravdo import records_conformance
+
+        for bad in ("/synthetic/records", "../outside"):
+            with self.subTest(path=bad):
+                spec = support.advertising(FIXTURE, ["docs/records", bad])
+                results = records_conformance.run(str(spec))
+                failed = {name: detail for name, ok, detail in results if not ok}
+                self.assertEqual(list(failed), ["advertised paths"])
+                self.assertIn(repr(bad), failed["advertised paths"])
+
     def test_public_new_sync_check_and_board_read_the_selected_store(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

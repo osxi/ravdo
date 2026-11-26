@@ -14,7 +14,8 @@ import unittest
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import config, worker, worker_finish
+from ravdo import config, telemetry, worker, worker_finish
+from ravdo.telemetry import report, store
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -442,6 +443,43 @@ class FinishTest(unittest.TestCase):
         self.gh_answers([{"status": "completed", "conclusion": "success", "url": "u"}])
         self.assertEqual(self.finish("RV-33", push=False)[0], 0)
         self.assertEqual(self.gh_calls(), [])
+
+    def older_task_with_a_new_fix(self) -> store.Store:
+        """RV-12 merged and recorded with no fix; a fix for it then lands on main."""
+        (self.root / ".gitignore").write_text("reports/\ntelemetry/\n")
+        git(self.root, "commit", "-qam", "ignore telemetry")
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "Merge branch 'feat/rv-12-old'")
+        db = store.Store(self.root)
+        db.append(store.ATTEMPTS, {"id": "claude:old", "kind": "attempt", "task": "RV-12"})
+        self.real_telemetry(self.cfg, "telemetry", "harvest", "RV-12")
+        self.assertEqual(report.fold_outcomes(db)["RV-12"]["post_merge_fixes"], 0)
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "Fix RV-12 crash")
+        self.fake_cli = self.real_telemetry
+        return db
+
+    def real_telemetry(self, cfg, *args):
+        """Telemetry runs for real (with no session logs); other subcommands succeed."""
+        if args[0] != "telemetry":
+            return 0
+        logs = self.tmp / "no-logs"
+        return telemetry.main(list(args[1:]), cfg, claude=logs, codex=logs)
+
+    def assert_older_task_refreshed(self, db):
+        folded = report.fold_outcomes(db)["RV-12"]
+        self.assertEqual((folded["post_merge_fixes"], folded["regression"]), (1, True))
+
+    def test_finish_updates_post_merge_fixes_of_an_older_task(self):
+        db = self.older_task_with_a_new_fix()
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assert_older_task_refreshed(db)
+
+    def test_close_updates_post_merge_fixes_of_an_older_task(self):
+        db = self.older_task_with_a_new_fix()
+        self.merge_by_hand()
+        rc, out, err = self.finish("RV-33", verb="close")
+        self.assertEqual(rc, 0, err)
+        self.assert_older_task_refreshed(db)
 
     def test_finish_keeps_the_branch_without_the_flag(self):
         self.assertEqual(self.finish("RV-33")[0], 0)

@@ -192,6 +192,23 @@ class DerivedOutcomesTest(unittest.TestCase):
         self.harvest("--all")
         self.assertEqual(report.fold_outcomes(self.db)["AB-7"]["merged"], self.merge)
 
+    def fix_again(self):
+        git(self.cfg.root, "commit", "-q", "--allow-empty", "-m", "Fix AB-7 again, much later")
+
+    def test_harvesting_another_task_refreshes_an_older_task_with_stored_attempts(self):
+        self.db.append(store.ATTEMPTS, {"id": "claude:x", "kind": "attempt", "task": "AB-7"})
+        self.harvest("AB-8")
+        folded = report.fold_outcomes(self.db)["AB-7"]
+        self.assertEqual((folded["merged"], folded["post_merge_fixes"]), (self.merge, 1))
+
+    def test_a_later_fix_updates_a_task_stored_with_outcomes_only(self):
+        self.harvest()  # no session logs: AB-7 gets outcomes and no attempt
+        self.assertEqual(self.db.load(store.ATTEMPTS), {})
+        self.fix_again()
+        self.harvest("AB-8")
+        folded = report.fold_outcomes(self.db)["AB-7"]
+        self.assertEqual((folded["post_merge_fixes"], folded["regression"]), (2, True))
+
     def test_derived_records_hold_no_paths(self):
         self.harvest()
         text = self.db.path(store.OUTCOMES).read_text()

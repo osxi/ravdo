@@ -9,6 +9,7 @@ with everything after it untouched. After a push it reads the hosted CI run for 
 commit with `gh` (skipped for a board, records or docs-only push); a run it cannot read is
 reported as not read, never as a pass, and a red run fails the command.
 Judgment stays with the coordinator.
+The harvest also refreshes the git-derived outcomes of every stored task (telemetry-store.md).
 
 `ravdo worker close <ID>` is the close-out half alone, for a worker merged by hand: it refuses an
 unmerged branch or a dirty worktree, then exits the agent, harvests, keeps the handoff, removes

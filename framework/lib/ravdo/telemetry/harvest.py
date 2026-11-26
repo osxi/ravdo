@@ -117,11 +117,12 @@ def run(
         written += db.append(store.ATTEMPTS, rec)
         if rec["task"]:
             tasks.add(rec["task"])
-    # Derive from git even when no session is seen any more (the worktree is gone by then).
+    # Derive from git even when no session is seen any more (the worktree is gone by then),
+    # and for every stored task: a later fix on the base branch can belong to an older one.
     if task:
         tasks.add(task)
-    else:
-        tasks.update(a["task"] for a in db.load(store.ATTEMPTS).values() if a.get("task"))
+    for name in (store.ATTEMPTS, store.OUTCOMES):
+        tasks.update(r["task"] for r in db.load(name).values() if r.get("task"))
     derive.run(cfg, db, tasks)
     return seen, written, skipped
 

@@ -64,13 +64,14 @@ def merge_shape(cfg: Settings, commit: str) -> tuple[list[str], int]:
     return [label(n) for n in names], sum(f in cfg.hotspots for f in files)
 
 
-def task_outcomes(cfg: Settings, db: store.AdapterStore, task: str, log: list) -> None:
+def task_outcomes(
+    cfg: Settings, db: store.AdapterStore, current: dict, task: str, log: list
+) -> None:
     def pat(p: str) -> re.Pattern:
         return re.compile(p.replace("{id}", re.escape(task)), re.I)
 
     merge, done, ref = pat(cfg.merge_re), pat(cfg.done_re), pat(r"\b{id}\b")
     fix = re.compile(cfg.fix_re, re.I)
-    current = db.load(store.OUTCOMES)
     if any(merge.search(s) or done.search(s) for _, s in log):
         put(db, current, task, "accepted", True)
     at = next((i for i, (_, s) in enumerate(log) if merge.search(s)), None)
@@ -92,5 +93,6 @@ def task_outcomes(cfg: Settings, db: store.AdapterStore, task: str, log: list) -
 
 def run(cfg: Settings, db: store.AdapterStore, tasks) -> None:
     log = history(cfg)
+    current = db.load(store.OUTCOMES)  # once: each task writes only its own ids
     for task in sorted(tasks):
-        task_outcomes(cfg, db, task, log)
+        task_outcomes(cfg, db, current, task, log)

@@ -1,10 +1,11 @@
 ---
 id: RV-182
 title: '[PRE-017] Rails preset full tests include system tests'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv182'
 created_date: '2026-11-26 04:39'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 19:57'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-18.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 4): claude sonnet medium. Human: may run rails new / bundle install in the worktree (asdf ruby 4.0.10) to verify system tests.
+
+Launched rv182: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -140,3 +140,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0110: Handoff template Follow-ups example uses the followups bullet format](cir/0110-handoff-template-follow-ups-example-uses-the-followups-bullet-format.md)
 - [CIR-0111: Board and records conformance check advertised paths](cir/0111-board-and-records-conformance-check-advertised-paths.md)
 - [CIR-0112: Kickoff task wording says the agent leads and the human answers](cir/0112-kickoff-task-wording-says-the-agent-leads-and-the-human-answers.md)
+- [CIR-0113: followups sets the task type and names the source task](cir/0113-followups-sets-the-task-type-and-names-the-source-task.md)

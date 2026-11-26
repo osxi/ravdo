@@ -46,6 +46,17 @@ def real_pane(*command):
     )
 
 
+def auto_only_pane(label="Yes, and switch to auto mode · auto mode handles these prompts"):
+    """Synthetic: an allowed command whose only yes option switches to auto mode."""
+    return f"Bash command\n\n git status\n\nDo you want to proceed?\n❯ 1. {label}\n  2. No\n"
+
+
+def stale_header_pane(between="", question="Do you want to make this edit to x.py?"):
+    """Synthetic (risk read from code): old `Bash command` text above a live non-Bash prompt."""
+    old = "Bash command\n\n   git status\n   Show the tree\n\n"
+    return f"{old}{between}{question}\n❯ 1. Yes\n  2. No\n"
+
+
 def verdict(command, cfg=None, worktree=WT):
     return approvals.classify(cfg or config.Config(Path("/x"), {}), command, worktree)
 
@@ -110,8 +121,45 @@ class ParseTest(unittest.TestCase):
         p = approvals.parse(pane("codex-rm-outside.txt"))
         self.assertIsNone(p.choice("always"))
 
+    def test_switching_to_auto_mode_is_never_once_or_always(self):
+        for label in (
+            "Yes, and switch to auto mode · auto mode handles these prompts",
+            "Yes, and always use auto mode",
+            "Yes, and switch to",  # a label wrapped by a narrow pane
+        ):
+            p = approvals.parse(auto_only_pane(label))
+            self.assertIsNotNone(p, label)
+            self.assertEqual((p.choice("once"), p.choice("always")), (None, None), label)
+            self.assertEqual(p.choice("deny").number, 2, label)
+
+    def test_a_plain_yes_listed_after_auto_mode_is_still_the_once_choice(self):
+        text = auto_only_pane().replace("  2. No", "  2. Yes\n  3. No")
+        p = approvals.parse(text)
+        self.assertEqual(p.choice("once").number, 2)
+        self.assertIsNone(p.choice("always"))
+
     def test_an_answered_prompt_further_up_the_pane_is_not_live(self):
         self.assertIsNone(approvals.parse(pane("stale-after-answer.txt")))
+
+    def test_a_stale_bash_header_does_not_name_a_later_prompts_command(self):
+        proceed = "Do you want to proceed?"
+        old_options = f"{proceed}\n❯ 1. Yes\n  2. No\n\n"
+        for name, text in {
+            "another question": stale_header_pane(),
+            "old options": stale_header_pane(old_options, proceed),
+            "agent output": stale_header_pane("● Ran git status.\n\n", proceed),
+            "new frame": stale_header_pane(f"{'─' * 40}\n Tool use\n\n", proceed),
+            "new box": stale_header_pane(f"╭{'─' * 40}╮\n│ Tool use │\n", proceed),
+        }.items():
+            p = approvals.parse(text)
+            self.assertEqual((p.shape, p.command, p.reason), ("other", "", ""), name)
+            out = approvals.assess(config.Config(Path("/x"), {}), p, WT)
+            self.assertEqual(out["verdict"], "escalate", name)
+
+    def test_rules_and_bullets_inside_the_command_keep_the_live_header(self):
+        p = approvals.parse(real_pane("git push origin x", "─" * 40, "● done"))
+        self.assertEqual(p.shape, "claude")
+        self.assertEqual(approvals.assess(config.Config(Path("/x"), {}), p, WT)["verdict"], "deny")
 
     def test_text_without_a_prompt_is_none(self):
         self.assertIsNone(approvals.parse("working on it\n"))
@@ -176,6 +224,45 @@ class PolicyTest(unittest.TestCase):
             "",
         ):
             self.assertEqual(verdict(command)["verdict"], "escalate", command)
+
+    def test_a_grep_pattern_is_not_read_as_a_path(self):
+        for command in (
+            'grep -E "/home/|@" notes.txt',
+            'grep -nE "/home/|@" notes.txt docs/a.md',
+            "grep -- /etc/x notes.txt",
+            "grep -n -A 3 -m1 /etc/x notes.txt",
+            "grep -rn --include=*.py /etc/x framework",
+            "grep -e /etc/x -e /usr/y notes.txt",
+            "grep -ne /etc/x notes.txt",
+            "grep --regexp=/etc/x notes.txt",
+            "grep --regexp /etc/x notes.txt",
+            "grep -n '..' notes.txt",
+            "git diff | grep /etc/x",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "allow", command)
+        self.assertEqual(verdict("grep /etc/x notes.txt", worktree="")["verdict"], "allow")
+
+    def test_a_grep_file_argument_outside_the_worktree_is_still_denied(self):
+        for command in (
+            'grep -E "/home/|@" /etc/passwd',
+            "grep x notes.txt ../other",
+            "grep /etc/x /etc/x",
+            "grep -e x /etc/passwd",
+            "grep /etc/passwd -e x",  # an -e after it makes the first word a file
+            "grep /etc/passwd -ex",
+            "grep -f /etc/patterns notes.txt",
+            "grep --file=/etc/patterns notes.txt",
+            "grep /etc/passwd -f patterns.txt",
+            "grep --file patterns.txt /etc/passwd",
+            "grep -d skip x /etc/passwd",  # an option the policy does not know
+            "grep -A x /etc/passwd",
+            "grep -r /etc/*",  # the shell can expand a pattern into files
+            "grep /etc/pass?d",
+            "grep /etc/[p]asswd",
+            "grep x < /etc/passwd",
+            "POSIXLY_CORRECT=1 grep -f /etc/x notes.txt",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "deny", command)
 
     def test_absolute_paths_escalate_when_the_worktree_is_unknown(self):
         self.assertEqual(verdict("cat /work/demo-wt/a", worktree="")["verdict"], "escalate")
@@ -369,6 +456,20 @@ class ApproveTest(Fixture):
         rc, _, err = self.approve("--always")
         self.assertEqual(rc, 1)
         self.assertIn("no 'always' option", err)
+
+    def test_a_prompt_that_can_only_switch_to_auto_mode_escalates(self):
+        self.set_cfg({"always": True, "auto": True})
+        (self.root / "pane.txt").write_text(auto_only_pane())
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("auto mode is never chosen", out)
+        self.assertNotIn("--once|", out)
+        for flag in ("--once", "--always"):
+            self.assertEqual(self.approve(flag)[0], 1, flag)
+        self.assertIn("escalate git status", approvals.blocked_line(self.cfg, "rv1", WT))
+        self.assertEqual(self.answers(), [])
+        self.assertEqual(self.approve("--deny")[0], 0)
+        self.assertEqual([a["key"] for a in self.answers()], ["2"])
 
     def test_pane_without_a_prompt_is_reported_not_answered(self):
         (self.root / "pane.txt").write_text("working\n")

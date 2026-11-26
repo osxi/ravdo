@@ -93,12 +93,26 @@ ASSIGN = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.S)
 OPTION = re.compile(r"^[❯›>▶*]?\s*(\d+)[.)]\s+(\S.*)$")
 HOTKEY = re.compile(r"\((esc|[a-z])\)\s*$", re.I)
 ALWAYS = re.compile(r"don.?t ask again|always|for this session|allow all", re.I)
+AUTO = re.compile(r"\bswitch to\b|\bauto mode\b", re.I)  # changes the mode: never chosen
 REASON = re.compile(r"^Reason:\s*(.*)$")
 RULE = re.compile(r"^╌{3,}$")  # frames Claude's command
+BASH_QUESTION = "Do you want to proceed?"
+# Unindented agent output or a new prompt frame: whatever is above it is not the live prompt.
+BREAK = re.compile(r"^([●⏺]|[╭╰]?─{10,}[╮╯]?\s*$)")
 TRUST = re.compile(r"do you trust|trust the (files|contents)|work in this folder", re.I)
 BOX = " │┃╭╮╰╯─┌┐└┘├┤\t"
 FOOTER_LINES = 3  # lines after the options that still count as a live prompt
 REDIRECTS = {">", ">>", "<", ">&", "<&", "<<", "<<<", "&>", "&>>"}
+# The grep options that name no file; e takes a pattern and A, B, C, m take a number.
+GREP_SHORT = re.compile(r"^-[EFGHILPRZabchilnoqrsvwxz]*(?:([ABCem])(.*))?$", re.S)
+GREP_FLAGS = set(
+    "--basic-regexp --extended-regexp --fixed-strings --perl-regexp --ignore-case --invert-match "
+    "--word-regexp --line-regexp --count --files-with-matches --files-without-match --text "
+    "--only-matching --quiet --silent --no-messages --recursive --dereference-recursive "
+    "--line-number --with-filename --no-filename --color".split()
+)
+GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-count"}
+EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
 GUIDANCE = (
     "The coordinator declined `{command}`: {reason}. Do not run it or an equivalent. Stay inside "
     "the worktree and use only {cli} and local git add, commit, status and diff; never push, add "
@@ -129,7 +143,7 @@ class Prompt:
     def choice(self, kind: str) -> Option | None:
         """The option for `once`, `always` or `deny`; None when the prompt has none."""
         for option in self.options:
-            yes = option.label.lower().startswith("yes")
+            yes = option.label.lower().startswith("yes") and not AUTO.search(option.label)
             no = option.label.lower().startswith("no")
             if (
                 (kind == "deny" and no)
@@ -150,6 +164,15 @@ def claude_body(below: list[str]) -> tuple[str, str]:
     command = "\n".join(x for x in below[rules[0] + 1 : rules[-1]] if x)
     described = [x for x in below[: rules[0]] if x and not x.startswith("Tip:")]
     return command, " ".join(described)
+
+
+def passed(between: list[str]) -> bool:
+    """Whether these raw lines show that the screen moved past what is above them."""
+    for line in between:
+        option = OPTION.match(line.strip(BOX).rstrip())
+        if BREAK.match(line) or (option and option.group(2).lower().startswith(("yes", "no"))):
+            return True
+    return False
 
 
 def parse(text: str) -> Prompt | None:
@@ -175,7 +198,8 @@ def parse(text: str) -> Prompt | None:
         key = hotkey.group(1).lower() if hotkey else match.group(1)
         options.append(Option(int(match.group(1)), label, key))
     prompt = Prompt("other", options=options)
-    if not prompt.choice("once") or not prompt.choice("deny"):
+    switches = any(AUTO.search(o.label) for o in options)  # still a live prompt to show or deny
+    if not (prompt.choice("once") or switches) or not prompt.choice("deny"):
         return None
     above = [line.strip() for line in lines[: block[0][0]]]
     prompt.question = next((line for line in reversed(above) if line), "")
@@ -191,8 +215,10 @@ def parse(text: str) -> Prompt | None:
             prompt.reason = reasons[0].strip() if reasons else ""
             return prompt
         if re.match(r"^Bash command\b", above[n]):
-            prompt.shape = "claude"
-            prompt.command, prompt.reason = claude_body(above[n + 1 :])
+            between = text.splitlines()[n + 1 : block[0][0]]
+            if prompt.question == BASH_QUESTION and not passed(between):
+                prompt.shape = "claude"
+                prompt.command, prompt.reason = claude_body(above[n + 1 :])
             return prompt
     return prompt
 
@@ -244,6 +270,37 @@ def outside(value: str, worktree: str) -> str:
     )
 
 
+def grep_patterns(words: list[str]) -> set[int]:
+    """Indexes of the words `grep` reads as patterns, not files; none when that is unsure."""
+    patterns, positional, options, n = [], [], True, 1
+    while n < len(words):
+        word = words[n]
+        short = GREP_SHORT.match(word)
+        name, equals, _ = word.partition("=")
+        if not options or word == "-" or not word.startswith("-"):
+            positional.append(n)
+        elif word == "--":
+            options = False
+        elif name == "--regexp" or (short and short[1] == "e"):
+            if positional:  # that earlier word is then a file
+                return set()
+            if not (equals if name == "--regexp" else short[2]):
+                n += 1
+            patterns.append(n)
+        elif short and short[1]:
+            value = short[2]
+            if not value:
+                n += 1
+                value = words[n] if n < len(words) else ""
+            if not value.isdigit():
+                return set()
+        elif not (short or word in GREP_FLAGS or (equals and name in GREP_VALUED)):
+            return set()  # -f, --file and unknown options: every word stays a possible file
+        n += 1
+    patterns = patterns or positional[:1]
+    return {n for n in patterns if n < len(words) and not EXPANDS.search(words[n])}
+
+
 def split(command: str) -> list[list[str]] | None:
     """Simple commands from a shell line; None when it uses syntax the policy cannot judge."""
     if re.search(r"\$\(|`|\$\{|<<|\n", command):
@@ -293,7 +350,9 @@ def judge(settings_: dict, tokens: list[str], worktree: str) -> tuple[str, str, 
         env.append(value)
     if not words:
         return "escalate", "", "no command"
-    for value in [*env, *words[1:], *paths]:
+    skipped = grep_patterns(words) if words[0] == "grep" else set()
+    arguments = [word for n, word in enumerate(words) if n and n not in skipped]
+    for value in [*env, *arguments, *paths]:
         why = outside(value, worktree)
         if why:
             return ("escalate" if "unknown" in why else "deny"), "outside the worktree", why
@@ -346,6 +405,9 @@ def assess(cfg: config.Config, prompt: Prompt, worktree: str = "") -> dict:
         extra = classify(cfg, text, worktree)
         if extra["verdict"] == "deny":
             return {**extra, "reason": f"{what}: {extra['reason']}"}
+    if out["verdict"] == "allow" and prompt.choice("once") is None:
+        reason = "no plain yes option (switching to auto mode is never chosen)"
+        return {"verdict": "escalate", "rule": "", "reason": reason}
     return out
 
 
@@ -466,9 +528,10 @@ def main(cfg: config.Config, args: list[str]) -> int:
             article = "a" if prompt.shape == "trust" else "an"
             what = f"`{prompt.command}`" if prompt.command else f"{article} {unnamed(prompt)}"
             why = f" ({prompt.reason})" if prompt.reason else ""
+            flags = "--once|--deny" if prompt.choice("once") else "--deny"
             print(
                 f"ESCALATE: {agent} asks to run {what}{why}; {verdict['reason']}. "
-                f"To answer: {cfg.cli} worker approve {agent} --once|--deny"
+                f"To answer: {cfg.cli} worker approve {agent} {flags}"
             )
             return 0 if dry else ESCALATED
         if dry:

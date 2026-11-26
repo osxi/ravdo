@@ -23,6 +23,8 @@ Flags resolve an escalation. `--once` answers yes once and `--deny` refuses with
 guidance; neither is needed for allow and deny. `--once` and `--always` are refused for a command a
 deny rule matches. `--always` ("yes, do not ask again") is refused unless
 `[worker.approvals] always = true`; no verdict ever picks it. `--dry-run` prints and sends nothing.
+A "yes, and switch to auto mode" option is never chosen by any verdict or flag. A prompt with no
+other yes option escalates an allowed command, and only `--deny` can answer it.
 A folder-trust prompt (the RV-95 case) always escalates and rejects every flag: trust belongs to the
 human, see [worker folder trust](../../worker/README.md).
 
@@ -46,7 +48,9 @@ any unknown command escalates it, all allowed allows it. Defaults, in `approvals
   `wget`, `ssh`, `scp`, `rsync`, `sudo`, package installs (`pip`, `npm`, `npx`, `yarn`, `pnpm`,
   `cargo`, `go`, `gem`, `bundle`, `apt`, `brew`) and `rm -r`, `rm -rf`.
 - **deny, built in**: any path (argument, `--opt=path`, redirect target, env value) outside the
-  worktree, except `/dev/null`.
+  worktree, except `/dev/null`. A `grep` pattern (the first non-option word, or each `-e` /
+  `--regexp` value) is not a path. It is still checked when it holds `*`, `?`, `[` or `{`, or when
+  the command has `-f`, an option the policy does not know, or `-e` after a non-option word.
 - **env prefix** (RV-69): leading `NAME=value` words and `env NAME=value` are stripped, so
   `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Variables that change what runs
   (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate.
@@ -71,6 +75,9 @@ prompt higher up is never answered). Box-drawing borders are ignored.
 The policy judges the command line. Claude's description line is also scanned and a deny rule match
 on it denies the prompt. A prompt of another kind is escalated with its question. Unrecognized panes
 are reported, never answered.
+
+A `Bash command` header names the command only when the live question is "Do you want to proceed?"
+and no earlier option, unindented `●` output or new prompt frame follows the header.
 
 ## BLOCKED event
 

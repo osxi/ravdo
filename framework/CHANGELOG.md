@@ -7,6 +7,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: `ravdo init` with the `python`, `node`, `rust` or `go` preset writes a default
   `[commands] setup`; `godot` and `generic` leave it unset, and a preset may now set it. No
   ravdo.toml default changed and existing projects keep their settings.
+- Workers: `worker approve` no longer takes the command of an old `Bash command` header for a later
+  prompt; such a prompt is unrecognized and escalates. No ravdo.toml key changed.
+- Workers: `worker approve` no longer denies a `grep` whose pattern looks like a path outside the
+  worktree; file arguments are still checked. No ravdo.toml key changed.
+- Workers: `worker approve` never answers with a "switch to auto mode" option, as once or always. A
+  prompt offering no other yes escalates. No ravdo.toml key changed.
 - Workers: `worker approve` reads Claude's command from between the dashed rules instead of taking a
   tip or description line as the command. Several lines there are never allowed automatically. The
   Herdr launcher waits for the worker to leave blocked before sending the deny message, and a prompt

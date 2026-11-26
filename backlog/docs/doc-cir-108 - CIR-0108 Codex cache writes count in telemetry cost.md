@@ -1,0 +1,1 @@
+../../docs/records/cir/0108-codex-cache-writes-count-in-telemetry-cost.md

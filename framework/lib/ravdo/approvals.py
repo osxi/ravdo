@@ -224,7 +224,7 @@ def parse(text: str) -> Prompt | None:
         return prompt
     for n in range(len(above) - 1, -1, -1):
         shell = re.match(r"^\$\s+(.+)$", above[n])
-        if shell and not any(map(RULE.match, above[n + 1 :])):
+        if shell and not any(above[n + 1 :]):  # live only when just the options follow it
             prompt.shape, prompt.command = "codex", shell.group(1).strip()
             reasons = [m.group(1) for m in map(REASON.match, above) if m]
             prompt.reason = reasons[0].strip() if reasons else ""

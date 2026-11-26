@@ -57,6 +57,13 @@ def stale_header_pane(between="", question="Do you want to make this edit to x.p
     return f"{old}{between}{question}\n❯ 1. Yes\n  2. No\n"
 
 
+def stale_codex_pane(between="", question="Would you like to make the following edits?"):
+    """Synthetic (risk read from code): an old Codex `$` line above a live non-command prompt."""
+    old = "  Reason: Show the tree\n\n  $ git status\n\n"
+    options = "› 1. Yes, proceed (y)\n  2. No, and tell Codex what to do differently (esc)\n"
+    return f"{old}{between}  {question}\n\n{options}"
+
+
 def verdict(command, cfg=None, worktree=WT):
     return approvals.classify(cfg or config.Config(Path("/x"), {}), command, worktree)
 
@@ -155,6 +162,25 @@ class ParseTest(unittest.TestCase):
             self.assertEqual((p.shape, p.command, p.reason), ("other", "", ""), name)
             out = approvals.assess(config.Config(Path("/x"), {}), p, WT)
             self.assertEqual(out["verdict"], "escalate", name)
+
+    def test_a_stale_codex_command_line_does_not_name_a_later_prompts_command(self):
+        run = "Would you like to run the following command?"
+        old_options = "› 1. Yes, proceed (y)\n  2. No (esc)\n\n"
+        for name, text in {
+            "another question": stale_codex_pane(),
+            "old options": stale_codex_pane(old_options, run),
+            "agent output": stale_codex_pane("● Ran git status.\n\n", run),
+            "new frame": stale_codex_pane(f"╭{'─' * 40}╮\n│ Tool use │\n", run),
+        }.items():
+            p = approvals.parse(text)
+            self.assertEqual((p.shape, p.command, p.reason), ("other", "", ""), name)
+            out = approvals.assess(config.Config(Path("/x"), {}), p, WT)
+            self.assertEqual(out["verdict"], "escalate", name)
+
+    def test_a_codex_command_followed_by_more_text_is_not_parsed(self):
+        text = pane("codex-git-add.txt").replace("x.py\n", "x.py\n  && git push\n")
+        p = approvals.parse(text)
+        self.assertEqual((p.shape, p.command), ("other", ""))
 
     def test_rules_and_bullets_inside_the_command_keep_the_live_header(self):
         p = approvals.parse(real_pane("git push origin x", "─" * 40, "● done"))
@@ -500,7 +526,7 @@ class ApproveTest(Fixture):
     def test_a_prompt_without_a_parsed_command_is_never_answered_yes(self):
         self.set_cfg({"always": True})
         always = "Do you want to make this edit?\n❯ 1. Yes\n  2. Yes, always\n  3. No\n"
-        for text in (OTHER_PANE, always, stale_header_pane(), real_pane()):
+        for text in (OTHER_PANE, always, stale_header_pane(), stale_codex_pane(), real_pane()):
             (self.root / "pane.txt").write_text(text)
             for args in (("--once",), ("--once", "--dry-run"), ("--always",)):
                 rc, out, err = self.approve(*args)
@@ -514,6 +540,13 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
         self.assertEqual(self.approve("--deny")[0], 0)
         self.assertEqual(len(self.answers()), 1)
+
+    def test_auto_never_answers_from_a_stale_codex_command_line(self):
+        self.set_cfg({"auto": True})
+        (self.root / "pane.txt").write_text(stale_codex_pane())
+        line = approvals.blocked_line(self.cfg, "rv1", WT)
+        self.assertIn("escalate unrecognized prompt", line)
+        self.assertEqual(self.answers(), [])
 
     def test_dry_run_prints_the_verdict_and_sends_nothing(self):
         self.show("codex-git-add.txt")

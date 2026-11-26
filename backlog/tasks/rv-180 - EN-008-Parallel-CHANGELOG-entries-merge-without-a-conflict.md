@@ -1,8 +1,9 @@
 ---
 id: RV-180
 title: '[EN-008] Parallel CHANGELOG entries merge without a conflict'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv180'
 created_date: '2026-11-26 04:13'
 updated_date: '2026-11-26 18:34'
 labels:
@@ -40,4 +41,6 @@ Seen twice in the 2026-11-25 batch (RV-168 after RV-120, RV-152 after RV-160): e
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 1): claude haiku medium.
+
+Launched rv180: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

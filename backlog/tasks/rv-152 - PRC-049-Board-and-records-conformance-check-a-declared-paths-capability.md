@@ -35,7 +35,7 @@ Follow-up from RV-148 (CDR-0004): conformance does not exercise paths.
 - [x] #3 Worker handoff read and CIR linked in Final Summary
 - [x] #4 Docs updated if behavior changed
 - [x] #5 Follow-ups filed as tasks
-- [ ] #6 check --full is green
+- [x] #6 check --full is green
 <!-- DOD:END -->
 
 ## Implementation Notes

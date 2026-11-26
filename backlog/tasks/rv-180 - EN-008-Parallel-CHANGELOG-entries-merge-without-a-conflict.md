@@ -1,0 +1,36 @@
+---
+id: RV-180
+title: '[EN-008] Parallel CHANGELOG entries merge without a conflict'
+status: To Do
+assignee: []
+created_date: '2026-11-26 04:13'
+labels:
+  - P2
+  - size-S
+  - lane-core
+milestone: m-4
+dependencies: []
+priority: medium
+type: chore
+ordinal: 177000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Seen twice in the 2026-11-25 batch (RV-168 after RV-120, RV-152 after RV-160): every slice appends under ## Unreleased, so worker finish stops on framework/CHANGELOG.md and the coordinator keeps both sides by hand. A .gitattributes merge=union rule for that file (and the scaffold's) would avoid it.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Two branches that each add an Unreleased entry merge with no conflict and keep both entries
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

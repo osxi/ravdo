@@ -32,7 +32,9 @@ findings, so the evidence is written once.
 
 Create with `.ravdo/ravdo records new <adr|cdr|cir> "Title"`; for a CIR add
 `--from-handoff <file>` to seed the body from the handoff's `## CIR draft` section, wrapped in
-the numbered title heading and trailing worker/coordinator notes headings. `records check` runs inside `check`
+the numbered title heading and trailing worker/coordinator notes headings. A leading `# ` title
+heading in the draft is dropped before seeding; the store supplies the numbered title.
+`records check` runs inside `check`
 and `records sync` rebuilds the index and the Backlog links. After editing a record's status,
 use `.ravdo/ravdo records sync --check` to rebuild and validate in one command; commit the
 record and generated changes together. Accepted records are authoritative:

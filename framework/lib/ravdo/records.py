@@ -72,6 +72,8 @@ def handoff_draft(path: str) -> str:
     draft = brief.handoff_section(text, "CIR draft")
     if draft is None:
         raise ValueError(f"{path} has no non-empty '## CIR draft' section")
+    if draft.startswith("# "):
+        draft = draft.partition("\n")[2].strip()
     return f"\n{draft}\n"
 
 

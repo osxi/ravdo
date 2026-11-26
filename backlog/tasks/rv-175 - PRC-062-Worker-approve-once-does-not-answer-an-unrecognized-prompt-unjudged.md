@@ -1,10 +1,11 @@
 ---
 id: RV-175
 title: '[PRC-062] Worker approve once does not answer an unrecognized prompt unjudged'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv175'
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 20:28'
 labels:
   - P2
   - size-S
@@ -33,4 +34,6 @@ ordinal: 172000
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium. Human: --once on a prompt with no parsed command is refused outright (no second flag).
+
+Launched rv175: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

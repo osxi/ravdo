@@ -111,7 +111,7 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 
 | Verb | Input | Result |
 | --- | --- | --- |
-| `capabilities` | | `{"protocol": 1, "name", "verbs": [...], "passthrough": bool}`, plus an optional `"paths": [relative path]` (the board's files; `worker finish`, `close` and `commit` commit them; default `["backlog"]`) |
+| `capabilities` | | `{"protocol": 1, "name", "verbs": [...], "passthrough": bool}`, plus an optional `"paths": [relative path]` (the board's files; `worker finish`, `close` and `commit` commit them; default `["backlog"]`; conformance fails an absolute, `..` or backslash path) |
 | `list [--drafts]` | | `{"tasks": [task, ...]}`, archived tasks included and flagged |
 | `get <id>` | | `{"task": task}`, plus an optional `"path"` (the task file, relative to the root; `worker launch` commits it when claiming); an unknown id fails |
 | `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "type"?, "criteria"?: [text], "body"?}` | `{"task": task}` |

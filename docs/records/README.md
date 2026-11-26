@@ -136,3 +136,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0106: Worker approve does not read a grep pattern as a path](cir/0106-worker-approve-does-not-read-a-grep-pattern-as-a-path.md)
 - [CIR-0107: A stale Bash command header does not name a later prompt's command](cir/0107-a-stale-bash-command-header-does-not-name-a-later-prompt-s-command.md)
 - [CIR-0108: Codex cache writes count in telemetry cost](cir/0108-codex-cache-writes-count-in-telemetry-cost.md)
+- [CIR-0109: Close-out refreshes derived outcomes for earlier merged tasks](cir/0109-close-out-refreshes-derived-outcomes-for-earlier-merged-tasks.md)

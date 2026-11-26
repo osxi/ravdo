@@ -4,6 +4,7 @@ title: '[PRC-059] Capture real Codex approval panes and a live deny with its mes
 status: To Do
 assignee: []
 created_date: '2026-11-26 00:39'
+updated_date: '2026-11-26 00:43'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-116: only one Claude fixture is real; Codex fixtures are still
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-25 coordinator: herdr agent wait --until X returns at once when the agent is already in state X (seen live), so the worker's worry that an already-idle worker times out does not apply; idle is a valid --until value.
+<!-- SECTION:NOTES:END -->

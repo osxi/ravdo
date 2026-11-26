@@ -13,7 +13,7 @@ Status: done 2026-11-25 · Tasks: RV-156 · Decisions: none · Commits: none (tr
 
 **Changes** (significant only). None.
 
-**Verification** Live, real Herdr and Claude: `worker close` printed `ok: exit agent rv156` and the steps after it. Launches: all 17 Claude and Codex launches on 2026-11-25 submitted without `agent_not_ready`; the RV-116 trial's follow-up prompts sat unsent once and needed one Enter, the case `confirm_submitted` handles. Not verified: a launch known to be slow reporting `agent_not_ready`.
+**Verification** Live, real Herdr and Claude: `worker close` printed `ok: exit agent rv156` and the steps after it. Launches: all 17 Claude and Codex launches on 2026-11-25 submitted without `agent_not_ready`. Not verified: a launch known to be slow reporting `agent_not_ready`.
 
 **Deviations.** The worker added a background shell beside the Monitor, since the Monitor expires after 30 minutes.
 

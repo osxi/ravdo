@@ -1,6 +1,7 @@
 import contextlib
 import io
 import unittest
+from unittest import mock
 
 import support  # noqa: F401
 from ravdo import board, board_backend, brief, config, followups
@@ -13,7 +14,7 @@ GOOD2 = (
 
 
 def handoff(follow_ups: str) -> str:
-    return f"# T\n\n## Follow-ups\n{follow_ups}\n\n## CIR draft\nbody\n\n## Commit\nabc\n"
+    return f"# AB-7: Slice\n\n## Follow-ups\n{follow_ups}\n\n## CIR draft\nbody\n\n## Commit\nabc\n"
 
 
 class FollowupsTest(unittest.TestCase):
@@ -86,6 +87,45 @@ class FollowupsTest(unittest.TestCase):
         rc, _, err = self.run_cmd(handoff("Someone should look at X."))
         self.assertEqual(rc, 1)
         self.assertIn("no follow-up items", err)
+        self.assertEqual(self.tasks(), {})
+
+    def test_a_filed_follow_up_names_the_handoffs_task_in_its_description(self):
+        self.assertEqual(self.run_cmd(handoff(GOOD))[0], 0)
+        (made,) = self.tasks().values()
+        self.assertEqual(made["body"], "Follow-up from AB-7.")
+
+    def test_type_defaults_to_feature_and_a_type_field_sets_it(self):
+        # The reference backend drops `type` (it is not in the task shape): check the payload.
+        text = handoff(f"{GOOD}\n{GOOD2} | type: Bug")
+        backend = mock.Mock()
+        backend.call.return_value = {"task": {"id": "AB-1", "title": "t"}}
+        with (
+            mock.patch.object(board, "load", return_value={}),
+            mock.patch.object(board, "milestones", return_value={"m-1"}),
+            mock.patch.object(board_backend, "for_root", return_value=backend),
+        ):
+            self.assertEqual(self.run_cmd(text)[0], 0)
+        sent = [c.kwargs["payload"] for c in backend.call.call_args_list]
+        self.assertEqual([p["type"] for p in sent], ["feature", "bug"])
+
+    def test_dry_run_shows_each_type(self):
+        _, out, _ = self.run_cmd(handoff(f"{GOOD}\n{GOOD2} | type: docs"), "--dry-run")
+        self.assertIn("[PRC-900] First step (m-1, feature)", out)
+        self.assertIn("[PRC-901] Second step (m-1, docs)", out)
+
+    def test_an_unconfigured_type_files_nothing(self):
+        rc, _, err = self.run_cmd(handoff(f"{GOOD}\n{GOOD2} | type: story"))
+        self.assertEqual(rc, 1)
+        self.assertIn("unknown type story", err)
+        self.assertEqual(self.tasks(), {})
+
+    def test_a_handoff_whose_heading_names_no_task_files_nothing(self):
+        for head in ("# Notes", "# [PRC-900] First step", "no heading"):
+            with self.subTest(head=head):
+                text = f"{head}\n\n## Follow-ups\n{GOOD}\n\n## Verification\n# AB-7: no\n"
+                rc, _, err = self.run_cmd(text)
+                self.assertEqual(rc, 1)
+                self.assertIn("# <task-id>: <title>", err)
         self.assertEqual(self.tasks(), {})
 
     def test_template_follow_ups_example_is_accepted_by_dry_run_rules(self):

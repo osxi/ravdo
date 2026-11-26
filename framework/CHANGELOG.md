@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Follow-ups: `followups` gives each task a type (`feature`, or the bullet's new `type:` field) and
+  the description "Follow-up from <task-id>.". An unknown type, or a handoff without a
+  `# <task-id>: <title>` heading, now files nothing. No ravdo.toml key changed.
 - Telemetry: `harvest <ID>`, which `worker finish` and `close` run, now derives git outcomes for
   every stored task, so a later fix updates an older task's `post_merge_fixes` and `regression`. No
   ravdo.toml key changed.

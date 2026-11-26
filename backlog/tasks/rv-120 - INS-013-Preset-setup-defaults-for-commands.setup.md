@@ -1,15 +1,16 @@
 ---
 id: RV-120
 title: '[INS-013] Preset setup defaults for [commands].setup'
-status: In Progress
+status: Done
 assignee:
   - '@rv120'
 created_date: '2026-11-08 18:13'
-updated_date: '2026-11-26 03:27'
+updated_date: '2026-11-26 03:47'
 labels:
   - P3
   - size-S
   - lane-presets
+  - review-debt
 milestone: m-3
 dependencies: []
 priority: low
@@ -32,17 +33,17 @@ Running setup automatically from other commands; virtualenv management.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A bundled preset with a known stack writes a setup command into the generated ravdo.toml, and ravdo setup runs it in a fresh project
-- [ ] #2 A stack without a sensible default leaves setup unset, and ravdo setup still fails clearly
+- [x] #1 A bundled preset with a known stack writes a setup command into the generated ravdo.toml, and ravdo setup runs it in a fresh project
+- [x] #2 A stack without a sensible default leaves setup unset, and ravdo setup still fails clearly
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -51,4 +52,12 @@ Running setup automatically from other commands; virtualenv management.
 Approved 2026-11-25 (batch of 12, wave 1): claude sonnet medium.
 
 Launched rv120: provider claude, model sonnet, effort medium.
+
+2026-11-25 coordinator: merged, check --full green. claude sonnet medium. Reachable for new projects via init with python/node/rust/go preset, then ravdo setup. review-debt: judge CDR-0007 (proposed), mainly the non-frozen node install.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Presets python/node/rust/go write a default [commands].setup. CIR-0104; decisions CDR-0007 (proposed). Follow-ups RV-171, RV-172.
+<!-- SECTION:FINAL_SUMMARY:END -->

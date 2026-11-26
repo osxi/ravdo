@@ -1,0 +1,28 @@
+---
+id: RV-172
+title: '[PRE-016] Python setup installs a pyproject-only project''s dev dependencies'
+status: To Do
+assignee: []
+created_date: '2026-11-26 03:47'
+labels:
+  - P3
+  - size-S
+milestone: m-3
+dependencies: []
+priority: low
+ordinal: 169000
+---
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 In a virtual environment, ravdo setup installs the declared dev dependencies of a project with only pyproject.toml
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

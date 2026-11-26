@@ -23,6 +23,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0004: Close-out commit paths come from an optional adapter paths capability](cdr/0004-close-out-commit-paths-come-from-an-optional-adapter-paths-capability.md) (accepted)
 - [CDR-0005: Install records a cleaned network origin URL as the lock source](cdr/0005-install-records-a-cleaned-network-origin-url-as-the-lock-source.md) (accepted)
 - [CDR-0006: Telemetry accepted stays a bool; first pass is accepted with zero corrections](cdr/0006-telemetry-accepted-stays-a-bool-first-pass-is-accepted-with-zero-corrections.md) (accepted)
+- [CDR-0007: Preset setup defaults: optional key, venv-only pip, non-frozen node install](cdr/0007-preset-setup-defaults-optional-key-venv-only-pip-non-frozen-node-install.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -130,3 +131,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0101: Parse the real Claude approval pane](cir/0101-parse-the-real-claude-approval-pane.md)
 - [CIR-0102: Live trial: worker close exits a Claude worker with a running monitor](cir/0102-live-trial-worker-close-exits-a-claude-worker-with-a-running-monitor.md)
 - [CIR-0103: A CIR seeded from a handoff starts with its title heading](cir/0103-a-cir-seeded-from-a-handoff-starts-with-its-title-heading.md)
+- [CIR-0104: Presets offer a default setup command](cir/0104-presets-offer-a-default-setup-command.md)

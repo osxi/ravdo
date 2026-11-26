@@ -1,0 +1,1 @@
+../../docs/records/cir/0104-presets-offer-a-default-setup-command.md

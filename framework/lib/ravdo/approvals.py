@@ -109,9 +109,9 @@ GREP_FLAGS = set(
     "--basic-regexp --extended-regexp --fixed-strings --perl-regexp --ignore-case --invert-match "
     "--word-regexp --line-regexp --count --files-with-matches --files-without-match --text "
     "--only-matching --quiet --silent --no-messages --recursive --dereference-recursive "
-    "--line-number --with-filename --no-filename --color --colour".split()
+    "--line-number --with-filename --no-filename --color".split()
 )
-GREP_VALUED = {"--color", "--colour", "--include", "--exclude", "--exclude-dir", "--max-count"}
+GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-count"}
 EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
 GUIDANCE = (
     "The coordinator declined `{command}`: {reason}. Do not run it or an equivalent. Stay inside "

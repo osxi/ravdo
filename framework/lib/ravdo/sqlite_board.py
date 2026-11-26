@@ -11,7 +11,8 @@ under the root, in normalized tables (tasks plus ordered labels, dependencies an
   transaction, so the database is the lock (a UNIQUE roadmap column backs it up).
 - Reads on a board that does not exist yet answer empty and create nothing.
 - `export <dir>` writes the board in the flat-files layout under `<dir>` with that backend's own
-  writer, so `[board] backend = "flat-files"` can read it.
+  writer, so `[board] backend = "flat-files"` can read it; `import <dir>` loads such a layout
+  into an empty sqlite board, ids kept.
 """
 
 import contextlib
@@ -95,14 +96,15 @@ class SqliteBoard(Board):
 
     def call(self, verb: str, args: list[str], payload: dict) -> dict:
         try:
-            if verb == "export":
-                return self.export(need(args, 1, "export <dir>")[0])
+            if verb in ("export", "import"):
+                target = need(args, 1, f"{verb} <dir>")[0]
+                return self.export(target) if verb == "export" else self.load(target)
             return super().call(verb, args, payload)
         except sqlite3.Error as err:
             raise Failure(f"{DB.as_posix()}: {err}", "unavailable") from None
 
     def verbs(self) -> list[str]:
-        return [*super().verbs(), "export"]
+        return [*super().verbs(), "export", "import"]
 
     def list_tasks(self, drafts: bool = False) -> list[dict]:
         with self.transaction() as db:
@@ -126,17 +128,7 @@ class SqliteBoard(Board):
                 )
             number = db.execute("SELECT coalesce(max(number), 0) + 1 FROM tasks").fetchone()[0]
             task["id"] = f"{self.config['project']['prefix'].upper()}-{number}"
-            columns = ("number", "roadmap", *SCALARS, "archived", "draft")
-            values = [number, roadmap, *(task[k] for k in SCALARS), task["archived"], task["draft"]]
-            marks = ", ".join("?" * len(columns))
-            db.execute(f"INSERT INTO tasks ({', '.join(columns)}) VALUES ({marks})", values)
-            for table, (cols, key) in CHILDREN.items():
-                rows = [
-                    (number, i, *([v["text"], v["done"]] if table == "criteria" else [v]))
-                    for i, v in enumerate(task[key])
-                ]
-                marks = ", ".join("?" * (2 + len(cols)))
-                db.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
+            insert(db, number, task)
         return task
 
     def update_status(self, task_id: str, status: str) -> dict:
@@ -182,6 +174,40 @@ class SqliteBoard(Board):
             flat.write(flat.tasks_dir / f"{task['id']}.json", task)
         flat.write(flat.milestones_file, self.milestones())
         return {"exported": len(tasks), "path": Path(target).as_posix()}
+
+    def load(self, source: str) -> dict:
+        """`import <dir>`: a flat-files board under `source` into this empty board, ids kept."""
+        flat = FlatFiles()
+        flat.root = self.root / source
+        tasks, problems = flat.load()
+        if problems:
+            raise Failure(f"{source}: {'; '.join(problems)}", "invalid-input")
+        with self.transaction(write=True) as db:
+            if db.execute("SELECT count(*) FROM tasks").fetchone()[0]:
+                raise Failure(f"{DB.as_posix()} already holds tasks", "conflict")
+            for task in tasks:
+                insert(db, taskshape.number(task["id"]), task)
+            db.execute("DELETE FROM milestones")
+            db.executemany(
+                "INSERT INTO milestones (id, title) VALUES (?, ?)",
+                [(m["id"], m["title"]) for m in flat.milestones()],
+            )
+        return {"imported": len(tasks), "path": Path(source).as_posix()}
+
+
+def insert(db: sqlite3.Connection, number: int, task: dict) -> None:
+    """One normalized task as a tasks row and its ordered child rows."""
+    roadmap = taskshape.roadmap_id(task["title"])
+    columns = ("number", "roadmap", *SCALARS, "archived", "draft")
+    values = [number, roadmap, *(task[k] for k in SCALARS), task["archived"], task["draft"]]
+    marks = ", ".join("?" * len(columns))
+    db.execute(f"INSERT INTO tasks ({', '.join(columns)}) VALUES ({marks})", values)
+    for table, (cols, key) in CHILDREN.items():
+        rows = [
+            (number, i, *([v["text"], v["done"]] if table == "criteria" else [v]))
+            for i, v in enumerate(task[key])
+        ]
+        db.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * (2 + len(cols)))})", rows)
 
 
 def migrate(db: sqlite3.Connection) -> None:

@@ -168,8 +168,13 @@ class ExportTest(unittest.TestCase):
                 "body": "body",
             },
         )
-        self.backend.call("create", payload={"title": "[X-2] Two", "dependencies": ["AB-1"]})
+        self.backend.call(
+            "create",
+            payload={"title": "[X-2] Two", "dependencies": ["AB-1"], "priority": "low"},
+        )
         self.backend.call("update-status", "AB-2", "In Progress")
+        with sqlite3.connect(self.cfg.root / "board" / "board.sqlite3") as db:
+            db.execute("UPDATE criteria SET done = 1 WHERE text = 'b'")
 
     def test_export_round_trips_through_the_flat_files_backend(self):
         out = self.backend.call("export", "out")
@@ -184,6 +189,25 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(other.call("validate")["problems"], [])
         stored = json.loads((dest / "board" / "tasks" / "AB-1.json").read_text())
         self.assertEqual(stored, self.backend.call("get", "AB-1")["task"])
+
+    def test_export_then_import_into_a_fresh_sqlite_board_round_trips(self):
+        self.backend.call("export", "out")
+        fresh = project()
+        self.addCleanup(shutil.rmtree, fresh.root, True)
+        shutil.copytree(self.cfg.root / "out", fresh.root / "in")
+        other = board_backend.resolve(fresh)
+        self.assertEqual(other.call("import", "in")["imported"], 2)
+        original = self.backend.call("list")["tasks"]
+        self.assertEqual(original[0]["criteria"][1], {"text": "b", "done": True})
+        self.assertEqual(other.call("list")["tasks"], original)
+        self.assertEqual(other.call("milestones"), self.backend.call("milestones"))
+        made = other.call("create", payload={"title": "[X-3] Next"})["task"]
+        self.assertEqual(made["id"], "AB-3")
+
+    def test_import_refuses_a_board_that_already_holds_tasks(self):
+        self.backend.call("export", "out")
+        with self.assertRaisesRegex(board_backend.BackendError, "already holds tasks"):
+            self.backend.call("import", "out")
 
     def test_export_through_ravdo_board(self):
         done = ravdo(self.cfg.root, "board", "export", "dump")
@@ -208,6 +232,7 @@ class SqliteInitTest(InstallTestCase):
             self.assertEqual(done.returncode, 0, f"{cmd}: {done.stdout}{done.stderr}")
         self.assertIn("HU-001", self.box.ravdo(target, "board", "list").stdout)
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertIn("board/board.sqlite3", self.box.git(target, "ls-files"))
 
 
 class DiscoveryTest(unittest.TestCase):

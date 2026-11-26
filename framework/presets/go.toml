@@ -5,6 +5,7 @@ name = "go"
 description = "Go modules using go test, go vet and gofmt."
 
 [commands]
+setup = "go mod download"
 format = "gofmt -w ."
 lint = "go vet ./..."
 test = "go test ./..."

@@ -14,6 +14,7 @@ return values, so tests run them without a subprocess.
 gate_wording = "A change to what a command prints cannot be judged from tests alone: capture it with `.ravdo/ravdo shot` and read the output in reports/shot/."
 
 [commands]
+setup = "sh .ravdo/presets/python/python-tool setup"
 format = "sh .ravdo/presets/python/python-tool format"
 lint = "sh .ravdo/presets/python/python-tool lint"
 test = "sh .ravdo/presets/python/python-tool test"

@@ -22,6 +22,7 @@ project_rules = "text"     # appended to a new AGENTS.md under Project rules
 gate_wording = "text"      # appended after the rules
 
 [commands]                 # a command is a non-empty string, or left out
+setup = "..."              # optional: what `ravdo setup` runs
 test = "..."
 [check]
 jobs = ["lint", "test"]
@@ -34,13 +35,29 @@ EN = "engineering"
 
 Rules, enforced by `presets.problems` on load and by `tests/test_presets.py` for every bundled preset:
 
-- Only keys from `config.DEFAULTS` (plus any key under `board.roadmap_categories`, `hotspots.files`,
-  `check.extra`, `commands.override` and the other free-form tables). Values match the default's type.
+- Only keys from `config.DEFAULTS` and `commands.setup` (plus any key under
+  `board.roadmap_categories`, `hotspots.files`, `check.extra`, `commands.override` and the other
+  free-form tables). Values match the default's type.
 - Command strings (`[commands]`, `[check.extra]`) are non-empty or absent.
 - Keys `init` always answers (`project.*`, `board.backend`, `policy.base_branch`,
   `policy.push_after_integrate`, `licensing.mode`, `ravdo.*`) are refused: the answer would win anyway.
 - Project rules reach a new `AGENTS.md` only; an existing one belongs to the project.
 - `preset.name` is a simple name (letters, digits, `.`, `_`, `-`).
+
+## Setup defaults
+
+`[commands].setup` is what `.ravdo/ravdo setup` runs; no other command runs it. A preset sets it
+only when the stack has a sensible default; otherwise it stays unset and `setup` says so.
+
+| Preset | Default |
+| --- | --- |
+| `python` | `uv sync` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none); with neither file, a note and exit 0 |
+| `node` | `<package manager> install`, picked from the lockfile; needs `package.json` |
+| `rust` | `cargo fetch` |
+| `go` | `go mod download` |
+| `godot`, `generic` | unset |
+
+Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
 
 ## Selection
 

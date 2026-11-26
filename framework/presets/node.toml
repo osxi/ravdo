@@ -13,6 +13,7 @@ project_rules = """\
 - Prefer strict TypeScript settings; fix type errors instead of widening types to any."""
 
 [commands]
+setup = "sh .ravdo/presets/node/node-tool setup"
 format = "sh .ravdo/presets/node/node-tool format"
 lint = "sh .ravdo/presets/node/node-tool lint"
 test = "sh .ravdo/presets/node/node-tool test"

@@ -1,13 +1,17 @@
 #!/bin/sh
 # Wrapper behind the Node/TypeScript preset's commands: sh .ravdo/presets/node/node-tool <command> [args]
-#   setup   the package manager's install (a package.json "setup" script is not used)
+#   setup   the package manager's frozen install when its lockfile exists, so the lockfile is never
+#           rewritten: npm ci, pnpm or bun install --frozen-lockfile, yarn install --immutable
+#           (yarn 2 and newer) or --frozen-lockfile (classic). Without a lockfile: npm install.
+#           A package.json "setup" script is not used.
 #   test    the package.json "test" script; else configured vitest or jest
 #   lint    the "lint" script; else configured eslint
 #   format  the "format" script; else configured prettier
 # Config files and top-level package.json keys (jest, eslintConfig, prettier) configure tools.
 # JSON parsing uses python3, already required by ravdo; scripts take precedence over configs.
 # A tool the project does not configure is skipped with a note on stderr and exit 0.
-# Package manager from the lockfile: pnpm-lock.yaml, yarn.lock, bun.lock or bun.lockb, else npm.
+# Package manager from the lockfile: pnpm-lock.yaml, yarn.lock, bun.lock or bun.lockb, else npm
+# (whose lockfiles are package-lock.json and npm-shrinkwrap.json).
 # NODE_TOOL_DRY=1 prints the command instead of running it. Extra arguments go to the tool.
 set -eu
 
@@ -95,8 +99,27 @@ skip() {
 	exit 0
 }
 
+# The flag follows the yarn that runs, not the lockfile's format: classic ignores --immutable and
+# rewrites the lockfile. An unreadable version gets --frozen-lockfile. stderr stays visible for a
+# Corepack download prompt.
+yarn_frozen() {
+	case "$(yarn --version)" in
+	[2-9].* | [1-9][0-9]*) go yarn install --immutable "$@" ;;
+	*) go yarn install --frozen-lockfile "$@" ;;
+	esac
+}
+
 if [ "$cmd" = setup ]; then
-	go "$pm" install "$@"
+	case "$pm" in
+	npm)
+		if has_file package-lock.json npm-shrinkwrap.json; then
+			go npm ci "$@"
+		fi
+		go npm install "$@"
+		;;
+	yarn) yarn_frozen "$@" ;;
+	pnpm | bun) go "$pm" install --frozen-lockfile "$@" ;; # picked only for their lockfile
+	esac
 fi
 
 if has_script "$cmd"; then

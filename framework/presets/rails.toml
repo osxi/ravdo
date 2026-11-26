@@ -1,6 +1,7 @@
 # Format and authoring notes: .ravdo/docs/process/presets.md
-# test, lint and format go through a small wrapper (.ravdo/presets/rails/rails-tool); see its header
-# for how it picks rspec or minitest and finds rubocop. Needs Ruby and Bundler.
+# setup, test, lint and format go through a small wrapper (.ravdo/presets/rails/rails-tool); see its
+# header for the frozen install, how it picks rspec or minitest and finds rubocop. Needs Ruby and
+# Bundler.
 
 [preset]
 name = "rails"
@@ -16,7 +17,7 @@ database names before running tests in parallel. SQLite files inside the project
 gate_wording = "A change to how a page looks cannot be judged from tests. With the app running (`.ravdo/ravdo run`), capture the page with Playwright (needs Node; once: `npx playwright install chromium`, with `--with-deps` on a Linux machine missing the browser's system libraries): `mkdir -p reports/shot && npx playwright screenshot http://localhost:3000 reports/shot/page.png`. Then look at the image."
 
 [commands]
-setup = "bundle install"
+setup = "sh .ravdo/presets/rails/rails-tool setup"
 format = "sh .ravdo/presets/rails/rails-tool format"
 lint = "sh .ravdo/presets/rails/rails-tool lint"
 test = "sh .ravdo/presets/rails/rails-tool test"

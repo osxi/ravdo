@@ -25,7 +25,7 @@ class RailsPresetTest(SetupCase):
         self.assertEqual(
             data["commands"],
             {
-                "setup": "bundle install",
+                "setup": f"{TOOL} setup",
                 "format": f"{TOOL} format",
                 "lint": f"{TOOL} lint",
                 "test": f"{TOOL} test",
@@ -80,10 +80,27 @@ class RailsPresetTest(SetupCase):
         done = self.box.ravdo(target, "check", "--jobs", "2")
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
 
-    def test_bundle_install_is_the_setup_default(self):
-        target = self.project("setup", fixture="rails")
+    def frozen_stub(self):
+        """A bundle stand-in that also prints the BUNDLE_FROZEN it was given."""
         self.stub("bundle")
-        self.assertEqual(self.setup_output(target), "stub-bundle install")
+        (self.box.base / "stub-bin" / "bundle").write_text(
+            '#!/bin/sh\necho "frozen=${BUNDLE_FROZEN-unset} stub-bundle $*"\n'
+        )
+        self.box.env.pop("BUNDLE_FROZEN", None)
+
+    def test_setup_without_a_lockfile_is_a_plain_bundle_install(self):
+        target = self.project("setup", fixture="rails")
+        self.assertEqual(self.configured(target), f"{TOOL} setup")
+        self.frozen_stub()
+        self.assertEqual(self.setup_output(target), "frozen=unset stub-bundle install")
+
+    def test_setup_with_a_lockfile_is_a_frozen_bundle_install(self):
+        target = self.project("locked", fixture="rails", files={"Gemfile.lock": ""})
+        self.frozen_stub()
+        self.assertEqual(self.setup_output(target), "frozen=true stub-bundle install")
+        self.assertEqual(
+            self.setup_output(target, "--jobs=2"), "frozen=true stub-bundle install --jobs=2"
+        )
 
     def test_preset_states_the_database_and_screenshot_rules(self):
         rules = presets.load("rails").rules()
@@ -106,6 +123,16 @@ class RailsToolTest(SetupCase):
         out = self.run_helper({"Gemfile": "", **files}, word, *args)
         self.assertEqual(out.returncode, 0, out.stderr)
         return out.stdout.strip()
+
+    def test_setup_is_frozen_only_with_a_lockfile(self):
+        self.assertEqual(self.dry({}, "setup"), "bundle install")
+        # bin/bundle is not a stub the helper prefers: setup runs Bundler from PATH.
+        self.assertEqual(
+            self.dry({"bin/bundle": ""}, "setup", "--jobs=2"), "bundle install --jobs=2"
+        )
+        self.assertEqual(
+            self.dry({"Gemfile.lock": ""}, "setup"), "env BUNDLE_FROZEN=true bundle install"
+        )
 
     def test_minitest_is_the_default(self):
         self.assertEqual(self.dry({}, "test"), "bundle exec rails test")
@@ -159,4 +186,4 @@ class RailsToolTest(SetupCase):
     def test_unknown_command_prints_usage(self):
         out = self.run_helper({"Gemfile": ""}, "deploy")
         self.assertEqual(out.returncode, 2)
-        self.assertIn("usage: rails-tool test|lint|format", out.stderr)
+        self.assertIn("usage: rails-tool setup|test|lint|format", out.stderr)

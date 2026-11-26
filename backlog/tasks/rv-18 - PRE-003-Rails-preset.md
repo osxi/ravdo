@@ -1,10 +1,11 @@
 ---
 id: RV-18
 title: '[PRE-003] Rails preset'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv18'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 04:14'
 labels:
   - P2
   - size-M
@@ -55,4 +56,6 @@ Fixture Rails tree install; commands chosen by detection.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 4): claude sonnet medium; after RV-120. Human: Ruby is installed, run it for real (asdf ruby 4.0.10 has no version set here: use ASDF_RUBY_VERSION=4.0.10 or a scratch .tool-versions outside the repo; install rails into the scratch app if missing). Fixture test still required for check.
+
+Launched rv18: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

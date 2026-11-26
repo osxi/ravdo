@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Follow-ups: `followups` checks Backlog.md's configured type list before filing anything,
+  accepting custom types and refusing unconfigured ones. Other board backends can advertise
+  the optional `types` verb; those without it retain the six default types. No ravdo.toml key changed.
 - Workers: `worker approve` no longer allows a command whose shell expansion (`$VAR`, a brace list,
   a `~` after `=` or `:`) can hide a path outside the worktree; it escalates. Deny rules still deny.
   No ravdo.toml key changed.

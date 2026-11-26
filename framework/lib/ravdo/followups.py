@@ -5,7 +5,7 @@ Each follow-up is one bullet in the handoff's `## Follow-ups` section:
     - [PRC-040] Title | criterion: One observable result | milestone: m-4 | labels: P3, size-S
 
 `criterion:` may repeat; `labels:` and `type:` are optional (default type: feature). An item
-without a roadmap id, a criterion or a known milestone, or with a type outside TYPES, is
+without a roadmap id, a criterion or a known milestone, or with an unconfigured type, is
 reported and nothing is filed (never guessed). The title's roadmap id must be unused, so a
 second run refuses instead of filing duplicates. Each task's description names the handoff's
 task, read from its `# <task-id>: <title>` heading; without one nothing is filed.
@@ -19,8 +19,7 @@ from . import board, board_backend, brief
 from .taskshape import roadmap_id
 
 KEYS = ("criterion", "milestone", "labels", "type")
-# The `create` verb's types (docs/process/plugins.md). Checked here because a backend refuses
-# one task at a time, which would leave a handoff half filed.
+# Compatibility default for backends without the optional `types` verb.
 TYPES = ("feature", "bug", "chore", "spike", "docs", "human")
 HEADING = re.compile(r"^# +([A-Za-z][A-Za-z0-9]*-\d+(?:\.\d+)*)\b", re.M)
 BULLET = re.compile(r"^\s*[-*]\s+(.*\S)\s*$")
@@ -66,15 +65,17 @@ def parse(section: str) -> list[tuple[str, dict]]:
     return items
 
 
-def problems(items: list[tuple[str, dict]], known: set[str], used: set[str]) -> list[str]:
+def problems(
+    items: list[tuple[str, dict]], known: set[str], used: set[str], types=TYPES
+) -> list[str]:
     out, seen = [], set()
     for _, task in items:
         found = list(task["problems"])
         rid = roadmap_id(task["title"])
         if task.get("milestone") and task["milestone"] not in known:
             found.append(f"unknown milestone {task['milestone']} (board has {sorted(known)})")
-        if task["type"] not in TYPES:
-            found.append(f"unknown type {task['type']} (use one of {', '.join(TYPES)})")
+        if task["type"] not in types:
+            found.append(f"unknown type {task['type']} (use one of {', '.join(types)})")
         if rid and (rid in used or rid in seen):
             found.append(f"roadmap id {rid} is already used")
         seen.add(rid)
@@ -105,7 +106,15 @@ def main(argv: list[str], root: Path) -> int:
         return 1
     tasks = board.load(root, include_drafts=True)
     used = {roadmap_id(t["title"]) for t in tasks.values()}
-    found = problems(items, board.milestones(root), used)
+    backend = board_backend.for_root(root)
+    try:
+        types = backend.call("types")["types"] if backend.has("types") else TYPES
+        if not isinstance(types, (list, tuple)) or not all(isinstance(t, str) for t in types):
+            raise board_backend.BackendError("board types must be a list of strings")
+    except board_backend.BackendError as err:
+        print(f"ravdo: nothing filed: {err}", file=sys.stderr)
+        return 1
+    found = problems(items, board.milestones(root), used, types)
     source = source_task(text)
     if source is None:
         found.append(f"{paths[0]}: no task id; start the handoff with '# <task-id>: <title>'")
@@ -114,7 +123,6 @@ def main(argv: list[str], root: Path) -> int:
             print(f"ravdo: {problem}", file=sys.stderr)
         print(f"ravdo: nothing filed: {len(found)} problem(s)", file=sys.stderr)
         return 1
-    backend = board_backend.for_root(root)
     for _, task in items:
         payload = {k: v for k, v in task.items() if k != "problems"}
         payload["body"] = f"Follow-up from {source}."

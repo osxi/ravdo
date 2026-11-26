@@ -1,11 +1,12 @@
 import contextlib
 import io
+import os
 import unittest
 from unittest import mock
 
 import support  # noqa: F401
 from ravdo import board, board_backend, brief, config, followups
-from test_board_backend import REFERENCE, project
+from test_board_backend import FAKE_CLI, REFERENCE, project
 
 GOOD = "- [PRC-900] First step | criterion: One command works | milestone: m-1 | labels: P3, size-S"
 GOOD2 = (
@@ -98,6 +99,7 @@ class FollowupsTest(unittest.TestCase):
         # The reference backend drops `type` (it is not in the task shape): check the payload.
         text = handoff(f"{GOOD}\n{GOOD2} | type: Bug")
         backend = mock.Mock()
+        backend.has.return_value = False
         backend.call.return_value = {"task": {"id": "AB-1", "title": "t"}}
         with (
             mock.patch.object(board, "load", return_value={}),
@@ -118,6 +120,54 @@ class FollowupsTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("unknown type story", err)
         self.assertEqual(self.tasks(), {})
+
+    def test_configured_types_replace_the_documented_list_before_any_creation(self):
+        self.root = project()
+        with mock.patch.dict(os.environ, FAKE_CLI):
+            board_backend.for_root(self.root).call("init", payload={"prefix": "AB"})
+            path = self.root / "backlog/config.yml"
+            text = path.read_text()
+            path.write_text(
+                text.replace(
+                    'types: ["feature", "bug", "chore", "spike", "docs", "human"]',
+                    'types: ["feature", "story"]',
+                )
+            )
+            for flags in ((), ("--dry-run",)):
+                with self.subTest(flags=flags):
+                    rc, _, err = self.run_cmd(handoff(f"{GOOD}\n{GOOD2} | type: bug"), *flags)
+                    self.assertEqual(rc, 1)
+                    self.assertIn("unknown type bug", err)
+                    self.assertIn("feature, story", err)
+                    self.assertEqual(self.tasks(), {})
+            rc, _, err = self.run_cmd(handoff(f"{GOOD2} | type: story"))
+            self.assertEqual((rc, err), (0, ""))
+            (made,) = (self.root / "backlog/tasks").glob("*.md")
+            self.assertIn("type: story", made.read_text())
+            path.write_text(path.read_text().replace('types: ["feature", "story"]', "types: []"))
+            rc, _, err = self.run_cmd(handoff(GOOD))
+            self.assertEqual(rc, 1)
+            self.assertIn("unknown type feature", err)
+            self.assertEqual(len(self.tasks()), 1)
+
+    def test_advertised_types_failure_or_malformed_list_files_nothing(self):
+        for reply in (board_backend.BackendError("types unavailable"), {"types": [1]}):
+            with self.subTest(reply=reply):
+                backend = mock.Mock()
+                backend.has.return_value = True
+                if isinstance(reply, Exception):
+                    backend.call.side_effect = reply
+                else:
+                    backend.call.return_value = reply
+                with (
+                    mock.patch.object(board_backend, "for_root", return_value=backend),
+                    mock.patch.object(board, "load", return_value={}),
+                ):
+                    rc, _, err = self.run_cmd(handoff(GOOD))
+                self.assertEqual(rc, 1)
+                self.assertIn("nothing filed", err)
+                backend.call.assert_called_once_with("types")
+                self.assertEqual(self.tasks(), {})
 
     def test_a_handoff_whose_heading_names_no_task_files_nothing(self):
         for head in ("# Notes", "# [PRC-900] First step", "no heading"):

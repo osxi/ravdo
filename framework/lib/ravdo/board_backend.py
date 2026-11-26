@@ -23,6 +23,7 @@ RESULTS = {
     "update-status": {"task": dict},
     "validate": {"problems": list},
     "milestones": {"milestones": list},
+    "types": {"types": list},
     "snapshot": {"tasks": list, "milestones": list, "problems": list},
     "init": {"created": list},
 }

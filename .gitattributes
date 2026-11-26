@@ -1,0 +1,2 @@
+# Each slice appends an Unreleased entry; union keeps both sides when parallel slices merge (RV-180).
+framework/CHANGELOG.md merge=union

@@ -31,7 +31,9 @@ conflicts inside a worker's branch.
    from the handoff's `## CIR draft`), then add the integration notes, the model and effort, and what was not verified.
 10. File follow-ups, each with an acceptance criterion and a milestone (`-m m-N`):
     `.ravdo/ravdo followups <handoff> [--dry-run]` files the handoff's bulleted Follow-ups and
-    refuses items lacking either. Apply `gates.debt_label` when "Not verified" names something a human must judge.
+    refuses items lacking either. Each task gets type `feature` (or the bullet's `type:`) and the
+    description "Follow-up from <task-id>.", read from the handoff's `# <task-id>: <title>`
+    heading; an unknown type or a heading without a task id files nothing. Apply `gates.debt_label` when "Not verified" names something a human must judge.
 11. Exit the worker (the agent writes its cost totals only on exit), then run
     `.ravdo/ravdo telemetry harvest <ID>`. Command-run data is lost with the worktree, so
     harvest first. With `[telemetry] share = auto`, `worker close`/`finish` then also run

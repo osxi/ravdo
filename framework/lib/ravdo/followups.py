@@ -4,9 +4,11 @@ Each follow-up is one bullet in the handoff's `## Follow-ups` section:
 
     - [PRC-040] Title | criterion: One observable result | milestone: m-4 | labels: P3, size-S
 
-`criterion:` may repeat; `labels:` is optional. An item without a roadmap id, a criterion or a
-known milestone is reported and nothing is filed (never guessed). The title's roadmap id must
-be unused, so a second run refuses instead of filing duplicates.
+`criterion:` may repeat; `labels:` and `type:` are optional (default type: feature). An item
+without a roadmap id, a criterion or a known milestone, or with a type outside TYPES, is
+reported and nothing is filed (never guessed). The title's roadmap id must be unused, so a
+second run refuses instead of filing duplicates. Each task's description names the handoff's
+task, read from its `# <task-id>: <title>` heading; without one nothing is filed.
 """
 
 import re
@@ -16,9 +18,19 @@ from pathlib import Path
 from . import board, board_backend, brief
 from .taskshape import roadmap_id
 
-KEYS = ("criterion", "milestone", "labels")
+KEYS = ("criterion", "milestone", "labels", "type")
+# The `create` verb's types (docs/process/plugins.md). Checked here because a backend refuses
+# one task at a time, which would leave a handoff half filed.
+TYPES = ("feature", "bug", "chore", "spike", "docs", "human")
+HEADING = re.compile(r"^# +([A-Za-z][A-Za-z0-9]*-\d+(?:\.\d+)*)\b", re.M)
 BULLET = re.compile(r"^\s*[-*]\s+(.*\S)\s*$")
 NONE = re.compile(r"^(none|n/a)\.?$", re.I)
+
+
+def source_task(text: str) -> str | None:
+    """The task id in the handoff's title heading (above the first section), or None."""
+    found = HEADING.search(re.split(r"^## ", text, maxsplit=1, flags=re.M)[0])
+    return found.group(1) if found else None
 
 
 def parse(section: str) -> list[tuple[str, dict]]:
@@ -30,6 +42,7 @@ def parse(section: str) -> list[tuple[str, dict]]:
             continue
         title, *fields = [part.strip() for part in found.group(1).split(" | ")]
         payload: dict = {"title": title, "criteria": [], "labels": [], "problems": []}
+        payload["type"] = "feature"
         if roadmap_id(title) is None:
             payload["problems"].append("no roadmap id at the start of the title, e.g. [PRC-040]")
         for field in fields:
@@ -41,6 +54,8 @@ def parse(section: str) -> list[tuple[str, dict]]:
                 payload["criteria"].append(value)
             elif key == "labels":
                 payload["labels"] += [x.strip() for x in value.split(",") if x.strip()]
+            elif key == "type":
+                payload["type"] = value.lower()
             else:
                 payload["milestone"] = value
         if not payload["criteria"]:
@@ -58,6 +73,8 @@ def problems(items: list[tuple[str, dict]], known: set[str], used: set[str]) -> 
         rid = roadmap_id(task["title"])
         if task.get("milestone") and task["milestone"] not in known:
             found.append(f"unknown milestone {task['milestone']} (board has {sorted(known)})")
+        if task["type"] not in TYPES:
+            found.append(f"unknown type {task['type']} (use one of {', '.join(TYPES)})")
         if rid and (rid in used or rid in seen):
             found.append(f"roadmap id {rid} is already used")
         seen.add(rid)
@@ -89,6 +106,9 @@ def main(argv: list[str], root: Path) -> int:
     tasks = board.load(root, include_drafts=True)
     used = {roadmap_id(t["title"]) for t in tasks.values()}
     found = problems(items, board.milestones(root), used)
+    source = source_task(text)
+    if source is None:
+        found.append(f"{paths[0]}: no task id; start the handoff with '# <task-id>: <title>'")
     if found:
         for problem in found:
             print(f"ravdo: {problem}", file=sys.stderr)
@@ -97,8 +117,9 @@ def main(argv: list[str], root: Path) -> int:
     backend = board_backend.for_root(root)
     for _, task in items:
         payload = {k: v for k, v in task.items() if k != "problems"}
+        payload["body"] = f"Follow-up from {source}."
         if "--dry-run" in argv:
-            print(f"would file {task['title']} ({task['milestone']})")
+            print(f"would file {task['title']} ({task['milestone']}, {task['type']})")
             continue
         made = backend.call("create", payload=payload)["task"]
         print(f"filed {made['id']}: {made['title']}")

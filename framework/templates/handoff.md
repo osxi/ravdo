@@ -23,7 +23,9 @@ say explicitly if RED was not captured. Include relevant full suites.>
 
 ## Follow-ups
 <One bullet per follow-up, which `ravdo followups <handoff>` files as a task. Replace the example
-bullet with real follow-ups, or write "None.". `criterion:` may repeat; `labels:` is optional.>
+bullet with real follow-ups, or write "None.". `criterion:` may repeat; `labels:` and `type:`
+(feature by default, bug, chore, spike, docs, human) are optional. Each task's description names
+the `# <task-id>` heading.>
 - [PRC-040] Title | criterion: one observable result | milestone: m-4 | labels: P3, size-S
 
 ## CDR candidates

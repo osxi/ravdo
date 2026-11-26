@@ -94,6 +94,7 @@ OPTION = re.compile(r"^[❯›>▶*]?\s*(\d+)[.)]\s+(\S.*)$")
 HOTKEY = re.compile(r"\((esc|[a-z])\)\s*$", re.I)
 ALWAYS = re.compile(r"don.?t ask again|always|for this session|allow all", re.I)
 REASON = re.compile(r"^Reason:\s*(.*)$")
+RULE = re.compile(r"^╌{3,}$")  # frames Claude's command
 TRUST = re.compile(r"do you trust|trust the (files|contents)|work in this folder", re.I)
 BOX = " │┃╭╮╰╯─┌┐└┘├┤\t"
 FOOTER_LINES = 3  # lines after the options that still count as a live prompt
@@ -139,6 +140,18 @@ class Prompt:
         return None
 
 
+def claude_body(below: list[str]) -> tuple[str, str]:
+    """(command, description) from the lines under a `Bash command` header."""
+    rules = [i for i, line in enumerate(below) if RULE.match(line)]
+    if not rules:
+        body = [x for x in below if x and not x.lower().startswith("do you want")]
+        return (body[0] if body else ""), " ".join(body[1:])
+    # Outermost rules: several lines stay newline-joined, which the policy never allows.
+    command = "\n".join(x for x in below[rules[0] + 1 : rules[-1]] if x)
+    described = [x for x in below[: rules[0]] if x and not x.startswith("Tip:")]
+    return command, " ".join(described)
+
+
 def parse(text: str) -> Prompt | None:
     """The live approval prompt at the end of a pane, or None when the pane shows none."""
     lines = [line.strip(BOX).rstrip() for line in text.splitlines()]
@@ -172,16 +185,14 @@ def parse(text: str) -> Prompt | None:
         return prompt
     for n in range(len(above) - 1, -1, -1):
         shell = re.match(r"^\$\s+(.+)$", above[n])
-        if shell:
+        if shell and not any(map(RULE.match, above[n + 1 :])):
             prompt.shape, prompt.command = "codex", shell.group(1).strip()
             reasons = [m.group(1) for m in map(REASON.match, above) if m]
             prompt.reason = reasons[0].strip() if reasons else ""
             return prompt
         if re.match(r"^Bash command\b", above[n]):
-            body = [x for x in above[n + 1 :] if x and not x.lower().startswith("do you want")]
             prompt.shape = "claude"
-            prompt.command = body[0] if body else ""
-            prompt.reason = " ".join(body[1:])
+            prompt.command, prompt.reason = claude_body(above[n + 1 :])
             return prompt
     return prompt
 
@@ -325,10 +336,16 @@ def assess(cfg: config.Config, prompt: Prompt, worktree: str = "") -> dict:
     if not prompt.command:
         return {"verdict": "escalate", "rule": "", "reason": "unrecognized prompt"}
     out = classify(cfg, prompt.command, worktree)
-    if out["verdict"] != "deny" and prompt.reason:  # a smuggled second line is judged too
-        extra = classify(cfg, prompt.reason, worktree)
+    if out["verdict"] == "deny":
+        return out
+    lines = prompt.command.splitlines()
+    others = [("command line", line) for line in lines] if len(lines) > 1 else []
+    if prompt.reason:  # a smuggled second line is judged too
+        others.append(("description line", prompt.reason))
+    for what, text in others:
+        extra = classify(cfg, text, worktree)
         if extra["verdict"] == "deny":
-            return {**extra, "reason": f"description line: {extra['reason']}"}
+            return {**extra, "reason": f"{what}: {extra['reason']}"}
     return out
 
 
@@ -349,6 +366,11 @@ def send(cfg: config.Config, agent: str, prompt: Prompt, decision: str, verdict:
     return f"{decision} (key {option.key})"
 
 
+def unnamed(prompt: Prompt) -> str:
+    """What to call a prompt with no parsed command."""
+    return "folder-trust prompt" if prompt.shape == "trust" else "unrecognized prompt"
+
+
 def blocked_line(cfg: config.Config, agent: str, worktree: str) -> str:
     """The BLOCKED event detail: parsed command and verdict ('' when the pane cannot be read)."""
     try:
@@ -362,7 +384,7 @@ def blocked_line(cfg: config.Config, agent: str, worktree: str) -> str:
     if prompt is None:
         return ""
     verdict = assess(cfg, prompt, worktree)
-    what = prompt.command or "folder-trust prompt"
+    what = prompt.command.replace("\n", "\\n") or unnamed(prompt)
     rule = f" (rule: {verdict['rule']})" if verdict["rule"] and prompt.command else ""
     line = f": {verdict['verdict']} {what[:200]}{rule}"
     decision = {"allow": "once", "deny": "deny"}.get(verdict["verdict"])
@@ -441,7 +463,8 @@ def main(cfg: config.Config, args: list[str]) -> int:
         if refusal:
             raise ApprovalError(refusal)
         if decision is None:
-            what = f"`{prompt.command}`" if prompt.command else "a folder-trust prompt"
+            article = "a" if prompt.shape == "trust" else "an"
+            what = f"`{prompt.command}`" if prompt.command else f"{article} {unnamed(prompt)}"
             why = f" ({prompt.reason})" if prompt.reason else ""
             print(
                 f"ESCALATE: {agent} asks to run {what}{why}; {verdict['reason']}. "

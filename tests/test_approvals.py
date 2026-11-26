@@ -14,6 +14,7 @@ from ravdo import approvals, config, launcher, launcher_herdr, worker
 
 PANES = support.REPO / "tests" / "fixtures" / "approval-panes"
 WT = "/work/demo-wt"
+OTHER_PANE = "Do you want to make this edit to x.py?\n❯ 1. Yes\n  2. No\n"
 
 LAUNCHER = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -37,6 +38,14 @@ def pane(name):
     return (PANES / name).read_text(encoding="utf-8")
 
 
+def real_pane(*command):
+    """The captured Claude pane with other lines as its command."""
+    body = "\n".join(f" {line}" for line in command)
+    return pane("claude-real-python3.txt").replace(
+        " python3 -c \"print('trial')\"\n╌", f"{body}\n╌"
+    )
+
+
 def verdict(command, cfg=None, worktree=WT):
     return approvals.classify(cfg or config.Config(Path("/x"), {}), command, worktree)
 
@@ -50,6 +59,32 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(p.choice("once").key, "1")
         self.assertEqual(p.choice("always").number, 2)
         self.assertEqual(p.choice("deny").key, "esc")
+
+    def test_real_claude_pane_takes_the_command_between_the_dashed_rules(self):
+        p = approvals.parse(pane("claude-real-python3.txt"))
+        self.assertEqual((p.shape, p.command), ("claude", "python3 -c \"print('trial')\""))
+        self.assertEqual(p.reason, "Print the word trial with Python")
+        self.assertEqual((p.choice("once").number, p.choice("once").key), (1, "1"))
+        self.assertEqual((p.choice("deny").number, p.choice("deny").key), (4, "4"))
+        self.assertEqual(p.choice("always").number, 2)
+
+    def test_several_lines_between_the_rules_are_all_judged_and_never_allowed(self):
+        cfg = config.Config(Path("/x"), {})
+        for second, want in (("git diff", "escalate"), ("git push origin x", "deny")):
+            p = approvals.parse(real_pane("git status", second))
+            self.assertEqual(p.command, f"git status\n{second}")
+            self.assertEqual(approvals.assess(cfg, p, WT)["verdict"], want, second)
+
+    def test_a_dollar_line_between_the_rules_is_not_a_codex_command(self):
+        p = approvals.parse(real_pane("python3 x.py <<E", "$ git status", "E"))
+        self.assertEqual(p.shape, "claude")
+        self.assertEqual(p.command, "python3 x.py <<E\n$ git status\nE")
+
+    def test_a_single_dashed_rule_yields_no_command(self):
+        lines = pane("claude-real-python3.txt").splitlines()
+        del lines[max(i for i, line in enumerate(lines) if line.startswith("╌"))]
+        p = approvals.parse("\n".join(lines))
+        self.assertEqual((p.shape, p.command), ("claude", ""))
 
     def test_codex_prompt_has_command_reason_and_hotkeys(self):
         p = approvals.parse(pane("codex-git-add.txt"))
@@ -264,6 +299,18 @@ class ApproveTest(Fixture):
             self.assertIn("trust", err)
         self.assertEqual(self.answers(), [])
 
+    def test_an_unrecognized_prompt_is_not_called_folder_trust(self):
+        (self.root / "pane.txt").write_text(OTHER_PANE)
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("asks to run an unrecognized prompt", out)
+        self.assertNotIn("folder-trust", out)
+        line = approvals.blocked_line(self.cfg, "rv1", WT)
+        self.assertIn("escalate unrecognized prompt", line)
+        self.assertNotIn("folder-trust", line)
+        self.show("claude-trust.txt")
+        self.assertIn("escalate folder-trust prompt", approvals.blocked_line(self.cfg, "rv1", WT))
+
     def test_dry_run_prints_the_verdict_and_sends_nothing(self):
         self.show("codex-git-add.txt")
         rc, out, _ = self.approve("--dry-run")
@@ -377,16 +424,40 @@ class HerdrLauncherTest(unittest.TestCase):
         self.assertEqual((rc, out), (0, {"text": "PANE"}))
         herdr.assert_called_once_with("agent", "read", "rv1", "--source", "visible")
 
-    def test_answer_sends_the_key_then_the_message(self):
-        with patch.object(launcher_herdr, "herdr", return_value=self.done("{}")) as herdr:
-            rc, out = launcher_herdr.handle(
-                None, "answer", [], {"worker": "rv1", "key": "esc", "message": "Do X instead"}
-            )
-        self.assertEqual((rc, out), (0, {"sent": True}))
+    def answer_blocked_agent(self, unblocks):
+        """A fake herdr whose agent refuses prompts until a wait has seen it leave `blocked`."""
+        calls, state = [], {"blocked": True}
+
+        def herdr(*args):
+            calls.append(args)
+            if args[1] == "wait":
+                state["blocked"] = not unblocks
+                return self.done("{}", 0 if unblocks else 1)
+            if args[1] == "prompt" and state["blocked"]:
+                return self.done("agent_blocked", 1)
+            return self.done("{}")
+
+        payload = {"worker": "rv1", "key": "esc", "message": "Do X instead"}
+        with patch.object(launcher_herdr, "herdr", side_effect=herdr):
+            return launcher_herdr.handle(None, "answer", [], payload), calls
+
+    def test_answer_waits_for_the_agent_to_unblock_before_the_message(self):
+        result, calls = self.answer_blocked_agent(unblocks=True)
+        self.assertEqual(result, (0, {"sent": True}))
+        self.assertEqual([c[1] for c in calls], ["send-keys", "wait", "prompt"])
+        self.assertEqual(calls[0], ("agent", "send-keys", "rv1", "esc"))
+        wait = " ".join(calls[1])
         self.assertEqual(
-            [c.args for c in herdr.call_args_list],
-            [("agent", "send-keys", "rv1", "esc"), ("agent", "prompt", "rv1", "Do X instead")],
+            wait,
+            "agent wait rv1 --until working --until idle --until done --timeout 5000",
         )
+        self.assertEqual(calls[2], ("agent", "prompt", "rv1", "Do X instead"))
+
+    def test_answer_keeps_the_message_back_while_the_agent_stays_blocked(self):
+        (rc, out), calls = self.answer_blocked_agent(unblocks=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("key sent, but the message was not", out["error"])
+        self.assertEqual([c[1] for c in calls], ["send-keys", "wait"])
 
     def test_answer_without_a_message_sends_only_the_key(self):
         with patch.object(launcher_herdr, "herdr", return_value=self.done("{}")) as herdr:
@@ -448,6 +519,12 @@ class WatchEventTest(Fixture):
         self.show("claude-unknown.txt")
         lines = self.watch(["blocked", "gone"])
         self.assertIn("BLOCKED: needs approval: escalate python3 scripts/regen.py --all", lines[0])
+        self.assertIn("worker approve rv1", lines[0])
+
+    def test_a_multi_line_command_stays_on_one_blocked_line(self):
+        (self.root / "pane.txt").write_text(real_pane("git status", "git diff"))
+        lines = self.watch(["blocked", "gone"])
+        self.assertIn("escalate git status\\ngit diff", lines[0])
         self.assertIn("worker approve rv1", lines[0])
 
     def test_unreadable_pane_keeps_the_plain_blocked_line(self):

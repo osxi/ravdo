@@ -1,10 +1,11 @@
 ---
 id: RV-186
 title: '[CORE-075] Privacy scan reads git@host:path as a git remote, not an email'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv186'
 created_date: '2026-11-26 17:48'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 19:27'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-18 (CDR-0008; human 2026-11-26): rails new writes a GitHub SSH
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium. Human: AC2 may run rails new / bundle install in the worktree (asdf ruby 4.0.10).
+
+Launched rv186: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -31,7 +31,8 @@ Investigation findings live in research notes under `docs/research/` (see
 findings, so the evidence is written once.
 
 Create with `.ravdo/ravdo records new <adr|cdr|cir> "Title"`; for a CIR add
-`--from-handoff <file>` to seed the body from the handoff's `## CIR draft` section; `records check` runs inside `check`
+`--from-handoff <file>` to seed the body from the handoff's `## CIR draft` section, wrapped in
+the numbered title heading and trailing worker/coordinator notes headings. `records check` runs inside `check`
 and `records sync` rebuilds the index and the Backlog links. After editing a record's status,
 use `.ravdo/ravdo records sync --check` to rebuild and validate in one command; commit the
 record and generated changes together. Accepted records are authoritative:
@@ -64,7 +65,7 @@ stdout, root working directory, `RAVDO_ROOT`, `RAVDO_PROTOCOL` and temporary res
 | `capabilities` | `{}` | `protocol: 1`, `name: string`, `verbs: string[]` containing all six verbs; optional `index: relative path`; optional `paths: relative path[]` (the records' files, committed by `worker finish`, `close` and `commit`; default `["docs/records"]`) |
 | `list [adr\|cdr\|cir]` | `{}` | `records: metadata[]`, optionally filtered by kind |
 | `get <id>` | `{}` | `record: metadata` plus `body: string`; missing id fails with `not-found` |
-| `create` | `kind`, nonempty single-line `title`; optional `body`, `date`, `prefix`, `status` strings | `record: metadata` plus `body: string` |
+| `create` | `kind`, nonempty single-line `title`; optional `body`, `date`, `prefix`, `status`, `cir_draft` strings | `record: metadata` plus `body: string` |
 | `validate` | `{}` | `problems: string[]`, including stale store index and invalid content |
 | `sync` | `{}` | `changes: nonnegative integer`; optional `index: relative path`, `created: relative path[]` |
 
@@ -73,7 +74,11 @@ Metadata has `kind` (`adr`, `cdr`, `cir`), positive integer `number`, `id`
 `status`. ADR/CDR statuses are `proposed`, `accepted`, `superseded`, `deprecated`,
 `rejected`; CIR status is the empty string. New decisions default to proposed, CIRs to
 empty status, dates to today, and bodies to the store's scaffold when omitted. Supplied
-bodies round-trip exactly. Numbers start at one independently per kind; creates allocate
+bodies round-trip exactly. `cir_draft` is an alternative to `body`, valid only for CIRs:
+the store trims surrounding whitespace and wraps the draft in `# CIR-NNNN: Title`, a blank
+line, and trailing `## Implementation notes (worker)` and `## Integration notes (coordinator)`
+headings separated by blank lines. Stores must support this create field for `--from-handoff`.
+Numbers start at one independently per kind; creates allocate
 the next number atomically under concurrent writers. Reads never mutate; invalid creates
 and unknown verbs fail without mutation. Non-idempotent writes are never retried by the host.
 

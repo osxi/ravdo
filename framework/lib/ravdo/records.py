@@ -49,10 +49,13 @@ def new(
     today: str | None = None,
     prefix: str = "AB",
     body: str | None = None,
+    cir_draft: str | None = None,
 ) -> Path | str:
     payload = {"kind": kind, "title": title, "prefix": prefix}
     if body is not None:
         payload["body"] = body
+    if cir_draft is not None:
+        payload["cir_draft"] = cir_draft
     if today is not None:
         payload["date"] = today
     rec = records_store.for_root(root).call("create", payload=payload)["record"]
@@ -102,7 +105,7 @@ def main(argv: list[str], root: Path, prefix: str = "AB") -> int:
                     return 2
                 body = handoff_draft(words[at + 1])
                 words = words[:at] + words[at + 2 :]
-            made = new(argv[1], " ".join(words), root, prefix=prefix, body=body)
+            made = new(argv[1], " ".join(words), root, prefix=prefix, cir_draft=body)
             print(made.relative_to(root) if isinstance(made, Path) else made)
             return 0
         print(

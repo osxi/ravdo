@@ -113,8 +113,17 @@ detection takes precedence over Jest. Unconfigured tools skip with a note and ex
 
 The Rails helper picks rspec (`.rspec`, `spec/rails_helper.rb` or `rspec-rails` in
 `Gemfile.lock`) over `rails test`, and a `bin/` stub over `bundle exec`, when the command runs.
-Without rubocop, lint and format skip with a note. The Rails preset sets `run = "bin/dev"` and no
-`shot`: its project rules give a Playwright screenshot command to run against the started app.
+Without rubocop, lint and format skip with a note.
+
+In a minitest app `test` runs `rails test`, which leaves out system tests, and `test_full`
+(`test --full`, `check --full`) runs `rails test:all`, which includes them. They need the browser
+that `test/application_system_test_case.rb` drives; ravdo installs none. `test:all` always runs
+every test file, so a path after `test --full` does not narrow the run. An rspec app runs `rspec`
+for both, with whatever its configuration selects. An existing project gets the full run by adding
+`test_full = "sh .ravdo/presets/rails/rails-tool test-full"` under `[commands]`.
+
+The Rails preset sets `run = "bin/dev"` and no `shot`: its project rules give a Playwright
+screenshot command to run against the started app.
 
 Ravdo does not read the directory when it runs a command. `ravdo preset conformance` does check
 the "helper files" item: each `.ravdo/presets/<name>/<tool>` a command names must exist under the

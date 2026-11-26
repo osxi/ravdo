@@ -1,10 +1,11 @@
 ---
 id: RV-47
 title: '[CORE-019] SQLite board backend'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv47'
 created_date: '2026-10-31 00:47'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 18:35'
 labels:
   - P2
   - size-M
@@ -50,4 +51,6 @@ Conformance suite plus a concurrency test.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 1): claude opus medium.
+
+Launched rv47: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

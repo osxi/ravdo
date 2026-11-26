@@ -129,3 +129,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0100: Node preset reads tool configs inside package.json](cir/0100-node-preset-reads-tool-configs-inside-package-json.md)
 - [CIR-0101: Parse the real Claude approval pane](cir/0101-parse-the-real-claude-approval-pane.md)
 - [CIR-0102: Live trial: worker close exits a Claude worker with a running monitor](cir/0102-live-trial-worker-close-exits-a-claude-worker-with-a-running-monitor.md)
+- [CIR-0103: A CIR seeded from a handoff starts with its title heading](cir/0103-a-cir-seeded-from-a-handoff-starts-with-its-title-heading.md)

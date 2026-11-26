@@ -1,11 +1,11 @@
 ---
 id: RV-163
 title: '[PRC-053] A CIR seeded from a handoff starts with its title heading'
-status: In Progress
+status: Done
 assignee:
   - '@rv163'
 created_date: '2026-11-25 14:02'
-updated_date: '2026-11-26 03:27'
+updated_date: '2026-11-26 03:40'
 labels:
   - P3
   - size-S
@@ -25,7 +25,7 @@ Follow-up from RV-139 (CIR-0088): records new cir --from-handoff stores the draf
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A CIR made with --from-handoff begins with '# CIR-NNNN: Title' and ends with the worker and coordinator notes headings, and records store conformance still passes
+- [x] #1 A CIR made with --from-handoff begins with '# CIR-NNNN: Title' and ends with the worker and coordinator notes headings, and records store conformance still passes
 <!-- AC:END -->
 
 ## Definition of Done
@@ -43,4 +43,12 @@ Follow-up from RV-139 (CIR-0088): records new cir --from-handoff stores the draf
 Approved 2026-11-25 (batch of 12, wave 1): codex gpt-6.1-sol medium.
 
 Launched rv163: provider codex, model gpt-6.1-sol, effort medium.
+
+2026-11-25 coordinator: merged; check --full green; reachable from a fresh start via records new cir --from-handoff (this CIR was made that way). Codex gpt-6.1-sol medium. External records stores need the new cir_draft create field.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Handoff CIRs now get the title heading and notes headings via a cir_draft create field. CIR: docs/records/cir/0103-a-cir-seeded-from-a-handoff-starts-with-its-title-heading.md
+<!-- SECTION:FINAL_SUMMARY:END -->

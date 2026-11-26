@@ -3,10 +3,11 @@ id: RV-156
 title: >-
   [PRC-052] Live trial: worker close exits a Claude worker with a running
   monitor; slow launch submits
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv156'
 created_date: '2026-11-25 04:15'
-updated_date: '2026-11-25 15:28'
+updated_date: '2026-11-26 00:17'
 labels:
   - P2
   - size-S
@@ -45,4 +46,6 @@ Follow-up from RV-155/RV-154 (CIR-0077): both were tested against a fake Herdr. 
 Approved 2026-11-25: coordinator runs this live trial on the batch's real workers (RV-116 panes scrubbed and leak-scanned before commit; RV-135 on the RV-134 or RV-161 Codex worker).
 
 2026-11-25 batch (15 Claude/Codex launches): every launch submitted with no agent_not_ready, and every worker finish/close exited its Claude agent without manual keys (RV-136's worker had used background tasks). Not shown: a worker whose monitor was still running at exit, or a launch known to be slow. Left open.
+
+Launched rv156: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -1,0 +1,35 @@
+---
+id: RV-190
+title: '[PRE-021] Python and Rust setup keep a committed lockfile unchanged'
+status: To Do
+assignee: []
+created_date: '2026-11-26 19:27'
+labels:
+  - P3
+  - size-S
+milestone: m-3
+dependencies: []
+priority: low
+type: feature
+ordinal: 187000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-185.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 with uv.lock or Cargo.lock present, setup fails on a stale lockfile and leaves it unchanged
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

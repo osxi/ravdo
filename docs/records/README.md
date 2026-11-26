@@ -148,3 +148,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0116: RV-47: SQLite board backend](cir/0116-rv-47-sqlite-board-backend.md)
 - [CIR-0117: RV-174: shell expansions escalate in worker approve](cir/0117-rv-174-shell-expansions-escalate-in-worker-approve.md)
 - [CIR-0118: RV-173: handoff CIR drafts lose their own title heading](cir/0118-rv-173-handoff-cir-drafts-lose-their-own-title-heading.md)
+- [CIR-0119: RV-185: frozen setup install when a lockfile exists](cir/0119-rv-185-frozen-setup-install-when-a-lockfile-exists.md)

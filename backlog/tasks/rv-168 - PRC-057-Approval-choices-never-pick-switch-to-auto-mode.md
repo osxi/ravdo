@@ -1,10 +1,11 @@
 ---
 id: RV-168
 title: '[PRC-057] Approval choices never pick switch to auto mode'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv168'
 created_date: '2026-11-26 00:39'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 03:27'
 labels:
   - P2
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-116: the real Claude pane has '3. Yes, and switch to auto mode
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 1): claude sonnet medium. One worker runs RV-168, RV-167, RV-169 in order (all edit approvals.py).
+
+Launched rv168: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -48,22 +48,24 @@ class RailsPresetTest(SetupCase):
         self.assertIn("stub-bundle exec rubocop", (logs / "lint.log").read_text())
         self.assertIn("stub-bundle exec rails test", (logs / "test.log").read_text())
 
-    def test_check_skips_only_the_stock_kamal_sample_in_the_privacy_scan(self):
-        # `rails new` writes this sample, whose git remote prefix reads as an email address.
+    def test_check_scans_the_stock_kamal_sample_and_accepts_its_git_remote(self):
+        # `rails new` writes this sample with a bare GitHub SSH remote prefix.
         stock = ".kamal/hooks/pre-deploy.sample"
-        line = 'url.start_with?("git@' + 'github.com:")\n'  # privacy-ok
+        line = 'url.start_with?("git@github.com:")\n'
         target = self.box.base / "kamal"
         shutil.copytree(support.REPO / "tests" / "fixtures" / "presets" / "rails", target)
         (target / stock).parent.mkdir(parents=True)
         (target / stock).write_text(line)
         self.install_ok(target, "--yes", "--allow-dirty")
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data.get("privacy", {}).get("skip_prefixes", []), [])
         self.stub("bundle")
         done = self.box.ravdo(target, "check", "--jobs", "2")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        (target / ".kamal" / "hooks" / "pre-deploy").write_text(line)
+        (target / stock).write_text(line + "someone@corp.test\n")  # privacy-ok
         done = self.box.ravdo(target, "check", "--jobs", "2")
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn(".kamal/hooks/pre-deploy:1: possible email", done.stdout)
+        self.assertIn(f"{stock}:2: possible email", done.stdout)
 
     def test_check_runs_rspec_when_the_project_has_it(self):
         target = self.project("spec", fixture="rails", files={".rspec": "--require spec_helper\n"})

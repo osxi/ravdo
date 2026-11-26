@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Privacy scan: an SSH git remote (user `git`, a host, a colon, then `owner/repo` or a closing
+  quote) is no longer reported as an email address, in any project. Every address on a line is now
+  checked, so an allowed one no longer hides a later one; a line that passed before may now be
+  reported. The `rails` preset no longer sets `[privacy] skip_prefixes`, so Rails' stock
+  `.kamal/hooks/pre-deploy.sample` is scanned. Upgrade rewrites no `ravdo.toml`: an existing Rails
+  project may delete that entry. No ravdo.toml key changed.
 - Workers: `worker approve` no longer allows a command whose shell expansion (`$VAR`, a brace list,
   a `~` after `=` or `:`) can hide a path outside the worktree; it escalates. Deny rules still deny.
   No ravdo.toml key changed.
@@ -21,8 +27,7 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: a new `rails` preset, picked by default for a detected Rails app, which used to get
   `generic`. It tests with rspec when present, else `bin/rails test`, lints and formats with rubocop,
   sets `[commands] setup` to install gems and `run` to `bin/dev`, and adds database and
-  Playwright screenshot rules to a new `AGENTS.md`. Its `[privacy] skip_prefixes` names Rails' stock
-  `.kamal/hooks/pre-deploy.sample`. No ravdo.toml key changed and existing projects
+  Playwright screenshot rules to a new `AGENTS.md`. No ravdo.toml key changed and existing projects
   keep their settings.
 - Telemetry: `harvest <ID>`, which `worker finish` and `close` run, now derives git outcomes for
   every stored task, so a later fix updates an older task's `post_merge_fixes` and `regression`. No

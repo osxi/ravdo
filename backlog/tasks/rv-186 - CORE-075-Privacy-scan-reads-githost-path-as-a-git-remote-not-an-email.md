@@ -4,6 +4,7 @@ title: '[CORE-075] Privacy scan reads git@host:path as a git remote, not an emai
 status: To Do
 assignee: []
 created_date: '2026-11-26 17:48'
+updated_date: '2026-11-26 18:34'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-18 (CDR-0008; human 2026-11-26): rails new writes a GitHub SSH
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium. Human: AC2 may run rails new / bundle install in the worktree (asdf ruby 4.0.10).
+<!-- SECTION:NOTES:END -->

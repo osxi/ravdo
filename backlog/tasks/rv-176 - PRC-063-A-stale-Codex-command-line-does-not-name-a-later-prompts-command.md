@@ -4,7 +4,7 @@ title: '[PRC-063] A stale Codex command line does not name a later prompt''s com
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-11-26 18:34'
 labels:
   - P3
   - size-S
@@ -28,3 +28,9 @@ ordinal: 173000
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 4): claude sonnet medium. Runs after RV-175 (same approvals.py).
+<!-- SECTION:NOTES:END -->

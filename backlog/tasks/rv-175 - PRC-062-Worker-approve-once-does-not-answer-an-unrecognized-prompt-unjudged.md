@@ -4,7 +4,7 @@ title: '[PRC-062] Worker approve once does not answer an unrecognized prompt unj
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-11-26 18:34'
 labels:
   - P2
   - size-S
@@ -28,3 +28,9 @@ ordinal: 172000
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium. Human: --once on a prompt with no parsed command is refused outright (no second flag).
+<!-- SECTION:NOTES:END -->

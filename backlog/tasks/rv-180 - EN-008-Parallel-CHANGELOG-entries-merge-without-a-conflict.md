@@ -4,6 +4,7 @@ title: '[EN-008] Parallel CHANGELOG entries merge without a conflict'
 status: To Do
 assignee: []
 created_date: '2026-11-26 04:13'
+updated_date: '2026-11-26 18:34'
 labels:
   - P2
   - size-S
@@ -34,3 +35,9 @@ Seen twice in the 2026-11-25 batch (RV-168 after RV-120, RV-152 after RV-160): e
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 1): claude haiku medium.
+<!-- SECTION:NOTES:END -->

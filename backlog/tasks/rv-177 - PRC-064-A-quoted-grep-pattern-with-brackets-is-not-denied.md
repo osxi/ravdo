@@ -4,7 +4,7 @@ title: '[PRC-064] A quoted grep pattern with brackets is not denied'
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-11-26 18:34'
 labels:
   - P3
   - size-S
@@ -28,3 +28,9 @@ ordinal: 174000
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 2): claude sonnet medium. Runs after RV-174 (same approvals.py).
+<!-- SECTION:NOTES:END -->

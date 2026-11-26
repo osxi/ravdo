@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:47'
+updated_date: '2026-11-26 18:34'
 labels:
   - P3
   - size-S
@@ -36,3 +37,9 @@ Follow-up from RV-163 (CIR-0103): the RV-120 handoff draft began with '# CIR: ..
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 2): codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

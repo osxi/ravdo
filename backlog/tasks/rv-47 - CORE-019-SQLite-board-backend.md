@@ -4,7 +4,7 @@ title: '[CORE-019] SQLite board backend'
 status: To Do
 assignee: []
 created_date: '2026-10-31 00:47'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-26 18:34'
 labels:
   - P2
   - size-M
@@ -45,3 +45,9 @@ Conformance suite plus a concurrency test.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 1): claude opus medium.
+<!-- SECTION:NOTES:END -->

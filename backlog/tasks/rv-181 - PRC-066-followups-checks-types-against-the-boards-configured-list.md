@@ -4,6 +4,7 @@ title: '[PRC-066] followups checks types against the board''s configured list'
 status: To Do
 assignee: []
 created_date: '2026-11-26 04:34'
+updated_date: '2026-11-26 18:34'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-165.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 3): codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

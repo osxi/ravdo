@@ -1,10 +1,11 @@
 ---
 id: RV-164
 title: '[PRC-054] Handoff examples use the followups bullet format'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv164'
 created_date: '2026-11-25 14:28'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 03:52'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-140 (CIR-0091).
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 2): claude haiku medium. Same worker then runs RV-165.
+
+Launched rv164: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

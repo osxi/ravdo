@@ -151,3 +151,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0119: RV-185: frozen setup install when a lockfile exists](cir/0119-rv-185-frozen-setup-install-when-a-lockfile-exists.md)
 - [CIR-0120: RV-181: followups checks types against the board's configured list](cir/0120-rv-181-followups-checks-types-against-the-board-s-configured-list.md)
 - [CIR-0121: RV-184: README lists every bundled stack preset](cir/0121-rv-184-readme-lists-every-bundled-stack-preset.md)
+- [CIR-0122: RV-186: privacy scan reads git@host:owner/repo as a git remote](cir/0122-rv-186-privacy-scan-reads-git-host-owner-repo-as-a-git-remote.md)

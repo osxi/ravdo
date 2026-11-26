@@ -1,0 +1,1 @@
+../../docs/records/cir/0122-rv-186-privacy-scan-reads-git-host-owner-repo-as-a-git-remote.md

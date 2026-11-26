@@ -278,6 +278,8 @@ class PolicyTest(unittest.TestCase):
             "cat {a,'/etc/passwd'}",
             "cat {a},/etc/passwd}",  # bash reads this as a list too
             "cat {,/etc/passwd}",
+            "cat {a ,/etc/passwd}",  # only space and tab end a shell word
+            "cat {a\f,/etc/passwd}",
             "cat {a,~/x}",
             "cat {.,.}./x",
             "ls {a..c}",

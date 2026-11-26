@@ -115,7 +115,7 @@ GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-coun
 EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
-HIDDEN = re.compile(r"\{[^\s;&|<>()]*?(?:,|\.\.)[^\s;&|<>()]*?\}|[=:]~")
+HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
 GUIDANCE = (
     "The coordinator declined `{command}`: {reason}. Do not run it or an equivalent. Stay inside "
     "the worktree and use only {cli} and local git add, commit, status and diff; never push, add "

@@ -143,3 +143,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0112: Kickoff task wording says the agent leads and the human answers](cir/0112-kickoff-task-wording-says-the-agent-leads-and-the-human-answers.md)
 - [CIR-0113: followups sets the task type and names the source task](cir/0113-followups-sets-the-task-type-and-names-the-source-task.md)
 - [CIR-0114: Rails preset](cir/0114-rails-preset.md)
+- [CIR-0115: RV-180: union merge for the framework CHANGELOG](cir/0115-rv-180-union-merge-for-the-framework-changelog.md)

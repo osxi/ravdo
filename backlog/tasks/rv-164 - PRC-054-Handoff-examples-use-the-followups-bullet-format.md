@@ -4,7 +4,7 @@ title: '[PRC-054] Handoff examples use the followups bullet format'
 status: To Do
 assignee: []
 created_date: '2026-11-25 14:28'
-updated_date: '2026-11-25 14:28'
+updated_date: '2026-11-26 01:48'
 labels:
   - P3
   - size-S
@@ -35,3 +35,9 @@ Follow-up from RV-140 (CIR-0091).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 2): claude haiku medium. Same worker then runs RV-165.
+<!-- SECTION:NOTES:END -->

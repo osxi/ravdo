@@ -4,7 +4,7 @@ title: '[INS-013] Preset setup defaults for [commands].setup'
 status: To Do
 assignee: []
 created_date: '2026-11-08 18:13'
-updated_date: '2026-11-09 03:58'
+updated_date: '2026-11-26 01:48'
 labels:
   - P3
   - size-S
@@ -43,3 +43,9 @@ Running setup automatically from other commands; virtualenv management.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 1): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

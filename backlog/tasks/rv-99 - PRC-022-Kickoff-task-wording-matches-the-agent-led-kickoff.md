@@ -4,6 +4,7 @@ title: '[PRC-022] Kickoff task wording matches the agent-led kickoff'
 status: To Do
 assignee: []
 created_date: '2026-11-01 15:56'
+updated_date: '2026-11-26 01:48'
 labels:
   - P3
   - size-S
@@ -37,3 +38,9 @@ The seeded kickoff task is lane-human with the title 'Kickoff: vision, charter, 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 4): claude haiku medium.
+<!-- SECTION:NOTES:END -->

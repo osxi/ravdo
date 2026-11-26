@@ -4,7 +4,7 @@ title: '[PRC-057] Approval choices never pick switch to auto mode'
 status: To Do
 assignee: []
 created_date: '2026-11-26 00:39'
-updated_date: '2026-11-26 00:39'
+updated_date: '2026-11-26 01:48'
 labels:
   - P2
   - size-S
@@ -35,3 +35,9 @@ Follow-up from RV-116: the real Claude pane has '3. Yes, and switch to auto mode
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 1): claude sonnet medium. One worker runs RV-168, RV-167, RV-169 in order (all edit approvals.py).
+<!-- SECTION:NOTES:END -->

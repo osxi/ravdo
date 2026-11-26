@@ -4,7 +4,7 @@ title: '[PRC-058] A stale Bash command header does not name a later prompt''s co
 status: To Do
 assignee: []
 created_date: '2026-11-26 00:39'
-updated_date: '2026-11-26 00:39'
+updated_date: '2026-11-26 01:48'
 labels:
   - P2
   - size-S
@@ -35,3 +35,9 @@ Follow-up from RV-116: risk read from code, not reproduced; old Bash command tex
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 1): claude sonnet medium, after RV-167 on the same worker.
+<!-- SECTION:NOTES:END -->

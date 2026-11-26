@@ -4,7 +4,7 @@ title: '[INS-005] Adopt ravdo in its first consuming project'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:22'
-updated_date: '2026-11-25 12:52'
+updated_date: '2026-11-26 01:48'
 labels:
   - P1
   - size-L
@@ -64,4 +64,6 @@ The project's full check gives the same result before and after; ready/records/b
 Approved 2026-11-12: claude opus high (ask-first opus-high-on-size-L). Consuming project and timing still to confirm before wave 3.
 
 2026-11-25: deferred by the human out of the 15-slice batch; plan it in an attended session.
+
+2026-11-25: left out of the batch of 12 again; the human drives it in the consuming project.
 <!-- SECTION:NOTES:END -->

@@ -4,6 +4,7 @@ title: '[PRC-049] Board and records conformance check a declared paths capabilit
 status: To Do
 assignee: []
 created_date: '2026-11-25 03:14'
+updated_date: '2026-11-26 01:48'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-148 (CDR-0004): conformance does not exercise paths.
 - [ ] #5 Follow-ups filed as tasks
 - [ ] #6 check --full is green
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 3): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

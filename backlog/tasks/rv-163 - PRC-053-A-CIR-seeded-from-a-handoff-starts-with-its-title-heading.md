@@ -4,6 +4,7 @@ title: '[PRC-053] A CIR seeded from a handoff starts with its title heading'
 status: To Do
 assignee: []
 created_date: '2026-11-25 14:02'
+updated_date: '2026-11-26 01:48'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-139 (CIR-0088): records new cir --from-handoff stores the draf
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 1): codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: '[CORE-070] Refresh derived regressions for earlier merged tasks'
 status: To Do
 assignee: []
 created_date: '2026-11-25 04:54'
-updated_date: '2026-11-25 05:08'
+updated_date: '2026-11-26 01:48'
 labels:
   - P3
   - size-S
@@ -35,3 +35,9 @@ Follow-up from RV-82 (CIR-0082): post_merge_fixes and regression update only on 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-25 (batch of 12, wave 3): claude sonnet medium; starts after RV-166 merges.
+<!-- SECTION:NOTES:END -->

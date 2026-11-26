@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: `ravdo init` with the `python`, `node`, `rust` or `go` preset writes a default
+  `[commands] setup`; `godot` and `generic` leave it unset, and a preset may now set it. No
+  ravdo.toml default changed and existing projects keep their settings.
 - Workers: `worker approve` reads Claude's command from between the dashed rules instead of taking a
   tip or description line as the command. Several lines there are never allowed automatically. The
   Herdr launcher waits for the worker to leave blocked before sending the deny message, and a prompt

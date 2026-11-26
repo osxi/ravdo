@@ -1,0 +1,170 @@
+"""RV-120: bundled presets offer a default [commands].setup that `ravdo setup` runs."""
+
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tomllib
+import unittest
+
+import support
+from test_install import InstallTestCase
+
+FIXTURES = support.REPO / "tests" / "fixtures" / "presets"
+PIP_INSTALL = "-m pip --require-virtualenv install -r requirements-dev.txt"
+# A requirements file that asks for nothing, so a real pip run needs no network.
+NOTHING = "# no requirements\n"
+
+
+class SetupCase(InstallTestCase):
+    def project(self, name, *flags, fixture=None, files=None):
+        """An installed project: a copy of a stack fixture, or an empty fresh directory."""
+        target = self.box.base / name
+        if fixture:
+            shutil.copytree(FIXTURES / fixture, target)
+            flags = (*flags, "--yes", "--allow-dirty")
+        self.install_ok(target, *flags)
+        for rel, text in (files or {}).items():
+            (target / rel).write_text(text)
+        return target
+
+    def configured(self, target):
+        return tomllib.loads((target / "ravdo.toml").read_text())["commands"].get("setup")
+
+    def stub(self, *tools, code=0):
+        """Put stand-ins that print their call first on PATH."""
+        folder = self.box.base / "stub-bin"
+        folder.mkdir(exist_ok=True)
+        for tool in tools:
+            (folder / tool).write_text(f'#!/bin/sh\necho "stub-{tool} $*"\nexit {code}\n')
+            (folder / tool).chmod(0o755)
+        self.box.env["PATH"] = f"{folder}:{self.box.env['PATH']}"
+
+    def setup_output(self, target, *args):
+        done = self.box.ravdo(target, "setup", *args)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout.strip()
+
+
+class PythonSetupTest(SetupCase):
+    COMMAND = "sh .ravdo/presets/python/python-tool setup"
+
+    def test_uv_project_syncs(self):
+        target = self.project("uv", fixture="python", files={"uv.lock": ""})
+        self.assertEqual(self.configured(target), self.COMMAND)
+        self.stub("uv")
+        self.assertEqual(self.setup_output(target), "stub-uv sync")
+
+    def test_requirements_dev_is_installed_into_a_virtual_environment_only(self):
+        target = self.project("req", fixture="python", files={"requirements-dev.txt": NOTHING})
+        self.box.env["PYTHON_TOOL_DRY"] = "1"
+        self.assertEqual(self.setup_output(target), f"python3 {PIP_INSTALL}")
+
+    def test_fresh_project_with_nothing_to_install_says_so_and_succeeds(self):
+        target = self.project("fresh", "--preset", "python")
+        done = self.box.ravdo(target, "setup")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("no uv.lock or requirements-dev.txt; setup skipped", done.stderr)
+
+    def test_uv_lock_without_uv_or_requirements_fails_clearly(self):
+        target = self.project("nouv", "--preset", "python", files={"uv.lock": ""})
+        tools = self.box.base / "only-bin"
+        tools.mkdir()
+        (tools / "grep").symlink_to(shutil.which("grep"))
+        done = subprocess.run(
+            [shutil.which("sh"), ".ravdo/presets/python/python-tool", "setup"],
+            cwd=target,
+            env={"PATH": str(tools)},
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("uv.lock found but uv is not on PATH", done.stderr)
+
+    def base_python(self, folder):
+        """PATH entry whose python3 is the interpreter behind any virtual environment."""
+        folder.mkdir()
+        (folder / "python3").symlink_to(os.path.realpath(sys._base_executable))
+        self.box.env["PATH"] = f"{folder}:{self.box.env['PATH']}"
+
+    @unittest.skipUnless(importlib.util.find_spec("pip"), "pip is not available")
+    def test_real_pip_refuses_outside_a_virtual_environment(self):
+        target = self.project(
+            "system", "--preset", "python", files={"requirements-dev.txt": NOTHING}
+        )
+        self.base_python(self.box.base / "base-bin")
+        done = self.box.ravdo(target, "setup")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("virtualenv", (done.stdout + done.stderr).lower())
+
+    @support.slow
+    @unittest.skipUnless(importlib.util.find_spec("ensurepip"), "venv cannot install pip")
+    def test_real_pip_installs_in_a_virtual_environment(self):
+        target = self.project("venv", "--preset", "python", files={"requirements-dev.txt": NOTHING})
+        venv = self.box.base / "venv-env"
+        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+        self.box.env["PATH"] = f"{venv / 'bin'}:{self.box.env['PATH']}"
+        self.setup_output(target)
+
+
+class NodeSetupTest(SetupCase):
+    def test_npm_install_runs_for_the_fixture(self):
+        target = self.project("node", "--preset", "node", fixture="node")
+        self.assertEqual(self.configured(target), "sh .ravdo/presets/node/node-tool setup")
+        self.stub("npm")
+        self.assertEqual(self.setup_output(target), "stub-npm install")
+        self.assertEqual(self.setup_output(target, "--no-audit"), "stub-npm install --no-audit")
+
+    def test_the_lockfile_picks_the_package_manager(self):
+        target = self.project("locks", "--preset", "node", files={"package.json": "{}"})
+        self.stub("pnpm", "yarn", "bun")
+        for lockfile, manager in (
+            ("bun.lockb", "bun"),
+            ("bun.lock", "bun"),
+            ("yarn.lock", "yarn"),
+            ("pnpm-lock.yaml", "pnpm"),
+        ):  # each lockfile outranks the ones before it
+            (target / lockfile).write_text("")
+            self.assertEqual(self.setup_output(target), f"stub-{manager} install", lockfile)
+
+    def test_a_setup_script_does_not_replace_the_install(self):
+        scripts = '{"scripts": {"setup": "echo other"}}'
+        target = self.project("script", "--preset", "node", files={"package.json": scripts})
+        self.stub("npm")
+        self.assertEqual(self.setup_output(target), "stub-npm install")
+
+    def test_install_failure_is_passed_through(self):
+        target = self.project("fails", "--preset", "node", fixture="node")
+        self.stub("npm", code=7)
+        self.assertEqual(self.box.ravdo(target, "setup").returncode, 7)
+
+    def test_without_package_json_setup_fails_clearly(self):
+        target = self.project("empty", "--preset", "node")
+        done = self.box.ravdo(target, "setup")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("node-tool: no package.json", done.stderr)
+
+
+class RustGoSetupTest(SetupCase):
+    def test_cargo_fetches(self):
+        target = self.project("rust", fixture="rust")
+        self.stub("cargo")
+        self.assertEqual(self.setup_output(target), "stub-cargo fetch")
+
+    def test_go_downloads_modules(self):
+        target = self.project("go", fixture="go")
+        self.stub("go")
+        self.assertEqual(self.setup_output(target), "stub-go mod download")
+
+
+class NoDefaultTest(SetupCase):
+    def test_generic_and_godot_leave_setup_unset_and_setup_fails_clearly(self):
+        for name in ("generic", "godot"):
+            with self.subTest(name):
+                target = self.project(name, "--preset", name)
+                self.assertIsNone(self.configured(target))
+                done = self.box.ravdo(target, "setup")
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("no 'setup' command in ravdo.toml [commands]", done.stderr)
+                self.assertNotIn("Traceback", done.stderr)

@@ -85,6 +85,13 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(presets.problems({"commands": {"test": "run-tests"}}), [])
         self.assertEqual(presets.problems({}), [])
 
+    def test_setup_is_an_optional_command(self):
+        self.assertEqual(presets.problems({"commands": {"setup": "widget install"}}), [])
+        for value in ("", "   ", 3):
+            with self.subTest(value=value):
+                out = presets.problems({"commands": {"setup": value}})
+                self.assertTrue(any("commands.setup: a command must be" in p for p in out), out)
+
     def test_values_must_match_the_default_type(self):
         for data in (
             {"check": {"jobs": "lint"}},

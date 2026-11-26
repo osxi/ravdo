@@ -1,5 +1,6 @@
 #!/bin/sh
 # Wrapper behind the Node/TypeScript preset's commands: sh .ravdo/presets/node/node-tool <command> [args]
+#   setup   the package manager's install (a package.json "setup" script is not used)
 #   test    the package.json "test" script; else configured vitest or jest
 #   lint    the "lint" script; else configured eslint
 #   format  the "format" script; else configured prettier
@@ -14,9 +15,9 @@ cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
 
 case "$cmd" in
-test | lint | format) ;;
+setup | test | lint | format) ;;
 *)
-	echo "usage: node-tool test|lint|format [args]" >&2
+	echo "usage: node-tool setup|test|lint|format [args]" >&2
 	exit 2
 	;;
 esac
@@ -93,6 +94,10 @@ skip() {
 	echo "node-tool: no $cmd configured; $cmd skipped" >&2
 	exit 0
 }
+
+if [ "$cmd" = setup ]; then
+	go "$pm" install "$@"
+fi
 
 if has_script "$cmd"; then
 	script "$cmd" "$@"

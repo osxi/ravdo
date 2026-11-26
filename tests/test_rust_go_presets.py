@@ -27,6 +27,7 @@ class RustGoPresetsTest(InstallTestCase):
         self.assert_fixture_install(
             "rust",
             {
+                "setup": "cargo fetch",
                 "format": "cargo fmt --all",
                 "lint": "cargo clippy --all-targets -- -D warnings",
                 "test": "cargo test",
@@ -36,5 +37,10 @@ class RustGoPresetsTest(InstallTestCase):
     def test_go_fixture_installs_with_go_commands(self):
         self.assert_fixture_install(
             "go",
-            {"format": "gofmt -w .", "lint": "go vet ./...", "test": "go test ./..."},
+            {
+                "setup": "go mod download",
+                "format": "gofmt -w .",
+                "lint": "go vet ./...",
+                "test": "go test ./...",
+            },
         )

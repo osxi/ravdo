@@ -5,6 +5,7 @@ name = "rust"
 description = "Rust projects using Cargo, Clippy and rustfmt."
 
 [commands]
+setup = "cargo fetch"
 format = "cargo fmt --all"
 lint = "cargo clippy --all-targets -- -D warnings"
 test = "cargo test"

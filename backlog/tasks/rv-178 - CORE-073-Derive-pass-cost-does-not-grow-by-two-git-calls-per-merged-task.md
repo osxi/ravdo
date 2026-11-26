@@ -4,12 +4,14 @@ title: '[CORE-073] Derive pass cost does not grow by two git calls per merged ta
 status: To Do
 assignee: []
 created_date: '2026-11-26 04:08'
+updated_date: '2026-11-26 04:40'
 labels:
   - P3
   - size-S
 milestone: m-5
 dependencies: []
 priority: low
+type: feature
 ordinal: 175000
 ---
 

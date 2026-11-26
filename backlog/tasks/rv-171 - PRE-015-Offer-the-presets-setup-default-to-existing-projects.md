@@ -4,12 +4,14 @@ title: '[PRE-015] Offer the preset''s setup default to existing projects'
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:47'
+updated_date: '2026-11-26 04:40'
 labels:
   - P3
   - size-S
 milestone: m-3
 dependencies: []
 priority: low
+type: feature
 ordinal: 168000
 ---
 

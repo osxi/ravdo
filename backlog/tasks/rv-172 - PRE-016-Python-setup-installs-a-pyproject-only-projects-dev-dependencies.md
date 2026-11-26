@@ -4,12 +4,14 @@ title: '[PRE-016] Python setup installs a pyproject-only project''s dev dependen
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:47'
+updated_date: '2026-11-26 04:40'
 labels:
   - P3
   - size-S
 milestone: m-3
 dependencies: []
 priority: low
+type: feature
 ordinal: 169000
 ---
 

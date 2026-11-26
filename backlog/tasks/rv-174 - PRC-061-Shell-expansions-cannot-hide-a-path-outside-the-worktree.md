@@ -4,12 +4,14 @@ title: '[PRC-061] Shell expansions cannot hide a path outside the worktree'
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:49'
+updated_date: '2026-11-26 04:40'
 labels:
   - P2
   - size-S
 milestone: m-4
 dependencies: []
 priority: medium
+type: bug
 ordinal: 171000
 ---
 

@@ -4,13 +4,14 @@ title: '[CORE-074] Bundled backlog-md conformance finds Node under asdf'
 status: To Do
 assignee: []
 created_date: '2026-11-26 04:13'
-updated_date: '2026-11-26 04:29'
+updated_date: '2026-11-26 04:40'
 labels:
   - P3
   - size-S
 milestone: m-4
 dependencies: []
 priority: low
+type: bug
 ordinal: 176000
 ---
 

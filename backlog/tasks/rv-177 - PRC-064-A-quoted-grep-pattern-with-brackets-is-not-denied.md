@@ -4,12 +4,14 @@ title: '[PRC-064] A quoted grep pattern with brackets is not denied'
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:49'
+updated_date: '2026-11-26 04:40'
 labels:
   - P3
   - size-S
 milestone: m-4
 dependencies: []
 priority: low
+type: bug
 ordinal: 174000
 ---
 

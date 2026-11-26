@@ -497,6 +497,24 @@ class ApproveTest(Fixture):
         self.show("claude-trust.txt")
         self.assertIn("escalate folder-trust prompt", approvals.blocked_line(self.cfg, "rv1", WT))
 
+    def test_a_prompt_without_a_parsed_command_is_never_answered_yes(self):
+        self.set_cfg({"always": True})
+        always = "Do you want to make this edit?\n❯ 1. Yes\n  2. Yes, always\n  3. No\n"
+        for text in (OTHER_PANE, always, stale_header_pane(), real_pane()):
+            (self.root / "pane.txt").write_text(text)
+            for args in (("--once",), ("--once", "--dry-run"), ("--always",)):
+                rc, out, err = self.approve(*args)
+                self.assertEqual(rc, 1, (text, args))
+                self.assertIn("no parsed command", err)
+                self.assertNotIn("would answer", out)
+            rc, out, _ = self.approve()
+            self.assertEqual(rc, approvals.ESCALATED, text)
+            self.assertIn("worker approve rv1 --deny", out)
+            self.assertNotIn("--once", out)
+        self.assertEqual(self.answers(), [])
+        self.assertEqual(self.approve("--deny")[0], 0)
+        self.assertEqual(len(self.answers()), 1)
+
     def test_dry_run_prints_the_verdict_and_sends_nothing(self):
         self.show("codex-git-add.txt")
         rc, out, _ = self.approve("--dry-run")

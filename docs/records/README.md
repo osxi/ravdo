@@ -132,3 +132,6 @@ when to write one: `docs/process/records.md`.
 - [CIR-0102: Live trial: worker close exits a Claude worker with a running monitor](cir/0102-live-trial-worker-close-exits-a-claude-worker-with-a-running-monitor.md)
 - [CIR-0103: A CIR seeded from a handoff starts with its title heading](cir/0103-a-cir-seeded-from-a-handoff-starts-with-its-title-heading.md)
 - [CIR-0104: Presets offer a default setup command](cir/0104-presets-offer-a-default-setup-command.md)
+- [CIR-0105: Approval choices never pick switch to auto mode](cir/0105-approval-choices-never-pick-switch-to-auto-mode.md)
+- [CIR-0106: Worker approve does not read a grep pattern as a path](cir/0106-worker-approve-does-not-read-a-grep-pattern-as-a-path.md)
+- [CIR-0107: A stale Bash command header does not name a later prompt's command](cir/0107-a-stale-bash-command-header-does-not-name-a-later-prompt-s-command.md)

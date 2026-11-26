@@ -1,0 +1,28 @@
+---
+id: RV-174
+title: '[PRC-061] Shell expansions cannot hide a path outside the worktree'
+status: To Do
+assignee: []
+created_date: '2026-11-26 03:49'
+labels:
+  - P2
+  - size-S
+milestone: m-4
+dependencies: []
+priority: medium
+ordinal: 171000
+---
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 `cat {a,/etc/passwd}` and `cat $HOME/x` are not allowed (both are allowed today)
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

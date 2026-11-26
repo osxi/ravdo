@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve --once` and `--always` are now refused on a prompt with no parsed
+  command, such as an unrecognized prompt, so nothing unjudged is answered yes; `--deny` still
+  answers it. No ravdo.toml key changed.
 - Presets: in a minitest app the `rails` preset's `test --full` and `check --full` now run
   `rails test:all`, which includes system tests and so needs their browser; `test` and the fast
   `check` still leave them out. rspec apps run `rspec` for both. No ravdo.toml key changed; the

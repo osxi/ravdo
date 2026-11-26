@@ -21,6 +21,7 @@ USAGE = (
     "  no flag   apply the policy: allow answers yes once, deny refuses and tells the worker\n"
     "            what to do differently, anything else is printed and exits 3 (escalate)\n"
     "  --once    answer yes once an escalated command (never one the deny rules match)\n"
+    "            --once and --always are refused when no command was parsed\n"
     "  --always  answer yes and do not ask again; needs [worker.approvals] always = true\n"
     "  --deny    refuse the command and tell the worker what to do differently\n"
     "  --dry-run print the parsed prompt and verdict; send nothing\n"
@@ -579,6 +580,11 @@ def decide(flag: str | None, verdict: dict, prompt: Prompt, rules: dict) -> tupl
         return None, (
             f"denied by policy ({verdict['reason']}); change [worker.approvals] deny to allow it"
         )
+    if not prompt.command:
+        return None, (
+            f"--{flag} refused: no parsed command to judge; read the prompt in the worker's pane, "
+            "or refuse it with --deny"
+        )
     if flag == "always":
         if not rules["always"]:
             return None, "--always needs always = true under [worker.approvals] in ravdo.toml"
@@ -607,7 +613,7 @@ def main(cfg: config.Config, args: list[str]) -> int:
             article = "a" if prompt.shape == "trust" else "an"
             what = f"`{prompt.command}`" if prompt.command else f"{article} {unnamed(prompt)}"
             why = f" ({prompt.reason})" if prompt.reason else ""
-            flags = "--once|--deny" if prompt.choice("once") else "--deny"
+            flags = "--once|--deny" if prompt.command and prompt.choice("once") else "--deny"
             print(
                 f"ESCALATE: {agent} asks to run {what}{why}; {verdict['reason']}. "
                 f"To answer: {cfg.cli} worker approve {agent} {flags}"

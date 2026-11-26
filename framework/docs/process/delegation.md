@@ -110,7 +110,8 @@ prints the command and reason, and applies `[worker.approvals]`: allowed local c
 with or without an env prefix, `git add|commit|status|diff`, read-only tools) are answered yes once;
 denied ones (push, remote, fetch, pull, clone, `gh`, network installs, paths outside the worktree,
 destructive deletes) are refused with guidance for the worker; everything else prints the exact
-question and exits 3: relay it to the human. A folder-trust prompt is never answered. Nothing is
+question and exits 3: relay it to the human. A folder-trust prompt is never answered, and a prompt
+with no parsed command is never answered yes (only `--deny`, or the pane itself). Nothing is
 answered "always" unless the config says `always = true` and you pass `--always`. The BLOCKED line
 already carries the command and verdict. Details: [worker approvals](worker-approvals.md).
 

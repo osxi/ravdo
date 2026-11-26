@@ -3,7 +3,8 @@
 Reading tier: coordinator and worker reference (on demand).
 
 A worker parked on a tool approval prompt shows as BLOCKED. The coordinator answers it or
-escalates it with the exact question, so the human never has to find the pane.
+escalates it with the exact question, so the human need not find the pane, except to say yes to a
+prompt with no parsed command.
 
 ```
 .ravdo/ravdo worker approve <agent> [--once|--always|--deny] [--dry-run] [--worktree PATH]
@@ -23,6 +24,9 @@ Flags resolve an escalation. `--once` answers yes once and `--deny` refuses with
 guidance; neither is needed for allow and deny. `--once` and `--always` are refused for a command a
 deny rule matches. `--always` ("yes, do not ask again") is refused unless
 `[worker.approvals] always = true`; no verdict ever picks it. `--dry-run` prints and sends nothing.
+Both are also refused (exit 1) when no command was parsed, as on an unrecognized prompt: nothing was
+judged, and no flag or config overrides this. To say yes, answer in the worker's pane; `--deny`
+still refuses it from here.
 A "yes, and switch to auto mode" option is never chosen by any verdict or flag. A prompt with no
 other yes option escalates an allowed command, and only `--deny` can answer it.
 A folder-trust prompt (the RV-95 case) always escalates and rejects every flag: trust belongs to the

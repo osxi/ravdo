@@ -4,7 +4,7 @@ title: '[PRC-055] followups sets the task type and a follow-up-from description'
 status: To Do
 assignee: []
 created_date: '2026-11-25 14:28'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 03:53'
 labels:
   - P3
   - size-S
@@ -40,4 +40,6 @@ Follow-up from RV-140 (CIR-0091).
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 2): claude sonnet medium, after RV-164 on the same worker.
+
+2026-11-25 coordinator: not on rv164 after all (that worker is haiku; RV-165 was approved for sonnet). Runs on its own sonnet worker after RV-164 merges.
 <!-- SECTION:NOTES:END -->

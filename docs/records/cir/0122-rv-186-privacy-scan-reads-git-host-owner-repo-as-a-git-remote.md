@@ -7,6 +7,8 @@ created_date: '2026-11-26'
 
 # CIR-0122: RV-186: privacy scan reads git@host:owner/repo as a git remote
 
+Worker: claude sonnet medium (provider, model, effort).
+
 Status: done 2026-11-26 · Tasks: RV-186 · Decisions: CDR-0008 · Commits: 71e70c3
 
 **Scope / outcome.** RV-186: the privacy scan reads an SSH git remote as a remote, not an email, and

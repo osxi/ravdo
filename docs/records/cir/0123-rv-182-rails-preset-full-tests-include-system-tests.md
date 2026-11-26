@@ -7,6 +7,8 @@ created_date: '2026-11-26'
 
 # CIR-0123: RV-182: Rails preset full tests include system tests
 
+Worker: claude sonnet medium (provider, model, effort).
+
 Title: RV-182: Rails preset full tests include system tests
 
 Status: done 2026-11-26 · Tasks: RV-182 · Decisions: CDR-0008 · Commits: 535d702

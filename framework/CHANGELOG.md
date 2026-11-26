@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Boards: a bundled `sqlite` board backend (stdlib `sqlite3`, `board/board.sqlite3`) with a
+  versioned schema, atomic creates and `board export <dir>` / `board import <dir>` to and from the
+  flat-files layout. Pick it with `ravdo init --board-backend sqlite` or `[board] backend =
+  "sqlite"`. No ravdo.toml key changed.
+- Records: `records new cir --from-handoff` drops a leading `# ` heading from the draft, so the
+  record has only its `# CIR-NNNN: Title` heading. No ravdo.toml key changed.
 - Workers: `worker approve` no longer takes an old Codex `$ <command>` line further up the pane as
   the command of a later prompt: only blank lines may separate it from the options. A Codex command
   shown on several lines is no longer judged by its first line; the prompt escalates, even when a

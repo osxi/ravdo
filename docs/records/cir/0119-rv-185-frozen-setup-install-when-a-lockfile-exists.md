@@ -7,6 +7,8 @@ created_date: '2026-11-26'
 
 # CIR-0119: RV-185: frozen setup install when a lockfile exists
 
+Worker: claude sonnet medium (provider, model, effort).
+
 Status: done 2026-11-26 · Tasks: RV-185 · Decisions: CDR-0007, CDR-0008 · Commits: 7f46bfc
 
 **Scope / outcome.** Node and Rails preset setup is frozen when a lockfile exists and plain

@@ -7,6 +7,8 @@ created_date: '2026-11-26'
 
 # CIR-0124: RV-177: a quoted grep glob is read as a pattern, not a path
 
+Worker: claude sonnet medium (provider, model, effort).
+
 Status: done 2026-11-26 · Tasks: RV-177 · Decisions: None · Commits: 5da7b70, e5bf063
 
 **Scope / outcome.** `worker approve` no longer denies a `grep` pattern for a quoted or escaped

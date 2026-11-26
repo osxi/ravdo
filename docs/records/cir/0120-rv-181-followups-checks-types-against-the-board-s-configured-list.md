@@ -7,6 +7,8 @@ created_date: '2026-11-26'
 
 # CIR-0120: RV-181: followups checks types against the board's configured list
 
+Worker: codex gpt-6.1-sol medium (provider, model, effort).
+
 
 Status: done 2026-11-26. Tasks: RV-181. Decisions: none referenced; optional verb candidate above. Commit: see Commit section.
 

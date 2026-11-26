@@ -7,6 +7,8 @@ created_date: '2026-11-26'
 
 # CIR-0118: RV-173: handoff CIR drafts lose their own title heading
 
+Worker: codex gpt-6.1-sol medium (provider, model, effort).
+
 Status: done 2026-11-26 · Tasks: RV-173 · Decisions: none
 
 **Scope / outcome.** CIRs seeded from handoffs drop the draft's initial title heading so the generated record has only its allocated numbered title.

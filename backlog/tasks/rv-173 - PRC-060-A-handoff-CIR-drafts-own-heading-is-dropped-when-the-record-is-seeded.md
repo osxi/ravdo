@@ -3,10 +3,11 @@ id: RV-173
 title: >-
   [PRC-060] A handoff CIR draft's own heading is dropped when the record is
   seeded
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv173'
 created_date: '2026-11-26 03:47'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 19:07'
 labels:
   - P3
   - size-S
@@ -42,4 +43,6 @@ Follow-up from RV-163 (CIR-0103): the RV-120 handoff draft began with '# CIR: ..
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 2): codex gpt-6.1-sol medium.
+
+Launched rv173: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

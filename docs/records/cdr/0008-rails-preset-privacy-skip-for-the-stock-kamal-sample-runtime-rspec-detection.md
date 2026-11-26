@@ -1,0 +1,16 @@
+---
+id: decision-cdr-8
+title: 'CDR-0008: Rails preset: privacy skip for the stock Kamal sample, runtime rspec detection'
+date: '2026-11-25'
+status: proposed
+---
+
+# CDR-0008: Rails preset: privacy skip for the stock Kamal sample, runtime rspec detection
+
+Status: proposed
+
+**Context.** RV-18 added a Rails preset and ran it on real Rails 8.1 apps. Two choices go beyond the task text.
+**Decision.** (1) The preset adds `[privacy] skip_prefixes` for `.kamal/hooks/pre-deploy.sample`, which `rails new` writes with `git@github.com:` (read as an email), so a fresh app passes `check`. (2) rails-tool picks rspec at run time when `.rspec`, `spec/rails_helper.rb` or `rspec-rails` in Gemfile.lock is present, even beside `test/`.
+**Consequences.** (1) That path is never scanned, even if edited; alternatives were `allow_emails = ["git@github.com"]` (allowed everywhere) or teaching the scanner SSH remotes. (2) A half-migrated app runs only rspec and must edit `[commands] test`. Setup is a plain `bundle install` under CDR-0007 (coordinator's launch note, not a human choice).
+**Links.** RV-18, CDR-0007, framework/presets/rails.toml, framework/presets/rails/rails-tool, tests/test_rails_preset.py.
+**Acceptance.** Proposed by the coordinator 2026-11-25 at the RV-18 integration (unattended wave; RV-18 carries review-debt). Pending human review; (1) is the one to judge.

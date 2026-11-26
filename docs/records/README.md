@@ -24,6 +24,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0005: Install records a cleaned network origin URL as the lock source](cdr/0005-install-records-a-cleaned-network-origin-url-as-the-lock-source.md) (accepted)
 - [CDR-0006: Telemetry accepted stays a bool; first pass is accepted with zero corrections](cdr/0006-telemetry-accepted-stays-a-bool-first-pass-is-accepted-with-zero-corrections.md) (accepted)
 - [CDR-0007: Preset setup defaults: optional key, venv-only pip, non-frozen node install](cdr/0007-preset-setup-defaults-optional-key-venv-only-pip-non-frozen-node-install.md) (proposed; waiting on the human)
+- [CDR-0008: Rails preset: privacy skip for the stock Kamal sample, runtime rspec detection](cdr/0008-rails-preset-privacy-skip-for-the-stock-kamal-sample-runtime-rspec-detection.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -141,3 +142,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0111: Board and records conformance check advertised paths](cir/0111-board-and-records-conformance-check-advertised-paths.md)
 - [CIR-0112: Kickoff task wording says the agent leads and the human answers](cir/0112-kickoff-task-wording-says-the-agent-leads-and-the-human-answers.md)
 - [CIR-0113: followups sets the task type and names the source task](cir/0113-followups-sets-the-task-type-and-names-the-source-task.md)
+- [CIR-0114: Rails preset](cir/0114-rails-preset.md)

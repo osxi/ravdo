@@ -138,3 +138,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0108: Codex cache writes count in telemetry cost](cir/0108-codex-cache-writes-count-in-telemetry-cost.md)
 - [CIR-0109: Close-out refreshes derived outcomes for earlier merged tasks](cir/0109-close-out-refreshes-derived-outcomes-for-earlier-merged-tasks.md)
 - [CIR-0110: Handoff template Follow-ups example uses the followups bullet format](cir/0110-handoff-template-follow-ups-example-uses-the-followups-bullet-format.md)
+- [CIR-0111: Board and records conformance check advertised paths](cir/0111-board-and-records-conformance-check-advertised-paths.md)

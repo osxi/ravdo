@@ -1,10 +1,11 @@
 ---
 id: RV-160
 title: '[CORE-070] Refresh derived regressions for earlier merged tasks'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv160'
 created_date: '2026-11-25 04:54'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 03:53'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-82 (CIR-0082): post_merge_fixes and regression update only on 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 3): claude sonnet medium; starts after RV-166 merges.
+
+Launched rv160: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

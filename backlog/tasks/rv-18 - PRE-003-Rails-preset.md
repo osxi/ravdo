@@ -5,12 +5,11 @@ status: Done
 assignee:
   - '@rv18'
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-26 04:39'
+updated_date: '2026-11-26 17:48'
 labels:
   - P2
   - size-M
   - lane-presets
-  - review-debt
 milestone: m-6
 dependencies:
   - RV-16
@@ -61,6 +60,8 @@ Approved 2026-11-25 (batch of 12, wave 4): claude sonnet medium; after RV-120. H
 Launched rv18: provider claude, model sonnet, effort medium.
 
 2026-11-25 coordinator: merged (CHANGELOG conflict resolved by keeping both); check --full green. claude sonnet medium. Real runs on Ruby 4.0.10 / Rails 8.1 (minitest and rspec apps); screenshot not captured (Chromium libs need root, RV-183). Reachable: ravdo init in a Rails app selects the preset. review-debt: CDR-0008 privacy skip.
+
+2026-11-26: the human accepted CDR-0008 (skip stays until RV-186; bundle frozen via RV-185); review-debt removed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

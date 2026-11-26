@@ -1,0 +1,37 @@
+---
+id: RV-186
+title: '[CORE-075] Privacy scan reads git@host:path as a git remote, not an email'
+status: To Do
+assignee: []
+created_date: '2026-11-26 17:48'
+labels:
+  - P3
+  - size-S
+  - lane-core
+milestone: m-4
+dependencies: []
+priority: low
+type: feature
+ordinal: 183000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-18 (CDR-0008; human 2026-11-26): rails new writes git@github.com: into .kamal/hooks/pre-deploy.sample, so the Rails preset skips that path. The scanner should treat an SSH remote (git@host:owner/repo) as not an email for every project; then the Rails preset drops its skip_prefixes entry.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 An SSH remote such as git@github.com:owner/repo.git is not reported as an email while a real address still is
+- [ ] #2 The Rails preset has no privacy skip and a fresh rails new app still passes check
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

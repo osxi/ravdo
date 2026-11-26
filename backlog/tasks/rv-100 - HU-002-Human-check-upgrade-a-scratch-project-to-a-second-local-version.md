@@ -4,12 +4,11 @@ title: '[HU-002] Human check: upgrade a scratch project to a second local versio
 status: Done
 assignee: []
 created_date: '2026-11-01 15:56'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-11-26 17:48'
 labels:
   - P1
   - size-S
   - lane-human
-  - needs-decision
 milestone: m-2
 dependencies:
   - RV-4
@@ -52,6 +51,8 @@ Findings: (1) --force does not name the files it overwrites -> RV-106. (2) check
 Side finding: /tmp regrew 3,647 tmp* entries from full-check runs -> RV-105.
 
 RV-112 reconcile (2026-11-08): human check with no code: #1, #3 and #4 do not apply and stay unchecked on purpose; #2 the findings text passes the privacy scan; #5 RV-105, RV-106, RV-107 filed.
+
+2026-11-26: stale needs-decision label removed (human); no open question in the task.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

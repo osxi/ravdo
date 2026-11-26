@@ -4,12 +4,11 @@ title: '[HU-001] Human check: install into a scratch project and run a kickoff'
 status: Done
 assignee: []
 created_date: '2026-10-30 03:11'
-updated_date: '2026-11-09 01:26'
+updated_date: '2026-11-26 17:48'
 labels:
   - P1
   - size-M
   - lane-human
-  - needs-decision
 milestone: m-2
 dependencies:
   - RV-2
@@ -56,6 +55,8 @@ Findings:
 - The coordinator claimed rt-2/rt-3 as @claude-rt2/@claude-rt3 before launch, then needed a fix-up commit to match the worker names (@rt2/@rt3) that launch prints -> RV-124.
 - Upgrade step not repeated here: covered by RV-100 (Done 2026-11-01, findings in RV-106/RV-107).
 Dismissed: the kickoff tasks looked missing at first because the kickoff wasn't finished (user error, not a defect).
+
+2026-11-26: stale needs-decision label removed (human); no open question in the task.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

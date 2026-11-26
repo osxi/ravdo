@@ -5,12 +5,11 @@ status: Done
 assignee:
   - '@rv120'
 created_date: '2026-11-08 18:13'
-updated_date: '2026-11-26 03:47'
+updated_date: '2026-11-26 17:48'
 labels:
   - P3
   - size-S
   - lane-presets
-  - review-debt
 milestone: m-3
 dependencies: []
 priority: low
@@ -54,6 +53,8 @@ Approved 2026-11-25 (batch of 12, wave 1): claude sonnet medium.
 Launched rv120: provider claude, model sonnet, effort medium.
 
 2026-11-25 coordinator: merged, check --full green. claude sonnet medium. Reachable for new projects via init with python/node/rust/go preset, then ravdo setup. review-debt: judge CDR-0007 (proposed), mainly the non-frozen node install.
+
+2026-11-26: the human accepted CDR-0007 with an amendment (frozen install when a lockfile exists, RV-185); review-debt removed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

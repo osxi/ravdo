@@ -1,0 +1,37 @@
+---
+id: RV-185
+title: '[PRE-020] Node and Rails setup install frozen when a lockfile exists'
+status: To Do
+assignee: []
+created_date: '2026-11-26 17:48'
+labels:
+  - P2
+  - size-S
+  - lane-presets
+milestone: m-3
+dependencies: []
+priority: medium
+type: feature
+ordinal: 182000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-120 and RV-18 (CDR-0007, CDR-0008; human 2026-11-26): setup must not rewrite a committed lockfile and dirty a worker worktree. With a lockfile: npm ci, pnpm install --frozen-lockfile, yarn install --immutable (berry) or --frozen-lockfile (classic), bun install --frozen-lockfile, BUNDLE_FROZEN=true bundle install. Without one: the plain install as today.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 With a lockfile present, node-tool setup runs the manager's frozen install and rails-tool setup runs bundle install frozen
+- [ ] #2 Without a lockfile, both run the plain install and create one
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

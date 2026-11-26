@@ -18,12 +18,12 @@ ordinal: 183000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Follow-up from RV-18 (CDR-0008; human 2026-11-26): rails new writes git@github.com: into .kamal/hooks/pre-deploy.sample, so the Rails preset skips that path. The scanner should treat an SSH remote (git@host:owner/repo) as not an email for every project; then the Rails preset drops its skip_prefixes entry.
+Follow-up from RV-18 (CDR-0008; human 2026-11-26): rails new writes a GitHub SSH remote (user git, host github.com) into .kamal/hooks/pre-deploy.sample, so the Rails preset skips that path. The scanner should treat an SSH remote (user git, a host, a colon and owner/repo) as not an email for every project; then the Rails preset drops its skip_prefixes entry.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An SSH remote such as git@github.com:owner/repo.git is not reported as an email while a real address still is
+- [ ] #1 An SSH remote to github.com (user git, path owner/repo.git) is not reported as an email while a real address still is
 - [ ] #2 The Rails preset has no privacy skip and a fresh rails new app still passes check
 <!-- AC:END -->
 

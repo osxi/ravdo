@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` no longer denies a `grep` pattern for a quoted or escaped `*`, `?`, `[`
+  or `{`, such as `grep -E "/home/[^/]+" notes.txt`. Unquoted ones are still checked as paths. No
+  ravdo.toml key changed.
 - Workers: `worker approve` no longer allows a command whose shell expansion (`$VAR`, a brace list,
   a `~` after `=` or `:`) can hide a path outside the worktree; it escalates. Deny rules still deny.
   No ravdo.toml key changed.

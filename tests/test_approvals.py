@@ -238,6 +238,15 @@ class PolicyTest(unittest.TestCase):
             "grep --regexp /etc/x notes.txt",
             "grep -n '..' notes.txt",
             "git diff | grep /etc/x",
+            'grep -E "/home/[^/]+" notes.txt',  # RV-177: a quoted glob never expands
+            "grep '/etc/*' notes.txt",
+            'grep "/etc/pass?d" notes.txt',
+            r"grep /etc/\[p]asswd notes.txt",
+            'grep -e "/usr/{a}" notes.txt',
+            "grep -e'/etc/[x]' notes.txt",
+            "grep --regexp='/etc/x?' notes.txt",
+            'grep "/etc/\\[x]" notes.txt',
+            "git status && grep '/etc/[x]' notes.txt",
         ):
             self.assertEqual(verdict(command)["verdict"], "allow", command)
         self.assertEqual(verdict("grep /etc/x notes.txt", worktree="")["verdict"], "allow")
@@ -259,6 +268,18 @@ class PolicyTest(unittest.TestCase):
             "grep -r /etc/*",  # the shell can expand a pattern into files
             "grep /etc/pass?d",
             "grep /etc/[p]asswd",
+            'grep "/etc/"* notes.txt',  # one unquoted glob character is enough
+            "grep /etc/'pass'?d",
+            "grep '/etc/'[p]asswd",
+            r"grep '/etc/\'* notes.txt",
+            r'grep "a\"" /etc/*',
+            "grep '/home/[x]' /etc/passwd",
+            "grep -e '[x]' /etc/*",
+            "grep '/etc/[x]' notes.txt && grep /etc/*",
+            # on a line with a live expansion, quoting is not trusted
+            'grep "/etc/[$X]" notes.txt',
+            "grep '/etc/[x]' {a,b}",
+            "grep '/etc/[x]' $'y' notes.txt",
             "grep x < /etc/passwd",
             "POSIXLY_CORRECT=1 grep -f /etc/x notes.txt",
         ):

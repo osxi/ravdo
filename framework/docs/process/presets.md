@@ -114,8 +114,7 @@ detection takes precedence over Jest. Unconfigured tools skip with a note and ex
 The Rails helper picks rspec (`.rspec`, `spec/rails_helper.rb` or `rspec-rails` in
 `Gemfile.lock`) over `rails test`, and a `bin/` stub over `bundle exec`, when the command runs.
 Without rubocop, lint and format skip with a note. The Rails preset sets `run = "bin/dev"` and no
-`shot`: its project rules give a Playwright screenshot command to run against the started app. It
-skips the privacy scan for one stock file, `.kamal/hooks/pre-deploy.sample`.
+`shot`: its project rules give a Playwright screenshot command to run against the started app.
 
 Ravdo does not read the directory when it runs a command. `ravdo preset conformance` does check
 the "helper files" item: each `.ravdo/presets/<name>/<tool>` a command names must exist under the

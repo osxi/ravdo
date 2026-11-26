@@ -23,11 +23,6 @@ lint = "sh .ravdo/presets/rails/rails-tool lint"
 test = "sh .ravdo/presets/rails/rails-tool test"
 run = "bin/dev"
 
-# `rails new` writes this Kamal sample, whose `git@` remote prefix the scan reads as an email address.
-# Only the sample is skipped; the hooks a project adds are scanned.
-[privacy]
-skip_prefixes = [".kamal/hooks/pre-deploy.sample"]
-
 [board.roadmap_categories]
 FE = "front end"
 BE = "back end"

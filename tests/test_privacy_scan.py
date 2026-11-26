@@ -45,13 +45,38 @@ class TestScan(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(privacy_scan.main(ok), 0)
 
+    def scan(self, line: str) -> int:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return privacy_scan.main(self.repo("a.txt", line + "\n"))
+
+    def test_an_ssh_git_remote_is_not_an_email(self):
+        for line in (
+            "url = git@github.com:owner/repo.git",
+            'url.start_with?("git@github.com:")',
+            "url.delete_prefix('git@host.test:')",
+            "git@github.com:owner/one.git git@host.test:group/sub/two",
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(self.scan(line), 0)
+
+    def test_an_address_that_is_not_an_ssh_git_remote_is_still_reported(self):
+        for line in (
+            "git@corp.test",  # privacy-ok
+            "write to git@corp.test: today",  # privacy-ok
+            "git@corp.test:22",  # privacy-ok
+            "me@corp.test:owner/repo.git",  # privacy-ok
+            "legit@corp.test:owner/repo.git",  # privacy-ok
+            "git@github.com:owner/repo.git me@corp.test",  # privacy-ok
+            "a@example.com me@corp.test",  # privacy-ok
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(self.scan(line), 1)
+
     def test_lock_source_line_may_carry_an_ssh_user_but_nothing_else_in_the_lock(self):
         root = self.repo("lock.json", "")
         (root / ".ravdo").mkdir()
         (root / "lock.json").unlink()
-        text = (
-            '{\n  "source": "git@host.test:org/repo.git",\n  "x": "me@corp.test"\n}\n'  # privacy-ok
-        )
+        text = '{\n  "source": "ci@host.test:o/r.git",\n  "x": "me@corp.test"\n}\n'  # privacy-ok
         (root / ".ravdo/lock.json").write_text(text, encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(privacy_scan.main(root), 1)

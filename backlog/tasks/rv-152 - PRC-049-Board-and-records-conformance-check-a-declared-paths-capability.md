@@ -1,10 +1,11 @@
 ---
 id: RV-152
 title: '[PRC-049] Board and records conformance check a declared paths capability'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv152'
 created_date: '2026-11-25 03:14'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 03:52'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-148 (CDR-0004): conformance does not exercise paths.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 3): claude sonnet medium.
+
+Launched rv152: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

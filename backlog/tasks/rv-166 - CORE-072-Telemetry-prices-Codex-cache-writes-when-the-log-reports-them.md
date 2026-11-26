@@ -1,10 +1,11 @@
 ---
 id: RV-166
 title: '[CORE-072] Telemetry prices Codex cache writes when the log reports them'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv166'
 created_date: '2026-11-25 15:28'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-11-26 03:40'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-44 (CIR-0098): Codex logs cache_write_input_tokens; RV-44 reco
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-25 (batch of 12, wave 2): codex gpt-6.1-sol medium.
+
+Launched rv166: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

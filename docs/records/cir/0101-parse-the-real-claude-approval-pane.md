@@ -17,7 +17,7 @@ Status: done 2026-11-25 · Tasks: RV-116 · Decisions: none · Commits: f44fb60,
 
 **Deviations.** Scope grew mid-slice at the coordinator's request: the wait before the deny message and the ESCALATE wording. A command shown on several lines is never allowed automatically, since a pane cannot tell a wrapped line from a second command.
 
-**Discoveries and limits.** The real Claude layout: a `Tip:` line, the command between `╌` rules, four options including "switch to auto mode", and a bare `No` without an `(esc)` hotkey; a bare digit answers without Enter. Workers start in auto mode from the user's Claude config, so they rarely prompt; the coordinator switched the pane to manual mode with shift+tab. Even in manual mode, simple in-worktree commands (`python3 -c`, `touch`) ran without a prompt while Herdr briefly reported blocked. The first real prompt was answered by neither the coordinator nor ravdo before `worker approve` ran.
+**Discoveries and limits.** The real Claude layout: a `Tip:` line, the command between `╌` rules, four options including "switch to auto mode", and a bare `No` without an `(esc)` hotkey; a bare digit answers without Enter. Workers start in auto mode from the user's Claude config, so they rarely prompt; the coordinator switched the pane to manual mode with shift+tab. Even in manual mode, simple in-worktree commands (`python3 -c`, `touch`) ran without a prompt while Herdr briefly reported blocked. The first real prompt was most likely answered by the human, whose taps reached the rv116 pane while their SSH client was stuck; telemetry records human_intervention true.
 
 **Follow-ups** (task ids). RV-167, RV-168, RV-169, RV-170.
 

@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` no longer takes an old Codex `$ <command>` line further up the pane as
+  the command of a later prompt: only blank lines may separate it from the options. A Codex command
+  shown on several lines is no longer judged by its first line; the prompt escalates, even when a
+  deny rule would match, and only `--deny` answers it. No ravdo.toml key changed.
 - Workers: `worker approve --once` and `--always` are now refused on a prompt with no parsed
   command, such as an unrecognized prompt, so nothing unjudged is answered yes; `--deny` still
   answers it. No ravdo.toml key changed.

@@ -56,6 +56,11 @@ any unknown command escalates it, all allowed allows it. Defaults, in `approvals
   (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate.
 - **escalate, built in**: `$(...)`, backticks, `${...}`, heredocs, subshells, background `&`,
   unbalanced quotes, `git -C ...` and other git global options, `env` options.
+- **escalate, built in**: a line that would otherwise be allowed but holds a shell expansion that
+  can hide a path: `$VAR`, `$1`, `$'...'` and `$"..."` (also `$VAR` inside double quotes), an
+  unquoted brace list or sequence (`{a,b}`, `{a..c}`), or an unquoted `~` after `=` or `:`. Single
+  quotes and a backslash keep the text literal. A deny still denies, including a leading `~/...`
+  or a visible outside path.
 
 The guidance sent with a refusal names the command and the reason, and tells the worker to stay in
 the worktree, use `.ravdo/ravdo` and local git, and put the need under Follow-ups in its handoff.

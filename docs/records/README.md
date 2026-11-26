@@ -146,3 +146,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0114: Rails preset](cir/0114-rails-preset.md)
 - [CIR-0115: RV-180: union merge for the framework CHANGELOG](cir/0115-rv-180-union-merge-for-the-framework-changelog.md)
 - [CIR-0116: RV-47: SQLite board backend](cir/0116-rv-47-sqlite-board-backend.md)
+- [CIR-0117: RV-174: shell expansions escalate in worker approve](cir/0117-rv-174-shell-expansions-escalate-in-worker-approve.md)

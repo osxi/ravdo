@@ -113,6 +113,8 @@ GREP_FLAGS = set(
 )
 GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-count"}
 EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
+# The only redirects beside which a quoted glob is trusted.
+PLAIN_REDIRECT = re.compile(r"(?<![^ \t])2>(?:&1|/dev/null)(?![^ \t;|&])")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
@@ -350,12 +352,20 @@ def expansion(command: str) -> str:
 def live_globs(command: str) -> str:
     """`command` with each quoted or escaped `*`, `?`, `[` and `{` replaced by `_`.
 
-    A line with a live expansion is returned unchanged: its quoting is not trusted.
+    Quoting is not trusted, and the line is returned unchanged, when the policy may misread which
+    word `grep` gets as its pattern: a live expansion, a carriage return, a quoted or escaped
+    operator, or a redirect other than `2>&1` and `2>/dev/null`.
     """
-    if expansion(command):
+    bare = scan(command)[0]
+    pairs = list(zip(command, bare, strict=False))
+    if (
+        expansion(command)
+        or "\r" in command
+        or any(masked == "_" and char in "<>;|&" for char, masked in pairs)
+        or re.search(r"[<>]", PLAIN_REDIRECT.sub("", bare))
+    ):
         return command
-    pairs = zip(command, scan(command)[0], strict=False)
-    return "".join("_" if bare == "_" and EXPANDS.match(char) else char for char, bare in pairs)
+    return "".join("_" if masked == "_" and EXPANDS.match(char) else char for char, masked in pairs)
 
 
 def lex(line: str) -> list[str]:
@@ -414,6 +424,8 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
     if not words:
         return "escalate", "", "no command"
     skipped = grep_patterns(words) if words[0] == "grep" else set()
+    if tokens[0] != "grep":  # behind a prefix (`'X=1' grep`) bash may not run grep
+        skipped = {n for n in skipped if not EXPANDS.search(words[n])}
     arguments = [word for n, word in enumerate(words) if n and n not in skipped]
     for value in [*env, *arguments, *paths]:
         why = outside(value, worktree)

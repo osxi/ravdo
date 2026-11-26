@@ -1,0 +1,37 @@
+---
+id: RV-201
+title: '[EN-009] Run ravdo''s own ruff through uvx'
+status: To Do
+assignee: []
+created_date: '2026-11-26 23:17'
+labels:
+  - P3
+  - size-S
+  - lane-core
+milestone: m-4
+dependencies: []
+priority: low
+ordinal: 198000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Human 2026-11-26. Dev tooling only: ravdo stays stdlib-only at runtime and consuming projects never need uv. Removes the coordinator's export PATH=$HOME/.asdf/shims workaround for format. uv is not installed on this machine yet; first uvx run downloads ruff, so Codex workers need it cached.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 format and lint in ravdo.toml run a pinned ruff through uvx, with no asdf shims on PATH
+- [ ] #2 requirements-dev.txt is gone; setup and doctor no longer install or expect a pip ruff
+- [ ] #3 uv (MIT/Apache-2.0) is credited and passes the licensing allowlist
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

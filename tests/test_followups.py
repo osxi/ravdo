@@ -3,7 +3,7 @@ import io
 import unittest
 
 import support  # noqa: F401
-from ravdo import board, board_backend, config, followups
+from ravdo import board, board_backend, brief, config, followups
 from test_board_backend import REFERENCE, project
 
 GOOD = "- [PRC-900] First step | criterion: One command works | milestone: m-1 | labels: P3, size-S"
@@ -87,6 +87,16 @@ class FollowupsTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("no follow-up items", err)
         self.assertEqual(self.tasks(), {})
+
+    def test_template_follow_ups_example_is_accepted_by_dry_run_rules(self):
+        template = support.REPO / "framework" / "templates" / "handoff.md"
+        # The skeleton sits in a ```markdown fence; drop the fence lines to read it as a handoff.
+        lines = template.read_text(encoding="utf-8").splitlines()
+        skeleton = "\n".join(ln for ln in lines if not ln.lstrip().startswith("```"))
+        section = brief.handoff_section(skeleton, "Follow-ups")
+        items = followups.parse(section or "")
+        self.assertEqual(len(items), 1, "the template needs one bullet example")
+        self.assertEqual(followups.problems(items, {"m-4"}, set()), [])
 
     def test_usage_and_unreadable_file(self):
         err = io.StringIO()

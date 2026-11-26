@@ -1,10 +1,11 @@
 ---
 id: RV-185
 title: '[PRE-020] Node and Rails setup install frozen when a lockfile exists'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv185'
 created_date: '2026-11-26 17:48'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 18:44'
 labels:
   - P2
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-120 and RV-18 (CDR-0007, CDR-0008; human 2026-11-26): setup mu
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 2): claude sonnet medium. Human: worker may run bundle install / npm installs and rails new in its worktree (asdf ruby 4.0.10) to verify on a real app.
+
+Launched rv185: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -22,9 +22,9 @@ say explicitly if RED was not captured. Include relevant full suites.>
 <Choices made within scope, differences from the plan and reasons.>
 
 ## Follow-ups
-<One bullet per follow-up, which `ravdo followups <handoff>` files as a task:
-`- [PRC-040] Title | criterion: one observable result | milestone: m-4 | labels: P3, size-S`
-(`criterion:` may repeat; `labels:` is optional). Or "None".>
+<One bullet per follow-up, which `ravdo followups <handoff>` files as a task. Replace the example
+bullet with real follow-ups, or write "None.". `criterion:` may repeat; `labels:` is optional.>
+- [PRC-040] Title | criterion: one observable result | milestone: m-4 | labels: P3, size-S
 
 ## CDR candidates
 <Each choice, rationale, alternatives, consequences, evidence and affected task; or None.

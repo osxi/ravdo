@@ -94,6 +94,10 @@ The board is a backend too (ADR-0006). `[board] backend` in `ravdo.toml` picks i
 - A value with a `/`: a path to the executable, relative to the project root.
 - `"flat-files"` (bundled): the minimal reference backend, one JSON file per task under
   `board/tasks/`, no dependencies. Read `lib/ravdo/flat_files.py` before writing your own.
+- `"sqlite"` (bundled): the board in one SQLite database, `board/board.sqlite3`, with the Python
+  standard library only. The schema is versioned and migrates on open; `ravdo board export <dir>`
+  writes the board in the flat-files layout under `<dir>`. Read `lib/ravdo/sqlite_board.py`
+  before backing a board with a database.
 - `"cli-bridge"` (bundled): maps each verb to a command in `[board.cli]`, so any script or vendor
   CLI can be the board. See [Bring your own board](bring-your-own-board.md).
 

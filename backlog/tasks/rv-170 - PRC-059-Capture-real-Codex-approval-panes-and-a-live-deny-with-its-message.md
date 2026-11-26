@@ -1,0 +1,37 @@
+---
+id: RV-170
+title: '[PRC-059] Capture real Codex approval panes and a live deny with its message'
+status: To Do
+assignee: []
+created_date: '2026-11-26 00:39'
+labels:
+  - P2
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: medium
+type: chore
+ordinal: 167000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-116: only one Claude fixture is real; Codex fixtures are still hand-written. The wait-before-message fix in launcher_herdr.answer ran only against a fake Herdr. Simple in-worktree Claude commands (python3 -c, touch) ran without a prompt under manual mode while Herdr briefly reported blocked, so a deny needs a command Claude really prompts for (a pipe or heredoc did).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A real Codex approval pane is captured, scrubbed and used as a fixture
+- [ ] #2 A live worker approve --deny delivers its guidance message after the key on real Herdr
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

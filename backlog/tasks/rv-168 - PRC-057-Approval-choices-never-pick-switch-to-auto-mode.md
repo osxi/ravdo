@@ -1,0 +1,37 @@
+---
+id: RV-168
+title: '[PRC-057] Approval choices never pick switch to auto mode'
+status: To Do
+assignee: []
+created_date: '2026-11-26 00:39'
+updated_date: '2026-11-26 00:39'
+labels:
+  - P2
+  - size-S
+  - lane-process
+milestone: m-4
+dependencies: []
+priority: low
+type: bug
+ordinal: 165000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-116: the real Claude pane has '3. Yes, and switch to auto mode'; once/always must never choose it.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 on a pane whose only other yes option switches to auto mode, once and always return no option
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

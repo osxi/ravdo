@@ -1,10 +1,11 @@
 ---
 id: RV-181
 title: '[PRC-066] followups checks types against the board''s configured list'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv181'
 created_date: '2026-11-26 04:34'
-updated_date: '2026-11-26 18:34'
+updated_date: '2026-11-26 19:27'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-165.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 3): codex gpt-6.1-sol medium.
+
+Launched rv181: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

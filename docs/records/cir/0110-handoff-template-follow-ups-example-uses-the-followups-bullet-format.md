@@ -28,7 +28,7 @@ Status: done 2026-11-26 · Tasks: RV-164 · Decisions: none · Commits: f86740f
 
 **Discoveries and limits.** A test fixture in tests/test_brief.py still uses free-text Follow-ups; filed as a follow-up.
 
-**Follow-ups** (task ids). Filed by the coordinator from the handoff's Follow-ups section: the test_brief fixture item.
+**Follow-ups** (task ids). None filed: the proposed test_brief fixture change may undo a deliberate free-text case.
 
 ## Implementation notes (worker)
 

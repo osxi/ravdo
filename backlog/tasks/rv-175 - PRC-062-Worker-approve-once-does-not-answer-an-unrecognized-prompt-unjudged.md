@@ -1,11 +1,11 @@
 ---
 id: RV-175
 title: '[PRC-062] Worker approve once does not answer an unrecognized prompt unjudged'
-status: In Progress
+status: Done
 assignee:
   - '@rv175'
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 20:28'
+updated_date: '2026-11-26 20:38'
 labels:
   - P2
   - size-S
@@ -18,16 +18,16 @@ ordinal: 172000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `--once` on a prompt with no parsed command is refused or needs a second explicit flag
+- [x] #1 `--once` on a prompt with no parsed command is refused or needs a second explicit flag
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -37,3 +37,9 @@ Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium. Human: --once o
 
 Launched rv175: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0125. --once and --always are refused (exit 1, nothing sent) on a prompt with no parsed command; ESCALATE offers only --deny there (human 2026-11-26: refuse outright; --always added as the broader yes). Follow-ups RV-197, RV-198.
+<!-- SECTION:FINAL_SUMMARY:END -->

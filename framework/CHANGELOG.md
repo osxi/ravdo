@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` reads Claude's command from between the dashed rules instead of taking a
+  tip or description line as the command. Several lines there are never allowed automatically. The
+  Herdr launcher waits for the worker to leave blocked before sending the deny message, and a prompt
+  without a command is called folder-trust only when it is one. No ravdo.toml key changed.
 - Telemetry: marking a task Done (`backlog task edit -s Done`, or the board's status update) with no
   telemetry attempt on record prints the `telemetry coordinator <ID>` command. Advisory: the edit still
   succeeds and no ravdo.toml key changed.

@@ -12,6 +12,7 @@ from . import adapter, config, launcher
 
 SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
 SUBMIT_WAIT_MS = 10000  # one wait per attempt; `herdr()` stops a call at 15s
+UNBLOCK_WAIT_MS = 5000  # after an answer key, before the message
 REJECTED = re.compile(
     r"not supported|unsupported model|unknown model|invalid model|model .*not found"
     r"|unexpected argument|unrecognized (?:option|arguments?)|^\s*usage:",
@@ -256,12 +257,34 @@ def read(req):
     return {"text": done.stdout}
 
 
+def unblocked(name: str) -> bool:
+    """True once the answered prompt is gone; Herdr refuses a message to a blocked agent."""
+    done = herdr(
+        "agent",
+        "wait",
+        name,
+        "--until",
+        "working",
+        "--until",
+        "idle",
+        "--until",
+        "done",
+        "--timeout",
+        str(UNBLOCK_WAIT_MS),
+    )
+    return done.returncode == 0
+
+
 def answer(req):
     """One key press for the open prompt, then an optional message for the worker."""
     sent = herdr("agent", "send-keys", req["worker"], req["key"])
     if sent.returncode:
         raise RuntimeError(f"agent send-keys failed: {(sent.stderr or sent.stdout).strip()}")
     if req.get("message"):
+        if not unblocked(req["worker"]):
+            raise RuntimeError(
+                "key sent, but the message was not: the agent did not leave blocked in time"
+            )
         done = herdr("agent", "prompt", req["worker"], req["message"])
         if done.returncode:
             raise RuntimeError(

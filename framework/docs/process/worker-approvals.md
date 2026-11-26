@@ -64,7 +64,7 @@ prompt higher up is never answered). Box-drawing borders are ignored.
 
 | Shape | Recognized by | Keys |
 | --- | --- | --- |
-| Claude | `Bash command` header, command on the next line, description below | option number; `esc` to refuse |
+| Claude | `Bash command` header; command between the `╌` rules, description above them (`Tip:` lines ignored), or without rules command on the next line, description below. Several lines between the rules are never allowed | option number; to refuse, `esc` when the `No` option shows it, else its number |
 | Codex | `$ <command>` line and `Reason:` line | the `(y)`, `(p)` hotkeys; `esc` to refuse |
 | trust | "Do you trust ..." text | none: never answered |
 
@@ -93,4 +93,5 @@ launcher without them makes `worker approve` fail naming the missing verb; watch
 
 - `read` takes `{worker}` and returns `{text}`, the visible pane.
 - `answer` takes `{worker, key, message?}`, presses `key` (a character or `esc`) and then submits
-  `message` to the worker, and returns `{sent: true}`.
+  `message` to the worker, and returns `{sent: true}`. The Herdr launcher first waits up to 5s for
+  the worker to leave blocked; if it does not, the message is not sent and the verb fails.

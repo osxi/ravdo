@@ -1,0 +1,1 @@
+../../docs/records/cir/0120-rv-181-followups-checks-types-against-the-board-s-configured-list.md

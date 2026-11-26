@@ -1,10 +1,11 @@
 ---
 id: RV-116
 title: '[PRC-028] Replace hand-written approval-pane fixtures with captured real panes'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv116'
 created_date: '2026-11-04 22:28'
-updated_date: '2026-11-25 15:28'
+updated_date: '2026-11-26 00:19'
 labels:
   - P2
   - size-S
@@ -42,4 +43,6 @@ RV-104 fixtures are written from remembered Claude and Codex prompt text. Whethe
 Approved 2026-11-25: coordinator runs this live trial on the batch's real workers (RV-116 panes scrubbed and leak-scanned before commit; RV-135 on the RV-134 or RV-161 Codex worker).
 
 2026-11-25 batch: no worker hit an approval prompt in 15 launches (no BLOCKED event), so no real pane was captured. Left open; needs a run that deliberately triggers a prompt.
+
+Launched rv116: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

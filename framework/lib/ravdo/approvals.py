@@ -113,6 +113,9 @@ GREP_FLAGS = set(
 )
 GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-count"}
 EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
+DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
+# A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
+HIDDEN = re.compile(r"\{[^\s;&|<>()]*?(?:,|\.\.)[^\s;&|<>()]*?\}|[=:]~")
 GUIDANCE = (
     "The coordinator declined `{command}`: {reason}. Do not run it or an equivalent. Stay inside "
     "the worktree and use only {cli} and local git add, commit, status and diff; never push, add "
@@ -324,6 +327,32 @@ def split(command: str) -> list[list[str]] | None:
     return segments
 
 
+def expansion(command: str) -> str:
+    """The first text bash would expand into something the policy did not read, else ''."""
+    bare, quote, n = [], "", 0  # bare: the line with quoted and escaped text masked out
+    while n < len(command):
+        char, after = command[n], command[n + 1 : n + 2]
+        if quote != "'" and char == "$":
+            if DOLLAR.match(after) or (not quote and after in ("'", '"')):
+                return char + after
+        if char == "\\" and quote != "'":
+            bare.append("__")
+            n += 2
+            continue
+        if char == quote:
+            quote = ""
+        elif not quote and char in "'\"":
+            quote = char
+        elif not quote:
+            bare.append(char)
+            n += 1
+            continue
+        bare.append("_")
+        n += 1
+    found = HIDDEN.search("".join(bare))
+    return found[0] if found else ""
+
+
 def judge(settings_: dict, tokens: list[str], worktree: str) -> tuple[str, str, str]:
     """(verdict, rule, reason) for one simple command."""
     words, paths, skip = [], [], False
@@ -381,6 +410,10 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
         hit = next((r for r in results if r[0] == want), None)
         if hit:
             return {"verdict": hit[0], "rule": hit[1], "reason": hit[2]}
+    hidden = expansion(command)  # after the deny rules: an expansion never softens a deny
+    if hidden:
+        reason = f"the shell expansion `{hidden}` can hide a path"
+        return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))
     return {"verdict": "allow", "rule": rule, "reason": f"matches allow rule `{rule}`"}
 

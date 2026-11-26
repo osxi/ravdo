@@ -264,6 +264,67 @@ class PolicyTest(unittest.TestCase):
         ):
             self.assertEqual(verdict(command)["verdict"], "deny", command)
 
+    def test_an_expansion_that_can_hide_a_path_escalates(self):
+        for command in (
+            "cat {a,/etc/passwd}",
+            "cat $HOME/x",
+            'cat "$HOME/x"',
+            "cat $HOME/../x",
+            "cat $1",
+            "cat a > $OUT",
+            r"cat $'\057etc/passwd'",
+            'cat $"/etc/passwd"',
+            "cat $[1]",
+            "cat {a,'/etc/passwd'}",
+            "cat {a},/etc/passwd}",  # bash reads this as a list too
+            "cat {,/etc/passwd}",
+            "cat {a,~/x}",
+            "cat {.,.}./x",
+            "ls {a..c}",
+            "cat a=~/x",
+            "cat a=b:~/x",
+            "RAVDO_X=a:~/x .ravdo/ravdo check",
+            "RAVDO_JOBS=$N .ravdo/ravdo check",
+            "grep $PAT notes.txt",
+            "grep {x,/etc/passwd} notes.txt",
+            "git diff $REV",
+            "git status && cat $HOME/x",
+            "cat 'a' \"it's $HOME\"",
+        ):
+            out = verdict(command)
+            self.assertEqual(out["verdict"], "escalate", command)
+            self.assertIn("expansion", out["reason"], command)
+
+    def test_an_expansion_never_softens_a_deny(self):
+        for command in (
+            "git push $REMOTE",
+            "curl {a,b}",
+            "cat /etc/{passwd,group}",
+            "cat ../{a,b}",
+            "cat ~/x $Y",
+            "git status $X && git push",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "deny", command)
+
+    def test_text_the_shell_does_not_expand_stays_allowed(self):
+        for command in (
+            "sed -n '1,$p' notes.txt",
+            "grep -n 'foo$' notes.txt",
+            'grep -n "foo$" notes.txt',
+            "grep -n foo$ notes.txt",
+            "grep -E 'a{1,3}|$x' notes.txt",
+            "git commit -m 'fix: keep {a,b} and $HOME'",
+            r'git commit -m "price \$HOME"',
+            r"cat \$HOME",
+            r"cat \{a,b}",
+            "cat '{a,b}' {'a,b'} {a} {}",
+            "cat 'a=~/x'",
+            "git show HEAD@{1}",
+            "git log @{u}..HEAD",
+            "git diff HEAD~2",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "allow", command)
+
     def test_absolute_paths_escalate_when_the_worktree_is_unknown(self):
         self.assertEqual(verdict("cat /work/demo-wt/a", worktree="")["verdict"], "escalate")
         self.assertEqual(verdict("cat a.txt", worktree="")["verdict"], "allow")

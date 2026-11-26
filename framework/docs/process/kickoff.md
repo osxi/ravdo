@@ -3,8 +3,9 @@
 Reading tier: coordinator.
 
 Run this playbook when a person says “run the kickoff”. This is an agent-led conversation,
-not a CLI subcommand. After installation read `AGENTS.md`, `ravdo.toml`, the records index
-and applicable decisions; run `.ravdo/ravdo doctor` and `.ravdo/ravdo ready`.
+not a CLI subcommand: the agent leads (it asks, summarizes and drafts) and the human answers
+and accepts or amends each record. After installation read `AGENTS.md`, `ravdo.toml`, the
+records index and applicable decisions; run `.ravdo/ravdo doctor` and `.ravdo/ravdo ready`.
 Never silently contradict an accepted decision or claim a `lane-human` task.
 
 ## Shared working method

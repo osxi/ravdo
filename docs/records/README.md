@@ -156,4 +156,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0124: RV-177: a quoted grep glob is read as a pattern, not a path](cir/0124-rv-177-a-quoted-grep-glob-is-read-as-a-pattern-not-a-path.md)
 - [CIR-0125: RV-175: worker approve never answers yes to an unparsed prompt](cir/0125-rv-175-worker-approve-never-answers-yes-to-an-unparsed-prompt.md)
 - [CIR-0126: RV-176: a stale Codex command line does not name a later prompt's command](cir/0126-rv-176-a-stale-codex-command-line-does-not-name-a-later-prompt-s-command.md)
-- [CIR-0127: SSH URLs are recognized as git remotes by the privacy scan](cir/0127-ssh-urls-are-recognized-as-git-remotes-by-the-privacy-scan.md)
+- [CIR-0127: RV-192: SSH URLs are recognized as git remotes by the privacy scan](cir/0127-ssh-urls-are-recognized-as-git-remotes-by-the-privacy-scan.md)

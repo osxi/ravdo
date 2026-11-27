@@ -4,6 +4,8 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Privacy: the scan no longer reports the `git@host` of an `ssh://` git URL with an owner/repo
+  path as an email; another address on the same line is still reported. No ravdo.toml key changed.
 - Boards: a bundled `sqlite` board backend (stdlib `sqlite3`, `board/board.sqlite3`) with a
   versioned schema, atomic creates and `board export <dir>` / `board import <dir>` to and from the
   flat-files layout. Pick it with `ravdo init --board-backend sqlite` or `[board] backend =

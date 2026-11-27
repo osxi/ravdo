@@ -4,6 +4,7 @@ title: '[EN-010] Codex workers can run the pinned ruff through the uv cache'
 status: To Do
 assignee: []
 created_date: '2026-11-27 04:38'
+updated_date: '2026-11-27 22:28'
 labels:
   - P2
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-201: uvx needs to write ~/.cache/uv (lock), which a Codex sand
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-27 (batch of 12, wave 4): codex gpt-6.1-sol medium. Human: in-repo fix only (UV_CACHE_DIR at an ignored folder inside the worktree); do not change ~/.codex config. The slice itself is the live Codex proof.
+<!-- SECTION:NOTES:END -->

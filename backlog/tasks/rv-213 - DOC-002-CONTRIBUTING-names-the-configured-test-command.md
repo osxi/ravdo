@@ -4,6 +4,7 @@ title: '[DOC-002] CONTRIBUTING names the configured test command'
 status: To Do
 assignee: []
 created_date: '2026-11-27 04:17'
+updated_date: '2026-11-27 22:28'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-188.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-27 (batch of 12, wave 4): claude haiku medium.
+<!-- SECTION:NOTES:END -->

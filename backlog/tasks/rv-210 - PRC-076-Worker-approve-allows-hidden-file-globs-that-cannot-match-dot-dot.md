@@ -4,6 +4,7 @@ title: '[PRC-076] Worker approve allows hidden-file globs that cannot match dot-
 status: To Do
 assignee: []
 created_date: '2026-11-27 04:06'
+updated_date: '2026-11-27 22:28'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-189.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-27 (batch of 12, wave 1): claude sonnet medium. approvals.py: RV-205 runs after it.
+<!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: '[PRE-026] Python setup says when it cannot check uv.lock'
 status: To Do
 assignee: []
 created_date: '2026-11-27 03:53'
-updated_date: '2026-11-27 05:06'
+updated_date: '2026-11-27 22:28'
 labels:
   - P3
   - size-S
@@ -39,4 +39,6 @@ Follow-up from RV-190.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-26 human: keep the pip fallback and print that uv.lock was not used (do not fail).
+
+Approved 2026-11-27 (batch of 12, wave 1): claude sonnet medium. python-tool: RV-206 and RV-208 run after it.
 <!-- SECTION:NOTES:END -->

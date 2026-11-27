@@ -4,6 +4,7 @@ title: '[PRE-027] Locked setup covers uv and Cargo workspace members'
 status: To Do
 assignee: []
 created_date: '2026-11-27 03:53'
+updated_date: '2026-11-27 22:28'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-190.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-27 (batch of 12, wave 3): claude sonnet medium. After RV-206 (python-tool, rust-tool); Cargo via test stubs.
+<!-- SECTION:NOTES:END -->

@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-27 03:53'
+updated_date: '2026-11-27 22:28'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-190.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-27 (batch of 12, wave 2): claude sonnet medium. After RV-207 (python-tool); Cargo via test stubs.
+<!-- SECTION:NOTES:END -->

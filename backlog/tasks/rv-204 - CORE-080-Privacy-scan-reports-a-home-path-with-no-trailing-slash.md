@@ -4,6 +4,7 @@ title: '[CORE-080] Privacy scan reports a home path with no trailing slash'
 status: To Do
 assignee: []
 created_date: '2026-11-27 03:32'
+updated_date: '2026-11-27 22:28'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-193.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-27 (batch of 12, wave 3): codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

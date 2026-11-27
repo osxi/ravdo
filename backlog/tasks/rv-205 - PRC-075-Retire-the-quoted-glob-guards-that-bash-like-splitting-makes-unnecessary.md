@@ -3,10 +3,11 @@ id: RV-205
 title: >-
   [PRC-075] Retire the quoted-glob guards that bash-like splitting makes
   unnecessary
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv205'
 created_date: '2026-11-27 03:42'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-27 23:03'
 labels:
   - P3
   - size-S
@@ -42,4 +43,6 @@ Follow-up from RV-196: RV-177's guards in live_globs may now be unnecessary.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 2): claude sonnet high. After RV-210 (approvals.py). If the differential is unclear, keep the guard (escalate).
+
+Launched rv205: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

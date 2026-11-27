@@ -1,10 +1,11 @@
 ---
 id: RV-199
 title: '[PRC-073] A live Codex prompt shows only its own Reason line'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv199'
 created_date: '2026-11-26 20:47'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 04:23'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-176.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 4): claude sonnet medium. Runs after RV-197/198 (same approvals.py).
+
+Launched rv199: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

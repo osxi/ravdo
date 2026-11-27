@@ -1,10 +1,11 @@
 ---
 id: RV-196
 title: '[PRC-070] Worker approve splits a grep command the way bash does'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv196'
 created_date: '2026-11-26 20:28'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 02:58'
 labels:
   - P2
   - size-S
@@ -43,4 +44,6 @@ Follow-up from RV-177.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 1): claude sonnet medium. approvals.py: serial with RV-189, RV-197/198, RV-199.
+
+Launched rv196: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

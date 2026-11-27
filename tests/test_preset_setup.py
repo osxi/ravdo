@@ -15,6 +15,18 @@ FIXTURES = support.REPO / "tests" / "fixtures" / "presets"
 PIP_INSTALL = "-m pip --require-virtualenv install -r requirements-dev.txt"
 # A requirements file that asks for nothing, so a real pip run needs no network.
 NOTHING = "# no requirements\n"
+# Stands in for cargo in a workspace member whose root is one folder up, with a stale root
+# Cargo.lock: fetch --locked fails, a plain fetch rewrites it.
+MEMBER_CARGO = """#!/bin/sh
+if [ "$1" = locate-project ]; then
+	[ "$*" = "locate-project --workspace --message-format plain" ] || exit 2
+	echo "$(dirname "$PWD")/Cargo.toml"
+	exit 0
+fi
+echo "stub-cargo $*"
+case " $* " in *" --locked "*) exit 101 ;; esac
+echo rewritten >../Cargo.lock
+"""
 
 
 def pyproject(name, *deps):
@@ -54,6 +66,20 @@ class SetupCase(InstallTestCase):
     def uv_project(self, name):
         """A Python preset project locked by the real uv, offline: (folder, lockfile bytes)."""
         target = self.project(name, "--preset", "python")
+        (target / "pyproject.toml").write_text(pyproject("demo"))
+        return target, self.uv_lock(target)
+
+    def uv_workspace(self):
+        """A preset project that is a uv workspace member: (member, root, root lockfile bytes)."""
+        member = self.project("ws/demo", "--preset", "python")
+        root = member.parent
+        workspace = '[tool.uv.workspace]\nmembers = ["demo"]\n'
+        (root / "pyproject.toml").write_text(pyproject("root") + workspace)
+        (member / "pyproject.toml").write_text(pyproject("demo"))
+        return member, root, self.uv_lock(root)
+
+    def uv_lock(self, target):
+        """Lock the project in `target` with the real uv, offline: the lockfile bytes."""
         scratch = self.box.base / "uv-tmp"  # uv leaves lock files in TMPDIR
         scratch.mkdir()
         self.box.env.update(
@@ -63,11 +89,10 @@ class SetupCase(InstallTestCase):
             UV_PYTHON=sys._base_executable,
             UV_PYTHON_DOWNLOADS="never",
         )
-        (target / "pyproject.toml").write_text(pyproject("demo"))
         subprocess.run(
             ["uv", "lock"], cwd=target, env=self.box.env, check=True, capture_output=True
         )
-        return target, (target / "uv.lock").read_bytes()
+        return (target / "uv.lock").read_bytes()
 
     def make_stale(self, target):
         """Add a dependency to the manifest that the lockfile does not know."""
@@ -102,6 +127,34 @@ class PythonSetupTest(SetupCase):
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("`--locked`", done.stderr)
         self.assertEqual((target / "uv.lock").read_bytes(), lock)
+
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_in_a_member_fails_on_a_stale_root_lockfile_and_leaves_it_unchanged(self):
+        member, root, lock = self.uv_workspace()
+        self.setup_output(member)  # a lockfile that matches installs
+        self.assertEqual((root / "uv.lock").read_bytes(), lock)
+
+        self.make_stale(member)
+        done = self.box.ravdo(member, "setup")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("`--locked`", done.stderr)
+        self.assertEqual((root / "uv.lock").read_bytes(), lock)
+        self.assertFalse((member / "uv.lock").exists())
+
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_outside_the_members_still_installs_requirements(self):
+        member, root, _ = self.uv_workspace()
+        # Without a pyproject.toml, uv itself would answer with the workspace above.
+        plain = self.project("ws/plain", "--preset", "python")
+        outsider = self.project("ws/outsider", "--preset", "python")
+        (outsider / "pyproject.toml").write_text(pyproject("outsider"))
+        tool_only = self.project("ws/toolonly", "--preset", "python")
+        (tool_only / "pyproject.toml").write_text("[tool.ruff]\n")
+        self.box.env["PYTHON_TOOL_DRY"] = "1"
+        for target in (plain, outsider, tool_only):
+            with self.subTest(target.name):
+                (target / "requirements-dev.txt").write_text(NOTHING)
+                self.assertEqual(self.setup_output(target), f"python3 {PIP_INSTALL}")
 
     def test_requirements_dev_is_installed_into_a_virtual_environment_only(self):
         target = self.project("req", fixture="python", files={"requirements-dev.txt": NOTHING})
@@ -239,6 +292,39 @@ class RustGoSetupTest(SetupCase):
         self.stub("cargo")
         self.assertEqual(self.setup_output(target), "stub-cargo fetch --locked")
         self.assertEqual(self.setup_output(target, "--quiet"), "stub-cargo fetch --locked --quiet")
+
+    def cargo_member(self):
+        """A preset project that is a Cargo workspace member, with the stand-in cargo."""
+        member = self.project("cargo-ws/member", fixture="rust")
+        self.stub("cargo")
+        (self.box.base / "stub-bin" / "cargo").write_text(MEMBER_CARGO)
+        return member
+
+    def test_a_member_is_fetched_locked_and_leaves_a_stale_root_lock_unchanged(self):
+        member = self.cargo_member()
+        lock = member.parent / "Cargo.lock"
+        lock.write_text("# synthetic stale lockfile\n")
+        done = self.box.ravdo(member, "setup", "--quiet")
+        self.assertEqual(lock.read_text(), "# synthetic stale lockfile\n")
+        self.assertEqual(done.returncode, 101, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.strip(), "stub-cargo fetch --locked --quiet")
+
+    def test_a_member_of_a_workspace_without_a_lockfile_fetches_plainly(self):
+        member = self.cargo_member()
+        self.assertEqual(self.setup_output(member), "stub-cargo fetch")
+
+    def test_when_cargo_cannot_locate_the_workspace_it_fetches_plainly(self):
+        # As with --manifest-path in a folder that has no Cargo.toml.
+        target = self.project("nomanifest", "--preset", "rust")
+        self.stub("cargo")
+        (self.box.base / "stub-bin" / "cargo").write_text(
+            '#!/bin/sh\n[ "$1" != locate-project ] || { echo no manifest >&2; exit 101; }\n'
+            'echo "stub-cargo $*"\n'
+        )
+        done = self.box.ravdo(target, "setup", "--manifest-path", "sub/Cargo.toml")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.strip(), "stub-cargo fetch --manifest-path sub/Cargo.toml")
+        self.assertNotIn("no manifest", done.stderr)
 
     def test_cargo_failure_is_passed_through(self):
         target = self.project("cargofails", fixture="rust", files={"Cargo.lock": ""})

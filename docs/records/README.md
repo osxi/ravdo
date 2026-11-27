@@ -168,3 +168,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0136: RV-199: a live Codex prompt shows only its own Reason line](cir/0136-rv-199-a-live-codex-prompt-shows-only-its-own-reason-line.md)
 - [CIR-0137: RV-201: ravdo's own ruff runs through uvx](cir/0137-rv-201-ravdo-s-own-ruff-runs-through-uvx.md)
 - [CIR-0138: RV-207: Python setup says when it did not use uv.lock](cir/0138-rv-207-python-setup-says-when-it-did-not-use-uv-lock.md)
+- [CIR-0139: RV-202: init takes the project's changelog path](cir/0139-rv-202-init-takes-the-project-s-changelog-path.md)

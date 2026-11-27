@@ -6,9 +6,11 @@ contribute the way ravdo users work, so you also test the process.
 
 ## Set up
 
-You need git, [asdf](https://asdf-vm.com) (or mise), and a shell. `.tool-versions` pins Python and
-Node.js (Node.js is for the board). A new machine's system `python3` is usually too old (ravdo needs
-3.11+, and says so instead of crashing). First run:
+You need git, [asdf](https://asdf-vm.com) (or mise), [uv](https://docs.astral.sh/uv/), and a shell.
+`.tool-versions` pins Python and Node.js (Node.js is for the board). A new machine's system
+`python3` is often too old (ravdo needs 3.11+, and says so instead of crashing). Install uv with
+[Astral's standalone installer](https://docs.astral.sh/uv/getting-started/installation/), which puts
+`uv` and `uvx` in `~/.local/bin`; that folder must be on `PATH`. First run:
 
 ```sh
 asdf plugin add python
@@ -19,12 +21,13 @@ asdf install
 ```
 
 `asdf install` comes first because `.ravdo/ravdo` itself needs the pinned Python. `ravdo setup`
-runs `[commands].setup` from `ravdo.toml`: it repeats `asdf install` (harmless) and installs
-`requirements-dev.txt` into that Python. Run it again in each new worktree. Without asdf, install
-Python 3.11+ and run `python3 -m pip install -r requirements-dev.txt` yourself. `doctor` ends with a
-`fix:` line naming `ravdo setup` when ruff is missing.
+runs `[commands].setup` from `ravdo.toml`: it repeats `asdf install` (harmless) and runs the pinned
+ruff once through `uvx`, which downloads it into uv's cache the first time. The cache is shared by
+all worktrees. Without asdf, install Python 3.11+ and uv; `format` and `lint` then work without a
+setup step. `doctor` reports `missing commands.lint: uvx` when `uvx` is not on `PATH`.
 
-Ruff is a development dependency of this repository only; consuming projects need just Python.
+Ruff and uv are development tools of this repository only. ravdo uses only the standard library at
+runtime, and consuming projects never need uv. Credits are in `CREDITS.md`.
 
 ## Find work
 
@@ -82,9 +85,9 @@ The README quickstart is tested: `tests/test_readme.py` runs every `.ravdo/ravdo
 
 `format` uses Ruff's formatter; `lint` and the check gate run Ruff's E/F/W/I/B/UP rules.
 To apply safe lint fixes, run `.ravdo/ravdo lint --fix`, then format again.
-Ruff is a development dependency of this repository only. Consuming projects still need only
-Python and choose their own lint and format commands. In self mode, `doctor` reports whether Ruff
-is available as information; a missing development tool does not make doctor fail.
+Both run `uvx ruff@<version>`, pinned in `ravdo.toml [commands]`; to move the pin, change it in
+`setup`, `format` and `lint` together (a test holds them equal). Consuming projects choose their own
+lint and format commands. A missing development tool does not make `doctor` fail.
 
 GitHub Actions runs the full check on Python 3.11–3.14. The configured test command is
 `python3 -m unittest discover -s tests`; it includes the installation e2e tests. The check

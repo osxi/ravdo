@@ -1,7 +1,6 @@
 """`ravdo doctor`: tools, configuration, plugins and overrides."""
 
 import argparse
-import importlib.util
 import shutil
 import sys
 
@@ -60,9 +59,6 @@ def main(
     integrity_report(cfg, line, offline=offline)
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
-        status = "available" if ruff_available() else "not installed"
-        print(f"info    ruff {status} (dev-only; requirements-dev.txt)")
-    setup_hint(cfg)
     print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
     return 1 if bad else 0
 
@@ -75,18 +71,6 @@ def integrity_report(cfg: config.Config, line, *, offline: bool = False) -> None
     doctor_checks.tool_lines(cfg)
     if not offline:
         doctor_checks.release_lines(cfg)
-
-
-def ruff_available() -> bool:
-    return importlib.util.find_spec("ruff") is not None
-
-
-def setup_hint(cfg: config.Config) -> None:
-    """Point at `ravdo setup` when it is configured and a command needs ruff that is missing."""
-    commands = cfg.get("commands", default={})
-    uses_ruff = any("ruff" in v for v in commands.values() if isinstance(v, str))
-    if commands.get("setup") and uses_ruff and not ruff_available():
-        print("fix: .ravdo/ravdo setup")
 
 
 def backend_lines(cfg: config.Config) -> None:

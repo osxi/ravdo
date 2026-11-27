@@ -4,6 +4,7 @@ import ast
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -99,45 +100,84 @@ class SetupCommandTest(unittest.TestCase):
 
     def test_this_repo_defines_setup(self):
         cfg = config.load(support.REPO)
-        self.assertEqual(
-            cfg.get("commands", "setup"),
-            "asdf install && python3 -m pip install -r requirements-dev.txt",
+        self.assertRegex(
+            cfg.get("commands", "setup"), r"^asdf install && uvx ruff@\d+\.\d+\.\d+ --version$"
         )
 
 
-class DoctorSetupHintTest(unittest.TestCase):
-    HINT = "fix: .ravdo/ravdo setup"
+class RepoRuffTest(unittest.TestCase):
+    """ravdo's own ruff is a pinned uvx run; nothing installs it with pip."""
 
-    def report(self, commands: dict, ruff_present: bool):
+    PIN = r"\d+\.\d+\.\d+"
+
+    def command(self, name: str) -> str:
+        return config.load(support.REPO).get("commands", name)
+
+    def test_format_and_lint_run_a_pinned_ruff_through_uvx(self):
+        self.assertRegex(self.command("format"), rf"^uvx ruff@{self.PIN} format ")
+        self.assertRegex(self.command("lint"), rf"^uvx ruff@{self.PIN} check ")
+
+    def test_every_command_pins_the_same_ruff(self):
+        commands = " ".join(self.command(name) for name in ("setup", "format", "lint"))
+        pins = re.findall(r"\bruff(\S*)", commands)
+        self.assertEqual(len(pins), 3, commands)
+        self.assertEqual(len(set(pins)), 1, commands)
+        self.assertRegex(pins[0], rf"^@{self.PIN}$")
+
+    def test_no_pip_requirements_file_remains(self):
+        self.assertFalse((support.REPO / "requirements-dev.txt").exists())
+        workflow = (support.REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertNotIn("requirements-dev", workflow)
+        self.assertRegex(workflow, rf"pip install uv=={self.PIN}")
+
+    def test_uv_and_ruff_are_credited_under_allowed_licenses(self):
+        licensing = config.load(support.REPO).get("licensing")
+        credits = support.REPO / licensing["credits"]
+        self.assertTrue(credits.is_file(), credits.name)
+        lines = credits.read_text(encoding="utf-8").splitlines()
+        for tool, names in (("uv", ("MIT", "Apache-2.0")), ("ruff", ("MIT",))):
+            with self.subTest(tool=tool):
+                entry = [line for line in lines if line.startswith(f"- {tool},")]
+                self.assertEqual(len(entry), 1, lines)
+                self.assertIn(f"https://github.com/astral-sh/{tool}", entry[0])
+                for name in names:
+                    self.assertIn(name, entry[0])
+                    self.assertIn(name, licensing["allowlist"])
+
+
+class DoctorRuffTest(unittest.TestCase):
+    """Doctor sees ruff only as part of a configured command; it expects no pip install."""
+
+    COMMANDS = {"setup": "true", "format": "uvx ruff@1.2.3 format ."}
+
+    def report(self, uvx_found: bool):
         root = support.mkdtemp()
         (root / ".ravdo").mkdir()
         data = config.merge(config.DEFAULTS, {"project": {"name": "synthetic"}})
-        cfg = config.Config(root, config.merge(data, {"commands": commands}))
+        cfg = config.Config(root, config.merge(data, {"commands": self.COMMANDS}))
         output = io.StringIO()
         with (
             contextlib.redirect_stdout(output),
-            patch.object(doctor.shutil, "which", return_value="tool"),
-            patch.object(doctor, "ruff_available", return_value=ruff_present),
+            patch.object(
+                doctor.shutil,
+                "which",
+                side_effect=lambda exe: None if exe == "uvx" and not uvx_found else "tool",
+            ),
+            patch("importlib.util.find_spec", return_value=None),
         ):
-            rc = doctor.main(cfg)
+            rc = doctor.main(cfg, args=["--offline"])
         return rc, output.getvalue()
 
-    def test_hint_when_setup_is_configured_and_ruff_is_missing(self):
-        rc, out = self.report({"setup": "true", "format": "python3 -m ruff format ."}, False)
-        self.assertIn(self.HINT, out)
+    def test_no_setup_hint_without_a_pip_ruff(self):
+        rc, out = self.report(uvx_found=True)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok      commands.format: uvx", out)
+        self.assertNotIn("fix:", out)
+
+    def test_missing_uvx_is_reported_without_failing_doctor(self):
+        rc, out = self.report(uvx_found=False)
         self.assertEqual(rc, 0, out)  # a missing dev tool is not a doctor problem
-
-    def test_no_hint_when_ruff_is_present(self):
-        _, out = self.report({"setup": "true", "format": "python3 -m ruff format ."}, True)
-        self.assertNotIn(self.HINT, out)
-
-    def test_no_hint_without_a_setup_command(self):
-        _, out = self.report({"format": "python3 -m ruff format ."}, False)
-        self.assertNotIn(self.HINT, out)
-
-    def test_no_hint_when_no_command_uses_ruff(self):
-        _, out = self.report({"setup": "true", "format": "black ."}, False)
-        self.assertNotIn(self.HINT, out)
+        self.assertIn("missing commands.format: uvx", out)
 
 
 if __name__ == "__main__":

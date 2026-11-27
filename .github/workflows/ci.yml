@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install development tools
-        run: python3 -m pip install -r requirements-dev.txt
+      - name: Install uv (runs the pinned ruff through uvx)
+        run: python3 -m pip install uv==0.13.10
       - name: Unit tests, installation e2e, privacy scan and leak check
         run: .ravdo/ravdo check --full --jobs 4

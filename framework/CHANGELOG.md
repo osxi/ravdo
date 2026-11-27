@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Doctor: it no longer looks for a pip-installed ruff. The self-mode `ruff` info line and the
+  `fix: .ravdo/ravdo setup` hint (printed when a command named ruff and the Python module was
+  missing) are gone; a configured command whose program is not on `PATH` is still reported as
+  `missing`. ravdo's own repository now runs a pinned ruff through `uvx`; consuming projects do not
+  need uv. No ravdo.toml key changed.
 - CLI: `test --help` and `test -h` print test usage and exit successfully without starting the
   project's test command. No ravdo.toml key changed.
 - Presets: `setup` in the `python` and `rust` presets now uses the locked mode when a lockfile

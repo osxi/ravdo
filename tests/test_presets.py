@@ -198,6 +198,12 @@ class TomlWriteTest(unittest.TestCase):
         self.assertEqual(parsed["hot"], data["hot"])
         self.assertNotIn("empty", parsed)
 
+    def test_round_trips_characters_beyond_the_basic_plane(self):
+        # TOML rejects the surrogate pair JSON writes for them.
+        text = "\U0001f4dd \\ud83d \u00e9 \x7f \n"
+        data = {"a": {"s": text, "l": [text, 1, True], text: "key"}}
+        self.assertEqual(tomllib.loads(tomlwrite.dumps(data)), data)
+
 
 class InitIntegrationTest(InstallTestCase):
     def toml(self, target):

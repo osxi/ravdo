@@ -122,7 +122,8 @@ def _allowlist(value: str) -> list[str]:
 
 def _changelog(value: str) -> str:
     path = "" if value == "" else gitattributes.normalize(value)
-    if path is None:
+    # surrogates: bytes of an argument that is not UTF-8, which no file ravdo writes can hold
+    if path is None or any("\ud800" <= c <= "\udfff" for c in path):
         raise BadAnswer(
             f'changelog {value!r} must be a file path inside the project, or "" for none'
         )

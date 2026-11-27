@@ -187,6 +187,16 @@ class InitTest(InstallTestCase):
             out = self.box.git(target, "check-attr", "--cached", "merge", "--", path)
             self.assertEqual(out.strip().rpartition(": ")[2], attr, path)
 
+    def test_a_changelog_name_beyond_the_basic_plane_installs(self):
+        target = self.box.base / "wide"
+        path = "notes-\U0001f4dd.md"
+        self.install_ok(target, "--yes", "--changelog", path)
+        self.assert_installed(target)
+        data = tomllib.loads((target / "ravdo.toml").read_text(encoding="utf-8"))
+        self.assertEqual(data["project"]["changelog"], path)
+        out = self.box.git(target, "check-attr", "--cached", "merge", "--", path)
+        self.assertEqual(out.strip().rpartition(": ")[2], "union")
+
     def test_an_empty_changelog_flag_records_the_opt_out_and_writes_no_rule(self):
         target = self.box.base / "none"
         self.install_ok(target, "--yes", "--changelog", "")
@@ -201,7 +211,9 @@ class InitTest(InstallTestCase):
         self.assertNotIn("changelog", data["project"])
 
     def test_an_unusable_changelog_flag_is_refused_before_anything_is_written(self):
-        for number, bad in enumerate(("../NEWS.md", "/etc/NEWS.md", "docs/", ".", "a\nb.md")):
+        # the last one is how a byte that is not UTF-8 arrives in an argument
+        paths = ("../NEWS.md", "/etc/NEWS.md", "docs/", ".", "a\nb.md", "\udcff.md")
+        for number, bad in enumerate(paths):
             with self.subTest(bad=bad):
                 target = self.box.base / f"bad-{number}"
                 done = self.box.install(target, "--yes", "--changelog", bad)

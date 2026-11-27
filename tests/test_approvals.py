@@ -64,6 +64,15 @@ def stale_codex_pane(between="", question="Would you like to make the following 
     return f"{old}{between}  {question}\n\n{options}"
 
 
+def two_codex_blocks(old="  Reason: Old reason\n\n", between=None, live=""):
+    """Synthetic: an older Codex block above a live `git add x` one. `live` is the lines between
+    the live question and its command; `between` follows the old command (default: old options)."""
+    run = "  Would you like to run the following command?\n\n"
+    options = "› 1. Yes, proceed (y)\n  2. No (esc)\n\n"
+    between = options if between is None else between
+    return f"{run}{old}  $ git status\n\n{between}{run}{live}  $ git add x\n\n{options}"
+
+
 def verdict(command, cfg=None, worktree=WT):
     return approvals.classify(cfg or config.Config(Path("/x"), {}), command, worktree)
 
@@ -176,6 +185,36 @@ class ParseTest(unittest.TestCase):
             self.assertEqual((p.shape, p.command, p.reason), ("other", "", ""), name)
             out = approvals.assess(config.Config(Path("/x"), {}), p, WT)
             self.assertEqual(out["verdict"], "escalate", name)
+
+    def test_a_live_codex_prompt_takes_its_own_reason_line(self):
+        wrapped = "  Reason: New reason that a narrow\n  pane wraps\n\n"
+        for name, live, want in (
+            ("one line", "  Reason: New reason\n\n", "New reason"),
+            ("wrapped", wrapped, "New reason that a narrow"),
+            ("more lines", "  Reason: New reason\n\n  Permission rule: x\n\n", "New reason"),
+        ):
+            p = approvals.parse(two_codex_blocks(live=live))
+            self.assertEqual((p.command, p.reason), ("git add x", want), name)
+
+    def test_a_live_codex_prompt_without_a_reason_has_none(self):
+        stray = "  Reason: Old reason\n\n"
+        options = "› 1. Yes, proceed (y)\n  2. No (esc)\n\n"
+        for name, text in {
+            "old options": two_codex_blocks(),
+            "agent output": two_codex_blocks(between="● Ran git status.\n\n"),
+            "nothing between": two_codex_blocks(between=""),
+            "old edit prompt": two_codex_blocks().replace("  $ git status\n\n", ""),
+            "old command only": f"{stray}  $ git status\n\n  $ git add x\n\n{options}",
+            "question only": f"{stray}  Would you like to run it?\n\n  $ git add x\n\n{options}",
+            "frame only": f"{stray}╭{'─' * 40}╮\n  $ git add x\n\n{options}",
+        }.items():
+            p = approvals.parse(text)
+            self.assertEqual((p.command, p.reason), ("git add x", ""), name)
+
+    def test_a_stale_codex_reason_does_not_deny_the_live_command(self):
+        p = approvals.parse(two_codex_blocks(old="  Reason: git push\n\n"))
+        out = approvals.assess(config.Config(Path("/x"), {}), p, WT)
+        self.assertEqual(out["verdict"], "allow")
 
     def test_a_codex_command_followed_by_more_text_is_not_parsed(self):
         text = pane("codex-git-add.txt").replace("x.py\n", "x.py\n  && git push\n")

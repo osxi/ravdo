@@ -93,7 +93,7 @@ prompt higher up is never answered). Box-drawing borders are ignored.
 | Shape | Recognized by | Keys |
 | --- | --- | --- |
 | Claude | `Bash command` header; command between the `╌` rules, description above them (`Tip:` lines ignored), or without rules command on the next line, description below. Several lines between the rules are never allowed | option number; to refuse, `esc` when the `No` option shows it, else its number |
-| Codex | `$ <command>` line, only blank lines before the options, and `Reason:` line | the `(y)`, `(p)` hotkeys; `esc` to refuse |
+| Codex | `$ <command>` line, only blank lines before the options, and the live prompt's `Reason:` line | the `(y)`, `(p)` hotkeys; `esc` to refuse |
 | trust | "Do you trust ..." text | none: never answered |
 
 The policy judges the command line. Claude's description line is also scanned and a deny rule match
@@ -107,6 +107,10 @@ A Codex `$` line names the command only when nothing but blank lines separates i
 so an old one further up names nothing. A command shown on several lines is therefore not parsed:
 the prompt escalates as unrecognized, even when a deny rule would match, and only `--deny` can
 answer it from here.
+
+The Codex `Reason:` line is the nearest one above that `$` line. There is none when another `$`
+line, a "Would you like to ..." question, an earlier option, unindented `●` output or a new prompt
+frame comes first, so an older block's reason is neither shown nor judged.
 
 ## BLOCKED event
 

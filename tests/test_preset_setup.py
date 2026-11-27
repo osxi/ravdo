@@ -106,18 +106,42 @@ class PythonSetupTest(SetupCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("no uv.lock or requirements-dev.txt; setup skipped", done.stderr)
 
-    def test_uv_lock_without_uv_or_requirements_fails_clearly(self):
-        target = self.project("nouv", "--preset", "python", files={"uv.lock": ""})
+    def setup_without_uv(self, target, **stubs):
+        """Run the wrapper with a PATH that holds grep and the given stubs, so no uv."""
         tools = self.box.base / "only-bin"
         tools.mkdir()
         (tools / "grep").symlink_to(shutil.which("grep"))
-        done = subprocess.run(
+        for tool, script in stubs.items():
+            (tools / tool).write_text(f"#!/bin/sh\n{script}\n")
+            (tools / tool).chmod(0o755)
+        return subprocess.run(
             [shutil.which("sh"), ".ravdo/presets/python/python-tool", "setup"],
             cwd=target,
             env={"PATH": str(tools)},
             capture_output=True,
             text=True,
         )
+
+    def test_uv_lock_without_uv_installs_requirements_and_says_the_lock_was_not_used(self):
+        files = {"uv.lock": "synthetic\n", "requirements-dev.txt": NOTHING}
+        target = self.project("pipfallback", "--preset", "python", files=files)
+        done = self.setup_without_uv(target, python3='echo "stub-python3 $*"')
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.strip(), f"stub-python3 {PIP_INSTALL}")
+        self.assertIn("uv.lock was not used", done.stderr)
+        self.assertEqual((target / "uv.lock").read_text(), "synthetic\n")
+
+    def test_requirements_without_uv_lock_does_not_mention_it(self):
+        target = self.project(
+            "piponly", "--preset", "python", files={"requirements-dev.txt": NOTHING}
+        )
+        done = self.setup_without_uv(target, python3='echo "stub-python3 $*"')
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("uv.lock", done.stderr)
+
+    def test_uv_lock_without_uv_or_requirements_fails_clearly(self):
+        target = self.project("nouv", "--preset", "python", files={"uv.lock": ""})
+        done = self.setup_without_uv(target)
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("uv.lock found but uv is not on PATH", done.stderr)
 

@@ -231,7 +231,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | K-09 | Ignored local-file pattern for permission files | done: `*.local.*` in the ignore block |
 | K-10 | Hosted workflow runs check and export on push to main, skipped for backlog and docs paths | RV-22, RV-80 |
 | K-11 | Leak check against source-project words | RV-22 |
-| K-12 | Tool versions and dev requirements pinned | done: `requirements-dev.txt`, backlog pin |
+| K-12 | Tool versions and dev requirements pinned | done: `.tool-versions`, `uvx ruff@<version>` in `ravdo.toml [commands]`, backlog pin |
 
 ## Replaceable parts (added beyond the source)
 

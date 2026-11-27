@@ -11,6 +11,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   coordinator declined an unrecognized prompt, not an empty command, and the `ESCALATE` line for a
   folder-trust prompt points to the worker's pane instead of suggesting `--deny`, which was always
   refused. No ravdo.toml key changed.
+- Doctor: the `fix: .ravdo/ravdo setup` hint for a missing ruff Python module now appears only
+  when a configured command runs ruff as a module (`-m ruff`), no longer for any command that names
+  ruff, such as `uvx ruff@<version>` or a `ruff` program. The self-mode `ruff` info line is gone.
+  ravdo's own repository now runs a pinned ruff through `uvx`; consuming projects do not need uv.
+  No ravdo.toml key changed.
 - CLI: `test --help` and `test -h` print test usage and exit successfully without starting the
   project's test command. No ravdo.toml key changed.
 - Presets: `setup` in the `python` and `rust` presets now uses the locked mode when a lockfile

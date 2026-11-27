@@ -2,6 +2,7 @@
 
 import argparse
 import importlib.util
+import re
 import shutil
 import sys
 
@@ -60,8 +61,6 @@ def main(
     integrity_report(cfg, line, offline=offline)
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
-        status = "available" if ruff_available() else "not installed"
-        print(f"info    ruff {status} (dev-only; requirements-dev.txt)")
     setup_hint(cfg)
     print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
     return 1 if bad else 0
@@ -82,10 +81,12 @@ def ruff_available() -> bool:
 
 
 def setup_hint(cfg: config.Config) -> None:
-    """Point at `ravdo setup` when it is configured and a command needs ruff that is missing."""
+    """Point at `ravdo setup` when it is configured and a command runs a missing ruff module."""
     commands = cfg.get("commands", default={})
-    uses_ruff = any("ruff" in v for v in commands.values() if isinstance(v, str))
-    if commands.get("setup") and uses_ruff and not ruff_available():
+    runs_module = any(
+        re.search(r"(?<!\S)-m\s*ruff(?![\w-])", v) for v in commands.values() if isinstance(v, str)
+    )
+    if commands.get("setup") and runs_module and not ruff_available():
         print("fix: .ravdo/ravdo setup")
 
 

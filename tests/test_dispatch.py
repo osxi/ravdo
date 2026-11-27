@@ -341,29 +341,20 @@ class ConfigJsonTest(CliRun):
 
 
 class DoctorPluginLineTest(unittest.TestCase):
-    def test_self_mode_reports_ruff_as_optional_developer_tool(self):
-        root = project('[ravdo]\nmode = "self"\n[project]\nname = "demo"\n')
-        (root / ".ravdo").mkdir()
-        for available in (True, False):
-            with (
-                self.subTest(available=available),
-                patch("importlib.util.find_spec", return_value=object() if available else None),
-            ):
+    def test_doctor_without_a_ruff_module_command_neither_probes_nor_reports_ruff(self):
+        installed = '[project]\nname = "demo"\n'
+        for mode, toml in (
+            ("self", '[ravdo]\nmode = "self"\n' + installed),
+            ("installed", installed),
+        ):
+            root = project(toml)
+            (root / ".ravdo").mkdir()
+            with self.subTest(mode=mode), patch("importlib.util.find_spec") as probe:
                 rc, out = self.doctor(root)
                 self.assertEqual(rc, 0, out)
-                self.assertIn("info    ruff", out)
-                self.assertIn("available" if available else "not installed", out)
-                self.assertIn("dev-only; requirements-dev.txt", out)
+                self.assertNotIn("ruff", out)
                 self.assertIn("doctor: clean", out)
-
-    def test_installed_projects_do_not_probe_or_report_ruff(self):
-        root = project()
-        (root / ".ravdo").mkdir()
-        with patch("importlib.util.find_spec") as probe:
-            rc, out = self.doctor(root)
-        self.assertEqual(rc, 0, out)
-        self.assertNotIn("ruff", out)
-        probe.assert_not_called()
+                probe.assert_not_called()
 
     def doctor(self, root: Path) -> tuple[int, str]:
         cfg = config.load(root)

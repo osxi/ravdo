@@ -1,10 +1,11 @@
 ---
 id: RV-187
 title: '[PRC-067] Ship the union rule to new and upgraded ravdo projects'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv187'
 created_date: '2026-11-26 18:43'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 02:58'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-180.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 1): claude sonnet medium.
+
+Launched rv187: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

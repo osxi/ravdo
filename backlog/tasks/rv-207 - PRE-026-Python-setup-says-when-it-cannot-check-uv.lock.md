@@ -1,11 +1,11 @@
 ---
 id: RV-207
 title: '[PRE-026] Python setup says when it cannot check uv.lock'
-status: In Progress
+status: Done
 assignee:
   - '@rv207'
 created_date: '2026-11-27 03:53'
-updated_date: '2026-11-27 22:29'
+updated_date: '2026-11-27 22:42'
 labels:
   - P3
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-190.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 with uv.lock, requirements-dev.txt and no uv, setup installs with pip, exits zero and prints that uv.lock was not used
+- [x] #1 with uv.lock, requirements-dev.txt and no uv, setup installs with pip, exits zero and prints that uv.lock was not used
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Approved 2026-11-27 (batch of 12, wave 1): claude sonnet medium. python-tool: RV
 
 Launched rv207: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0138 (docs/records/cir/0138-rv-207-python-setup-says-when-it-did-not-use-uv-lock.md). Follow-up RV-215.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,0 +1,1 @@
+../../docs/records/cir/0138-rv-207-python-setup-says-when-it-did-not-use-uv-lock.md

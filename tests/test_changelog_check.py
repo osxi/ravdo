@@ -3,11 +3,13 @@ and the `changelog` step of `check` in a project that gets the union rule (RV-21
 
 import contextlib
 import io
+import os
 import subprocess
 import unittest
+from unittest import mock
 
 import support
-from ravdo import check, config
+from ravdo import changelog_check, check, config
 from test_changelog_merge import CHANGELOG, ENTRY_A, SEED, must
 from test_install import InstallTestCase
 
@@ -16,6 +18,9 @@ SCRIPT = "framework/lib/ravdo/changelog_check.py"
 
 class ChangelogJobCase(unittest.TestCase):
     def setUp(self):
+        self.new_root()
+
+    def new_root(self) -> None:
         self.root = support.mkdtemp()
         self.log = self.root / CHANGELOG
         (self.root / SCRIPT).parent.mkdir(parents=True)
@@ -31,6 +36,24 @@ class ChangelogJobCase(unittest.TestCase):
     def judge(self, text: str) -> subprocess.CompletedProcess:
         self.log.write_text(text, encoding="utf-8")
         return self.run_job()
+
+    def branches(self, release: str, slice_text: str) -> None:
+        """A new repo with the shipped merge rule: SEED on main, then one commit on each of the
+        branches `release` and `slice`; main stays checked out."""
+        self.new_root()
+        must(self.root, "init", "-q", "-b", "main")
+        (self.root / ".gitattributes").write_bytes((support.REPO / ".gitattributes").read_bytes())
+        self.log.write_text(SEED)
+        must(self.root, "add", ".gitattributes", CHANGELOG)
+        must(self.root, "commit", "-q", "-m", "seed")
+        for name, text in (("release", release), ("slice", slice_text)):
+            must(self.root, "checkout", "-q", "-b", name, "main")
+            self.log.write_text(text)
+            must(self.root, "commit", "-q", "-am", name)
+        must(self.root, "checkout", "-q", "main")
+
+    def merge(self, name: str) -> None:
+        must(self.root, "merge", "-q", "--no-ff", "--no-edit", name)  # raises on a conflict
 
 
 class HeadingRuleTest(ChangelogJobCase):
@@ -112,22 +135,9 @@ class ReleaseMergeTest(ChangelogJobCase):
     ORDERS = (("release", "slice"), ("slice", "release"))
 
     def merged(self, release: str, order: tuple[str, str]) -> str:
-        self.root = support.mkdtemp()
-        self.log = self.root / CHANGELOG
-        (self.root / SCRIPT).parent.mkdir(parents=True)
-        must(self.root, "init", "-q", "-b", "main")
-        (self.root / ".gitattributes").write_bytes((support.REPO / ".gitattributes").read_bytes())
-        self.log.write_text(SEED)
-        must(self.root, "add", ".gitattributes", CHANGELOG)
-        must(self.root, "commit", "-q", "-m", "seed")
-        slice_text = SEED.replace("## Unreleased\n", "## Unreleased\n" + ENTRY_A)
-        for name, text in (("release", release), ("slice", slice_text)):
-            must(self.root, "checkout", "-q", "-b", name, "main")
-            self.log.write_text(text)
-            must(self.root, "commit", "-q", "-am", name)
-        must(self.root, "checkout", "-q", "main")
+        self.branches(release, SEED.replace("## Unreleased\n", "## Unreleased\n" + ENTRY_A))
         for name in order:
-            must(self.root, "merge", "-q", "--no-ff", "--no-edit", name)
+            self.merge(name)
         return self.log.read_text()
 
     def test_the_merge_is_silent_and_the_job_fails(self):
@@ -142,6 +152,162 @@ class ReleaseMergeTest(ChangelogJobCase):
 
 
 TWICE = SEED + "\n## Unreleased\n- Late entry.\n"
+
+
+def section_of(text: str, line: str) -> str:
+    """The '## ' heading above the first occurrence of `line`."""
+    above = text.splitlines()[: text.splitlines().index(line)]
+    return [h for h in above if h.startswith("## ")][-1]
+
+
+class ReleasedSectionMergeTest(ChangelogJobCase):
+    """A release merges first, then a slice whose entry union merge puts in the released
+    section while the headings stay normal (RV-212). The release tag shows the difference."""
+
+    FRESH = SEED.replace("## Unreleased\n", "## Unreleased\n\n## 0.2.0\n")
+    RENAMED = SEED.replace("## Unreleased", "## 0.2.0")
+    TOP = SEED.replace("## Unreleased\n", "## Unreleased\n" + ENTRY_A)
+    END = SEED.replace("- Existing entry.\n", "- Existing entry.\n" + ENTRY_A)
+    CASES = (
+        ("fresh heading, entry at the top", FRESH, TOP),
+        ("fresh heading, entry at the end", FRESH, END),
+        ("rename, entry at the end", RENAMED, END),
+    )
+    FIRST = ENTRY_A.splitlines()[0]
+
+    def assert_entry_refused(self) -> None:
+        text = self.log.read_text()
+        self.assertEqual(section_of(text, self.FIRST), "## 0.2.0", text)
+        self.assertEqual(changelog_check.problems(text), [], "the headings look normal")
+        proc = self.run_job()
+        self.assertEqual(proc.returncode, 1, text + proc.stdout + proc.stderr)
+        line = text.splitlines().index(self.FIRST) + 1
+        self.assertIn(
+            f"{CHANGELOG}:{line}: 2 lines in '## 0.2.0' are not in tag v0.2.0", proc.stdout
+        )
+        self.assertIn(self.FIRST, proc.stdout)
+
+    def test_a_slice_merged_after_the_tagged_release_fails(self):
+        for label, release, slice_text in self.CASES:
+            with self.subTest(label):
+                self.branches(release, slice_text)
+                self.merge("release")
+                must(self.root, "tag", "v0.2.0")
+                self.merge("slice")
+                self.assert_entry_refused()
+
+    def test_a_slice_rebased_onto_the_tagged_release_fails(self):
+        for label, release, slice_text in self.CASES:
+            with self.subTest(label):
+                self.branches(release, slice_text)
+                self.merge("release")
+                must(self.root, "tag", "v0.2.0")
+                must(self.root, "checkout", "-q", "slice")
+                must(self.root, "rebase", "-q", "main")
+                self.assert_entry_refused()
+
+    def test_a_tag_on_the_release_branch_catches_a_slice_merged_before_it(self):
+        self.branches(self.RENAMED, self.END)
+        must(self.root, "tag", "v0.2.0", "release")
+        self.merge("slice")
+        self.merge("release")
+        self.assert_entry_refused()
+
+    def test_a_slice_that_is_part_of_the_tagged_release_passes(self):
+        for label, release, slice_text in self.CASES:
+            for order in ReleaseMergeTest.ORDERS:
+                with self.subTest(label, order=order):
+                    self.branches(release, slice_text)
+                    for name in order:
+                        self.merge(name)
+                    must(self.root, "tag", "v0.2.0")
+                    proc = self.run_job()
+                    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_a_git_dir_in_the_environment_does_not_hide_the_entry(self):
+        self.branches(self.RENAMED, self.END)
+        self.merge("release")
+        must(self.root, "tag", "v0.2.0")
+        self.merge("slice")
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(self.root / ".git")}):
+            self.assert_entry_refused()
+
+
+class TaggedSectionTest(ChangelogJobCase):
+    """What counts as a change to a released section, and what happens without a usable tag."""
+
+    RELEASED = "# Changelog\n\n## 0.2.0\n- Second.\n- Third.\n\n## 0.1.0\n- First.\n"
+
+    def release(self, text: str, *tag: str) -> None:
+        must(self.root, "init", "-q", "-b", "main")
+        self.log.write_text(text, encoding="utf-8")
+        must(self.root, "add", CHANGELOG)
+        must(self.root, "commit", "-q", "-m", "release")
+        if tag:
+            must(self.root, "tag", *tag)
+
+    def assert_job(self, text: str, returncode: int, *parts: str) -> str:
+        proc = self.judge(text)
+        self.assertEqual(proc.returncode, returncode, proc.stdout + proc.stderr)
+        for part in parts:
+            self.assertIn(part, proc.stdout)
+        return proc.stdout
+
+    def test_an_unchanged_release_passes_and_says_it_compared(self):
+        self.release(self.RELEASED, "v0.2.0")
+        out = self.assert_job(self.RELEASED, 0, "no new lines in 1 tagged release section")
+        self.assertNotIn("note:", out)
+
+    def test_an_older_release_is_guarded_by_its_own_tag(self):
+        self.release(self.RELEASED, "v0.1.0")
+        self.assert_job(
+            self.RELEASED + "- Late.\n", 1, ":9: 1 line in '## 0.1.0' is not in tag v0.1.0"
+        )
+
+    def test_new_entries_under_unreleased_pass(self):
+        self.release(self.RELEASED, "v0.2.0")
+        self.assert_job(self.RELEASED.replace("## 0.2.0", "## Unreleased\n- New.\n\n## 0.2.0"), 0)
+
+    def test_an_annotated_tag_without_v_and_a_linked_heading_are_matched(self):
+        released = self.RELEASED.replace("## 0.2.0", "## [0.2.0](#x) - 2026-01-02")
+        self.release(released, "-a", "-m", "release", "0.2.0")
+        self.assert_job(released.replace("- Third.\n", "- Third.\n- Late.\n"), 1, "tag 0.2.0")
+
+    def test_a_pre_release_and_a_v_heading_are_matched(self):
+        released = self.RELEASED.replace("## 0.2.0", "## v0.2.0-rc.1")
+        self.release(released, "v0.2.0-rc.1")
+        self.assert_job(released.replace("- Third.\n", "- Third.\n- Late.\n"), 1, "tag v0.2.0-rc.1")
+
+    def test_an_edited_heading_removed_lines_and_blank_lines_pass(self):
+        self.release(self.RELEASED, "v0.2.0")
+        text = self.RELEASED.replace("## 0.2.0\n- Second.\n", "## [0.2.0] - 2026-01-02\n\n")
+        self.assert_job(text, 0)
+
+    def test_a_reworded_released_line_fails(self):
+        self.release(self.RELEASED, "v0.2.0")
+        self.assert_job(self.RELEASED.replace("Third.", "3rd."), 1, "- 3rd.")
+
+    def test_a_repeated_released_line_fails(self):
+        self.release(self.RELEASED, "v0.2.0")
+        self.assert_job(self.RELEASED.replace("- Third.\n", "- Third.\n- Third.\n"), 1, ":6:")
+
+    def test_crlf_in_the_working_file_is_not_a_change(self):
+        self.release(self.RELEASED, "v0.2.0")
+        self.log.write_bytes(b"\xef\xbb\xbf" + self.RELEASED.replace("\n", "\r\n").encode())
+        proc = self.run_job()
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_the_newest_release_without_a_tag_passes_with_a_note(self):
+        self.release(self.RELEASED, "v0.1.0")
+        out = self.assert_job(self.RELEASED, 0, "note: no tag v0.2.0 or 0.2.0 holds '## 0.2.0'")
+        self.assertEqual(out.count("note:"), 1)
+
+    def test_a_tag_without_the_section_is_no_baseline(self):
+        self.release(self.RELEASED.replace("## 0.2.0", "## Unreleased"), "v0.2.0")
+        self.assert_job(self.RELEASED, 0, "note: no tag v0.2.0 or 0.2.0 holds '## 0.2.0'")
+
+    def test_outside_a_git_repository_the_job_passes_with_the_note(self):
+        self.assert_job(self.RELEASED, 0, "note: no tag v0.2.0", "headings are ok")
 
 
 class InstalledProjectTest(InstallTestCase):
@@ -176,6 +342,19 @@ class InstalledProjectTest(InstallTestCase):
         self.check(0)
         self.write("release notes/NEWS.md", TWICE)
         self.assertIn("release notes/NEWS.md:9: 2 '## Unreleased' headings", self.check(1))
+
+    def test_an_entry_added_to_a_tagged_release_fails_check(self):
+        self.project("--changelog", "./release notes/NEWS.md")
+        released = SEED.replace("## Unreleased", "## 0.2.0")
+        self.write("release notes/NEWS.md", released)
+        self.box.git(self.target, "add", "release notes/NEWS.md")
+        self.box.git(self.target, "commit", "-q", "-m", "Release")
+        self.box.git(self.target, "tag", "v0.2.0")
+        self.check(0)
+        self.write("release notes/NEWS.md", released.replace("entry.\n", "entry.\n- Late.\n"))
+        out = self.check(1)
+        self.assertIn("release notes/NEWS.md:5: 1 line in '## 0.2.0' is not in tag v0.2.0", out)
+        self.assertIn("FAILED: changelog", out)
 
     def test_a_new_project_without_a_changelog_passes(self):
         self.project()

@@ -99,7 +99,9 @@ that key in `ravdo.toml` (`""` removes the block), commit, and run `upgrade --sy
 
 `check` guards the headings of the same file: it fails on a second `## Unreleased` heading, on one
 that is not the first `## ` section and on a `## ` heading with no blank line above it, which a
-union merge can leave behind. It reads `[project] changelog` on every run and passes while the file
+union merge can leave behind. It also fails when a `## <version>` section has a line that the git
+tag `v<version>` (or `<version>`) does not, such as an entry merged after the release; tag a release
+before merging more. It reads `[project] changelog` on every run and passes while the file
 does not exist. `""` turns the guard off along with the rule. A passing check does not prove that
 each entry is in the right release section.
 

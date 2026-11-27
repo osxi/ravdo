@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: the `changelog` step now compares each `## <version>` section of `[project] changelog`
+  with the same section in the git tag `v<version>` or `<version>`, and fails on a non-blank line
+  the tag does not have, so a slice entry that a merge put in a released section is reported. A
+  reworded released line fails too, and no setting allows it; removed lines and the heading line
+  may differ. Without such a tag the section is not compared (a note names the newest one), so tag
+  a release before merging more entries, and fetch tags in CI. No ravdo.toml key changed.
 - Presets: `test`, `lint` and `run` in the `python` preset (with `uv.lock` and uv) and `test` and
   `lint` in the `rust` preset (with `Cargo.lock`) now use the locked mode, so a stale lockfile
   fails the command and stays unchanged; before, it could be rewritten. After changing

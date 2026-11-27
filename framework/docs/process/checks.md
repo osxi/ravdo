@@ -36,7 +36,7 @@ fail, as do budgets that are not nonnegative integers. An empty `hotspots.files`
 table adds no step to `check`. Both standalone commands return a nonzero exit code
 when they find issues.
 
-## Changelog headings
+## Changelog headings and released sections
 
 `check` also reads `[project] changelog` (default `CHANGELOG.md`), the file `init` and `upgrade`
 mark `merge=union` in `.gitattributes`. A union merge keeps both sides of a heading edit without a
@@ -49,8 +49,25 @@ conflict, so the `changelog` step fails on:
 A heading is any line that starts with `##` and a space, even inside a code fence or an HTML
 comment. A missing file passes; a file that cannot be read as UTF-8 fails.
 `changelog = ""` removes the step and, at the next `upgrade --sync-agents` or release upgrade, the
-union rule. After fixing the headings, check that each entry is in the right release section: the
-step cannot tell, and some bad merges leave headings that look normal.
+union rule.
+
+A merge can also leave normal headings and put a new entry in a released section: when the release
+added a new Unreleased heading above the version, or the entry went at the end of the section. The
+step therefore compares each `## <version>` section (`## v1.2.0` and `## [1.2.0]` count too) with
+the same section in the git tag `v<version>` or `<version>`, and fails on a non-blank line the tag
+does not have, naming the first one. It moves nothing: move each new entry under `## Unreleased`.
+Removed lines, blank lines and the heading line itself may differ. A reworded or re-wrapped
+released line fails as well, and no setting allows it.
+
+The tag is what makes a section released:
+
+- Tag the release commit before merging anything else. An entry merged before the tag was made is
+  part of the tagged file and passes.
+- A section with no tag that holds it is not compared; the step passes, with a note when that is
+  the newest version section. A clone without tags (a shallow CI checkout) compares nothing.
+
+After fixing the headings, check that each entry is in the right release section: without a tag
+the step cannot tell.
 
 ## Agent-facing document budgets
 

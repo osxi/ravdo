@@ -23,6 +23,8 @@ jobs = ["lint", "test"]
 
 [check.extra]
 leak = "python3 framework/lib/ravdo/leak_check.py"
+# merge=union keeps both sides of a heading edit without a conflict; this catches the result.
+changelog = "python3 framework/lib/ravdo/changelog_check.py framework/CHANGELOG.md"
 
 [board]
 lanes = ["core", "install", "process", "presets", "docs"]

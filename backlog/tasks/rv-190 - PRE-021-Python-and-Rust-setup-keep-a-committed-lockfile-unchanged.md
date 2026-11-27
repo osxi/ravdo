@@ -1,10 +1,11 @@
 ---
 id: RV-190
 title: '[PRE-021] Python and Rust setup keep a committed lockfile unchanged'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv190'
 created_date: '2026-11-26 19:27'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 03:33'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-185.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium.
+
+Launched rv190: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

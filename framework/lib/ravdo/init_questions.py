@@ -1,7 +1,7 @@
 """The questions `ravdo init` asks: stack detection, defaults, flags and prompts (RV-3).
 
 Every question has a flag. A flag skips its question; --yes or a missing TTY accepts the default
-for the rest without ever reading stdin.
+for the rest without ever reading stdin. --changelog is a flag with no question.
 """
 
 import re
@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import board_backend
+from . import board_backend, gitattributes
 
 # (stack, marker files that must all exist), in priority order when a directory matches several.
 MARKERS = (
@@ -47,6 +47,7 @@ class Answers:
     backend: str
     license_check: bool = False
     allowlist: list[str] = field(default_factory=lambda: list(ALLOWLIST))
+    changelog: str | None = None  # None: no flag, so ravdo.toml leaves the key out
 
 
 def detect_stack(root: Path) -> tuple[str, list[str]]:
@@ -119,6 +120,15 @@ def _allowlist(value: str) -> list[str]:
     return list(dict.fromkeys(names))
 
 
+def _changelog(value: str) -> str:
+    path = "" if value == "" else gitattributes.normalize(value)
+    if path is None:
+        raise BadAnswer(
+            f'changelog {value!r} must be a file path inside the project, or "" for none'
+        )
+    return path
+
+
 def collect(target: Path, args, backends: list[str], exists=lambda name: False) -> Answers:
     """Resolve every answer from flags, then prompts (TTY, no --yes), then defaults.
 
@@ -183,4 +193,5 @@ def collect(target: Path, args, backends: list[str], exists=lambda name: False) 
             args.allowlist, "License allowlist", list(ALLOWLIST), _allowlist, " (comma list)"
         ),
         backend=answer(args.board_backend, "Board backend", board_backend.DEFAULT, backend),
+        changelog=None if args.changelog is None else _changelog(args.changelog),
     )

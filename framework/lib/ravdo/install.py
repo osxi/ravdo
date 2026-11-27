@@ -100,6 +100,11 @@ def parse(argv: list[str]) -> argparse.Namespace:
     p.add_argument(
         "--allowlist", help="comma list of allowed third-party licenses (default: MIT, ...)"
     )
+    p.add_argument(
+        "--changelog",
+        metavar="PATH",
+        help='changelog that .gitattributes merges with union (default CHANGELOG.md; "": none)',
+    )
     p.add_argument("-y", "--yes", action="store_true", help="accept every default; never prompt")
     return p.parse_args(argv)
 
@@ -299,6 +304,7 @@ COMMANDS_NOTE = (
 
 def answer_tables(a: init_questions.Answers, base_branch: str) -> dict:
     """What the user answered (flags, prompts or their defaults): the top layer of ravdo.toml."""
+    changelog = {} if a.changelog is None else {"changelog": a.changelog}
     return {
         "ravdo": {"mode": "installed", "protocol": 1},
         "project": {
@@ -308,6 +314,7 @@ def answer_tables(a: init_questions.Answers, base_branch: str) -> dict:
             "stack": a.stack,
             "agents": a.agents,
             "spelling": a.spelling,
+            **changelog,
         },
         "board": {"backend": a.backend},
         "policy": {"base_branch": base_branch, "push_after_integrate": a.push},

@@ -91,9 +91,11 @@ Day to day: `.ravdo/ravdo resume` prints where things stand, `.ravdo/ravdo tasks
 `init` also puts a managed block at the top of `.gitattributes` that sets `merge=union` on
 `CHANGELOG.md`, so parallel branches that each add an entry merge without a conflict (union keeps
 both sides of any overlapping edit to that file, so read it after a merge that edited old lines).
-Your own rules stay as they are, and one below the block wins over it. For another file set
-`[project] changelog = "docs/CHANGES.md"` in `ravdo.toml` (`""` removes the block), commit, and
-run `upgrade --sync-agents` (below); a release upgrade applies it too.
+Your own rules stay as they are, and one below the block wins over it. For another file pass
+`init --changelog docs/CHANGES.md` (`""` writes no rule); the path, relative to the project root,
+goes into `[project] changelog` and the rule into the install commit. In an installed project, set
+that key in `ravdo.toml` (`""` removes the block), commit, and run `upgrade --sync-agents`
+(below); a release upgrade applies it too.
 
 ## Upgrade
 

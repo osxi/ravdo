@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Init: `init --changelog <path>` writes `[project] changelog` into the new `ravdo.toml` and puts
+  the union rule for that path in the install commit; `""` writes no rule. A path outside the
+  project is refused before anything is written. Without the flag nothing changes. No new
+  ravdo.toml key.
 - Workers: `worker approve` on a Codex pane with an older block above the live prompt now shows
   and judges only the live prompt's `Reason:` line, or none when it has none; before, the older
   one was shown and could deny the live command. No ravdo.toml key changed.

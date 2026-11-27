@@ -66,7 +66,7 @@ def args(**over):
     base = dict(
         name=None, prefix=None, stack=None, kind=None, agents=None, push=None,
         spelling=None, license=None, license_check=None, allowlist=None,
-        board_backend=None, yes=False,
+        board_backend=None, changelog=None, yes=False,
     )  # fmt: skip
     return SimpleNamespace(**{**base, **over})
 
@@ -140,6 +140,12 @@ class CollectTest(unittest.TestCase):
         ):  # fmt: skip
             with self.subTest(flag), self.assertRaises(iq.BadAnswer):
                 self.collect(project(), **{flag: value})
+
+    def test_changelog_has_no_question_and_a_flag_is_kept_even_at_the_default(self):
+        answers, _ = self.collect(project())
+        self.assertIsNone(answers.changelog)
+        answers, _ = self.collect(project(), changelog="CHANGELOG.md")
+        self.assertEqual(answers.changelog, "CHANGELOG.md")
 
     def test_unknown_backend_is_refused_with_the_discovered_list(self):
         with self.assertRaises(iq.BadAnswer) as ctx:

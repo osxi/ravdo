@@ -1,10 +1,11 @@
 ---
 id: RV-204
 title: '[CORE-080] Privacy scan reports a home path with no trailing slash'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv204'
 created_date: '2026-11-27 03:32'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-27 23:24'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-193.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 3): codex gpt-6.1-sol medium.
+
+Launched rv204: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -13,6 +13,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   did. Upgrade rewrites no `ravdo.toml`: a Python project calling `python-tool setup` gets the new
   behavior, a Rust one keeps plain `cargo fetch` until it sets
   `sh .ravdo/presets/rust/rust-tool setup`.
+- Workers: `worker approve` now escalates, instead of allowing, a command with an unquoted glob
+  that can match `..`, such as `cat .?/x`, `cat .[.]/x` or `ls .*`; a deny rule still denies. No
+  ravdo.toml key changed.
 - Privacy: every home path on a line is now checked, so an allowed placeholder one no longer hides
   a later one; a line that passed before may now be reported. No ravdo.toml key changed.
 - Privacy: the scan no longer reports the `git@host` of an `ssh://` git URL with an owner/repo

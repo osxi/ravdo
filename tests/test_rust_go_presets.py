@@ -27,7 +27,7 @@ class RustGoPresetsTest(InstallTestCase):
         self.assert_fixture_install(
             "rust",
             {
-                "setup": "cargo fetch",
+                "setup": "sh .ravdo/presets/rust/rust-tool setup",
                 "format": "cargo fmt --all",
                 "lint": "cargo clippy --all-targets -- -D warnings",
                 "test": "cargo test",

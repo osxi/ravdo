@@ -51,16 +51,17 @@ only when the stack has a sensible default; otherwise it stays unset and `setup`
 
 | Preset | Default |
 | --- | --- |
-| `python` | `uv sync` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none); with neither file, a note and exit 0 |
+| `python` | `uv sync --locked` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none); with neither file, a note and exit 0 |
 | `node` | the lockfile's package manager, frozen: `npm ci`, `pnpm`/`bun install --frozen-lockfile`, `yarn install --immutable` (classic: `--frozen-lockfile`); without a lockfile `npm install`; needs `package.json` |
-| `rust` | `cargo fetch` |
+| `rust` | `cargo fetch`, with `--locked` when `Cargo.lock` exists |
 | `go` | `go mod download` |
 | `rails` | `bundle install`, with `BUNDLE_FROZEN=true` when `Gemfile.lock` exists; gems only, the database is not prepared |
 | `godot`, `generic` | unset |
 
-A frozen install never rewrites a committed lockfile; when the lockfile no longer matches the
-manifest it fails. After changing dependencies, run the package manager's plain install and commit
-the lockfile. A `frozen` setting in a project's own `.bundle/config` outranks `BUNDLE_FROZEN`.
+A frozen or locked install never rewrites a committed lockfile; when the lockfile no longer
+matches the manifest it fails. After changing dependencies, run the package manager's plain install
+(`uv lock` for uv, any build such as `cargo build` for Cargo) and commit the lockfile. A `frozen`
+setting in a project's own `.bundle/config` outranks `BUNDLE_FROZEN`.
 
 Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
 

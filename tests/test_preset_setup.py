@@ -17,6 +17,16 @@ PIP_INSTALL = "-m pip --require-virtualenv install -r requirements-dev.txt"
 NOTHING = "# no requirements\n"
 
 
+def pyproject(name, *deps):
+    """A synthetic project that depends on local folders only, so uv needs no network."""
+    wanted = ", ".join(f'"{dep}"' for dep in deps)
+    sources = "".join(f'{dep} = {{ path = "{dep}", package = false }}\n' for dep in deps)
+    return (
+        f'[project]\nname = "{name}"\nversion = "0.1.0"\nrequires-python = ">=3.11"\n'
+        f"dependencies = [{wanted}]\n[tool.uv.sources]\n{sources}"
+    )
+
+
 class SetupCase(InstallTestCase):
     def project(self, name, *flags, fixture=None, files=None):
         """An installed project: a copy of a stack fixture, or an empty fresh directory."""
@@ -50,11 +60,40 @@ class SetupCase(InstallTestCase):
 class PythonSetupTest(SetupCase):
     COMMAND = "sh .ravdo/presets/python/python-tool setup"
 
-    def test_uv_project_syncs(self):
+    def test_uv_project_syncs_with_the_lockfile_locked(self):
         target = self.project("uv", fixture="python", files={"uv.lock": ""})
         self.assertEqual(self.configured(target), self.COMMAND)
         self.stub("uv")
-        self.assertEqual(self.setup_output(target), "stub-uv sync")
+        self.assertEqual(self.setup_output(target), "stub-uv sync --locked")
+        self.assertEqual(self.setup_output(target, "--offline"), "stub-uv sync --locked --offline")
+
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_fails_on_a_stale_lockfile_and_leaves_it_unchanged(self):
+        target = self.project("stale", "--preset", "python")
+        scratch = self.box.base / "uv-tmp"  # uv leaves lock files in TMPDIR
+        scratch.mkdir()
+        self.box.env.update(
+            TMPDIR=str(scratch),
+            UV_CACHE_DIR=str(self.box.base / "uv-cache"),
+            UV_OFFLINE="1",
+            UV_PYTHON=sys._base_executable,
+            UV_PYTHON_DOWNLOADS="never",
+        )
+        (target / "pyproject.toml").write_text(pyproject("demo"))
+        subprocess.run(
+            ["uv", "lock"], cwd=target, env=self.box.env, check=True, capture_output=True
+        )
+        lock = (target / "uv.lock").read_bytes()
+        self.setup_output(target)  # a lockfile that matches installs
+        self.assertEqual((target / "uv.lock").read_bytes(), lock)
+
+        (target / "dep").mkdir()
+        (target / "dep" / "pyproject.toml").write_text(pyproject("dep"))
+        (target / "pyproject.toml").write_text(pyproject("demo", "dep"))
+        done = self.box.ravdo(target, "setup")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("`--locked`", done.stderr)
+        self.assertEqual((target / "uv.lock").read_bytes(), lock)
 
     def test_requirements_dev_is_installed_into_a_virtual_environment_only(self):
         target = self.project("req", fixture="python", files={"requirements-dev.txt": NOTHING})
@@ -156,10 +195,23 @@ class NodeSetupTest(SetupCase):
 
 
 class RustGoSetupTest(SetupCase):
-    def test_cargo_fetches(self):
+    def test_without_a_lockfile_cargo_fetches_plainly(self):
         target = self.project("rust", fixture="rust")
+        self.assertEqual(self.configured(target), "sh .ravdo/presets/rust/rust-tool setup")
         self.stub("cargo")
         self.assertEqual(self.setup_output(target), "stub-cargo fetch")
+        self.assertEqual(self.setup_output(target, "--quiet"), "stub-cargo fetch --quiet")
+
+    def test_cargo_lock_is_fetched_locked(self):
+        target = self.project("locked", fixture="rust", files={"Cargo.lock": ""})
+        self.stub("cargo")
+        self.assertEqual(self.setup_output(target), "stub-cargo fetch --locked")
+        self.assertEqual(self.setup_output(target, "--quiet"), "stub-cargo fetch --locked --quiet")
+
+    def test_cargo_failure_is_passed_through(self):
+        target = self.project("cargofails", fixture="rust", files={"Cargo.lock": ""})
+        self.stub("cargo", code=101)
+        self.assertEqual(self.box.ravdo(target, "setup").returncode, 101)
 
     def test_go_downloads_modules(self):
         target = self.project("go", fixture="go")

@@ -93,11 +93,13 @@ GitHub Actions runs the full check on Python 3.11–3.14. The configured test co
 `python3 -m unittest discover -s tests`; it includes the installation e2e tests. The check
 also runs the privacy scan and the repository leak gate.
 
-The `changelog` job guards `framework/CHANGELOG.md`, which git merges with `merge=union`: a release
-that renames `## Unreleased` while another branch adds an entry merges without a conflict and keeps
-both lines. The job fails on a second `## Unreleased` heading, on one that is not the first `## `
+git merges `framework/CHANGELOG.md` with `merge=union`: a release that renames `## Unreleased`
+while another branch adds an entry merges without a conflict and keeps both lines. Two parts of
+`check` guard it with the same rules: the built-in `changelog` step, which installed projects get
+too, and this repository's older `changelog` job in `[check.extra]`, which also fails when the file
+is missing. Both fail on a second `## Unreleased` heading, on one that is not the first `## `
 section, and on a `## ` heading with no blank line above it. After fixing the headings, move each
-entry to the right section: the job cannot tell which release an entry belongs to, and some bad
+entry to the right section: the check cannot tell which release an entry belongs to, and some bad
 merges leave headings that look normal.
 
 For the leak gate, put one Python regular expression per line in `leak-patterns.local.txt`.

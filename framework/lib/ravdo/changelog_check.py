@@ -1,11 +1,15 @@
-"""Check job: refuse a changelog whose headings a union merge has combined (RV-188).
+"""Refuse a changelog whose headings a union merge has combined (RV-188).
+
+`ravdo check` runs this as its `changelog` step on [project] changelog, the file that gets the
+union rule (RV-211). To guard another file:
 
     python3 changelog_check.py <changelog>
 
 With `merge=union`, a release that edits the `## Unreleased` line while another branch adds an
 entry under it merges without a conflict and keeps both lines. The result has two Unreleased
 headings, or a release heading beside the Unreleased one: out of order, or with no blank line
-between the sections. All three fail here. A changelog with no Unreleased heading passes.
+between the sections. All three fail here. A changelog with no Unreleased heading passes when
+each `## ` heading has a blank line above it.
 """
 
 import re
@@ -39,9 +43,31 @@ def main(argv: list[str]) -> int:
     if len(argv) != 1:
         print("usage: changelog_check.py <changelog>")
         return 2
-    path = argv[0]
+    return report(Path(argv[0]), argv[0])
+
+
+def guard(root: Path, changelog) -> int:
+    """The `check` step for [project] changelog. A file that does not exist (a new project) and
+    a value gitattributes.py writes no rule for both pass, with a line saying why."""
+    from . import gitattributes  # here: run as a script, this file has no package
+
+    name = gitattributes.normalize(changelog)
+    if name is None:
+        print(
+            f"changelog check: warning: [project] changelog {changelog!r} is not a file path "
+            "inside the project; nothing checked"
+        )
+        return 0
+    if not (root / name).is_file():
+        print(f"changelog check: no file at {name}; nothing to check")
+        return 0
+    return report(root / name, name)
+
+
+def report(file: Path, path: str) -> int:
+    """Print the verdict on `file`, naming it `path`."""
     try:
-        text = Path(path).read_text(encoding="utf-8-sig")
+        text = file.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeError) as err:
         print(f"changelog check: cannot read {path} ({type(err).__name__})")
         return 1

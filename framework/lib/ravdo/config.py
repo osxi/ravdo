@@ -19,7 +19,8 @@ DEFAULTS: dict = {
         "stack": "generic",
         "agents": ["claude", "codex"],  # which agents the project is set up for
         "spelling": "off",  # "en-US" turns the British-spelling lint on
-        # Optional "changelog": the file .gitattributes merges with union (gitattributes.py).
+        # Optional "changelog": the file .gitattributes merges with union (gitattributes.py)
+        # and whose headings `check` guards (changelog_check.py).
     },
     "commands": {
         "format": "",

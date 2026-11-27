@@ -1,4 +1,4 @@
-# Wording and hotspot checks
+# Wording, changelog and hotspot checks
 
 Reading tier: worker reference (on demand).
 
@@ -35,6 +35,22 @@ oversized file reports its path, line count and budget. Missing or unreadable fi
 fail, as do budgets that are not nonnegative integers. An empty `hotspots.files`
 table adds no step to `check`. Both standalone commands return a nonzero exit code
 when they find issues.
+
+## Changelog headings
+
+`check` also reads `[project] changelog` (default `CHANGELOG.md`), the file `init` and `upgrade`
+mark `merge=union` in `.gitattributes`. A union merge keeps both sides of a heading edit without a
+conflict, so the `changelog` step fails on:
+
+- a second `## Unreleased` heading (`## [Unreleased]` counts too, in any letter case);
+- an Unreleased heading that is not the first `## ` section;
+- a `## ` heading with no blank line above it.
+
+A heading is any line that starts with `##` and a space, even inside a code fence or an HTML
+comment. A missing file passes; a file that cannot be read as UTF-8 fails.
+`changelog = ""` removes the step and, at the next `upgrade --sync-agents` or release upgrade, the
+union rule. After fixing the headings, check that each entry is in the right release section: the
+step cannot tell, and some bad merges leave headings that look normal.
 
 ## Agent-facing document budgets
 

@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` on a Codex pane with an older block above the live prompt now shows
+  and judges only the live prompt's `Reason:` line, or none when it has none; before, the older
+  one was shown and could deny the live command. No ravdo.toml key changed.
 - Workers: `worker approve --deny` on a prompt with no parsed command now tells the worker the
   coordinator declined an unrecognized prompt, not an empty command, and the `ESCALATE` line for a
   folder-trust prompt points to the worker's pane instead of suggesting `--deny`, which was always

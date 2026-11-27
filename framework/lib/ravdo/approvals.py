@@ -98,6 +98,7 @@ AUTO = re.compile(r"\bswitch to\b|\bauto mode\b", re.I)  # changes the mode: nev
 REASON = re.compile(r"^Reason:\s*(.*)$")
 RULE = re.compile(r"^╌{3,}$")  # frames Claude's command
 BASH_QUESTION = "Do you want to proceed?"
+CODEX_QUESTION = "Would you like to "  # opens a live prompt, above its `Reason:` line
 # Unindented agent output or a new prompt frame: whatever is above it is not the live prompt.
 BREAK = re.compile(r"^([●⏺]|[╭╰]?─{10,}[╮╯]?\s*$)")
 TRUST = re.compile(r"do you trust|trust the (files|contents)|work in this folder", re.I)
@@ -200,6 +201,18 @@ def passed(between: list[str]) -> bool:
     return False
 
 
+def codex_reason(above: list[str]) -> str:
+    """The live prompt's `Reason:` line from the raw lines above its `$` line, else ''."""
+    for line in reversed(above):
+        shown = line.strip(BOX).strip()
+        found = REASON.match(shown)
+        if found:
+            return found.group(1).strip()
+        if passed([line]) or re.match(rf"\$\s|{CODEX_QUESTION}", shown):
+            break
+    return ""
+
+
 def parse(text: str) -> Prompt | None:
     """The live approval prompt at the end of a pane, or None when the pane shows none."""
     lines = [line.strip(BOX).rstrip() for line in text.splitlines()]
@@ -236,8 +249,7 @@ def parse(text: str) -> Prompt | None:
         shell = re.match(r"^\$\s+(.+)$", above[n])
         if shell and not any(above[n + 1 :]):  # live only when just the options follow it
             prompt.shape, prompt.command = "codex", shell.group(1).strip()
-            reasons = [m.group(1) for m in map(REASON.match, above) if m]
-            prompt.reason = reasons[0].strip() if reasons else ""
+            prompt.reason = codex_reason(text.splitlines()[:n])
             return prompt
         if re.match(r"^Bash command\b", above[n]):
             between = text.splitlines()[n + 1 : block[0][0]]

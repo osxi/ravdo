@@ -4,6 +4,7 @@ title: '[CORE-077] Privacy scan checks every home path on a line'
 status: To Do
 assignee: []
 created_date: '2026-11-26 19:57'
+updated_date: '2026-11-27 02:57'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-186.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 2): claude sonnet medium. Runs after RV-192 (same privacy_scan.py).
+<!-- SECTION:NOTES:END -->

@@ -4,6 +4,7 @@ title: '[PRC-069] A glob cannot match dot-dot to reach outside the worktree'
 status: To Do
 assignee: []
 created_date: '2026-11-26 19:19'
+updated_date: '2026-11-27 02:57'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-174.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 2): claude sonnet medium. Runs after RV-196 (same approvals.py).
+<!-- SECTION:NOTES:END -->

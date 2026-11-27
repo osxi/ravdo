@@ -4,6 +4,7 @@ title: '[PRC-073] A live Codex prompt shows only its own Reason line'
 status: To Do
 assignee: []
 created_date: '2026-11-26 20:47'
+updated_date: '2026-11-27 02:57'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-176.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 4): claude sonnet medium. Runs after RV-197/198 (same approvals.py).
+<!-- SECTION:NOTES:END -->

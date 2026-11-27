@@ -4,6 +4,7 @@ title: '[PRC-070] Worker approve splits a grep command the way bash does'
 status: To Do
 assignee: []
 created_date: '2026-11-26 20:28'
+updated_date: '2026-11-27 02:57'
 labels:
   - P2
   - size-S
@@ -37,3 +38,9 @@ Follow-up from RV-177.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 1): claude sonnet medium. approvals.py: serial with RV-189, RV-197/198, RV-199.
+<!-- SECTION:NOTES:END -->

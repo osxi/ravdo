@@ -4,6 +4,7 @@ title: '[EN-009] Run ravdo''s own ruff through uvx'
 status: To Do
 assignee: []
 created_date: '2026-11-26 23:17'
+updated_date: '2026-11-27 02:57'
 labels:
   - P3
   - size-S
@@ -11,6 +12,7 @@ labels:
 milestone: m-4
 dependencies: []
 priority: low
+type: chore
 ordinal: 198000
 ---
 
@@ -35,3 +37,9 @@ Human 2026-11-26. Dev tooling only: ravdo stays stdlib-only at runtime and consu
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 4): claude sonnet medium. Human: the coordinator installs uv with Astral's standalone installer into ~/.local/bin before wave 4 and runs uvx ruff once to download ruff for sandboxed workers.
+<!-- SECTION:NOTES:END -->

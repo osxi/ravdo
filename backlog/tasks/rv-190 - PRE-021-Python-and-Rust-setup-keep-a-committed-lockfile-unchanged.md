@@ -4,6 +4,7 @@ title: '[PRE-021] Python and Rust setup keep a committed lockfile unchanged'
 status: To Do
 assignee: []
 created_date: '2026-11-26 19:27'
+updated_date: '2026-11-27 02:57'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-185.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium.
+<!-- SECTION:NOTES:END -->

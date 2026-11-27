@@ -1,10 +1,11 @@
 ---
 id: RV-197
 title: '[PRC-071] The deny message for a prompt with no command names it'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv197'
 created_date: '2026-11-26 20:38'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 04:07'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-175.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium, bundled with RV-198 on one branch (human). Runs after RV-189 (same approvals.py).
+
+Launched rv197: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

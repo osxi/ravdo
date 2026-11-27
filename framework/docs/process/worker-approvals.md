@@ -30,7 +30,8 @@ still refuses it from here.
 A "yes, and switch to auto mode" option is never chosen by any verdict or flag. A prompt with no
 other yes option escalates an allowed command, and only `--deny` can answer it.
 A folder-trust prompt (the RV-95 case) always escalates and rejects every flag: trust belongs to the
-human, see [worker folder trust](../../worker/README.md).
+human, see [worker folder trust](../../worker/README.md). Its `ESCALATE` line suggests no flag and
+points to the worker's pane.
 
 ## Policy
 
@@ -79,8 +80,9 @@ Defaults, in `approvals.py`:
   (`.?/x`, `.[.]/x`, `.*`), wherever it sits. The dot counts even when quoted (`\.?`); a quoted
   glob (`'.*'`) is literal. `.git*` and `*/x` are not affected. A deny still denies.
 
-The guidance sent with a refusal names the command and the reason, and tells the worker to stay in
-the worktree, use `.ravdo/ravdo` and local git, and put the need under Follow-ups in its handoff.
+The guidance sent with a refusal names the command (or, when none was parsed, calls it an
+unrecognized prompt) and the reason, and tells the worker to stay in the worktree, use
+`.ravdo/ravdo` and local git, and put the need under Follow-ups in its handoff.
 Invalid `[worker.approvals]` values fail `worker approve` and are reported once by `worker watch`.
 
 ## Prompt shapes

@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve --deny` on a prompt with no parsed command now tells the worker the
+  coordinator declined an unrecognized prompt, not an empty command, and the `ESCALATE` line for a
+  folder-trust prompt points to the worker's pane instead of suggesting `--deny`, which was always
+  refused. No ravdo.toml key changed.
 - CLI: `test --help` and `test -h` print test usage and exit successfully without starting the
   project's test command. No ravdo.toml key changed.
 - Presets: `setup` in the `python` and `rust` presets now uses the locked mode when a lockfile

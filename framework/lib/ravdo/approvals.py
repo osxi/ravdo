@@ -127,7 +127,7 @@ DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash ex
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
 GUIDANCE = (
-    "The coordinator declined `{command}`: {reason}. Do not run it or an equivalent. Stay inside "
+    "The coordinator declined {what}: {reason}. Do not run it or an equivalent. Stay inside "
     "the worktree and use only {cli} and local git add, commit, status and diff; never push, add "
     "remotes or use the network. If the step is needed, say so under Follow-ups in your handoff "
     "and continue with the rest of the task."
@@ -542,7 +542,7 @@ def send(cfg: config.Config, agent: str, prompt: Prompt, decision: str, verdict:
     req = {"worker": agent, "key": option.key}
     if decision == "deny":
         why = verdict["reason"] if verdict["verdict"] == "deny" else "not covered by the policy"
-        req["message"] = GUIDANCE.format(command=prompt.command, reason=why, cli=cfg.cli)
+        req["message"] = GUIDANCE.format(what=named(prompt), reason=why, cli=cfg.cli)
     launcher.resolve(cfg).call("answer", payload=req)
     return f"{decision} (key {option.key})"
 
@@ -550,6 +550,14 @@ def send(cfg: config.Config, agent: str, prompt: Prompt, decision: str, verdict:
 def unnamed(prompt: Prompt) -> str:
     """What to call a prompt with no parsed command."""
     return "folder-trust prompt" if prompt.shape == "trust" else "unrecognized prompt"
+
+
+def named(prompt: Prompt) -> str:
+    """How a sentence refers to the prompt: its command, else what kind of prompt it is."""
+    if prompt.command:
+        return f"`{prompt.command}`"
+    article = "a" if prompt.shape == "trust" else "an"
+    return f"{article} {unnamed(prompt)}"
 
 
 def blocked_line(cfg: config.Config, agent: str, worktree: str) -> str:
@@ -649,13 +657,14 @@ def main(cfg: config.Config, args: list[str]) -> int:
         if refusal:
             raise ApprovalError(refusal)
         if decision is None:
-            article = "a" if prompt.shape == "trust" else "an"
-            what = f"`{prompt.command}`" if prompt.command else f"{article} {unnamed(prompt)}"
             why = f" ({prompt.reason})" if prompt.reason else ""
             flags = "--once|--deny" if prompt.command and prompt.choice("once") else "--deny"
+            answer = f"{cfg.cli} worker approve {agent} {flags}"
+            if prompt.shape == "trust":  # every flag is refused
+                answer = "the human uses the worker's pane"
             print(
-                f"ESCALATE: {agent} asks to run {what}{why}; {verdict['reason']}. "
-                f"To answer: {cfg.cli} worker approve {agent} {flags}"
+                f"ESCALATE: {agent} asks to run {named(prompt)}{why}; {verdict['reason']}. "
+                f"To answer: {answer}"
             )
             return 0 if dry else ESCALATED
         if dry:

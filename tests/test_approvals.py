@@ -610,6 +610,25 @@ class ApproveTest(Fixture):
             self.assertIn("trust", err)
         self.assertEqual(self.answers(), [])
 
+    def test_the_trust_escalation_suggests_no_approve_flag(self):
+        for name in ("claude-trust.txt", "codex-trust.txt"):
+            self.show(name)
+            for args in ((), ("--dry-run",)):
+                out = self.approve(*args)[1]
+                (line,) = [x for x in out.splitlines() if x.startswith("ESCALATE:")]
+                for text in ("worker approve", "--once", "--always", "--deny"):
+                    self.assertNotIn(text, line, (name, args))
+                self.assertIn("worker's pane", line, (name, args))
+
+    def test_denying_a_prompt_without_a_command_calls_it_unrecognized(self):
+        (self.root / "pane.txt").write_text(OTHER_PANE)
+        self.assertEqual(self.approve("--deny")[0], 0)
+        (sent,) = self.answers()
+        self.assertIn("declined an unrecognized prompt:", sent["message"])
+        self.assertNotIn("`` ", sent["message"])
+        self.assertNotIn("``:", sent["message"])
+        self.assertIn("handoff", sent["message"])
+
     def test_an_unrecognized_prompt_is_not_called_folder_trust(self):
         (self.root / "pane.txt").write_text(OTHER_PANE)
         rc, out, _ = self.approve()
@@ -669,6 +688,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.approve("--deny")[0], 0)
         (sent,) = self.answers()
         self.assertEqual(sent["key"], "esc")
+        self.assertIn("declined `python3 scripts/regen.py --all`:", sent["message"])
         self.assertIn("handoff", sent["message"])
 
     def test_always_needs_the_config_to_say_so(self):

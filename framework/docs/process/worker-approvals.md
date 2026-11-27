@@ -78,7 +78,10 @@ Defaults, in `approvals.py`:
 - **escalate, built in**: a line that would otherwise be allowed but holds an unquoted glob that
   can match `..`: a path component that starts with `.` or `..` followed at once by `*`, `?` or `[`
   (`.?/x`, `.[.]/x`, `.*`), wherever it sits. The dot counts even when quoted (`\.?`); a quoted
-  glob (`'.*'`) is literal. `.git*` and `*/x` are not affected. A deny still denies.
+  glob (`'.*'`) is literal. `.git*` and `*/x` are not affected. Two hidden-file forms that cannot
+  match `..` are not affected either: a component that starts with `.??` or `.[!.]` (`ls .??*`,
+  `ls .[!.]*`), when nothing in its word is quoted or escaped. `.[^.]*` and `..?*` still escalate.
+  A deny still denies.
 
 The guidance sent with a refusal names the command (or, when none was parsed, calls it an
 unrecognized prompt) and the reason, and tells the worker to stay in the worktree, use

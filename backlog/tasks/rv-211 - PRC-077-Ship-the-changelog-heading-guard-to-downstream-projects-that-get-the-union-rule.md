@@ -3,10 +3,11 @@ id: RV-211
 title: >-
   [PRC-077] Ship the changelog heading guard to downstream projects that get the
   union rule
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv211'
 created_date: '2026-11-27 04:17'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-27 23:03'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-188.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 2): claude sonnet medium. After RV-202 (init).
+
+Launched rv211: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

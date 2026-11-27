@@ -4,6 +4,8 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Privacy: every home path on a line is now checked, so an allowed placeholder one no longer hides
+  a later one; a line that passed before may now be reported. No ravdo.toml key changed.
 - Privacy: the scan no longer reports the `git@host` of an `ssh://` git URL with an owner/repo
   path as an email; another address on the same line is still reported. No ravdo.toml key changed.
 - Merges: `init` and `upgrade` put a managed block at the top of `.gitattributes` that sets

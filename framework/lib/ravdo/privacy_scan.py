@@ -89,10 +89,12 @@ def main(
                         allowed_email(line, m, allow_emails) for m in pat.finditer(line)
                     ):
                         continue
-                else:
-                    m = pat.search(line)
-                    if not m or (name == "home path" and HOME_ALLOW.match(m.group(0))):
+                elif name == "home path":
+                    # Likewise: a placeholder must not hide a later home path.
+                    if all(HOME_ALLOW.match(m.group(0)) for m in pat.finditer(line)):
                         continue
+                elif not pat.search(line):
+                    continue
                 print(f"{rel}:{n}: possible {name}")
                 hits += 1
     if hits:

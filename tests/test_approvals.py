@@ -326,6 +326,43 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")
 
+    def test_a_grep_command_is_split_the_way_bash_splits_it(self):
+        for command in (
+            "grep '<' notes.txt /etc/passwd",  # a quoted operator is an ordinary word
+            r"grep \> notes.txt /etc/passwd",
+            "grep ';' grep /etc/passwd",
+            "grep 5 >out /etc/passwd",  # a number apart from `>` is a word, not a descriptor
+            "grep -e\r /etc/passwd",  # only space and tab separate words
+            "grep '5'>out /etc/passwd",  # a quoted number is not a descriptor
+            r"grep \5>out /etc/passwd",
+            "grep 5&>out /etc/passwd",  # `&>` takes no descriptor
+            "grep 2147483648>out /etc/passwd",  # too large for a descriptor
+            "grep x 5>/etc/passwd",
+            "grep >&-x /etc/passwd",  # `-` after `>&` ends the redirect: `x` is the pattern
+            "grep <& -x /etc/passwd",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_quoted_operator_or_a_real_descriptor_is_not_over_denied(self):
+        for command in (
+            "grep '<' notes.txt",
+            r"grep \> notes.txt",
+            "grep ';' notes.txt",
+            "grep '|' notes.txt",
+            "grep -e '&&' notes.txt",
+            "grep '(' notes.txt",
+            "grep '' notes.txt",
+            "grep ';' curl",  # curl is a file here, not a second command
+            "grep 2>/dev/null /etc/x notes.txt",  # the descriptor is not the pattern
+            "grep 2147483647>out /etc/x notes.txt",
+            "grep\t/etc/x\tnotes.txt 2>&1|head",
+            "grep /etc/x notes.txt 2>&-",
+            "grep '>&-x' notes.txt",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_an_expansion_that_can_hide_a_path_escalates(self):
         for command in (
             "cat {a,/etc/passwd}",

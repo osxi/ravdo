@@ -104,6 +104,10 @@ TRUST = re.compile(r"do you trust|trust the (files|contents)|work in this folder
 BOX = " │┃╭╮╰╯─┌┐└┘├┤\t"
 FOOTER_LINES = 3  # lines after the options that still count as a live prompt
 REDIRECTS = {">", ">>", "<", ">&", "<&", "<<", "<<<", "&>", "&>>"}
+OPERATORS = set("();&|<>")
+# Unquoted digits that start a word and touch `<` or `>`: bash may read them as a descriptor.
+DESCRIPTOR = re.compile(r"(?<![^ \t;&|()<>])[0-9]+(?=[<>])")
+CLOSE = re.compile(r"[<>]&[ \t]*-")  # bash ends the redirect at this `-`: `>&-x` passes `x`
 # The grep options that name no file; e takes a pattern and A, B, C, m take a number.
 GREP_SHORT = re.compile(r"^-[EFGHILPRZabchilnoqrsvwxz]*(?:([ABCem])(.*))?$", re.S)
 GREP_FLAGS = set(
@@ -132,11 +136,12 @@ class ApprovalError(Exception):
 
 
 class Word(str):
-    """A shell word; `globs` when bash may expand it into several file names."""
+    """A shell token. `globs`: bash may expand it into several file names. `operator`: it is
+    unquoted shell syntax. `descriptor`: it is the number of the redirect that follows."""
 
-    def __new__(cls, text: str, globs: bool):
+    def __new__(cls, text: str, globs: bool, operator: bool, descriptor: bool):
         word = super().__new__(cls, text)
-        word.globs = globs
+        word.globs, word.operator, word.descriptor = globs, operator, descriptor
         return word
 
 
@@ -372,7 +377,27 @@ def live_globs(command: str) -> str:
 def lex(line: str) -> list[str]:
     lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
     lexer.whitespace_split, lexer.commenters = True, ""
+    lexer.whitespace = " \t"  # as in bash, a carriage return is word text (`split` refuses `\n`)
     return list(lexer)
+
+
+def tokenize(command: str) -> list[Word]:
+    """The tokens of a shell line, each marked from how the line quotes it."""
+    for found in reversed(list(CLOSE.finditer(scan(command)[0]))):
+        command = f"{command[: found.end()]} {command[found.end() :]}"
+    # bash reads a number too large for an int as an ordinary word.
+    marked = DESCRIPTOR.sub(lambda m: "^" if int(m[0]) < 2**31 else m[0], scan(command)[0])
+    # The three lines lex alike: `_`, `^` and the text they replace are ordinary word text.
+    lines = (command, live_globs(command), marked)
+    return [
+        Word(
+            text,
+            globs=bool(EXPANDS.search(live)),
+            operator=text == mark and set(mark) <= OPERATORS,
+            descriptor=mark == "^" and text.isdigit(),
+        )
+        for text, live, mark in zip(*map(lex, lines), strict=True)
+    ]
 
 
 def split(command: str) -> list[list[Word]] | None:
@@ -380,17 +405,15 @@ def split(command: str) -> list[list[Word]] | None:
     if re.search(r"\$\(|`|\$\{|<<|\n", command):
         return None
     try:
-        # Both lines lex alike: `_` and the characters it replaces are ordinary word text.
-        pairs = zip(lex(command), lex(live_globs(command)), strict=True)
-        tokens = [Word(token, bool(EXPANDS.search(live))) for token, live in pairs]
+        tokens = tokenize(command)
     except ValueError:
         return None
     segments, current = [], []
     for token in tokens:
-        if token in (";", "&&", "||", "|"):
+        if token.operator and token in (";", "&&", "||", "|"):
             segments.append(current)
             current = []
-        elif set(token) <= set("();&|<>") and token not in REDIRECTS:
+        elif token.operator and token not in REDIRECTS:
             return None
         else:
             current.append(token)
@@ -404,9 +427,9 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
     for token in tokens:
         if skip:
             skip, paths = False, [*paths, token]
-        elif token in REDIRECTS:
+        elif token.operator and token in REDIRECTS:
             skip = True
-            if words and words[-1].isdigit():
+            if words and words[-1].descriptor:
                 words.pop()
         else:
             words.append(token)

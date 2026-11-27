@@ -44,7 +44,11 @@ human, see [worker folder trust](../../worker/README.md).
 
 A pattern is a command prefix of whitespace-separated words; `*` and `?` match inside a word.
 Every simple command in a line (split on `;`, `&&`, `||`, `|`) is judged; one deny denies the line,
-any unknown command escalates it, all allowed allows it. Defaults, in `approvals.py`:
+any unknown command escalates it, all allowed allows it. As in bash, only unquoted, unescaped
+operators split a line or redirect (`grep ';' notes.txt` is one command), only space and tab separate
+words, and a number is a redirect's descriptor only when it is unquoted and touches the `<` or `>`
+(`2>out`, not `2 >out`). A `-` right after `>&` or `<&` ends that redirect (`>&-x` passes `x`).
+Defaults, in `approvals.py`:
 
 - **allow**: `.ravdo/ravdo` (also `./.ravdo/ravdo`), `git add|commit|status|diff|log|show`, `ls`,
   `cat`, `head`, `tail`, `grep`, `wc`, `pwd`, `sed -n`.

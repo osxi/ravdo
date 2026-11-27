@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now splits a command as bash does: a quoted or escaped operator is an
+  ordinary word, a number is a redirect's descriptor only when it is unquoted and touches the
+  redirect, a `-` after `>&` or `<&` ends that redirect, and a carriage return does not end a word.
+  A `grep` file outside the worktree hidden that way is now denied, and a quoted operator no longer
+  escalates or splits an allowed command. No ravdo.toml key changed.
 - Boards: a bundled `sqlite` board backend (stdlib `sqlite3`, `board/board.sqlite3`) with a
   versioned schema, atomic creates and `board export <dir>` / `board import <dir>` to and from the
   flat-files layout. Pick it with `ravdo init --board-backend sqlite` or `[board] backend =

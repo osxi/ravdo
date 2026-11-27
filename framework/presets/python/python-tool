@@ -2,7 +2,8 @@
 # Wrapper behind the Python preset's commands: sh .ravdo/presets/python/python-tool <command> [args]
 #   setup   uv sync --locked with uv.lock and uv (a stale lockfile fails and stays unchanged),
 #           else pip install -r requirements-dev.txt into the active virtual environment (pip
-#           refuses outside one); with neither file, a note and exit 0
+#           refuses outside one), with a note when that leaves a uv.lock unused (no uv); with
+#           neither file, a note and exit 0
 #   test    pytest when the project configures it, else python -m unittest discover
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
 #           or on PATH; otherwise a note on stderr and exit 0
@@ -70,6 +71,7 @@ setup)
 		go uv sync --locked "$@"
 	fi
 	if [ -f requirements-dev.txt ]; then
+		[ ! -f uv.lock ] || echo "python-tool: uv is not on PATH, so uv.lock was not used; installing requirements-dev.txt with pip" >&2
 		go "$py" -m pip --require-virtualenv install -r requirements-dev.txt "$@"
 	fi
 	[ ! -f uv.lock ] || { echo "python-tool: uv.lock found but uv is not on PATH; install uv" >&2; exit 2; }

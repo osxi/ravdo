@@ -1,2 +1,4 @@
-# Each slice appends an Unreleased entry; union keeps both sides when parallel slices merge (RV-180).
-framework/CHANGELOG.md merge=union
+# ravdo:begin
+# Parallel slices each add a changelog entry; union keeps both sides when they merge.
+/framework/CHANGELOG.md merge=union
+# ravdo:end

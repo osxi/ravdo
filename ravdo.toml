@@ -9,6 +9,7 @@ prefix = "RV"
 kind = "library"
 stack = "python-cli"
 spelling = "en-US"
+changelog = "framework/CHANGELOG.md"
 
 [commands]
 setup = "asdf install && python3 -m pip install -r requirements-dev.txt"

@@ -87,6 +87,13 @@ one slice at a time and records what was learned. See `.ravdo/docs/process/wave.
 Day to day: `.ravdo/ravdo resume` prints where things stand, `.ravdo/ravdo tasks --brief` lists the board,
 `.ravdo/ravdo records new adr "Title"` starts a decision.
 
+`init` also puts a managed block at the top of `.gitattributes` that sets `merge=union` on
+`CHANGELOG.md`, so parallel branches that each add an entry merge without a conflict (union keeps
+both sides of any overlapping edit to that file, so read it after a merge that edited old lines).
+Your own rules stay as they are, and one below the block wins over it. For another file set
+`[project] changelog = "docs/CHANGES.md"` in `ravdo.toml` (`""` removes the block), commit, and
+run `upgrade --sync-agents` (below); a release upgrade applies it too.
+
 ## Upgrade
 
 ```sh
@@ -97,8 +104,9 @@ Day to day: `.ravdo/ravdo resume` prints where things stand, `.ravdo/ravdo tasks
 
 `--check` reports the installed and available versions, any managed files you edited and the
 changelog entries in between, and changes nothing. A real upgrade needs a clean tree. It replaces
-`.ravdo/`, refreshes the managed blocks, runs the migrations newer than your version in order, rewrites
-the lock and commits `Upgrade ravdo vA -> vB`. Your `ravdo.toml`, `docs/` and `backlog/` are left alone.
+`.ravdo/`, refreshes the managed blocks (adding the `.gitattributes` one if missing), runs the
+migrations newer than your version in order, rewrites the lock and commits
+`Upgrade ravdo vA -> vB`. Your `ravdo.toml`, `docs/` and `backlog/` are left alone.
 If you edited a managed file the upgrade stops and lists it; `--force` overrides and then lists the files it replaced (their old contents are in the commit before
 the upgrade commit). In ravdo's own
 repo it prints `self-hosted: nothing to upgrade`.

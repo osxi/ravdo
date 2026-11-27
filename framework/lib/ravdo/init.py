@@ -6,7 +6,7 @@ Self mode serves the ravdo repo itself; install.py installs into any other direc
 import sys
 from pathlib import Path
 
-from . import blocks, board_backend, config, records
+from . import blocks, board_backend, config, gitattributes, records
 
 FRAMEWORK = Path(__file__).resolve().parents[2]  # framework/ (or .ravdo/ resolved)
 REPO = FRAMEWORK.parent  # the ravdo repo, which holds scaffold/ (absent in installed projects)
@@ -78,6 +78,9 @@ def apply_blocks(root: Path, cfg: config.Config, rules: str = "") -> list[str]:
         changed.append("CLAUDE.md")
     if blocks.upsert(root / ".gitignore", blocks.HASH, template("gitignore.txt")):
         changed.append(".gitignore")
+    changelog = cfg.get("project", "changelog", default=gitattributes.DEFAULT)
+    if gitattributes.apply(root, changelog):
+        changed.append(gitattributes.FILE)
     return changed
 
 

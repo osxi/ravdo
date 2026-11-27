@@ -29,8 +29,8 @@ class RustGoPresetsTest(InstallTestCase):
             {
                 "setup": "sh .ravdo/presets/rust/rust-tool setup",
                 "format": "cargo fmt --all",
-                "lint": "cargo clippy --all-targets -- -D warnings",
-                "test": "cargo test",
+                "lint": "sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings",
+                "test": "sh .ravdo/presets/rust/rust-tool test",
             },
         )
 

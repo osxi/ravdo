@@ -410,7 +410,9 @@ class QuestionsTest(InstallTestCase):
         self.install_ok(target, "--allow-dirty", "--yes")
         data = tomllib.loads((target / "ravdo.toml").read_text())
         self.assertEqual(data["project"]["stack"], "rust")
-        self.assertEqual(data["commands"]["test"], "cargo test")  # the rust preset (RV-73)
+        self.assertEqual(
+            data["commands"]["test"], "sh .ravdo/presets/rust/rust-tool test"
+        )  # the rust preset (RV-73)
         self.assertEqual(data["project"]["prefix"], "RG")
         self.assertEqual(data["project"]["agents"], ["claude", "codex"])
         self.assertEqual(data["policy"]["push_after_integrate"], False)
@@ -428,7 +430,7 @@ class QuestionsTest(InstallTestCase):
         self.install_ok(target, "--allow-dirty", "--yes")
         data = tomllib.loads((target / "ravdo.toml").read_text())
         self.assertEqual(data["project"]["stack"], "generic")
-        self.assertNotIn("cargo test", data.get("commands", {}).values())
+        self.assertNotIn("sh .ravdo/presets/rust/rust-tool test", data.get("commands", {}).values())
         self.assertEqual(
             data["board"]["roadmap_categories"], {"EN": "engineering", "HU": "human check"}
         )

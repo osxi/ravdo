@@ -4,6 +4,15 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: `test`, `lint` and `run` in the `python` preset (with `uv.lock` and uv) and `test` and
+  `lint` in the `rust` preset (with `Cargo.lock`) now use the locked mode, so a stale lockfile
+  fails the command and stays unchanged; before, it could be rewritten. After changing
+  dependencies, update the lockfile (`uv lock`, or `cargo build`). `format` and `shot` in the
+  `python` preset are unchanged. No ravdo.toml key changed; the `rust` preset's `[commands] lint`
+  and `test` values did. Upgrade rewrites no `ravdo.toml`: a Python project calling `python-tool`
+  gets the new behavior, a Rust one keeps plain `cargo test` and `cargo clippy` until it sets
+  `sh .ravdo/presets/rust/rust-tool test` and
+  `sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings`.
 - Presets: `setup` in the `python` preset now says on stderr that `uv.lock` was not used when uv
   is not on PATH and it installs `requirements-dev.txt` with pip instead; before, it did so
   without a note. What it installs and its exit status are unchanged. No ravdo.toml key changed.

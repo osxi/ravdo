@@ -13,6 +13,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   changes. No new ravdo.toml key.
 - Init: a character above U+FFFF, such as an emoji, in the changelog path or another answer no
   longer writes an invalid `ravdo.toml` and stops the install part-way. No ravdo.toml key changed.
+- Workers: `worker approve` now allows, instead of escalating, the hidden-file globs that cannot
+  match `..`: a path component that starts with `.??` or `.[!.]`, as in `ls .??*` and
+  `ls .[!.]*`, in a word with no quoting. `cat .?/x` still escalates. No ravdo.toml key changed.
 - Workers: `worker approve` on a Codex pane with an older block above the live prompt now shows
   and judges only the live prompt's `Reason:` line, or none when it has none; before, the older
   one was shown and could deny the live command. No ravdo.toml key changed.

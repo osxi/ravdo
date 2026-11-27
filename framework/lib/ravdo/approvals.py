@@ -122,6 +122,9 @@ EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several 
 # A path component whose glob can match `..`: in sh, and in bash without `globskipdots`, only a
 # literal leading dot (quoted or not) lets it.
 DOTDOT = re.compile(r"(?:^|/)\.\.?[*?\[]")
+# The start of a component that cannot: after the dot it needs two more characters (`??`) or a
+# non-dot (`[!.]`). Trusted only in a wholly unquoted word: a quoted `!` does not negate.
+NOT_DOTDOT = re.compile(r"(?<![^/])\.(?:\?\?|\[!\.\])")
 # The only redirects beside which a quoted glob is trusted.
 PLAIN_REDIRECT = re.compile(r"(?<![^ \t])2>(?:&1|/dev/null)(?![^ \t;|&])")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
@@ -418,7 +421,7 @@ def tokenize(command: str) -> list[Word]:
             globs=bool(EXPANDS.search(live)),
             operator=text == mark and set(mark) <= OPERATORS,
             descriptor=mark == "^" and text.isdigit(),
-            dotdot=bool(DOTDOT.search(unquoted)),
+            dotdot=bool(DOTDOT.search(NOT_DOTDOT.sub("_", text) if text == mark else unquoted)),
         )
         for text, live, mark, unquoted in zip(*map(lex, lines), strict=True)
     ]

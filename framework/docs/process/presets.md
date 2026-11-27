@@ -51,9 +51,9 @@ only when the stack has a sensible default; otherwise it stays unset and `setup`
 
 | Preset | Default |
 | --- | --- |
-| `python` | `uv sync --locked` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none), saying that `uv.lock` was not used when there is one but no uv; with neither file, a note and exit 0 |
+| `python` | `uv sync --locked` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none), saying that `uv.lock` was not used when there is one but no uv; with neither file, a note and exit 0. A uv workspace member uses the workspace root's `uv.lock` (needs uv and the member's `pyproject.toml`) |
 | `node` | the lockfile's package manager, frozen: `npm ci`, `pnpm`/`bun install --frozen-lockfile`, `yarn install --immutable` (classic: `--frozen-lockfile`); without a lockfile `npm install`; needs `package.json` |
-| `rust` | `cargo fetch`, with `--locked` when `Cargo.lock` exists |
+| `rust` | `cargo fetch`, with `--locked` when `Cargo.lock` exists here or, in a workspace member, at the workspace root |
 | `go` | `go mod download` |
 | `rails` | `bundle install`, with `BUNDLE_FROZEN=true` when `Gemfile.lock` exists; gems only, the database is not prepared |
 | `godot`, `generic` | unset |
@@ -65,7 +65,8 @@ setting in a project's own `.bundle/config` outranks `BUNDLE_FROZEN`.
 
 The `python` preset's `test`, `lint` and `run` (with `uv.lock` and uv) and the `rust` preset's
 `test` and `lint` (with `Cargo.lock`) are locked the same way. The `python` preset's `format`
-and `shot` are not: uv may rewrite `uv.lock` there.
+and `shot` are not: uv may rewrite `uv.lock` there. Only `setup` looks for the lockfile at a
+workspace root; in a member, `test`, `lint` and `run` do not add the locked mode.
 
 Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
 An existing Rust project keeps plain `cargo test` and `cargo clippy` until it sets

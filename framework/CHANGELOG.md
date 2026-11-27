@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: `setup` in the `python` and `rust` presets now covers a uv or Cargo workspace member
+  whose lockfile is at the workspace root: it runs locked, so a stale lockfile fails and stays
+  unchanged. Before, the Python one skipped it (or used `requirements-dev.txt` with pip) and the
+  Rust one could rewrite it. `test`, `lint` and `run` in a member are unchanged. A Python member
+  that also has `requirements-dev.txt` now gets `uv sync --locked` instead of pip. No ravdo.toml
+  key changed.
 - Presets: `test`, `lint` and `run` in the `python` preset (with `uv.lock` and uv) and `test` and
   `lint` in the `rust` preset (with `Cargo.lock`) now use the locked mode, so a stale lockfile
   fails the command and stays unchanged; before, it could be rewritten. After changing

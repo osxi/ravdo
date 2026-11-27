@@ -1,4 +1,5 @@
-"""Refuse a changelog whose headings a union merge has combined (RV-188).
+"""Refuse a changelog that a union merge has combined (RV-188) or a tagged release section
+that gained lines (RV-212).
 
 `ravdo check` runs this as its `changelog` step on [project] changelog, the file that gets the
 union rule (RV-211). To guard another file:
@@ -8,16 +9,26 @@ union rule (RV-211). To guard another file:
 With `merge=union`, a release that edits the `## Unreleased` line while another branch adds an
 entry under it merges without a conflict and keeps both lines. The result has two Unreleased
 headings, or a release heading beside the Unreleased one: out of order, or with no blank line
-between the sections. All three fail here. A changelog with no Unreleased heading passes when
-each `## ` heading has a blank line above it.
+between the sections. All three fail here. A changelog with no Unreleased heading passes this
+part when each `## ` heading has a blank line above it.
+
+A union merge can also leave normal headings and put an entry in the release section: when the
+release added a new Unreleased heading above the version, or the entry went at the section end.
+The text alone does not show that, so each `## <version>` section is compared with the same
+section in its git tag, `v<version>` or `<version>`: a line the tag does not have fails. A
+section no tag holds is not compared, and nothing is ever moved.
 """
 
+import os
 import re
+import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 SECTION = re.compile(r"^##\s")
 UNRELEASED = re.compile(r"^##\s+\[?unreleased\b", re.I)
+VERSION = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)(?=[\]\s(:]|$)")
 
 
 def problems(text: str) -> list[tuple[int, str]]:
@@ -37,6 +48,75 @@ def problems(text: str) -> list[tuple[int, str]]:
         if n > 1 and lines[n - 2].strip():
             out.append((n, f"no blank line above '{lines[n - 1].strip()}'"))
     return sorted(out)
+
+
+def releases(text: str) -> dict[str, list[tuple[int, str]]]:
+    """{version: [(line number, line)]}: the non-blank lines under each version heading,
+    versions in file order."""
+    out: dict[str, list[tuple[int, str]]] = {}
+    body = None
+    for n, line in enumerate(text.splitlines(), 1):
+        if SECTION.match(line):
+            heading = VERSION.match(line)
+            body = out.setdefault(heading.group(1), []) if heading else None
+        elif body is not None and line.strip():
+            body.append((n, line.rstrip()))
+    return out
+
+
+def tagged(file: Path, tag: str) -> str | None:
+    """`file` as `tag` holds it; None without git, a repository, the tag or the file in it."""
+    # A git hook sets GIT_DIR, which would make git resolve ./ against the wrong directory.
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE")}
+    try:
+        done = subprocess.run(
+            ["git", "cat-file", "blob", f"refs/tags/{tag}:./{file.name}"],
+            cwd=file.parent,
+            env=env,
+            capture_output=True,
+            check=False,
+        )
+        return done.stdout.decode("utf-8-sig") if done.returncode == 0 else None
+    except (OSError, UnicodeError):
+        return None
+
+
+def tagged_section(file: Path, version: str) -> tuple[str, list[str]] | None:
+    """(tag, lines) of the `version` section in the release tag that holds one."""
+    for tag in (f"v{version}", version):
+        text = tagged(file, tag)
+        if text is not None:
+            found = releases(text).get(version)
+            if found is not None:
+                return tag, [line for _, line in found]
+    return None
+
+
+def release_problems(file: Path, text: str) -> tuple[list[tuple[int, str]], int, str | None]:
+    """Compare each version section with its release tag: (problems, sections compared, the
+    version of the first (newest) section when no tag holds it)."""
+    out, compared, unguarded = [], 0, None
+    for i, (version, body) in enumerate(releases(text).items()):
+        baseline = tagged_section(file, version)
+        if baseline is None:
+            if i == 0:
+                unguarded = version
+            continue
+        compared += 1
+        tag, lines = baseline
+        left = Counter(lines)
+        new = []
+        for n, line in body:
+            if left[line]:
+                left[line] -= 1
+            else:
+                new.append((n, line))
+        if new:
+            count = "1 line" if len(new) == 1 else f"{len(new)} lines"
+            verb = "is" if len(new) == 1 else "are"
+            message = f"{count} in '## {version}' {verb} not in tag {tag}, first: {new[0][1]}"
+            out.append((new[0][0], message))
+    return out, compared, unguarded
 
 
 def main(argv: list[str]) -> int:
@@ -71,12 +151,27 @@ def report(file: Path, path: str) -> int:
     except (OSError, UnicodeError) as err:
         print(f"changelog check: cannot read {path} ({type(err).__name__})")
         return 1
-    found = problems(text)
-    for n, message in found:
+    headings = problems(text)
+    added, compared, unguarded = release_problems(file.resolve(), text)
+    for n, message in sorted(headings + added):
         print(f"changelog check: {path}:{n}: {message}")
-    if found:
+    if headings:
         print("After fixing the headings, check that each entry is in the right section.")
+    if added:
+        print(
+            "A tagged release does not change: move each new entry under '## Unreleased', "
+            "or restore the released line."
+        )
+    if unguarded:
+        print(
+            f"changelog check: note: no tag v{unguarded} or {unguarded} holds '## {unguarded}', "
+            "so entries added to it are not detected; tag the release"
+        )
+    if headings or added:
         return 1
+    if compared:
+        noun = "section" if compared == 1 else "sections"
+        print(f"changelog check: no new lines in {compared} tagged release {noun}")
     print("changelog check: headings are ok")
     return 0
 

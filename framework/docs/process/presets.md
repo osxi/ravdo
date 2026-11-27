@@ -63,7 +63,14 @@ matches the manifest it fails. After changing dependencies, run the package mana
 (`uv lock` for uv, any build such as `cargo build` for Cargo) and commit the lockfile. A `frozen`
 setting in a project's own `.bundle/config` outranks `BUNDLE_FROZEN`.
 
+The `python` preset's `test`, `lint` and `run` (with `uv.lock` and uv) and the `rust` preset's
+`test` and `lint` (with `Cargo.lock`) are locked the same way. The `python` preset's `format`
+and `shot` are not: uv may rewrite `uv.lock` there.
+
 Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
+An existing Rust project keeps plain `cargo test` and `cargo clippy` until it sets
+`test = "sh .ravdo/presets/rust/rust-tool test"` and
+`lint = "sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings"` under `[commands]`.
 
 ## Selection
 

@@ -51,6 +51,30 @@ class SetupCase(InstallTestCase):
             (folder / tool).chmod(0o755)
         self.box.env["PATH"] = f"{folder}:{self.box.env['PATH']}"
 
+    def uv_project(self, name):
+        """A Python preset project locked by the real uv, offline: (folder, lockfile bytes)."""
+        target = self.project(name, "--preset", "python")
+        scratch = self.box.base / "uv-tmp"  # uv leaves lock files in TMPDIR
+        scratch.mkdir()
+        self.box.env.update(
+            TMPDIR=str(scratch),
+            UV_CACHE_DIR=str(self.box.base / "uv-cache"),
+            UV_OFFLINE="1",
+            UV_PYTHON=sys._base_executable,
+            UV_PYTHON_DOWNLOADS="never",
+        )
+        (target / "pyproject.toml").write_text(pyproject("demo"))
+        subprocess.run(
+            ["uv", "lock"], cwd=target, env=self.box.env, check=True, capture_output=True
+        )
+        return target, (target / "uv.lock").read_bytes()
+
+    def make_stale(self, target):
+        """Add a dependency to the manifest that the lockfile does not know."""
+        (target / "dep").mkdir()
+        (target / "dep" / "pyproject.toml").write_text(pyproject("dep"))
+        (target / "pyproject.toml").write_text(pyproject("demo", "dep"))
+
     def setup_output(self, target, *args):
         done = self.box.ravdo(target, "setup", *args)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -69,27 +93,11 @@ class PythonSetupTest(SetupCase):
 
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_fails_on_a_stale_lockfile_and_leaves_it_unchanged(self):
-        target = self.project("stale", "--preset", "python")
-        scratch = self.box.base / "uv-tmp"  # uv leaves lock files in TMPDIR
-        scratch.mkdir()
-        self.box.env.update(
-            TMPDIR=str(scratch),
-            UV_CACHE_DIR=str(self.box.base / "uv-cache"),
-            UV_OFFLINE="1",
-            UV_PYTHON=sys._base_executable,
-            UV_PYTHON_DOWNLOADS="never",
-        )
-        (target / "pyproject.toml").write_text(pyproject("demo"))
-        subprocess.run(
-            ["uv", "lock"], cwd=target, env=self.box.env, check=True, capture_output=True
-        )
-        lock = (target / "uv.lock").read_bytes()
+        target, lock = self.uv_project("stale")
         self.setup_output(target)  # a lockfile that matches installs
         self.assertEqual((target / "uv.lock").read_bytes(), lock)
 
-        (target / "dep").mkdir()
-        (target / "dep" / "pyproject.toml").write_text(pyproject("dep"))
-        (target / "pyproject.toml").write_text(pyproject("demo", "dep"))
+        self.make_stale(target)
         done = self.box.ravdo(target, "setup")
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("`--locked`", done.stderr)

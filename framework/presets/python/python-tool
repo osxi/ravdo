@@ -12,7 +12,10 @@
 #   shot    run PYTHON_CLI and capture its output to reports/shot/output.txt
 # Detection: pytest if pyproject.toml has [tool.pytest, or pytest.ini, tox.ini or conftest.py exists.
 # uv if uv.lock exists and uv is on PATH (commands run as `uv run ...`); otherwise the active
-# environment, so activate .venv first. The interpreter is python3 when on PATH, else python. PYTHON_TOOL_DRY=1 prints the command instead of running it.
+# environment, so activate .venv first. test, lint and run add --locked, so a stale uv.lock
+# fails them and stays unchanged; format and shot do not, so uv may rewrite it there.
+# The interpreter is python3 when on PATH, else python.
+# PYTHON_TOOL_DRY=1 prints the command instead of running it.
 # Extra arguments after the command go to the tool.
 set -eu
 
@@ -56,10 +59,15 @@ go() {
 	exec "$@"
 }
 
+locked=""
+case "$cmd" in
+test | lint | run) locked=--locked ;;
+esac
+
 # Run the tool through uv when the project uses it, else directly.
 launch() {
 	if [ -n "$runner" ]; then
-		go uv run "$@"
+		go uv run ${locked:+"$locked"} "$@"
 	else
 		go "$@"
 	fi

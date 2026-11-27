@@ -78,7 +78,7 @@ class PythonToolTest(InstallTestCase):
 
     def test_uv_lock_selects_uv_run(self):
         files = {"pyproject.toml": "[project]\n[tool.ruff]\n", "uv.lock": ""}
-        self.assertTrue(self.detect(files, "lint").startswith("uv run "))
+        self.assertEqual(self.detect(files, "lint"), "uv run --locked ruff check")
 
     def test_ruff_is_the_linter(self):
         # Configured in pyproject, so the test does not depend on a ruff on this machine's PATH.
@@ -93,7 +93,7 @@ class PythonToolTest(InstallTestCase):
 
     def test_uv_keeps_uv_run_python(self):
         files = {"pyproject.toml": "[project]\n", "uv.lock": ""}
-        self.assertTrue(self.detect(files, "test").startswith("uv run python -m unittest"))
+        self.assertEqual(self.detect(files, "test"), "uv run --locked python -m unittest discover")
 
     def test_python_is_the_fallback_interpreter(self):
         out = self.detect_only({"pyproject.toml": "[project]\n"}, "test", "python")

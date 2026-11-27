@@ -171,3 +171,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0139: RV-202: init takes the project's changelog path](cir/0139-rv-202-init-takes-the-project-s-changelog-path.md)
 - [CIR-0140: RV-210: worker approve allows hidden-file globs that cannot match dot-dot](cir/0140-rv-210-worker-approve-allows-hidden-file-globs-that-cannot-match-dot-dot.md)
 - [CIR-0141: RV-206: Python and Rust test, lint and run keep a committed lockfile unchanged](cir/0141-rv-206-python-and-rust-test-lint-and-run-keep-a-committed-lockfile-unchanged.md)
+- [CIR-0142: RV-211: check guards the headings of the project's changelog](cir/0142-rv-211-check-guards-the-headings-of-the-project-s-changelog.md)

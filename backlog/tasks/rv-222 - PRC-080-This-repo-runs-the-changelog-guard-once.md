@@ -1,0 +1,35 @@
+---
+id: RV-222
+title: '[PRC-080] This repo runs the changelog guard once'
+status: To Do
+assignee: []
+created_date: '2026-11-27 23:18'
+labels:
+  - P3
+  - size-S
+milestone: m-4
+dependencies: []
+priority: low
+type: feature
+ordinal: 219000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-211.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 ravdo's own check reports one changelog guard, still fails when framework/CHANGELOG.md is missing, and the union merge tests pass
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

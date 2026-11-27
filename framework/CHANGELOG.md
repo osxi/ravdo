@@ -4,6 +4,8 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- CLI: `test --help` and `test -h` print test usage and exit successfully without starting the
+  project's test command. No ravdo.toml key changed.
 - Privacy: every home path on a line is now checked, so an allowed placeholder one no longer hides
   a later one; a line that passed before may now be reported. No ravdo.toml key changed.
 - Privacy: the scan no longer reports the `git@host` of an `ssh://` git URL with an owner/repo

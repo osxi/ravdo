@@ -278,6 +278,37 @@ class BuiltinsTest(CliRun):
         out = self.ravdo(root, "lint")
         self.assertEqual((out.returncode, out.stdout.strip()), (0, "linted"))
 
+    def test_test_help_prints_usage_without_starting_the_suite(self):
+        for flag in ("--help", "-h"):
+            for options in ((), ("--full", "--jobs", "2")):
+                with self.subTest(flag=flag, options=options):
+                    root = project(
+                        '[commands]\ntest = "echo fast > suite-started"\n'
+                        'test_full = "echo full > suite-started"\n'
+                    )
+                    out = self.ravdo(root, "test", *options, flag)
+                    self.assertFalse((root / "suite-started").exists())
+                    self.assertEqual(out.returncode, 0, out.stderr)
+                    self.assertIn("usage: ravdo test", out.stdout)
+                    self.assertIn("--full", out.stdout)
+                    self.assertIn("--jobs", out.stdout)
+                    self.assertEqual(out.stderr, "")
+
+    def test_test_help_works_without_a_configured_suite(self):
+        out = self.ravdo(project(), "test", "--help")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("usage: ravdo test", out.stdout)
+
+    def test_test_still_forwards_arguments_and_selects_the_suite(self):
+        root = project('[commands]\ntest = "tools/fast"\ntest_full = "tools/full"\n')
+        for mode in ("fast", "full"):
+            write_exe(root / "tools" / mode, f'#!/bin/sh\necho {mode} "$RAVDO_JOBS" "$@"\n')
+            options = ("--full",) if mode == "full" else ()
+            with self.subTest(mode=mode):
+                out = self.ravdo(root, "test", *options, "--jobs", "2", "synthetic-module")
+                self.assertEqual(out.returncode, 0, out.stderr)
+                self.assertEqual(out.stdout.strip(), f"{mode} 2 synthetic-module")
+
 
 class ConfigJsonTest(CliRun):
     TOML = (

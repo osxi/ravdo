@@ -1,8 +1,9 @@
 ---
 id: RV-202
 title: '[PRC-074] Init takes the project''s changelog path'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv202'
 created_date: '2026-11-27 03:26'
 updated_date: '2026-11-27 22:28'
 labels:
@@ -39,4 +40,6 @@ Follow-up from RV-187.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 1): claude sonnet medium. Changelog/init chain: RV-211 and RV-212 run after it.
+
+Launched rv202: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -89,6 +89,17 @@ class TestScan(unittest.TestCase):
     def test_a_line_with_only_placeholder_home_paths_is_clean(self):
         self.assertEqual(self.scan("/home/user/a:/home/example/b /home/user/c"), 0)
 
+    def test_a_linux_home_directory_at_end_of_line_is_reported(self):
+        for username in ("zed", "user2", "example_extra"):
+            for prefix in ("", "/home/user/a "):
+                with self.subTest(username=username, prefix=prefix):
+                    self.assertEqual(self.scan(prefix + "/home/" + username), 1)
+
+    def test_bare_placeholder_home_directories_are_clean(self):
+        for username in ("user", "example"):
+            with self.subTest(username=username):
+                self.assertEqual(self.scan("/home/" + username), 0)
+
     def test_lock_source_line_may_carry_an_ssh_user_but_nothing_else_in_the_lock(self):
         root = self.repo("lock.json", "")
         (root / ".ravdo").mkdir()

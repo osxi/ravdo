@@ -165,3 +165,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0133: RV-189: a glob that can match dot-dot escalates](cir/0133-rv-189-a-glob-that-can-match-dot-dot-escalates.md)
 - [CIR-0134: RV-188: a check job catches changelog headings a union merge combined](cir/0134-rv-188-a-check-job-catches-changelog-headings-a-union-merge-combined.md)
 - [CIR-0135: RV-197, RV-198: deny and escalate messages name an unrecognized or trust prompt](cir/0135-rv-197-rv-198-deny-and-escalate-messages-name-an-unrecognized-or-trust-prompt.md)
+- [CIR-0136: RV-199: a live Codex prompt shows only its own Reason line](cir/0136-rv-199-a-live-codex-prompt-shows-only-its-own-reason-line.md)

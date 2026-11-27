@@ -4,6 +4,8 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Privacy: the scan now reports a Linux home directory at the end of a line without a trailing
+  slash; existing placeholder directories remain allowed. No ravdo.toml key changed.
 - Presets: `setup` in the `python` and `rust` presets now covers a uv or Cargo workspace member
   whose lockfile is at the workspace root: it runs locked, so a stale lockfile fails and stays
   unchanged. Before, the Python one skipped it (or used `requirements-dev.txt` with pip) and the

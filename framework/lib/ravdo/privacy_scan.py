@@ -18,10 +18,10 @@ PATTERNS = {
     "email address": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
     "US phone": re.compile(r"\b\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b"),
     "SSN": re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
-    "home path": re.compile(r"/home/[a-z][a-z0-9_-]*/|/Users/[A-Za-z][^/\s]*/|C:\\Users\\"),
+    "home path": re.compile(r"/home/[a-z][a-z0-9_-]*(?:/|$)|/Users/[A-Za-z][^/\s]*/|C:\\Users\\"),
 }
 # Synthetic placeholders are fine.
-HOME_ALLOW = re.compile(r"^/home/(user|example)/")
+HOME_ALLOW = re.compile(r"^/home/(user|example)(?:/|$)")
 EMAIL_ALLOW = re.compile(r"@(example\.(com|org|net)|users\.noreply\.github\.com|anthropic\.com)$")
 # What follows the host of an SSH git remote: ":owner/repo", or a quote closing a bare prefix.
 REMOTE_PATH = re.compile(r""":(?:["'`]|[\w.-]+/[\w.-]+)""")

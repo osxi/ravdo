@@ -1,10 +1,11 @@
 ---
 id: RV-207
 title: '[PRE-026] Python setup says when it cannot check uv.lock'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv207'
 created_date: '2026-11-27 03:53'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-27 22:29'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-190.
 2026-11-26 human: keep the pip fallback and print that uv.lock was not used (do not fail).
 
 Approved 2026-11-27 (batch of 12, wave 1): claude sonnet medium. python-tool: RV-206 and RV-208 run after it.
+
+Launched rv207: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

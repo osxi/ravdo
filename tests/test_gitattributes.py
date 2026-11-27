@@ -5,6 +5,7 @@ Every rule is checked with real git (`check-attr`, `merge`), not by reading the 
 
 import contextlib
 import io
+import tomllib
 import unittest
 
 import support
@@ -174,6 +175,51 @@ class InitTest(InstallTestCase):
         self.assertNotEqual(done.returncode, 0, done.stdout)
         self.assertIn(".gitattributes", done.stderr)
         self.assertEqual((target / ".gitattributes").read_bytes(), OWN)
+
+    def test_the_changelog_flag_puts_the_key_and_its_rule_in_the_install_commit(self):
+        target = self.box.base / "moved"
+        self.install_ok(target, "--yes", "--changelog", "./release notes/NEWS.md")
+        self.assert_installed(target)
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data["project"]["changelog"], "release notes/NEWS.md")
+        self.assertLessEqual({"ravdo.toml", ".gitattributes"}, self.committed(target))
+        for path, attr in (("release notes/NEWS.md", "union"), ("CHANGELOG.md", "unspecified")):
+            out = self.box.git(target, "check-attr", "--cached", "merge", "--", path)
+            self.assertEqual(out.strip().rpartition(": ")[2], attr, path)
+
+    def test_a_changelog_name_beyond_the_basic_plane_installs(self):
+        target = self.box.base / "wide"
+        path = "notes-\U0001f4dd.md"
+        self.install_ok(target, "--yes", "--changelog", path)
+        self.assert_installed(target)
+        data = tomllib.loads((target / "ravdo.toml").read_text(encoding="utf-8"))
+        self.assertEqual(data["project"]["changelog"], path)
+        out = self.box.git(target, "check-attr", "--cached", "merge", "--", path)
+        self.assertEqual(out.strip().rpartition(": ")[2], "union")
+
+    def test_an_empty_changelog_flag_records_the_opt_out_and_writes_no_rule(self):
+        target = self.box.base / "none"
+        self.install_ok(target, "--yes", "--changelog", "")
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertEqual(data["project"]["changelog"], "")
+        self.assertFalse((target / ".gitattributes").exists())
+
+    def test_without_the_flag_the_key_is_left_out(self):
+        target = self.box.base / "plain"
+        self.install_ok(target, "--yes")
+        data = tomllib.loads((target / "ravdo.toml").read_text())
+        self.assertNotIn("changelog", data["project"])
+
+    def test_an_unusable_changelog_flag_is_refused_before_anything_is_written(self):
+        # the last one is how a byte that is not UTF-8 arrives in an argument
+        paths = ("../NEWS.md", "/etc/NEWS.md", "docs/", ".", "a\nb.md", "\udcff.md")
+        for number, bad in enumerate(paths):
+            with self.subTest(bad=bad):
+                target = self.box.base / f"bad-{number}"
+                done = self.box.install(target, "--yes", "--changelog", bad)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn("changelog", done.stderr)
+                self.assertFalse(target.exists())
 
 
 class UpgradeAttributesTest(UpgradeTestCase):

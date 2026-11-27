@@ -74,6 +74,10 @@ Defaults, in `approvals.py`:
   unquoted brace list or sequence (`{a,b}`, `{a..c}`), or an unquoted `~` after `=` or `:`. Single
   quotes and a backslash keep the text literal. A deny still denies, including a leading `~/...`
   or a visible outside path.
+- **escalate, built in**: a line that would otherwise be allowed but holds an unquoted glob that
+  can match `..`: a path component that starts with `.` or `..` followed at once by `*`, `?` or `[`
+  (`.?/x`, `.[.]/x`, `.*`), wherever it sits. The dot counts even when quoted (`\.?`); a quoted
+  glob (`'.*'`) is literal. `.git*` and `*/x` are not affected. A deny still denies.
 
 The guidance sent with a refusal names the command and the reason, and tells the worker to stay in
 the worktree, use `.ravdo/ravdo` and local git, and put the need under Follow-ups in its handoff.

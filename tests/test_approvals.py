@@ -426,6 +426,68 @@ class PolicyTest(unittest.TestCase):
         ):
             self.assertEqual(verdict(command)["verdict"], "allow", command)
 
+    def test_a_glob_that_can_match_dot_dot_escalates(self):
+        for command in (
+            "cat .?/x",
+            "cat .[.]/x",
+            "cat .*/x",
+            "cat ..*/x",
+            "cat .[!a]/x",
+            "cat .[^a]/x",
+            "cat .[[:punct:]]/x",
+            r"cat \.?/x",
+            'cat ".".?',
+            "cat .''?/x",
+            'cat .["."]/x',
+            "cat sub/.?/x",
+            "cat */.?/.?/x",
+            "ls .?",
+            "grep x .?/y",
+            "grep .* notes.txt",
+            "grep -f.txt x a/.?",
+            "cat a > .?/x",
+            "cat <.?/x",
+            "cat a >&-.?/x",
+            "git status && cat .?/x",
+            "grep ';' notes.txt .?/x",
+            "ls --directory=a/.?",
+        ):
+            out = verdict(command)
+            self.assertEqual(out["verdict"], "escalate", command)
+            self.assertIn("can match `..`", out["reason"], command)
+        self.assertEqual(verdict("cat .?/x", worktree="")["verdict"], "escalate")
+
+    def test_a_glob_that_can_match_dot_dot_never_softens_a_deny(self):
+        for command in (
+            "rm -rf .?/x",
+            "git push .?",
+            "cat .?/x /etc/passwd",
+            "cat .?/../../x",
+            "cat .?/x && git push",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "deny", command)
+
+    def test_a_glob_that_cannot_match_dot_dot_stays_allowed(self):
+        for command in (
+            "ls .git*",
+            "cat .h?",
+            "cat */x",
+            "ls src/*.py",
+            "cat ?.txt",
+            "cat [.]?/x",
+            "cat '.?'/x",
+            'cat ".[.]"/x',
+            r"cat .\?/x",
+            r"cat .\[.]/x",
+            'cat ".?"/*',
+            "grep '.*' notes.txt",
+            'grep -E "a|.?" notes.txt',
+            "grep '.*' notes.txt | grep ';'",
+            "grep '.*' notes.txt > out.txt",
+            "sed -n '1,/.*/p' notes.txt",
+        ):
+            self.assertEqual(verdict(command)["verdict"], "allow", command)
+
     def test_absolute_paths_escalate_when_the_worktree_is_unknown(self):
         self.assertEqual(verdict("cat /work/demo-wt/a", worktree="")["verdict"], "escalate")
         self.assertEqual(verdict("cat a.txt", worktree="")["verdict"], "allow")

@@ -118,6 +118,9 @@ GREP_FLAGS = set(
 )
 GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-count"}
 EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
+# A path component whose glob can match `..`: in sh, and in bash without `globskipdots`, only a
+# literal leading dot (quoted or not) lets it.
+DOTDOT = re.compile(r"(?:^|/)\.\.?[*?\[]")
 # The only redirects beside which a quoted glob is trusted.
 PLAIN_REDIRECT = re.compile(r"(?<![^ \t])2>(?:&1|/dev/null)(?![^ \t;|&])")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
@@ -137,11 +140,13 @@ class ApprovalError(Exception):
 
 class Word(str):
     """A shell token. `globs`: bash may expand it into several file names. `operator`: it is
-    unquoted shell syntax. `descriptor`: it is the number of the redirect that follows."""
+    unquoted shell syntax. `descriptor`: it is the number of the redirect that follows.
+    `dotdot`: it holds an unquoted glob that can match `..`."""
 
-    def __new__(cls, text: str, globs: bool, operator: bool, descriptor: bool):
+    def __new__(cls, text: str, globs: bool, operator: bool, descriptor: bool, dotdot: bool):
         word = super().__new__(cls, text)
         word.globs, word.operator, word.descriptor = globs, operator, descriptor
+        word.dotdot = dotdot
         return word
 
 
@@ -355,15 +360,21 @@ def expansion(command: str) -> str:
     return found[0] if found else ""
 
 
+def mask_globs(command: str) -> str:
+    """`command` with each quoted or escaped `*`, `?`, `[` and `{` replaced by `_`."""
+    pairs = zip(command, scan(command)[0], strict=False)
+    return "".join("_" if masked == "_" and EXPANDS.match(char) else char for char, masked in pairs)
+
+
 def live_globs(command: str) -> str:
-    """`command` with each quoted or escaped `*`, `?`, `[` and `{` replaced by `_`.
+    """`mask_globs(command)` where its quoting can be trusted.
 
     Quoting is not trusted, and the line is returned unchanged, when the policy may misread which
     word `grep` gets as its pattern: a live expansion, a carriage return, a quoted or escaped
     operator, or a redirect other than `2>&1` and `2>/dev/null`.
     """
     bare = scan(command)[0]
-    pairs = list(zip(command, bare, strict=False))
+    pairs = zip(command, bare, strict=False)
     if (
         expansion(command)
         or "\r" in command
@@ -371,7 +382,7 @@ def live_globs(command: str) -> str:
         or re.search(r"[<>]", PLAIN_REDIRECT.sub("", bare))
     ):
         return command
-    return "".join("_" if masked == "_" and EXPANDS.match(char) else char for char, masked in pairs)
+    return mask_globs(command)
 
 
 def lex(line: str) -> list[str]:
@@ -387,16 +398,17 @@ def tokenize(command: str) -> list[Word]:
         command = f"{command[: found.end()]} {command[found.end() :]}"
     # bash reads a number too large for an int as an ordinary word.
     marked = DESCRIPTOR.sub(lambda m: "^" if int(m[0]) < 2**31 else m[0], scan(command)[0])
-    # The three lines lex alike: `_`, `^` and the text they replace are ordinary word text.
-    lines = (command, live_globs(command), marked)
+    # The four lines lex alike: `_`, `^` and the text they replace are ordinary word text.
+    lines = (command, live_globs(command), marked, mask_globs(command))
     return [
         Word(
             text,
             globs=bool(EXPANDS.search(live)),
             operator=text == mark and set(mark) <= OPERATORS,
             descriptor=mark == "^" and text.isdigit(),
+            dotdot=bool(DOTDOT.search(unquoted)),
         )
-        for text, live, mark in zip(*map(lex, lines), strict=True)
+        for text, live, mark, unquoted in zip(*map(lex, lines), strict=True)
     ]
 
 
@@ -483,6 +495,10 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
     hidden = expansion(command)  # after the deny rules: an expansion never softens a deny
     if hidden:
         reason = f"the shell expansion `{hidden}` can hide a path"
+        return {"verdict": "escalate", "rule": "", "reason": reason}
+    glob = next((word for seg in segments for word in seg if word.dotdot), None)
+    if glob is not None:
+        reason = f"the glob `{glob}` can match `..`"
         return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))
     return {"verdict": "allow", "rule": rule, "reason": f"matches allow rule `{rule}`"}

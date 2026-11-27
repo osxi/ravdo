@@ -1,10 +1,11 @@
 ---
 id: RV-201
 title: '[EN-009] Run ravdo''s own ruff through uvx'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv201'
 created_date: '2026-11-26 23:17'
-updated_date: '2026-11-27 02:59'
+updated_date: '2026-11-27 03:54'
 labels:
   - P3
   - size-S
@@ -44,4 +45,6 @@ Human 2026-11-26. Dev tooling only: ravdo stays stdlib-only at runtime and consu
 Approved 2026-11-26 (batch of 12, wave 4): claude sonnet medium. Human: the coordinator installs uv with Astral's standalone installer into ~/.local/bin before wave 4 and runs uvx ruff once to download ruff for sandboxed workers.
 
 Coordinator 2026-11-26: uv 0.13.10 installed at ~/.local/bin (on PATH, no profile edits); ruff 0.14.3 (current pin) and 0.17.6 are in the uv cache.
+
+Launched rv201: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

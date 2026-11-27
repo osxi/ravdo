@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: `check` now has a `changelog` step that guards the headings of `[project] changelog`
+  (default `CHANGELOG.md`), the file that gets the union rule. It fails on a second
+  `## Unreleased` heading, on one that is not the first `## ` section, and on a `## ` heading with
+  no blank line above it, so a changelog that passed before may now fail. A missing file passes.
+  `changelog = ""` turns off the step and also removes the union rule at the next `upgrade` that
+  applies. No ravdo.toml key changed.
 - Presets: `setup` in the `python` preset now says on stderr that `uv.lock` was not used when uv
   is not on PATH and it installs `requirements-dev.txt` with pip instead; before, it did so
   without a note. What it installs and its exit status are unchanged. No ravdo.toml key changed.

@@ -97,6 +97,12 @@ goes into `[project] changelog` and the rule into the install commit. In an inst
 that key in `ravdo.toml` (`""` removes the block), commit, and run `upgrade --sync-agents`
 (below); a release upgrade applies it too.
 
+`check` guards the headings of the same file: it fails on a second `## Unreleased` heading, on one
+that is not the first `## ` section and on a `## ` heading with no blank line above it, which a
+union merge can leave behind. It reads `[project] changelog` on every run and passes while the file
+does not exist. `""` turns the guard off along with the rule. A passing check does not prove that
+each entry is in the right release section.
+
 ## Upgrade
 
 ```sh

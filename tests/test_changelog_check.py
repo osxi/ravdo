@@ -1,11 +1,15 @@
-"""A release heading edit that union merge keeps silently fails the `changelog` job (RV-188)."""
+"""A release heading edit that union merge keeps silently fails the `changelog` job (RV-188),
+and the `changelog` step of `check` in a project that gets the union rule (RV-211)."""
 
+import contextlib
+import io
 import subprocess
 import unittest
 
 import support
 from ravdo import check, config
 from test_changelog_merge import CHANGELOG, ENTRY_A, SEED, must
+from test_install import InstallTestCase
 
 SCRIPT = "framework/lib/ravdo/changelog_check.py"
 
@@ -135,6 +139,80 @@ class ReleaseMergeTest(ChangelogJobCase):
                     self.assertIn("## Unreleased", text)
                     proc = self.run_job()
                     self.assertEqual(proc.returncode, 1, text + proc.stdout + proc.stderr)
+
+
+TWICE = SEED + "\n## Unreleased\n- Late entry.\n"
+
+
+class InstalledProjectTest(InstallTestCase):
+    """`.ravdo/ravdo check` in a project made by `ravdo init` guards [project] changelog."""
+
+    def project(self, *flags):
+        self.target = self.box.base / "fresh"
+        self.install_ok(self.target, "--yes", *flags)
+
+    def write(self, name: str, text: str) -> None:
+        (self.target / name).parent.mkdir(parents=True, exist_ok=True)
+        (self.target / name).write_text(text, encoding="utf-8")
+
+    def check(self, returncode: int) -> str:
+        done = self.box.ravdo(self.target, "check", "--jobs", "2")
+        self.assertEqual(done.returncode, returncode, done.stdout + done.stderr)
+        return done.stdout
+
+    def test_two_unreleased_headings_in_the_default_changelog_fail_check(self):
+        self.project()
+        self.write("CHANGELOG.md", TWICE)
+        out = self.check(1)
+        self.assertIn("CHANGELOG.md:9: 2 '## Unreleased' headings (lines 3, 9)", out)
+        self.assertIn("FAILED: changelog", out)
+        self.write("CHANGELOG.md", SEED)
+        self.assertIn("changelog check: headings are ok", self.check(0))
+
+    def test_the_configured_changelog_is_the_one_checked(self):
+        self.project("--changelog", "./release notes/NEWS.md")
+        self.write("CHANGELOG.md", TWICE)  # not this project's changelog
+        self.write("release notes/NEWS.md", SEED)
+        self.check(0)
+        self.write("release notes/NEWS.md", TWICE)
+        self.assertIn("release notes/NEWS.md:9: 2 '## Unreleased' headings", self.check(1))
+
+    def test_a_new_project_without_a_changelog_passes(self):
+        self.project()
+        self.assertIn("no file at CHANGELOG.md; nothing to check", self.check(0))
+
+    def test_opting_out_of_the_union_rule_drops_the_step(self):
+        self.project("--changelog", "")
+        self.write("CHANGELOG.md", TWICE)
+        self.assertNotIn("== changelog", self.check(0))
+
+
+class ConfiguredValueTest(unittest.TestCase):
+    """Values of [project] changelog that name no file to check."""
+
+    def step(self, value) -> tuple[int, str]:
+        root = support.mkdtemp()
+        (root / "docs").mkdir()
+        (root / "CHANGELOG.md").write_text(TWICE, encoding="utf-8")
+        data = config.merge(config.DEFAULTS, {"project": {"changelog": value}})
+        steps = dict(check.quick_steps(config.Config(root, data)))
+        self.assertIn("changelog", steps)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = steps["changelog"]()
+        return rc, out.getvalue()
+
+    def test_a_value_that_is_no_path_inside_the_project_warns_and_passes(self):
+        for value in ("../NEWS.md", "/etc/NEWS.md", "docs/", False):
+            with self.subTest(value=value):
+                rc, out = self.step(value)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("warning: [project] changelog", out)
+
+    def test_a_directory_is_not_read(self):
+        rc, out = self.step("docs")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("no file at docs; nothing to check", out)
 
 
 if __name__ == "__main__":

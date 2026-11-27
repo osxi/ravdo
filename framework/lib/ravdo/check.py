@@ -13,9 +13,11 @@ from pathlib import Path
 from . import (
     adapter,
     board,
+    changelog_check,
     check_conformance,
     check_runner,
     docs_budget,
+    gitattributes,
     hotspots,
     licensing,
     privacy_scan,
@@ -51,6 +53,9 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
         ),
         ("docs budget", lambda: docs_budget.main(cfg)),
     ]
+    changelog = cfg.get("project", "changelog", default=gitattributes.DEFAULT)
+    if changelog != "":  # "" opts out of the union rule, so there is nothing to guard
+        steps.append(("changelog", lambda: changelog_check.guard(root, changelog)))
     if cfg.get("licensing", "check"):
         steps.append(("licensing", lambda: licensing.main(root, cfg.get("licensing"))))
     if cfg.get("project", "spelling") == "en-US":

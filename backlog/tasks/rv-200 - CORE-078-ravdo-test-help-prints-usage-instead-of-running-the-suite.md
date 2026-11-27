@@ -1,10 +1,11 @@
 ---
 id: RV-200
 title: '[CORE-078] ravdo test --help prints usage instead of running the suite'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv200'
 created_date: '2026-11-26 20:53'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 03:33'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-173, RV-177 and RV-186: each worker ran test --help and starte
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 2): codex gpt-6.1-sol medium.
+
+Launched rv200: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

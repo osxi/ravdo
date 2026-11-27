@@ -1,10 +1,11 @@
 ---
 id: RV-189
 title: '[PRC-069] A glob cannot match dot-dot to reach outside the worktree'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv189'
 created_date: '2026-11-26 19:19'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 03:43'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-174.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 2): claude sonnet medium. Runs after RV-196 (same approvals.py).
+
+Launched rv189: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

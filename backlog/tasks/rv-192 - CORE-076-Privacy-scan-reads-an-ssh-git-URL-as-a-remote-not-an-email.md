@@ -1,10 +1,11 @@
 ---
 id: RV-192
 title: '[CORE-076] Privacy scan reads an ssh:// git URL as a remote, not an email'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv192'
 created_date: '2026-11-26 19:57'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 02:58'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-186.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 1): codex gpt-6.1-sol medium. privacy_scan.py: RV-193 runs after it.
+
+Launched rv192: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

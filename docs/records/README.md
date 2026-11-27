@@ -158,3 +158,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0126: RV-176: a stale Codex command line does not name a later prompt's command](cir/0126-rv-176-a-stale-codex-command-line-does-not-name-a-later-prompt-s-command.md)
 - [CIR-0127: RV-192: SSH URLs are recognized as git remotes by the privacy scan](cir/0127-ssh-urls-are-recognized-as-git-remotes-by-the-privacy-scan.md)
 - [CIR-0128: RV-187: init and upgrade ship the changelog union rule](cir/0128-rv-187-init-and-upgrade-ship-the-changelog-union-rule.md)
+- [CIR-0129: RV-193: the privacy scan checks every home path on a line](cir/0129-rv-193-the-privacy-scan-checks-every-home-path-on-a-line.md)

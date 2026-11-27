@@ -1,0 +1,36 @@
+---
+id: RV-207
+title: '[PRE-026] Python setup says when it cannot check uv.lock'
+status: To Do
+assignee: []
+created_date: '2026-11-27 03:53'
+labels:
+  - P3
+  - size-S
+  - needs-decision
+milestone: m-3
+dependencies: []
+priority: low
+type: feature
+ordinal: 204000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-190.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 with uv.lock, requirements-dev.txt and no uv, setup either fails or prints that the lockfile was not used
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

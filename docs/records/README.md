@@ -161,3 +161,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0129: RV-193: the privacy scan checks every home path on a line](cir/0129-rv-193-the-privacy-scan-checks-every-home-path-on-a-line.md)
 - [CIR-0130: RV-196: worker approve splits a command the way bash does](cir/0130-rv-196-worker-approve-splits-a-command-the-way-bash-does.md)
 - [CIR-0131: RV-200: ravdo test --help prints usage instead of running the suite](cir/0131-rv-200-ravdo-test-help-prints-usage-instead-of-running-the-suite.md)
+- [CIR-0132: RV-190: Python and Rust setup keep a committed lockfile unchanged](cir/0132-rv-190-python-and-rust-setup-keep-a-committed-lockfile-unchanged.md)

@@ -3,10 +3,11 @@ id: RV-206
 title: >-
   [PRE-025] Python and Rust test, lint and run keep a committed lockfile
   unchanged
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv206'
 created_date: '2026-11-27 03:53'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-27 22:43'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-190.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 2): claude sonnet medium. After RV-207 (python-tool); Cargo via test stubs.
+
+Launched rv206: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

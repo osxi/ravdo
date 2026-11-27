@@ -174,3 +174,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0142: RV-211: check guards the headings of the project's changelog](cir/0142-rv-211-check-guards-the-headings-of-the-project-s-changelog.md)
 - [CIR-0143: RV-208: locked setup covers uv and Cargo workspace members](cir/0143-rv-208-locked-setup-covers-uv-and-cargo-workspace-members.md)
 - [CIR-0144: RV-212: a slice entry cannot silently land in a released changelog section](cir/0144-rv-212-a-slice-entry-cannot-silently-land-in-a-released-changelog-section.md)
+- [CIR-0145: RV-204: privacy scan reports a home path with no trailing slash](cir/0145-rv-204-privacy-scan-reports-a-home-path-with-no-trailing-slash.md)

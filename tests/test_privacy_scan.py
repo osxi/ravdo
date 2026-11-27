@@ -55,6 +55,7 @@ class TestScan(unittest.TestCase):
             'url.start_with?("git@github.com:")',
             "url.delete_prefix('git@host.test:')",
             "git@github.com:owner/one.git git@host.test:group/sub/two",
+            "ssh://git@github.com/owner/repo.git",
         ):
             with self.subTest(line=line):
                 self.assertEqual(self.scan(line), 0)
@@ -68,6 +69,9 @@ class TestScan(unittest.TestCase):
             "legit@corp.test:owner/repo.git",  # privacy-ok
             "git@github.com:owner/repo.git me@corp.test",  # privacy-ok
             "a@example.com me@corp.test",  # privacy-ok
+            "ssh://git@github.com/owner/repo.git me@corp.test",  # privacy-ok
+            "git@corp.test/owner/repo.git",  # privacy-ok
+            "https://git@corp.test/owner/repo.git",  # privacy-ok
         ):
             with self.subTest(line=line):
                 self.assertEqual(self.scan(line), 1)

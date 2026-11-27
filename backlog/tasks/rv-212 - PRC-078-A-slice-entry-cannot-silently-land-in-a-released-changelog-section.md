@@ -1,10 +1,11 @@
 ---
 id: RV-212
 title: '[PRC-078] A slice entry cannot silently land in a released changelog section'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv212'
 created_date: '2026-11-27 04:17'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-27 23:18'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-188.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 3): claude sonnet high. After RV-211 (changelog guard).
+
+Launched rv212: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

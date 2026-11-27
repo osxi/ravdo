@@ -77,12 +77,14 @@ class PythonToolTest(InstallTestCase):
         self.assertIn("unittest discover", self.detect({"pyproject.toml": "[project]\n"}, "test"))
 
     def test_uv_lock_selects_uv_run(self):
-        files = {"pyproject.toml": "[project]\n", "uv.lock": ""}
+        files = {"pyproject.toml": "[project]\n[tool.ruff]\n", "uv.lock": ""}
         self.assertTrue(self.detect(files, "lint").startswith("uv run "))
 
     def test_ruff_is_the_linter(self):
-        self.assertIn("ruff check", self.detect({"pyproject.toml": "[project]\n"}, "lint"))
-        self.assertIn("ruff format", self.detect({"pyproject.toml": "[project]\n"}, "format"))
+        # Configured in pyproject, so the test does not depend on a ruff on this machine's PATH.
+        files = {"pyproject.toml": "[project]\n[tool.ruff]\n"}
+        self.assertIn("ruff check", self.detect(files, "lint"))
+        self.assertIn("ruff format", self.detect(files, "format"))
 
     def test_python3_is_used_when_python_is_absent(self):
         out = self.detect_only({"pyproject.toml": "[project]\n"}, "test", "python3")

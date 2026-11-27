@@ -68,6 +68,15 @@ def passthrough(name: str) -> Builtin:
     return Builtin(lambda cfg, rest: check.passthrough_main(cfg, name, rest))
 
 
+def cmd_test(cfg: config.Config, rest: list[str]) -> int:
+    if "--help" in rest or "-h" in rest:
+        print("usage: ravdo test [--full] [--jobs N] [args ...]")
+        print("\nRun [commands].test; --full uses [commands].test_full when configured.")
+        print("--jobs N caps workers via RAVDO_JOBS; other arguments go to the test command.")
+        return 0
+    return check.passthrough_main(cfg, "test", rest)
+
+
 BUILTINS: dict[str, Builtin] = {
     "version": Builtin(cmd_version, needs_project=False),
     "init": Builtin(lambda cfg, rest: install.main(rest), needs_project=False),
@@ -100,10 +109,8 @@ BUILTINS: dict[str, Builtin] = {
     "hotspots": Builtin(lambda cfg, rest: hotspots.main(cfg)),
     "docs-budget": Builtin(lambda cfg, rest: docs_budget.main(cfg)),
     "worker": Builtin(lambda cfg, rest: worker.main(cfg, rest)),
-    **{
-        name: passthrough(name)
-        for name in ("setup", "format", "lint", "test", "run", "shot", "smoke")
-    },
+    "test": Builtin(cmd_test),
+    **{name: passthrough(name) for name in ("setup", "format", "lint", "run", "shot", "smoke")},
 }
 
 

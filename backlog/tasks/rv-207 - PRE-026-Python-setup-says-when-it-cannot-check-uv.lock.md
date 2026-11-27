@@ -4,10 +4,10 @@ title: '[PRE-026] Python setup says when it cannot check uv.lock'
 status: To Do
 assignee: []
 created_date: '2026-11-27 03:53'
+updated_date: '2026-11-27 05:06'
 labels:
   - P3
   - size-S
-  - needs-decision
 milestone: m-3
 dependencies: []
 priority: low
@@ -23,7 +23,7 @@ Follow-up from RV-190.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 with uv.lock, requirements-dev.txt and no uv, setup either fails or prints that the lockfile was not used
+- [ ] #1 with uv.lock, requirements-dev.txt and no uv, setup installs with pip, exits zero and prints that uv.lock was not used
 <!-- AC:END -->
 
 ## Definition of Done
@@ -34,3 +34,9 @@ Follow-up from RV-190.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-26 human: keep the pip fallback and print that uv.lock was not used (do not fail).
+<!-- SECTION:NOTES:END -->

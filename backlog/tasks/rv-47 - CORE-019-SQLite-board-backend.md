@@ -5,12 +5,11 @@ status: Done
 assignee:
   - '@rv47'
 created_date: '2026-10-31 00:47'
-updated_date: '2026-11-26 19:06'
+updated_date: '2026-11-27 05:06'
 labels:
   - P2
   - size-M
   - lane-core
-  - review-debt
 milestone: m-9
 dependencies:
   - RV-29
@@ -54,6 +53,8 @@ Conformance suite plus a concurrency test.
 Approved 2026-11-26 (batch of 12, wave 1): claude opus medium.
 
 Launched rv47: provider claude, model opus, effort medium.
+
+2026-11-26 human: CDR-0009 accepted as is (binary DB committed to git; flat-files export is the reviewable form). Review-debt cleared.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

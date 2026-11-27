@@ -5,11 +5,10 @@ status: Done
 assignee:
   - '@rv175'
 created_date: '2026-11-26 03:49'
-updated_date: '2026-11-26 20:53'
+updated_date: '2026-11-27 05:06'
 labels:
   - P2
   - size-S
-  - review-debt
 milestone: m-4
 dependencies: []
 priority: medium
@@ -39,6 +38,8 @@ Approved 2026-11-26 (batch of 12, wave 3): claude sonnet medium. Human: --once o
 Launched rv175: provider claude, model sonnet, effort medium.
 
 2026-11-26 coordinator: review-debt. With RV-176, an unparsed prompt or a wrapped Codex command can now be answered yes only in the worker's pane (delegation.md no longer says the human is never sent there). Judge whether that cost is acceptable; RV-170 measures it on real Codex panes.
+
+2026-11-26 human: acceptable that an unparsed prompt or wrapped Codex command is answered yes only in the worker's pane. Review-debt cleared.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

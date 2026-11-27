@@ -18,6 +18,7 @@ OPTIONAL_TOOLS = ("herdr", "claude", "codex")
 # Keys the code reads with its own default, so config.DEFAULTS does not list them (adding them
 # there would change the config shape and need a migration).
 OPTIONAL_KEYS = (
+    "project.changelog",
     "worker.launcher",
     "worker.monitor",
     "worker.notifier",

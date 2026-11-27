@@ -93,6 +93,7 @@ class InstallTestCase(unittest.TestCase):
             "CLAUDE.md",
             "CREDITS.md",
             ".gitignore",
+            ".gitattributes",
         )
         stray = [p for p in self.committed(target) if not p.startswith(ravdo_paths)]
         self.assertEqual(stray, [])

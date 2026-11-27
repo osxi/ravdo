@@ -6,6 +6,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 ## Unreleased
 - Privacy: the scan no longer reports the `git@host` of an `ssh://` git URL with an owner/repo
   path as an email; another address on the same line is still reported. No ravdo.toml key changed.
+- Merges: `init` and `upgrade` put a managed block at the top of `.gitattributes` that sets
+  `merge=union` on the project's changelog, so parallel branches that each add an entry merge
+  without a conflict. Existing rules are not changed; the block goes above them, so they win.
+  New optional ravdo.toml key `[project] changelog` (default `CHANGELOG.md`; `""` opts out);
+  no default key changed.
 - Boards: a bundled `sqlite` board backend (stdlib `sqlite3`, `board/board.sqlite3`) with a
   versioned schema, atomic creates and `board export <dir>` / `board import <dir>` to and from the
   flat-files layout. Pick it with `ravdo init --board-backend sqlite` or `[board] backend =

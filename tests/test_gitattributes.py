@@ -1,0 +1,250 @@
+"""init and upgrade ship `merge=union` for the project's changelog (RV-187).
+
+Every rule is checked with real git (`check-attr`, `merge`), not by reading the pattern back.
+"""
+
+import contextlib
+import io
+import unittest
+
+import support
+from ravdo import config, doctor_checks, init
+from test_changelog_merge import ENTRY_A, ENTRY_B, SEED
+from test_init_self import fake_repo
+from test_install import InstallTestCase, Sandbox
+from test_upgrade import UpgradeTestCase
+
+BEGIN = b"# ravdo:begin\n"
+OWN = b"# the project's rules\n*.png binary\n*.sh text eol=lf"  # no final newline on purpose
+
+
+class AttributeCase(unittest.TestCase):
+    """A bare git repo plus a config, driven through init.apply_blocks."""
+
+    def setUp(self):
+        self.box = Sandbox()
+        self.addCleanup(self.box.cleanup)
+        self.root = self.box.base / "project"
+        self.root.mkdir()
+        self.box.git(self.root, "init", "-q")
+        self.path = self.root / ".gitattributes"
+
+    def apply(self, **project):
+        data = config.merge(config.DEFAULTS, {"project": {"name": "demo", **project}})
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            changed = init.apply_blocks(self.root, config.Config(self.root, data))
+        self.stderr = err.getvalue()
+        return ".gitattributes" in changed
+
+    def merge_attr(self, path):
+        out = self.box.git(self.root, "check-attr", "merge", "--", path)
+        return out.strip().rpartition(": ")[2]
+
+
+class RuleTest(AttributeCase):
+    def test_default_path_is_the_root_changelog_only(self):
+        self.assertTrue(self.apply())
+        self.assertEqual(self.merge_attr("CHANGELOG.md"), "union")
+        self.assertEqual(self.merge_attr("vendor/CHANGELOG.md"), "unspecified")
+        self.assertEqual(self.merge_attr("README.md"), "unspecified")
+
+    def test_configured_path_replaces_the_default(self):
+        self.assertTrue(self.apply(changelog="./docs/CHANGES.md"))
+        self.assertEqual(self.merge_attr("docs/CHANGES.md"), "union")
+        self.assertEqual(self.merge_attr("CHANGELOG.md"), "unspecified")
+
+    def test_paths_with_spaces_and_glob_characters_match_literally(self):
+        for path in ("release notes/CHANGE LOG.md", "docs/[all] *?.md", "a b/[x].md", "#1.md"):
+            with self.subTest(path=path):
+                self.apply(changelog=path)
+                self.assertEqual(self.merge_attr(path), "union")
+        self.apply(changelog="docs/[ab].md")
+        self.assertEqual(self.merge_attr("docs/a.md"), "unspecified")
+
+    def test_existing_rules_keep_their_bytes_and_a_second_run_changes_nothing(self):
+        self.path.write_bytes(OWN)
+        self.assertTrue(self.apply())
+        written = self.path.read_bytes()
+        self.assertTrue(written.startswith(BEGIN), written)
+        self.assertTrue(written.endswith(b"\n\n" + OWN), written)
+        self.assertEqual(self.merge_attr("CHANGELOG.md"), "union")
+        self.assertEqual(self.merge_attr("logo.png"), "unset")
+        self.assertFalse(self.apply())
+        self.assertEqual(self.path.read_bytes(), written)
+
+    def test_the_projects_own_merge_rule_for_the_changelog_still_wins(self):
+        self.path.write_bytes(b"*.md merge=binary\n")
+        self.apply()
+        self.assertEqual(self.merge_attr("CHANGELOG.md"), "binary")
+
+    def test_a_changed_path_updates_the_block_in_place(self):
+        self.path.write_bytes(b"*.png binary\n")
+        self.apply()
+        moved = b"# above\n" + self.path.read_bytes() + b"# below\n"
+        self.path.write_bytes(moved)
+        self.assertTrue(self.apply(changelog="NEWS.md"))
+        self.assertEqual(self.path.read_bytes(), moved.replace(b"/CHANGELOG.md", b"/NEWS.md"))
+
+    def test_crlf_and_bom_files_keep_their_bytes(self):
+        own = b"*.png binary\r\n"
+        self.path.write_bytes(b"\xef\xbb\xbf" + own)
+        self.apply()
+        written = self.path.read_bytes()
+        self.assertTrue(written.startswith(b"\xef\xbb\xbf# ravdo:begin\r\n"), written)
+        self.assertTrue(written.endswith(b"\r\n\r\n" + own), written)
+        self.assertNotIn(b"\n", written.replace(b"\r\n", b""))
+        self.assertEqual(self.merge_attr("CHANGELOG.md"), "union")
+        self.assertFalse(self.apply())
+
+    def test_non_utf8_rules_are_kept(self):
+        own = b"# caf\xe9\n*.png binary\n"
+        self.path.write_bytes(own)
+        self.apply()
+        self.assertTrue(self.path.read_bytes().endswith(own))
+
+    def test_an_empty_path_writes_nothing_and_drops_an_earlier_block(self):
+        self.assertFalse(self.apply(changelog=""))
+        self.assertFalse(self.path.exists())
+        self.path.write_bytes(OWN)
+        self.apply()
+        self.assertTrue(self.apply(changelog=""))
+        self.assertEqual(self.path.read_bytes(), OWN)
+
+    def test_opting_out_removes_a_file_that_held_only_the_block(self):
+        self.apply()
+        self.assertTrue(self.apply(changelog=""))
+        self.assertFalse(self.path.exists())
+
+    def test_an_unusable_path_warns_and_leaves_the_file_alone(self):
+        self.path.write_bytes(OWN)
+        for bad in ("/etc/CHANGELOG.md", "../CHANGELOG.md", "docs/", ".", "a\nb.md", 7, False):
+            with self.subTest(bad=bad):
+                self.assertFalse(self.apply(changelog=bad))
+                self.assertIn("[project] changelog", self.stderr)
+                self.assertEqual(self.path.read_bytes(), OWN)
+
+    def test_a_symlinked_gitattributes_is_not_written_through(self):
+        other = self.root / "shared-attributes"
+        other.write_bytes(OWN)
+        self.path.symlink_to(other.name)
+        self.assertFalse(self.apply())
+        self.assertIn(".gitattributes", self.stderr)
+        self.assertEqual(other.read_bytes(), OWN)
+
+    def test_doctor_knows_the_key(self):
+        self.assertEqual(doctor_checks.unknown_keys({"project": {"changelog": "NEWS.md"}}), [])
+
+
+class InitTest(InstallTestCase):
+    def test_new_project_merges_two_changelog_entries_without_a_conflict(self):
+        target = self.box.base / "fresh"
+        self.install_ok(target)
+        self.assertIn(".gitattributes", self.committed(target))
+        log = target / "CHANGELOG.md"
+        log.write_text(SEED)
+        self.box.git(target, "add", "CHANGELOG.md")
+        self.box.git(target, "commit", "-q", "-m", "Changelog")
+        base = self.box.git(target, "branch", "--show-current").strip()
+        for name, entry in (("slice-a", ENTRY_A), ("slice-b", ENTRY_B)):
+            self.box.git(target, "checkout", "-q", "-b", name, base)
+            log.write_text(SEED.replace("## Unreleased\n", "## Unreleased\n" + entry))
+            self.box.git(target, "commit", "-q", "-am", name)
+        self.box.git(target, "checkout", "-q", base)
+        self.box.git(target, "merge", "--no-ff", "--no-edit", "slice-a")
+        self.box.git(target, "merge", "--no-ff", "--no-edit", "slice-b")
+        self.assertIn(ENTRY_A, log.read_text())
+        self.assertIn(ENTRY_B, log.read_text())
+
+    def test_existing_tracked_rules_are_kept_and_the_install_commit_holds_the_block(self):
+        target = self.box.existing_repo()
+        (target / ".gitattributes").write_bytes(OWN)
+        self.box.git(target, "add", ".gitattributes")
+        self.box.git(target, "commit", "-q", "-m", "Attributes")
+        self.install_ok(target)
+        self.assertIn(".gitattributes", self.committed(target))
+        self.assertTrue((target / ".gitattributes").read_bytes().endswith(OWN))
+        self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "CHANGELOG.md"))
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_a_dirty_gitattributes_is_refused_even_with_allow_dirty(self):
+        target = self.box.existing_repo()
+        (target / ".gitattributes").write_bytes(OWN)
+        done = self.box.install(target, "--yes", "--allow-dirty")
+        self.assertNotEqual(done.returncode, 0, done.stdout)
+        self.assertIn(".gitattributes", done.stderr)
+        self.assertEqual((target / ".gitattributes").read_bytes(), OWN)
+
+
+class UpgradeAttributesTest(UpgradeTestCase):
+    def older(self, attributes: bytes):
+        """An install from before the rule: `.gitattributes` holds only `attributes`."""
+        target = self.installed()
+        path = target / ".gitattributes"
+        path.write_bytes(attributes)
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "--allow-empty", "-m", "Older install")
+        return target, path
+
+    def test_upgrade_adds_the_rule_without_touching_other_rules(self):
+        target, path = self.older(OWN)
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        written = path.read_bytes()
+        self.assertTrue(written.startswith(BEGIN), written)
+        self.assertTrue(written.endswith(b"\n\n" + OWN), written)
+        self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "CHANGELOG.md"))
+        self.assertIn(".gitattributes", self.committed(target))
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_upgrade_creates_the_file_for_the_configured_path(self):
+        target = self.installed()
+        toml = target / "ravdo.toml"
+        toml.write_text(
+            toml.read_text().replace("[project]\n", '[project]\nchangelog = "docs/NEWS.md"\n')
+        )
+        (target / ".gitattributes").unlink(missing_ok=True)
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Configure the changelog")
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "docs/NEWS.md"))
+        self.assertIn(".gitattributes", self.committed(target))
+
+    def test_sync_agents_applies_a_changed_path_at_the_installed_version(self):
+        old = self.source("0.1.0")
+        target = self.box.existing_repo()
+        done = self.box.run(
+            [str(old / "framework" / "ravdo"), "init", str(target), "--yes"], self.box.base
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        toml = target / "ravdo.toml"
+        toml.write_text(
+            toml.read_text().replace("[project]\n", '[project]\nchangelog = "NEWS.md"\n')
+        )
+        self.box.git(target, "commit", "-q", "-am", "Move the changelog")
+        self.upgrade(target, "--sync-agents", "--from", str(old))
+        self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "NEWS.md"))
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+
+class SelfModeTest(unittest.TestCase):
+    def test_init_self_writes_the_rule_for_the_configured_path(self):
+        root = fake_repo()
+        toml = root / "ravdo.toml"
+        toml.write_text(toml.read_text() + 'changelog = "framework/CHANGELOG.md"\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(init.init_self(root), 0)
+        self.assertIn(
+            "/framework/CHANGELOG.md merge=union\n", (root / ".gitattributes").read_text()
+        )
+
+    def test_the_repo_file_is_what_ravdo_writes(self):
+        root = support.mkdtemp()
+        before = (support.REPO / ".gitattributes").read_bytes()
+        (root / ".gitattributes").write_bytes(before)
+        init.apply_blocks(root, config.load(support.REPO))
+        self.assertEqual((root / ".gitattributes").read_bytes(), before)
+        self.assertIn(BEGIN, before)
+
+
+if __name__ == "__main__":
+    unittest.main()

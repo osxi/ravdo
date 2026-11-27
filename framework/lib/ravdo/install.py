@@ -1,10 +1,11 @@
 """`ravdo init [dir]`: install the framework into a directory and make the install its own commit.
 
 Works for a missing or empty directory, a fresh `git init` and an existing project. It never
-overwrites a file: AGENTS.md, CLAUDE.md and .gitignore get a managed block appended, everything
-else is written only when missing (an existing backlog/ stays as it is). The commit is built in a
-temporary index from HEAD plus ravdo's files, so the user's staged and unstaged changes stay out of
-it (--allow-dirty). `init --self` sets up the ravdo repo itself (init.py).
+overwrites a file: AGENTS.md, CLAUDE.md and .gitignore get a managed block appended and
+.gitattributes one at its top; everything else is written only when missing (an existing backlog/
+stays as it is). The commit is built in a temporary index from HEAD plus ravdo's files, so the
+user's staged and unstaged changes stay out of it (--allow-dirty). `init --self` sets up the ravdo
+repo itself (init.py).
 """
 
 import argparse
@@ -27,7 +28,7 @@ from . import (
     tomlwrite,
 )
 
-BLOCK_FILES = ("AGENTS.md", "CLAUDE.md", ".gitignore")
+BLOCK_FILES = ("AGENTS.md", "CLAUDE.md", ".gitignore", ".gitattributes")
 PLUGINS_README = """# Project plugins
 
 An executable `ravdo-<name>` here adds `.ravdo/ravdo <name>`; `ravdo-board-<name>` is a board
@@ -146,7 +147,7 @@ def changed_paths(root: Path) -> dict[str, str]:
 
 def restore_tracked(root: Path, before: dict[str, str]) -> list[str]:
     """Put back every tracked file the install changed (a board tool may rewrite its own files while
-    seeding), except the block files ravdo appends to. Returns the restored paths."""
+    seeding), except the block files ravdo writes to. Returns the restored paths."""
     changed = [
         path
         for path, xy in changed_paths(root).items()

@@ -76,6 +76,19 @@ class TestScan(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(self.scan(line), 1)
 
+    def test_a_placeholder_home_path_does_not_hide_a_later_one(self):
+        for line in (
+            "/home/user/a /home/zed/b",  # privacy-ok
+            "PATH=/home/example/bin:/home/zed/bin",  # privacy-ok
+            "/home/user/a /home/example/b /Users/zed/c",  # privacy-ok
+            r"/home/user/a C:\Users\zed",  # privacy-ok
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(self.scan(line), 1)
+
+    def test_a_line_with_only_placeholder_home_paths_is_clean(self):
+        self.assertEqual(self.scan("/home/user/a:/home/example/b /home/user/c"), 0)
+
     def test_lock_source_line_may_carry_an_ssh_user_but_nothing_else_in_the_lock(self):
         root = self.repo("lock.json", "")
         (root / ".ravdo").mkdir()

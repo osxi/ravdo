@@ -341,7 +341,7 @@ class ConfigJsonTest(CliRun):
 
 
 class DoctorPluginLineTest(unittest.TestCase):
-    def test_doctor_neither_probes_nor_reports_a_pip_ruff(self):
+    def test_doctor_without_a_ruff_module_command_neither_probes_nor_reports_ruff(self):
         installed = '[project]\nname = "demo"\n'
         for mode, toml in (
             ("self", '[ravdo]\nmode = "self"\n' + installed),

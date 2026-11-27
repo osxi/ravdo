@@ -145,16 +145,18 @@ class RepoRuffTest(unittest.TestCase):
                     self.assertIn(name, licensing["allowlist"])
 
 
-class DoctorRuffTest(unittest.TestCase):
-    """Doctor sees ruff only as part of a configured command; it expects no pip install."""
+class DoctorSetupHintTest(unittest.TestCase):
+    """The hint is for a ruff run as a Python module, which `ravdo setup` may have to install."""
 
-    COMMANDS = {"setup": "true", "format": "uvx ruff@1.2.3 format ."}
+    HINT = "fix: .ravdo/ravdo setup"
+    MODULE = {"setup": "true", "format": "python3 -m ruff format ."}
+    UVX = {"setup": "uvx ruff@1.2.3 --version", "format": "uvx ruff@1.2.3 format ."}
 
-    def report(self, uvx_found: bool):
+    def report(self, commands: dict, ruff_present: bool = False, uvx_found: bool = True):
         root = support.mkdtemp()
         (root / ".ravdo").mkdir()
         data = config.merge(config.DEFAULTS, {"project": {"name": "synthetic"}})
-        cfg = config.Config(root, config.merge(data, {"commands": self.COMMANDS}))
+        cfg = config.Config(root, config.merge(data, {"commands": commands}))
         output = io.StringIO()
         with (
             contextlib.redirect_stdout(output),
@@ -163,20 +165,39 @@ class DoctorRuffTest(unittest.TestCase):
                 "which",
                 side_effect=lambda exe: None if exe == "uvx" and not uvx_found else "tool",
             ),
-            patch("importlib.util.find_spec", return_value=None),
+            patch("importlib.util.find_spec", return_value=object() if ruff_present else None),
         ):
             rc = doctor.main(cfg, args=["--offline"])
         return rc, output.getvalue()
 
-    def test_no_setup_hint_without_a_pip_ruff(self):
-        rc, out = self.report(uvx_found=True)
+    def test_hint_when_setup_is_configured_and_the_ruff_module_is_missing(self):
+        rc, out = self.report(self.MODULE)
+        self.assertIn(self.HINT, out)
+        self.assertEqual(rc, 0, out)  # a missing dev tool is not a doctor problem
+
+    def test_no_hint_for_a_uvx_ruff(self):
+        rc, out = self.report(self.UVX)
         self.assertEqual(rc, 0, out)
         self.assertIn("ok      commands.format: uvx", out)
-        self.assertNotIn("fix:", out)
+        self.assertNotIn(self.HINT, out)
+
+    def test_no_hint_when_the_ruff_module_is_present(self):
+        _, out = self.report(self.MODULE, ruff_present=True)
+        self.assertNotIn(self.HINT, out)
+
+    def test_no_hint_without_a_setup_command(self):
+        _, out = self.report({"format": self.MODULE["format"]})
+        self.assertNotIn(self.HINT, out)
+
+    def test_no_hint_when_no_command_runs_the_ruff_module(self):
+        for command in ("black .", "ruff check", "python3 -m ruff_lsp", "python3 -m black ruff"):
+            with self.subTest(command=command):
+                _, out = self.report({"setup": "true", "lint": command})
+                self.assertNotIn(self.HINT, out)
 
     def test_missing_uvx_is_reported_without_failing_doctor(self):
-        rc, out = self.report(uvx_found=False)
-        self.assertEqual(rc, 0, out)  # a missing dev tool is not a doctor problem
+        rc, out = self.report(self.UVX, uvx_found=False)
+        self.assertEqual(rc, 0, out)
         self.assertIn("missing commands.format: uvx", out)
 
 

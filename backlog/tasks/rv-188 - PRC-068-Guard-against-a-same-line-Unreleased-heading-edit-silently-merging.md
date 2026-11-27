@@ -1,10 +1,11 @@
 ---
 id: RV-188
 title: '[PRC-068] Guard against a same-line Unreleased heading edit silently merging'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv188'
 created_date: '2026-11-26 18:43'
-updated_date: '2026-11-27 02:57'
+updated_date: '2026-11-27 03:49'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-180.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-26 (batch of 12, wave 3): claude sonnet high. Human: the guard is a check job that fails when the changelog has more than one '## Unreleased' heading.
+
+Launched rv188: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

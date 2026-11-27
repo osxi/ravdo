@@ -4,6 +4,13 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: `setup` in the `python` and `rust` presets now uses the locked mode when a lockfile
+  exists, so a stale one fails the command and stays unchanged: `uv sync --locked` with `uv.lock`,
+  and `cargo fetch --locked` with `Cargo.lock` through `rust-tool setup`. Without a lockfile Rust
+  setup fetches as before. No ravdo.toml key changed; the `rust` preset's `[commands] setup` value
+  did. Upgrade rewrites no `ravdo.toml`: a Python project calling `python-tool setup` gets the new
+  behavior, a Rust one keeps plain `cargo fetch` until it sets
+  `sh .ravdo/presets/rust/rust-tool setup`.
 - Privacy: every home path on a line is now checked, so an allowed placeholder one no longer hides
   a later one; a line that passed before may now be reported. No ravdo.toml key changed.
 - Privacy: the scan no longer reports the `git@host` of an `ssh://` git URL with an owner/repo

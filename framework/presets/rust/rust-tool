@@ -1,0 +1,22 @@
+#!/bin/sh
+# Wrapper behind the Rust preset's setup command: sh .ravdo/presets/rust/rust-tool setup [args]
+#   setup   cargo fetch; with --locked when Cargo.lock exists in the project root, so a stale
+#           lockfile fails the command and stays unchanged
+# Extra arguments after the command go to cargo.
+set -eu
+
+cmd="${1:-}"
+[ "$#" -gt 0 ] && shift
+
+case "$cmd" in
+setup)
+	if [ -f Cargo.lock ]; then
+		exec cargo fetch --locked "$@"
+	fi
+	exec cargo fetch "$@"
+	;;
+*)
+	echo "usage: rust-tool setup [args]" >&2
+	exit 2
+	;;
+esac

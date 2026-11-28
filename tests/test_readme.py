@@ -1,6 +1,7 @@
 """The README's commands name real ravdo commands, and the quickstart keeps its promises."""
 
 import re
+import tomllib
 import unittest
 
 import support  # noqa: F401
@@ -52,6 +53,15 @@ class ReadmeCommandsTest(unittest.TestCase):
             self.assertIn(phrase, body)
         for line in (m.group(1) for m in ENTRY.finditer(body)):
             self.assertIn(line, dispatch.BUILTINS)
+
+    def test_contributing_names_the_configured_test_command(self):
+        body = (support.REPO / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        section = body.split("## Checks and CI", 1)
+        self.assertEqual(len(section), 2, "CONTRIBUTING no longer has a Checks and CI section")
+        checks = re.split(r"\n## ", section[1], maxsplit=1)[0]
+        commands = tomllib.loads((support.REPO / "ravdo.toml").read_text(encoding="utf-8"))
+        test = commands["commands"]["test"]
+        self.assertIn(f"`{test}`", checks, "Checks and CI does not name [commands] test")
 
 
 if __name__ == "__main__":

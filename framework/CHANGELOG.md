@@ -8,7 +8,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   the file's line endings. Before, adding or refreshing a block turned every CRLF line into LF.
   Bytes outside a refreshed block now stay as they are; the block takes the line ending of its begin
   line, and a newly appended block is CRLF when the file has any CRLF. When `upgrade` removes the
-  `CLAUDE.md` block of a project without claude, the rest of that file is still rewritten with LF.
+  `CLAUDE.md` block of a project without claude, bytes outside the removed block stay unchanged,
+  including surrounding blank lines and a missing final newline.
   No ravdo.toml key changed.
 - Development: this repository's `setup`, `format` and `lint` set `UV_CACHE_DIR` to the ignored
   `.uv-cache/` inside each worktree so sandboxed Codex workers can write uv's cache. Each new

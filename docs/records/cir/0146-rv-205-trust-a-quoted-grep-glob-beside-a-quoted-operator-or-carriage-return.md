@@ -36,4 +36,4 @@ Reachable from a fresh start: `worker approve` judges every prompt with the new 
 ## Implementation notes (worker)
 
 ## Integration notes (coordinator)
-Merged with worker finish; check --full green, first pass. CDR candidate (narrow the guard, not retire it, beside an unquoted glob) accepted: the task's keep-the-guard-if-unclear rule. Follow-up ids renumbered PRC-085..087 (PRC-085 (RV-230)..082 taken by RV-211's). The P1 follow-up is a pre-existing gap: grep -e {v}>o -e /etc/passwd is allowed and bash reads the file. Not verified: a live approval prompt, zsh, macOS shells. Reachable: worker approve on a worker's grep prompt. Follow-ups: RV-230 RV-231 RV-232 .
+Merged with worker finish; check --full green, first pass. CDR candidate (narrow the guard, not retire it, beside an unquoted glob) accepted: the task's keep-the-guard-if-unclear rule. Follow-up ids renumbered PRC-085..087 (PRC-080..082 taken by RV-211's). The P1 follow-up is a pre-existing gap: grep -e {v}>o -e /etc/passwd is allowed and bash reads the file. Not verified: a live approval prompt, zsh, macOS shells. Reachable: worker approve on a worker's grep prompt. Follow-ups: RV-230 RV-231 RV-232 .

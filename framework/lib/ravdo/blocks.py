@@ -48,12 +48,13 @@ def upsert(path: Path, markers: tuple[str, str], body: str, header: str = "") ->
 
 def remove(path: Path, markers: tuple[str, str], header: str = "") -> bool:
     """Drop the block from the file; delete the file when only `header` (and blank lines) is left.
+    Bytes outside the removed block stay as they are.
     Returns True when the file changed or went away."""
     if not path.exists():
         return False
-    old = path.read_text(encoding="utf-8")
+    old = path.read_bytes().decode("utf-8")  # no newline translation
     pattern = re.compile(
-        r"\n*" + re.escape(markers[0]) + r".*?" + re.escape(markers[1]) + r"\n?", re.S
+        re.escape(markers[0]) + r".*?" + re.escape(markers[1]) + r"(?:\r?\n)?", re.S
     )
     text = pattern.sub("", old, count=1)
     if text == old:
@@ -61,5 +62,5 @@ def remove(path: Path, markers: tuple[str, str], header: str = "") -> bool:
     if text.strip() in ("", header.strip()):
         path.unlink()
     else:
-        path.write_text(text.strip("\n") + "\n", encoding="utf-8")
+        path.write_bytes(text.encode("utf-8"))
     return True

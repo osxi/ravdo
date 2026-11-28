@@ -437,14 +437,14 @@ class SyncAgentsTest(UpgradeTestCase):
     def test_a_claude_md_with_project_text_keeps_it_when_the_block_goes(self):
         target, old = self.install("claude")
         claude = target / "CLAUDE.md"
-        claude.write_text(
-            "# CLAUDE.md\n\nMy own rule.\n\n" + claude.read_text().split("\n\n", 1)[1]
-        )
+        own = b"# CLAUDE.md\r\n\r\nMy own rule.\r\n\r\n"
+        managed = claude.read_text().split("\n\n", 1)[1].replace("\n", "\r\n").encode()
+        below = b"\r\nAnother rule without a final newline."
+        claude.write_bytes(own + managed + below)
         self.box.git(target, "commit", "-qam", "Add a project rule")
         self.set_agents(target, ["codex"])
         self.upgrade(target, "--sync-agents", "--from", str(old))
-        self.assertIn("My own rule.", claude.read_text())
-        self.assertNotIn("ravdo:begin", claude.read_text())
+        self.assertEqual(claude.read_bytes(), own + below)
 
     def test_plain_upgrade_still_says_up_to_date(self):
         target, old = self.install("codex")

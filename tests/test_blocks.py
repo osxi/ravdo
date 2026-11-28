@@ -93,6 +93,31 @@ class BlocksTest(unittest.TestCase):
         blocks.upsert(self.path, blocks.MD, r"keep \1 and \g<0>")
         self.assertIn(r"keep \1 and \g<0>", self.path.read_text())
 
+    def test_removal_keeps_every_byte_outside_the_block(self):
+        path = self.path.with_name("CLAUDE.md")
+        managed = b"<!-- ravdo:begin -->\r\nold\r\n<!-- ravdo:end -->\r\n"
+        for above, below in (
+            (b"# CLAUDE.md\r\n\r\nMy rule.\r\n\r\n", b""),
+            (b"", b"\r\nMy rule.\r\n\r\n"),
+            (b"\r\nAbove.\r\n\r\n", b"\r\nBelow.\r\nno final newline"),
+            (b"Above.\n\r\n", b"Below.\r\n"),
+        ):
+            with self.subTest(above=above, below=below):
+                path.write_bytes(above + managed + below)
+                self.assertTrue(blocks.remove(path, blocks.MD, "# CLAUDE.md"))
+                self.assertEqual(path.read_bytes(), above + below)
+                self.assertFalse(blocks.remove(path, blocks.MD, "# CLAUDE.md"))
+                self.assertEqual(path.read_bytes(), above + below)
+
+    def test_removal_still_deletes_a_file_with_only_the_generated_header(self):
+        for nl in ("\n", "\r\n"):
+            with self.subTest(nl=nl):
+                self.path.write_bytes(
+                    ("# CLAUDE.md\n\n" + blocks.block(blocks.MD, "body")).replace("\n", nl).encode()
+                )
+                self.assertTrue(blocks.remove(self.path, blocks.MD, "# CLAUDE.md"))
+                self.assertFalse(self.path.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

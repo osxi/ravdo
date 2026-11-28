@@ -20,21 +20,29 @@ def block(markers: tuple[str, str], body: str) -> str:
 
 def upsert(path: Path, markers: tuple[str, str], body: str, header: str = "") -> bool:
     """Create the file (with `header` first), append the block, or replace the one in it.
-    Returns True when the file changed."""
+    Bytes outside a replaced block stay as they are. A replaced block takes the line ending of its
+    begin line; an appended one is CRLF when the file has any CRLF. Returns True when the file
+    changed."""
     new = block(markers, body)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(header + new, encoding="utf-8")
         return True
-    old = path.read_text(encoding="utf-8")
-    pattern = re.compile(re.escape(markers[0]) + r".*?" + re.escape(markers[1]) + r"\n?", re.S)
-    if pattern.search(old):
-        text = pattern.sub(lambda _m: new, old, count=1)
+    old = path.read_bytes().decode("utf-8")  # no newline translation
+    pattern = re.compile(
+        re.escape(markers[0]) + r".*?" + re.escape(markers[1]) + r"(?:\r?\n)?", re.S
+    )
+    found = pattern.search(old)
+    if found:
+        nl = "\r\n" if found[0].partition("\n")[0].endswith("\r") else "\n"
+        text = old[: found.start()] + new.replace("\n", nl) + old[found.end() :]
     else:
-        text = old + ("" if old.endswith("\n\n") or not old else "\n") + new
+        nl = "\r\n" if "\r\n" in old else "\n"
+        gap = "" if not old or old.endswith(("\n\n", "\n\r\n")) else nl
+        text = old + gap + new.replace("\n", nl)
     if text == old:
         return False
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
     return True
 
 

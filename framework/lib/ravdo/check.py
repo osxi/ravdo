@@ -54,8 +54,9 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
         ("docs budget", lambda: docs_budget.main(cfg)),
     ]
     changelog = cfg.get("project", "changelog", default=gitattributes.DEFAULT)
-    if changelog != "":  # "" opts out of the union rule, so there is nothing to guard
-        steps.append(("changelog", lambda: changelog_check.guard(root, changelog)))
+    guarded = cfg.get("check", "changelog_guard", default=True)  # false keeps the union rule
+    if changelog != "" and guarded is not False:  # "" opts out of the union rule and the guard
+        steps.append(("changelog", lambda: changelog_check.guard(root, changelog, guarded)))
     if cfg.get("licensing", "check"):
         steps.append(("licensing", lambda: licensing.main(root, cfg.get("licensing"))))
     if cfg.get("project", "spelling") == "en-US":

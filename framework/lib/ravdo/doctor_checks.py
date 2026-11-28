@@ -19,6 +19,7 @@ OPTIONAL_TOOLS = ("herdr", "claude", "codex")
 # there would change the config shape and need a migration).
 OPTIONAL_KEYS = (
     "project.changelog",
+    "check.changelog_guard",
     "worker.launcher",
     "worker.monitor",
     "worker.notifier",

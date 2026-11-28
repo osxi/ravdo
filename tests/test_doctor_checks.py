@@ -112,6 +112,8 @@ setup = "make setup"
 lint = "ruff check"
 [commands.override]
 anything = "tools/x"
+[check]
+changelog_guard = false
 [check.extra]
 leak = "python3 leak.py"
 [board.roadmap_categories]

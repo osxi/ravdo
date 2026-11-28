@@ -365,6 +365,17 @@ class InstalledProjectTest(InstallTestCase):
         self.write("CHANGELOG.md", TWICE)
         self.assertNotIn("== changelog", self.check(0))
 
+    def test_the_guard_setting_drops_the_step_and_keeps_the_union_rule(self):
+        self.project()
+        self.write("CHANGELOG.md", TWICE)
+        self.assertIn("FAILED: changelog", self.check(1))
+        toml = self.target / "ravdo.toml"
+        text = toml.read_text(encoding="utf-8")
+        toml.write_text(text + "\n[check]\nchangelog_guard = false\n", encoding="utf-8")
+        self.assertNotIn("== changelog", self.check(0))
+        attr = self.box.git(self.target, "check-attr", "merge", "--", "CHANGELOG.md")
+        self.assertEqual(attr.strip(), "CHANGELOG.md: merge: union")
+
 
 class ConfiguredValueTest(unittest.TestCase):
     """Values of [project] changelog that name no file to check."""
@@ -392,6 +403,41 @@ class ConfiguredValueTest(unittest.TestCase):
         rc, out = self.step("docs")
         self.assertEqual(rc, 0, out)
         self.assertIn("no file at docs; nothing to check", out)
+
+
+class GuardSettingTest(unittest.TestCase):
+    """[check] changelog_guard: only the boolean false removes the step."""
+
+    def steps(self, **check_table) -> dict:
+        root = support.mkdtemp()
+        (root / "CHANGELOG.md").write_text(TWICE, encoding="utf-8")
+        data = config.merge(config.DEFAULTS, {"check": check_table})
+        return dict(check.quick_steps(config.Config(root, data)))
+
+    def run_step(self, steps: dict) -> tuple[int, str]:
+        self.assertIn("changelog", steps)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = steps["changelog"]()
+        return rc, out.getvalue()
+
+    def test_false_removes_only_the_changelog_step(self):
+        on, off = self.steps(), self.steps(changelog_guard=False)
+        self.assertEqual(list(off), [name for name in on if name != "changelog"])
+
+    def test_the_guard_is_on_when_the_setting_is_absent_or_true(self):
+        for table in ({}, {"changelog_guard": True}):
+            with self.subTest(table=table):
+                rc, out = self.run_step(self.steps(**table))
+                self.assertEqual(rc, 1, out)
+                self.assertNotIn("changelog_guard", out)
+
+    def test_a_value_that_is_not_a_boolean_warns_and_keeps_the_guard_on(self):
+        for value in ("false", 0, ""):
+            with self.subTest(value=value):
+                rc, out = self.run_step(self.steps(changelog_guard=value))
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"warning: [check] changelog_guard {value!r} is not true or", out)
 
 
 if __name__ == "__main__":

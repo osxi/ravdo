@@ -175,3 +175,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0143: RV-208: locked setup covers uv and Cargo workspace members](cir/0143-rv-208-locked-setup-covers-uv-and-cargo-workspace-members.md)
 - [CIR-0144: RV-212: a slice entry cannot silently land in a released changelog section](cir/0144-rv-212-a-slice-entry-cannot-silently-land-in-a-released-changelog-section.md)
 - [CIR-0145: RV-204: privacy scan reports a home path with no trailing slash](cir/0145-rv-204-privacy-scan-reports-a-home-path-with-no-trailing-slash.md)
+- [CIR-0146: RV-205: trust a quoted grep glob beside a quoted operator or carriage return](cir/0146-rv-205-trust-a-quoted-grep-glob-beside-a-quoted-operator-or-carriage-return.md)

@@ -385,16 +385,18 @@ def live_globs(command: str) -> str:
     """`mask_globs(command)` where its quoting can be trusted.
 
     Quoting is not trusted, and the line is returned unchanged, when the policy may misread which
-    word `grep` gets as its pattern: a live expansion, a carriage return, a quoted or escaped
-    operator, or a redirect other than `2>&1` and `2>/dev/null`.
+    word `grep` gets as its pattern: beside a live expansion; beside a redirect other than `2>&1`
+    and `2>/dev/null` (bash drops the `{v}` of `{v}>out`, which the policy reads as a word); or
+    when an unquoted glob, which can expand into an option such as `-e`, shares the line with a
+    carriage return or a quoted or escaped operator.
     """
     bare = scan(command)[0]
     pairs = zip(command, bare, strict=False)
+    odd = "\r" in command or any(masked == "_" and char in "<>;|&" for char, masked in pairs)
     if (
         expansion(command)
-        or "\r" in command
-        or any(masked == "_" and char in "<>;|&" for char, masked in pairs)
         or re.search(r"[<>]", PLAIN_REDIRECT.sub("", bare))
+        or (odd and EXPANDS.search(bare))
     ):
         return command
     return mask_globs(command)

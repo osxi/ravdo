@@ -13,9 +13,10 @@ changelog = "framework/CHANGELOG.md"
 
 [commands]
 # ruff is dev tooling for this repo only, run through uvx. Keep the three pins equal.
-setup = "asdf install && uvx ruff@0.14.3 --version"
-format = "uvx ruff@0.14.3 format framework tests"
-lint = "uvx ruff@0.14.3 check framework tests"
+# Keep uv's writable cache inside each worktree for sandboxed workers.
+setup = "asdf install && env UV_CACHE_DIR=.uv-cache uvx ruff@0.14.3 --version"
+format = "env UV_CACHE_DIR=.uv-cache uvx ruff@0.14.3 format framework tests"
+lint = "env UV_CACHE_DIR=.uv-cache uvx ruff@0.14.3 check framework tests"
 test = "python3 tests/run.py"
 test_full = "python3 tests/run.py --full"
 

@@ -101,7 +101,8 @@ class SetupCommandTest(unittest.TestCase):
     def test_this_repo_defines_setup(self):
         cfg = config.load(support.REPO)
         self.assertRegex(
-            cfg.get("commands", "setup"), r"^asdf install && uvx ruff@\d+\.\d+\.\d+ --version$"
+            cfg.get("commands", "setup"),
+            r"^asdf install && env UV_CACHE_DIR=.uv-cache uvx ruff@\d+\.\d+\.\d+ --version$",
         )
 
 
@@ -114,8 +115,9 @@ class RepoRuffTest(unittest.TestCase):
         return config.load(support.REPO).get("commands", name)
 
     def test_format_and_lint_run_a_pinned_ruff_through_uvx(self):
-        self.assertRegex(self.command("format"), rf"^uvx ruff@{self.PIN} format ")
-        self.assertRegex(self.command("lint"), rf"^uvx ruff@{self.PIN} check ")
+        prefix = r"^env UV_CACHE_DIR=\.uv-cache uvx"
+        self.assertRegex(self.command("format"), rf"{prefix} ruff@{self.PIN} format ")
+        self.assertRegex(self.command("lint"), rf"{prefix} ruff@{self.PIN} check ")
 
     def test_every_command_pins_the_same_ruff(self):
         commands = " ".join(self.command(name) for name in ("setup", "format", "lint"))
@@ -123,6 +125,37 @@ class RepoRuffTest(unittest.TestCase):
         self.assertEqual(len(pins), 3, commands)
         self.assertEqual(len(set(pins)), 1, commands)
         self.assertRegex(pins[0], rf"^@{self.PIN}$")
+
+    def test_repo_tool_commands_use_an_ignored_worktree_cache(self):
+        root = project()
+        bindir = root / "bin"
+        bindir.mkdir()
+        for name, body in (
+            ("asdf", "exit 0"),
+            ("uvx", 'printf "%s\\n" "$UV_CACHE_DIR"'),
+        ):
+            tool = bindir / name
+            tool.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+            tool.chmod(0o755)
+        commands = "\n".join(
+            f'{name} = "{self.command(name)}"' for name in ("setup", "format", "lint")
+        )
+        (root / "ravdo.toml").write_text(f"[commands]\n{commands}\n", encoding="utf-8")
+        with patch.dict(
+            os.environ, {"PATH": f"{bindir}:{os.environ['PATH']}", "UV_CACHE_DIR": "/outside-cache"}
+        ):
+            for name in ("setup", "format", "lint"):
+                with self.subTest(command=name):
+                    out = ravdo(root, name)
+                    self.assertEqual(out.returncode, 0, out.stderr)
+                    self.assertEqual(out.stdout.strip(), ".uv-cache")
+        ignored = subprocess.run(
+            ["git", "check-ignore", ".uv-cache/cache-entry"],
+            cwd=support.REPO,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(ignored.returncode, 0, ignored.stderr)
 
     def test_no_pip_requirements_file_remains(self):
         self.assertFalse((support.REPO / "requirements-dev.txt").exists())

@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `init` and `upgrade`: writing the managed block in `AGENTS.md`, `CLAUDE.md` or `.gitignore` keeps
+  the file's line endings. Before, adding or refreshing a block turned every CRLF line into LF.
+  Bytes outside a refreshed block now stay as they are; the block takes the line ending of its begin
+  line, and a newly appended block is CRLF when the file has any CRLF. When `upgrade` removes the
+  `CLAUDE.md` block of a project without claude, the rest of that file is still rewritten with LF.
+  No ravdo.toml key changed.
 - Privacy: the scan now reports a Linux home directory at the end of a line without a trailing
   slash; existing placeholder directories remain allowed. No ravdo.toml key changed.
 - Presets: `setup` in the `python` and `rust` presets now covers a uv or Cargo workspace member

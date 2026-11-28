@@ -1,10 +1,11 @@
 ---
 id: RV-223
 title: '[PRC-081] A project can turn off the changelog guard and keep the union rule'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv223'
 created_date: '2026-11-27 23:18'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-28 23:49'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-211.
 2026-11-28 human: yes, add a documented setting that turns the changelog guard off while .gitattributes keeps merge=union on the changelog.
 
 Approved 2026-11-28 (batch of 12, wave 1): claude sonnet medium. Changelog guard: RV-222, RV-224, RV-228 run after it.
+
+Launched rv223: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

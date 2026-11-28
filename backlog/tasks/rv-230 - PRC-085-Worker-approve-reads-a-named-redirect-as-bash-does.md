@@ -1,10 +1,11 @@
 ---
 id: RV-230
 title: '[PRC-085] Worker approve reads a named redirect as bash does'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv230'
 created_date: '2026-11-28 00:39'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-28 23:49'
 labels:
   - P1
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-205.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 1): claude sonnet high. approvals.py: RV-231, RV-218, RV-232 run after it. Escalate rather than hard-deny.
+
+Launched rv230: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

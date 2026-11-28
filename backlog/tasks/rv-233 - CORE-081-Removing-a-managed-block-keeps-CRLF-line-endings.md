@@ -1,10 +1,11 @@
 ---
 id: RV-233
 title: '[CORE-081] Removing a managed block keeps CRLF line endings'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv233'
 created_date: '2026-11-28 17:57'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-28 23:49'
 labels:
   - P3
   - size-S
@@ -38,4 +39,6 @@ Follow-up from RV-203.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 1): codex gpt-6.1-sol medium. blocks.py: RV-234 runs after it.
+
+Launched rv233: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

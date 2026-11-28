@@ -7,8 +7,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: `worker approve` no longer denies a quoted or escaped `grep` pattern glob only because
   the line also has a carriage return or a quoted or escaped `<`, `>`, `;`, `|` or `&`: it now
   allows `grep -e ";" -e "/home/[x]" notes.txt` and `grep -E '/etc/[x]|y' notes.txt`. Such a
-  pattern is still checked as a path beside an unquoted glob, a shell expansion, or a redirect
-  other than `2>&1` and `2>/dev/null`. No ravdo.toml key changed.
+  line still has the pattern checked as a path when it also holds an unquoted glob. So does any
+  line with a shell expansion, or a redirect other than `2>&1` and `2>/dev/null`. No ravdo.toml
+  key changed.
 - Presets: `setup` in the `python` preset now says on stderr that `uv.lock` was not used when uv
   is not on PATH and it installs `requirements-dev.txt` with pip instead; before, it did so
   without a note. What it installs and its exit status are unchanged. No ravdo.toml key changed.

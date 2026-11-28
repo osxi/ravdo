@@ -176,3 +176,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0144: RV-212: a slice entry cannot silently land in a released changelog section](cir/0144-rv-212-a-slice-entry-cannot-silently-land-in-a-released-changelog-section.md)
 - [CIR-0145: RV-204: privacy scan reports a home path with no trailing slash](cir/0145-rv-204-privacy-scan-reports-a-home-path-with-no-trailing-slash.md)
 - [CIR-0146: RV-205: trust a quoted grep glob beside a quoted operator or carriage return](cir/0146-rv-205-trust-a-quoted-grep-glob-beside-a-quoted-operator-or-carriage-return.md)
+- [CIR-0147: RV-213: CONTRIBUTING names the configured test command](cir/0147-rv-213-contributing-names-the-configured-test-command.md)

@@ -314,8 +314,16 @@ class PolicyTest(unittest.TestCase):
             "git status && grep '/etc/[x]' notes.txt",
             "grep '/etc/[x]' notes.txt 2>/dev/null",
             "grep '/etc/[x]' notes.txt 2>&1 | head",
+            'grep -e ";" -e "/home/[x]" notes.txt',  # RV-205: a quoted operator is a word
+            "grep -E '/etc/[x]|/usr/y' notes.txt",
+            r"grep -e \< -e \> -e '&&' -e '/etc/[x]' notes.txt",
+            "grep ';' notes.txt | grep '/etc/[x]'",
+            "grep -e '/etc/[x]' notes.txt \"a;b\" 2>/dev/null",
+            "grep -e '/etc/[x]' notes.txt x\r",
+            "grep '/etc/[x]' src/*.py",  # no quoted operator: an unquoted glob changes nothing
         ):
-            self.assertEqual(verdict(command)["verdict"], "allow", command)
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
         self.assertEqual(verdict("grep /etc/x notes.txt", worktree="")["verdict"], "allow")
 
     def test_a_grep_file_argument_outside_the_worktree_is_still_denied(self):
@@ -361,6 +369,29 @@ class PolicyTest(unittest.TestCase):
             "grep '5'>out '/etc/pass*'",
             "grep -e\r '/etc/pass*'",  # bash does not end a word at a carriage return
             "'X=1' grep '/etc/pass*'",  # bash does not read a quoted assignment
+            "grep -e ';' '/etc/pass*'",  # after -e, every other word is a file
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_quoted_glob_is_not_trusted_beside_a_redirect_bash_may_name(self):
+        # bash drops `{v}` before a redirect, so the first -e takes the second as its pattern.
+        for command in (
+            "grep -e {v}>out -e '/etc/[x]' notes.txt",
+            "grep -e {v}</dev/null -e '/etc/[x]' notes.txt",
+            "grep -e {v}>>out -e ';' -e '/etc/[x]' notes.txt",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_quoted_operator_is_not_trusted_beside_an_unquoted_glob(self):
+        # A file named `-e` or `-f` makes the glob an option; the quoted word is then a file.
+        for command in (
+            "grep -r -e* -e '/etc/[x]' ';'",
+            "grep '/etc/[x]' ';' *",
+            "grep '/etc/[x]' * '|'",
+            "grep '/etc/[x]' \r *",
+            "grep ';' notes.txt | grep '/etc/[x]' ?e",
         ):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")

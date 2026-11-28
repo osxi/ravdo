@@ -4,10 +4,10 @@ title: '[PRC-081] A project can turn off the changelog guard and keep the union 
 status: To Do
 assignee: []
 created_date: '2026-11-27 23:18'
+updated_date: '2026-11-28 17:39'
 labels:
   - P3
   - size-S
-  - needs-decision
 milestone: m-4
 dependencies: []
 priority: low
@@ -34,3 +34,9 @@ Follow-up from RV-211.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-28 human: yes, add a documented setting that turns the changelog guard off while .gitattributes keeps merge=union on the changelog.
+<!-- SECTION:NOTES:END -->

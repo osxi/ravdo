@@ -4,7 +4,7 @@ title: '[DOC-002] CONTRIBUTING names the configured test command'
 status: To Do
 assignee: []
 created_date: '2026-11-27 04:17'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-28 17:39'
 labels:
   - P3
   - size-S
@@ -39,4 +39,6 @@ Follow-up from RV-188.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 4): claude haiku medium.
+
+2026-11-28 human: wave 4 runs in the next session (batch approval of 2026-11-27 still holds; the gate is cleared).
 <!-- SECTION:NOTES:END -->

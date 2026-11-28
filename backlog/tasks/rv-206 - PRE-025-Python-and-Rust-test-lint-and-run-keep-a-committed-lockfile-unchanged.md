@@ -7,11 +7,10 @@ status: Done
 assignee:
   - '@rv206'
 created_date: '2026-11-27 03:53'
-updated_date: '2026-11-27 23:06'
+updated_date: '2026-11-28 17:39'
 labels:
   - P3
   - size-S
-  - review-debt
 milestone: m-3
 dependencies: []
 priority: low
@@ -47,6 +46,8 @@ Approved 2026-11-27 (batch of 12, wave 2): claude sonnet medium. After RV-207 (p
 Launched rv206: provider claude, model sonnet, effort medium.
 
 review-debt (coordinator 2026-11-27): judge that preset test, lint and run fail on a stale lockfile (--locked), not run against it (--frozen); upgraded Python projects feel this after a manifest edit. Rust side verified only against a Cargo stub.
+
+2026-11-28 human: accepted --locked for test, lint and run (fail on a stale lockfile, leave it unchanged). review-debt cleared.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

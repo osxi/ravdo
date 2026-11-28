@@ -7,11 +7,10 @@ status: Done
 assignee:
   - '@rv211'
 created_date: '2026-11-27 04:17'
-updated_date: '2026-11-27 23:18'
+updated_date: '2026-11-28 17:39'
 labels:
   - P3
   - size-S
-  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -47,6 +46,8 @@ Approved 2026-11-27 (batch of 12, wave 2): claude sonnet medium. After RV-202 (i
 Launched rv211: provider claude, model sonnet, effort medium.
 
 review-debt (coordinator 2026-11-27): judge the two CDR candidates in CIR: all three heading rules (count, order, blank line) run downstream, so an oldest-first changelog or one with no blank line above a heading fails check; and the guard is a built-in quick step on [project] changelog whose only opt-out (changelog = "") also drops the union rule (follow-up PRC-081).
+
+2026-11-28 human: accepted all three heading rules downstream and the built-in step; wants a separate opt-out that keeps the union rule (RV-223, now ready). review-debt cleared.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

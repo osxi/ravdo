@@ -4,7 +4,7 @@ title: '[CORE-079] Managed block updates keep CRLF line endings'
 status: To Do
 assignee: []
 created_date: '2026-11-27 03:26'
-updated_date: '2026-11-27 22:28'
+updated_date: '2026-11-28 17:39'
 labels:
   - P3
   - size-S
@@ -39,4 +39,6 @@ Follow-up from RV-187 (read in blocks.upsert, not reproduced).
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-27 (batch of 12, wave 4): claude sonnet medium.
+
+2026-11-28 human: wave 4 runs in the next session (batch approval of 2026-11-27 still holds; the gate is cleared).
 <!-- SECTION:NOTES:END -->

@@ -5,11 +5,10 @@ status: Done
 assignee:
   - '@rv212'
 created_date: '2026-11-27 04:17'
-updated_date: '2026-11-27 23:39'
+updated_date: '2026-11-28 17:39'
 labels:
   - P3
   - size-S
-  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -45,6 +44,8 @@ Approved 2026-11-27 (batch of 12, wave 3): claude sonnet high. After RV-211 (cha
 Launched rv212: provider claude, model sonnet, effort high.
 
 review-debt (coordinator 2026-11-27): judge the two CDR candidates: the git tag v<version> is the baseline for a released section (no tag, no guard; 'release' read as 'tagged'), and any new non-blank line in a released section fails check with no override (rewording released notes now fails; follow-up PRC-083).
+
+2026-11-28 human: accepted as built: the git tag is the released-section baseline ('release' means tagged), strict line comparison, no override for now (RV-228, RV-229 stay follow-ups). review-debt cleared.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

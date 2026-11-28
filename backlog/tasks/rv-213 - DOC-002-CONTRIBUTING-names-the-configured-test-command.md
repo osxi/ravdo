@@ -1,10 +1,11 @@
 ---
 id: RV-213
 title: '[DOC-002] CONTRIBUTING names the configured test command'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv213'
 created_date: '2026-11-27 04:17'
-updated_date: '2026-11-28 17:39'
+updated_date: '2026-11-28 17:42'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-188.
 Approved 2026-11-27 (batch of 12, wave 4): claude haiku medium.
 
 2026-11-28 human: wave 4 runs in the next session (batch approval of 2026-11-27 still holds; the gate is cleared).
+
+Launched rv213: provider claude, model haiku, effort medium.
 <!-- SECTION:NOTES:END -->

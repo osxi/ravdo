@@ -26,7 +26,7 @@ newly allowed lines. Not verified: a live prompt, zsh, older bash, macOS.
 **Discoveries and limits.** `{v}>file` hides a `grep` file from the policy, and a glob can expand
 into a `grep` option; both predate this slice. The Bash tool's `grep` may be ugrep.
 
-**Follow-ups** (task ids). PRC-080, PRC-081, PRC-082, ids assigned when filed.
+**Follow-ups** (task ids). PRC-085 (RV-230), PRC-086 (RV-231), PRC-087 (RV-232), ids assigned when filed.
 
 ## Implementation notes (worker)
 Reachable from a fresh start: `worker approve` judges every prompt with the new rule.
@@ -36,4 +36,4 @@ Reachable from a fresh start: `worker approve` judges every prompt with the new 
 ## Implementation notes (worker)
 
 ## Integration notes (coordinator)
-Merged with worker finish; check --full green, first pass. CDR candidate (narrow the guard, not retire it, beside an unquoted glob) accepted: the task's keep-the-guard-if-unclear rule. Follow-up ids renumbered PRC-085..087 (PRC-080..082 taken by RV-211's). The P1 follow-up is a pre-existing gap: grep -e {v}>o -e /etc/passwd is allowed and bash reads the file. Not verified: a live approval prompt, zsh, macOS shells. Reachable: worker approve on a worker's grep prompt. Follow-ups: RV-230 RV-231 RV-232 .
+Merged with worker finish; check --full green, first pass. CDR candidate (narrow the guard, not retire it, beside an unquoted glob) accepted: the task's keep-the-guard-if-unclear rule. Follow-up ids renumbered PRC-085..087 (PRC-085 (RV-230)..082 taken by RV-211's). The P1 follow-up is a pre-existing gap: grep -e {v}>o -e /etc/passwd is allowed and bash reads the file. Not verified: a live approval prompt, zsh, macOS shells. Reachable: worker approve on a worker's grep prompt. Follow-ups: RV-230 RV-231 RV-232 .

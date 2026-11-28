@@ -1,0 +1,36 @@
+---
+id: RV-234
+title: >-
+  [CORE-082] A block file that is not UTF-8 is reported before init or upgrade
+  writes
+status: To Do
+assignee: []
+created_date: '2026-11-28 17:57'
+labels:
+  - P3
+  - size-S
+milestone: m-4
+dependencies: []
+priority: low
+ordinal: 231000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-203 (read in code, not reproduced).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 with a non-UTF-8 AGENTS.md, CLAUDE.md or .gitignore, init and upgrade name the file without a traceback and leave the tree unchanged
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

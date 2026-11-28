@@ -177,3 +177,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0145: RV-204: privacy scan reports a home path with no trailing slash](cir/0145-rv-204-privacy-scan-reports-a-home-path-with-no-trailing-slash.md)
 - [CIR-0146: RV-205: trust a quoted grep glob beside a quoted operator or carriage return](cir/0146-rv-205-trust-a-quoted-grep-glob-beside-a-quoted-operator-or-carriage-return.md)
 - [CIR-0147: RV-213: CONTRIBUTING names the configured test command](cir/0147-rv-213-contributing-names-the-configured-test-command.md)
+- [CIR-0148: RV-203: managed block updates keep CRLF line endings](cir/0148-rv-203-managed-block-updates-keep-crlf-line-endings.md)

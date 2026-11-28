@@ -4,6 +4,7 @@ title: '[PRC-085] Worker approve reads a named redirect as bash does'
 status: To Do
 assignee: []
 created_date: '2026-11-28 00:39'
+updated_date: '2026-11-28 23:48'
 labels:
   - P1
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-205.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch of 12, wave 1): claude sonnet high. approvals.py: RV-231, RV-218, RV-232 run after it. Escalate rather than hard-deny.
+<!-- SECTION:NOTES:END -->

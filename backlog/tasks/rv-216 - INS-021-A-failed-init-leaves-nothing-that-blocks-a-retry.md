@@ -4,6 +4,7 @@ title: '[INS-021] A failed init leaves nothing that blocks a retry'
 status: To Do
 assignee: []
 created_date: '2026-11-27 22:59'
+updated_date: '2026-11-28 23:48'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-202.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch of 12, wave 3): claude sonnet medium. After RV-234 (init).
+<!-- SECTION:NOTES:END -->

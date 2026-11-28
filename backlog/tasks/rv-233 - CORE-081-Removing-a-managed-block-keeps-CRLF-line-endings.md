@@ -4,6 +4,7 @@ title: '[CORE-081] Removing a managed block keeps CRLF line endings'
 status: To Do
 assignee: []
 created_date: '2026-11-28 17:57'
+updated_date: '2026-11-28 23:48'
 labels:
   - P3
   - size-S
@@ -32,3 +33,9 @@ Follow-up from RV-203.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch of 12, wave 1): codex gpt-6.1-sol medium. blocks.py: RV-234 runs after it.
+<!-- SECTION:NOTES:END -->

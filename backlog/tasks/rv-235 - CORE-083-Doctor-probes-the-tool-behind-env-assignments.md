@@ -4,6 +4,7 @@ title: '[CORE-083] Doctor probes the tool behind env assignments'
 status: To Do
 assignee: []
 created_date: '2026-11-28 18:13'
+updated_date: '2026-11-28 23:48'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-214.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch of 12, wave 4): codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

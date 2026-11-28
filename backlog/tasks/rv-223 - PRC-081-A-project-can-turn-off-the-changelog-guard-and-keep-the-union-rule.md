@@ -4,7 +4,7 @@ title: '[PRC-081] A project can turn off the changelog guard and keep the union 
 status: To Do
 assignee: []
 created_date: '2026-11-27 23:18'
-updated_date: '2026-11-28 17:39'
+updated_date: '2026-11-28 23:48'
 labels:
   - P3
   - size-S
@@ -39,4 +39,6 @@ Follow-up from RV-211.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-28 human: yes, add a documented setting that turns the changelog guard off while .gitattributes keeps merge=union on the changelog.
+
+Approved 2026-11-28 (batch of 12, wave 1): claude sonnet medium. Changelog guard: RV-222, RV-224, RV-228 run after it.
 <!-- SECTION:NOTES:END -->

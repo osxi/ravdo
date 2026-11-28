@@ -10,6 +10,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   line, and a newly appended block is CRLF when the file has any CRLF. When `upgrade` removes the
   `CLAUDE.md` block of a project without claude, the rest of that file is still rewritten with LF.
   No ravdo.toml key changed.
+- Development: this repository's `setup`, `format` and `lint` set `UV_CACHE_DIR` to the ignored
+  `.uv-cache/` inside each worktree so sandboxed Codex workers can write uv's cache. Each new
+  worktree downloads the pinned ruff on first use. Only this repository's `[commands]` values
+  changed; no ravdo.toml key or consuming-project behavior changed.
 - Privacy: the scan now reports a Linux home directory at the end of a line without a trailing
   slash; existing placeholder directories remain allowed. No ravdo.toml key changed.
 - Presets: `setup` in the `python` and `rust` presets now covers a uv or Cargo workspace member

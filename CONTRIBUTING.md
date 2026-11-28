@@ -22,9 +22,10 @@ asdf install
 
 `asdf install` comes first because `.ravdo/ravdo` itself needs the pinned Python. `ravdo setup`
 runs `[commands].setup` from `ravdo.toml`: it repeats `asdf install` (harmless) and runs the pinned
-ruff once through `uvx`, which downloads it into uv's cache the first time. The cache is shared by
-all worktrees. Without asdf, install Python 3.11+ and uv; `format` and `lint` then work without a
-setup step. `doctor` reports `missing commands.lint: uvx` when `uvx` is not on `PATH`.
+ruff once through `uvx`, which downloads it the first time. Setup, format and lint set
+`UV_CACHE_DIR=.uv-cache`: each worktree has its own ignored cache, writable by sandboxed workers.
+The first run in each worktree needs network access to fetch ruff. Without asdf, install Python
+3.11+ and uv; `format` and `lint` then work without a setup step.
 
 Ruff and uv are development tools of this repository only. ravdo uses only the standard library at
 runtime, and consuming projects never need uv. Credits are in `CREDITS.md`.

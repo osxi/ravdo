@@ -30,6 +30,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0011: Worker approve trusts sed only through an option and script allowlist](cdr/0011-worker-approve-trusts-sed-only-through-an-option-and-script-allowlist.md) (accepted)
 - [CDR-0012: Worker approve trusts an option-capable glob only for named commands](cdr/0012-worker-approve-trusts-an-option-capable-glob-only-for-named-commands.md) (accepted)
 - [CDR-0013: Upgrade waits for the target release and restores only the ignored price override](cdr/0013-upgrade-waits-for-the-target-release-and-restores-only-the-ignored-price-override.md) (proposed; waiting on the human)
+- [CDR-0014: The acceptance record step runs whatever the changelog settings are](cdr/0014-the-acceptance-record-step-runs-whatever-the-changelog-settings-are.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -214,3 +215,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0178: RV-252: an acceptance entry for a version the changelog no longer has is reported](cir/0178-rv-252-an-acceptance-entry-for-a-version-the-changelog-no-longer-has-is-reported.md)
 - [CIR-0179: RV-262: an interrupted upgrade says how to restore the project](cir/0179-rv-262-an-interrupted-upgrade-says-how-to-restore-the-project.md)
 - [CIR-0180: RV-269: worker approve escalates a word zsh may replace with a command path](cir/0180-rv-269-worker-approve-escalates-a-word-zsh-may-replace-with-a-command-path.md)
+- [CIR-0181: RV-257: an acceptance entry for a missing file is reported](cir/0181-rv-257-an-acceptance-entry-for-a-missing-file-is-reported.md)

@@ -1,11 +1,11 @@
 ---
 id: RV-247
 title: '[INS-024] A failure after the install commit says how to repair the index'
-status: In Progress
+status: Done
 assignee:
   - '@rv247'
 created_date: '2026-11-29 01:10'
-updated_date: '2026-11-29 03:45'
+updated_date: '2026-11-29 04:14'
 labels:
   - P3
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-216.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 when updating the index after the install commit fails, git status shows no staged deletion of the install's paths, or init names the command that fixes it
+- [x] #1 when updating the index after the install commit fails, git status shows no staged deletion of the install's paths, or init names the command that fixes it
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -43,3 +43,9 @@ Approved 2026-11-28 (batch 7 of 12, wave 2): claude sonnet medium. After RV-246 
 
 Launched rv247: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A failure or signal after the install commit prints one git command that repairs the index for the install's paths. CIR-0170. Follow-up RV-266.
+<!-- SECTION:FINAL_SUMMARY:END -->

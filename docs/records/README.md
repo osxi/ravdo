@@ -27,6 +27,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0008: Rails preset: privacy skip for the stock Kamal sample, runtime rspec detection](cdr/0008-rails-preset-privacy-skip-for-the-stock-kamal-sample-runtime-rspec-detection.md) (accepted)
 - [CDR-0009: SQLite board: transaction lock, user_version schema, DB committed to git](cdr/0009-sqlite-board-transaction-lock-user-version-schema-db-committed-to-git.md) (accepted)
 - [CDR-0010: Worker approve escalates any possible named redirect](cdr/0010-worker-approve-escalates-any-possible-named-redirect.md) (accepted)
+- [CDR-0011: Worker approve trusts sed only through an option and script allowlist](cdr/0011-worker-approve-trusts-sed-only-through-an-option-and-script-allowlist.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -194,3 +195,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0161: RV-232: retire the redirect guard after named redirects are read](cir/0161-rv-232-retire-the-redirect-guard-after-named-redirects-are-read.md)
 - [CIR-0162: RV-240: the changelog guard reports a release heading hidden by a mispaired fence](cir/0162-rv-240-the-changelog-guard-reports-a-release-heading-hidden-by-a-mispaired-fence.md)
 - [CIR-0163: RV-243: a stale changelog acceptance fails until it is deleted](cir/0163-rv-243-a-stale-changelog-acceptance-fails-until-it-is-deleted.md)
+- [CIR-0164: RV-244: worker approve escalates a sed script that can run a command or touch a file](cir/0164-rv-244-worker-approve-escalates-a-sed-script-that-can-run-a-command-or-touch-a-file.md)

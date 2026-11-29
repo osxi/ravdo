@@ -186,3 +186,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0153: RV-234: a block file that is not UTF-8 is reported before init or upgrade writes](cir/0153-rv-234-a-block-file-that-is-not-utf-8-is-reported-before-init-or-upgrade-writes.md)
 - [CIR-0154: RV-230: worker approve escalates a possible named redirect](cir/0154-rv-230-worker-approve-escalates-a-possible-named-redirect.md)
 - [CIR-0155: RV-224: the changelog guard ignores headings in code fences and HTML comments](cir/0155-rv-224-the-changelog-guard-ignores-headings-in-code-fences-and-html-comments.md)
+- [CIR-0156: RV-228: a reviewed correction of a released changelog section can be accepted](cir/0156-rv-228-a-reviewed-correction-of-a-released-changelog-section-can-be-accepted.md)

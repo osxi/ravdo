@@ -1,11 +1,11 @@
 ---
 id: RV-228
 title: '[PRC-083] A deliberate edit to a released changelog section can be accepted'
-status: In Progress
+status: Done
 assignee:
   - '@rv228'
 created_date: '2026-11-27 23:39'
-updated_date: '2026-11-29 00:41'
+updated_date: '2026-11-29 01:04'
 labels:
   - P3
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-212.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a documented action lets one reviewed released-section correction pass check while a new late entry still fails
+- [x] #1 a documented action lets one reviewed released-section correction pass check while a new late entry still fails
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Approved 2026-11-28 (batch of 12, wave 4): claude sonnet high. After RV-224 (cha
 
 Launched rv228: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ravdo changelog accept <version> records a reviewed section's hash in .ravdo-changelog.json; check passes while it matches. CIR-0156. Follow-ups RV-241 (P2), RV-242, RV-243.
+<!-- SECTION:FINAL_SUMMARY:END -->

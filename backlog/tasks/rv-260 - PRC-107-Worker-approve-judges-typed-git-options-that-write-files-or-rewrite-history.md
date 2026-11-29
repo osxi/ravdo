@@ -3,10 +3,11 @@ id: RV-260
 title: >-
   [PRC-107] Worker approve judges typed git options that write files or rewrite
   history
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv260'
 created_date: '2026-11-29 03:40'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 22:49'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-245.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 4): claude sonnet high. After RV-270 (approvals.py). Escalate rather than hard-deny.
+
+Launched rv260: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

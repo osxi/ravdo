@@ -3,10 +3,11 @@ id: RV-244
 title: >-
   [PRC-094] Worker approve does not allow a sed script that runs a command or
   reads or writes a file
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv244'
 created_date: '2026-11-29 01:10'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 02:14'
 labels:
   - P1
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-231.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 1): claude sonnet high. approvals.py: RV-249, RV-245, RV-241 run after it. Escalate rather than hard-deny.
+
+Launched rv244: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

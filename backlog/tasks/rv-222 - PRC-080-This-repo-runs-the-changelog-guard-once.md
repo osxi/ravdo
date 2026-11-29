@@ -4,7 +4,7 @@ title: '[PRC-080] This repo runs the changelog guard once'
 status: To Do
 assignee: []
 created_date: '2026-11-27 23:18'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-29 00:03'
 labels:
   - P3
   - size-S
@@ -39,4 +39,6 @@ Follow-up from RV-211.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 2): claude sonnet medium. After RV-223 (changelog guard).
+
+2026-11-28 coordinator: RV-223 shipped [check] changelog_guard; it does not affect [check.extra], so this repo's older changelog job still runs beside the built-in step.
 <!-- SECTION:NOTES:END -->

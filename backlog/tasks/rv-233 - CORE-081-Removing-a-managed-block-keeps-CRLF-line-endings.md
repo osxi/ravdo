@@ -1,11 +1,11 @@
 ---
 id: RV-233
 title: '[CORE-081] Removing a managed block keeps CRLF line endings'
-status: In Progress
+status: Done
 assignee:
   - '@rv233'
 created_date: '2026-11-28 17:57'
-updated_date: '2026-11-28 23:49'
+updated_date: '2026-11-29 00:03'
 labels:
   - P3
   - size-S
@@ -23,7 +23,7 @@ Follow-up from RV-203.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 removing the block from a CRLF CLAUDE.md that has its own text leaves every remaining line byte-identical
+- [x] #1 removing the block from a CRLF CLAUDE.md that has its own text leaves every remaining line byte-identical
 <!-- AC:END -->
 
 ## Definition of Done

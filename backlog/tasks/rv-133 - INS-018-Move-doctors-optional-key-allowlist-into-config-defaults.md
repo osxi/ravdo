@@ -4,6 +4,7 @@ title: '[INS-018] Move doctor''s optional-key allowlist into config defaults'
 status: To Do
 assignee: []
 created_date: '2026-11-09 04:09'
+updated_date: '2026-11-29 00:03'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-5: doctor_checks.py keeps an allowlist of known optional keys 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-28 coordinator: RV-223 added the optional key check.changelog_guard to doctor's OPTIONAL_KEYS; move it with the rest.
+<!-- SECTION:NOTES:END -->

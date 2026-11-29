@@ -179,3 +179,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0147: RV-213: CONTRIBUTING names the configured test command](cir/0147-rv-213-contributing-names-the-configured-test-command.md)
 - [CIR-0148: RV-203: managed block updates keep CRLF line endings](cir/0148-rv-203-managed-block-updates-keep-crlf-line-endings.md)
 - [CIR-0149: RV-214: Codex workers run the pinned ruff through a worktree uv cache](cir/0149-rv-214-codex-workers-run-the-pinned-ruff-through-a-worktree-uv-cache.md)
+- [CIR-0150: RV-233: removing a managed block keeps CRLF line endings](cir/0150-rv-233-removing-a-managed-block-keeps-crlf-line-endings.md)
+- [CIR-0151: RV-223: a project can turn off the changelog guard and keep the union rule](cir/0151-rv-223-a-project-can-turn-off-the-changelog-guard-and-keep-the-union-rule.md)

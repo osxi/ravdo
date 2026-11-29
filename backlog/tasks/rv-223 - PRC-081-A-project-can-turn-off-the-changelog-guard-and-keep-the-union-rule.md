@@ -1,11 +1,11 @@
 ---
 id: RV-223
 title: '[PRC-081] A project can turn off the changelog guard and keep the union rule'
-status: In Progress
+status: Done
 assignee:
   - '@rv223'
 created_date: '2026-11-27 23:18'
-updated_date: '2026-11-28 23:49'
+updated_date: '2026-11-29 00:03'
 labels:
   - P3
   - size-S
@@ -24,7 +24,7 @@ Follow-up from RV-211.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a documented setting removes the check step while .gitattributes keeps merge=union on the changelog
+- [x] #1 a documented setting removes the check step while .gitattributes keeps merge=union on the changelog
 <!-- AC:END -->
 
 ## Definition of Done

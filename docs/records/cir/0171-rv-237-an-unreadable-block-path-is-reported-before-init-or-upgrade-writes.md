@@ -9,7 +9,7 @@ created_date: '2026-11-28'
 
 Worker: codex gpt-6.1-sol medium.
 
-Status: completed worker slice; coordinator review pending. Task: RV-237. Decisions: None.
+Status: done 2026-11-28 · Tasks: RV-237 · Decisions: None · Commits: 746d8e4
 
 **Scope / outcome.** A directory or unreadable file at AGENTS.md (or another applicable text
 block path) now produces a named refusal with exit 1 before init or upgrade writes. Previously

@@ -598,7 +598,7 @@ class PolicyTest(unittest.TestCase):
             "sed -n '1{p}' notes.txt",
             "sed -n 'a text' notes.txt",
             r"sed -n '\%x%p' notes.txt",  # nor is a custom delimiter
-            "sed -n ' /[/]w out.txt/p' notes.txt",  # GNU sed ends this regex inside `[`
+            "sed -n ' /[/]w out.txt/p' notes.txt",  # harmless: sed keeps `[/]` in the regex
             "sed -n '1,/x/' notes.txt",
             "sed -n 1,2,p notes.txt",
             "sed -n -e p -e '1e id' notes.txt",
@@ -660,6 +660,7 @@ class PolicyTest(unittest.TestCase):
             "sed -n '1,/w x/p' notes.txt",  # command letters inside a regex
             r"sed -n '1,/a\/e/p' notes.txt",
             "sed -n '1,/[0-9];w/ Ip' notes.txt",
+            "sed -n '1,/[/p;/]w x/p' notes.txt",  # sed reads one longer regex, then `p`
             "sed -n -E '1,/a|b/p' notes.txt",
             "sed -n -nsuzr --posix --quiet 1p notes.txt",
             "sed -n -e 1p -e '$p' notes.txt",

@@ -127,7 +127,9 @@ SED_FLAGS = set(
     "--quiet --silent --regexp-extended --separate --null-data --unbuffered --posix --debug".split()
 )
 # The `sed` scripts the policy trusts: `;`-separated commands that only print, delete or move on,
-# each after at most two addresses. A regex ends at its first unescaped `/`, as in GNU sed.
+# each after at most two addresses. Here a regex ends at its first unescaped `/`. GNU sed also
+# keeps a `/` inside `[...]` in the regex, so its regex can be longer. `]` fits only inside a regex
+# here, so the longer one ends where one of these does: sed finds no command that is unread here.
 _REGEX = r"/(?:[^\\/]|\\.)*/(?:[ \t]*[IM])*"
 _FIRST = rf"(?:[0-9]+(?:~[0-9]+)?|\$|{_REGEX})"
 _SECOND = rf"(?:[0-9]+|[+~][0-9]+|\$|{_REGEX})"

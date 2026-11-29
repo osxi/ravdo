@@ -103,9 +103,9 @@ Defaults, in `approvals.py`:
   at most two addresses (a line number, `$`, `first~step` or `/regex/` with `I` or `M`; the second
   may also be `+N` or `~N`) and an optional `!`. So `s`, `{}`, `y`, a custom regex delimiter
   (`\%x%`) and a script word with an unquoted `*`, `?`, `[` or `{` escalate, even when harmless.
-  A regex ends at its first unescaped `/`, as in GNU `sed`. A script that starts with `/` is still
-  denied as an outside path (write `1,/x/p`, or put a space first). A glob among the file names is
-  not judged. A deny still denies.
+  The policy ends a regex at its first unescaped `/`. GNU `sed` also keeps a `/` inside `[...]`
+  in the regex, so some harmless scripts with one escalate. A script that starts with `/` is still
+  denied as an outside path. A glob among the file names is not judged. A deny still denies.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

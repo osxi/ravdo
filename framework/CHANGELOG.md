@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: a deliberate, reviewed correction of a released changelog section can be accepted. The new
+  command `ravdo changelog accept <version>` records the section's hash in `.ravdo-changelog.json`
+  in the project root (commit it). The `changelog` step passes the section while it matches and
+  compares it with its tag again after any other change, so a later entry in it still fails; a
+  record file it cannot use fails the step. A project plugin named `ravdo-changelog` is now
+  shadowed by this built-in. No ravdo.toml key changed.
 - Check: the changelog guard no longer reads a `## ` line inside a code fence or an HTML comment
   as a heading, so an example `## Unreleased` there passes, and such a line no longer ends a
   released section in the tag comparison (lines after it are now compared). The fence or comment

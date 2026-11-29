@@ -105,6 +105,11 @@ before merging more. It reads `[project] changelog` on every run and passes whil
 does not exist. `""` turns the guard off along with the rule. A passing check does not prove that
 each entry is in the right release section.
 
+To correct a released section on purpose, review the edit, run
+`.ravdo/ravdo changelog accept 1.2.0` and commit `.ravdo-changelog.json`, which records the
+section's hash. `check` passes the section while it stays that way; a later entry in it still
+fails. Details: [checks.md](framework/docs/process/checks.md#accepting-a-reviewed-correction).
+
 To turn off only the guard and keep `merge=union`, add this to `ravdo.toml` (if the file already
 has a `[check]` table, put the line in it):
 

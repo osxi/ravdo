@@ -18,8 +18,14 @@ release added a new Unreleased heading above the version, or the entry went at t
 The text alone does not show that, so each `## <version>` section is compared with the same
 section in its git tag, `v<version>` or `<version>`: a line the tag does not have fails. A
 section no tag holds is not compared, and nothing is ever moved.
+
+A reviewed correction of a released section is the exception (RV-228): `ravdo changelog accept`
+records the section's hash in .ravdo-changelog.json in the project root (the current directory
+when run as a script), and the section passes while it matches that hash.
 """
 
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -33,6 +39,7 @@ VERSION = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)
 # A fence or comment opener, with what precedes it on the line: indent, maybe a list marker.
 OPENER = re.compile(r"^( {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(```+(?=[^`]*$)|~~~+|<!--)")
 CLOSER = re.compile(r"^(\s*)(```+|~~~+)\s*$")
+RECORD = ".ravdo-changelog.json"  # {changelog path: {version: hash}}, tracked by the project
 
 
 def closes(opened: str, line: str, nested: bool) -> bool:
@@ -138,38 +145,78 @@ def tagged_section(file: Path, version: str) -> tuple[str, list[str]] | None:
     return None
 
 
-def release_problems(file: Path, text: str) -> tuple[list[tuple[int, str]], int, str | None]:
-    """Compare each version section with its release tag: (problems, sections compared, the
-    version of the first (newest) section when no tag holds it)."""
-    out, compared, unguarded = [], 0, None
+def new_lines(body: list[tuple[int, str]], released: list[str]) -> list[tuple[int, str]]:
+    """The entries of `body` that the `released` lines do not cover, each line once per copy."""
+    left = Counter(released)
+    new = []
+    for n, line in body:
+        if left[line]:
+            left[line] -= 1
+        else:
+            new.append((n, line))
+    return new
+
+
+def section_hash(body: list[tuple[int, str]]) -> str:
+    """What an acceptance pins: the lines of a releases() section, in order. The heading, blank
+    lines, trailing space and line endings are not part of it."""
+    text = "\n".join(line for _, line in body)
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def records(root: Path) -> dict[str, dict[str, str]]:
+    """The accepted hashes in root/RECORD, {} without the file; ValueError when it is unusable."""
+    try:
+        data = json.loads((root / RECORD).read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        return {}
+    except OSError as err:
+        raise ValueError(type(err).__name__) from None
+    if not isinstance(data, dict) or not all(
+        isinstance(versions, dict) and all(isinstance(h, str) for h in versions.values())
+        for versions in data.values()
+    ):
+        raise ValueError("not {changelog: {version: hash}}")
+    return data
+
+
+def release_problems(
+    file: Path, text: str, accepted: dict[str, str]
+) -> tuple[list[tuple[int, str]], int, list[str], str | None]:
+    """Compare each version section with its release tag: (problems, sections compared, versions
+    that pass on their `accepted` hash, the version of the first (newest) section when no tag
+    holds it)."""
+    out, compared, excused, unguarded = [], 0, [], None
     for i, (version, body) in enumerate(releases(text).items()):
         baseline = tagged_section(file, version)
         if baseline is None:
             if i == 0:
                 unguarded = version
             continue
-        compared += 1
         tag, lines = baseline
-        left = Counter(lines)
-        new = []
-        for n, line in body:
-            if left[line]:
-                left[line] -= 1
-            else:
-                new.append((n, line))
+        new = new_lines(body, lines)
+        if new and accepted.get(version) == section_hash(body):
+            excused.append(version)
+            continue
+        compared += 1
         if new:
             count = "1 line" if len(new) == 1 else f"{len(new)} lines"
             verb = "is" if len(new) == 1 else "are"
             message = f"{count} in '## {version}' {verb} not in tag {tag}, first: {new[0][1]}"
             out.append((new[0][0], message))
-    return out, compared, unguarded
+            if version in accepted:
+                message = f"'## {version}' changed after it was accepted in {RECORD}"
+                out.append((new[0][0], message))
+    return out, compared, excused, unguarded
 
 
 def main(argv: list[str]) -> int:
     if len(argv) != 1:
         print("usage: changelog_check.py <changelog>")
         return 2
-    return report(Path(argv[0]), argv[0])
+    # The record names the changelog by its path from the project root.
+    name = Path(os.path.relpath(os.path.abspath(argv[0]))).as_posix()
+    return report(Path.cwd(), Path(argv[0]), argv[0], name)
 
 
 def guard(root: Path, changelog, setting=True) -> int:
@@ -193,18 +240,22 @@ def guard(root: Path, changelog, setting=True) -> int:
     if not (root / name).is_file():
         print(f"changelog check: no file at {name}; nothing to check")
         return 0
-    return report(root / name, name)
+    return report(root, root / name, name, name)
 
 
-def report(file: Path, path: str) -> int:
-    """Print the verdict on `file`, naming it `path`."""
+def report(root: Path, file: Path, path: str, name: str) -> int:
+    """Print the verdict on `file`, naming it `path`; root/RECORD knows it as `name`."""
     try:
         text = file.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeError) as err:
         print(f"changelog check: cannot read {path} ({type(err).__name__})")
         return 1
+    try:
+        accepted, unusable = records(root).get(name, {}), None
+    except ValueError as err:
+        accepted, unusable = {}, str(err)
     headings = problems(text)
-    added, compared, unguarded = release_problems(file.resolve(), text)
+    added, compared, excused, unguarded = release_problems(file.resolve(), text, accepted)
     for n, message in sorted(headings + added):
         print(f"changelog check: {path}:{n}: {message}")
     if headings:
@@ -212,14 +263,19 @@ def report(file: Path, path: str) -> int:
     if added:
         print(
             "A tagged release does not change: move each new entry under '## Unreleased', "
-            "or restore the released line."
+            "or restore the released line. Only for a deliberate, reviewed correction, run "
+            "`.ravdo/ravdo changelog accept <version>` and commit the record."
         )
+    if unusable:
+        print(f"changelog check: cannot use {RECORD} ({unusable}); fix or restore it")
+    for version in excused:
+        print(f"changelog check: '## {version}' matches the hash accepted in {RECORD}")
     if unguarded:
         print(
             f"changelog check: note: no tag v{unguarded} or {unguarded} holds '## {unguarded}', "
             "so entries added to it are not detected; tag the release"
         )
-    if headings or added:
+    if headings or added or unusable:
         return 1
     if compared:
         noun = "section" if compared == 1 else "sections"

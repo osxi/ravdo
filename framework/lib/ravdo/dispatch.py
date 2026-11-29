@@ -11,6 +11,7 @@ from . import (
     board_backend,
     board_conformance,
     brief,
+    changelog_accept,
     check,
     command_conformance,
     config,
@@ -104,6 +105,7 @@ BUILTINS: dict[str, Builtin] = {
         )
     ),
     "check": Builtin(lambda cfg, rest: check.main(cfg, rest)),
+    "changelog": Builtin(lambda cfg, rest: changelog_accept.main(cfg, rest)),
     "command": Builtin(lambda cfg, rest: command_conformance.main(cfg, rest)),
     "spelling": Builtin(lambda cfg, rest: spelling.main(cfg)),
     "hotspots": Builtin(lambda cfg, rest: hotspots.main(cfg)),

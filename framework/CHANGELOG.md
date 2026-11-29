@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `upgrade` (also `--sync-agents`): in a project whose agents do not include claude, a
+  `CLAUDE.md` without a ravdo begin marker is no longer refused for not being UTF-8; upgrade leaves
+  its bytes as they are. A non-UTF-8 one that holds the marker, and a directory or unreadable file
+  there, are still refused before anything is written. No ravdo.toml key changed.
 - `init` (also `init --self`) and `upgrade`: a directory or unreadable file at a text block path
   (`AGENTS.md`, `CLAUDE.md`, `.gitignore`) is now named and refused before anything is written,
   with instructions to make the path a readable file. Before, it could raise a traceback after
@@ -96,7 +100,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - `init` (also `init --self`) and `upgrade`: a block file that is not UTF-8 (`AGENTS.md`,
   `CLAUDE.md` or `.gitignore`) is named before anything is written, and the command exits 1. Before,
   it stopped with a traceback after writing part of the tree. `init` reads `CLAUDE.md` only when the
-  agents include claude; `upgrade` always checks it. No ravdo.toml key changed.
+  agents include claude; for `upgrade` in a project without claude see the `CLAUDE.md` entry above.
+  No ravdo.toml key changed.
 - Check: the new optional key `check.changelog_guard` (`changelog_guard = false` in `[check]`)
   removes the built-in `changelog` step while `.gitattributes` keeps `merge=union` on
   `[project] changelog`. The default keeps the step. A value that is not `true` or `false` also

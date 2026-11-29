@@ -109,6 +109,12 @@ class BlocksTest(unittest.TestCase):
                 self.assertFalse(blocks.remove(path, blocks.MD, "# CLAUDE.md"))
                 self.assertEqual(path.read_bytes(), above + below)
 
+    def test_removal_leaves_a_non_utf8_file_without_a_block_alone(self):
+        own = b"caf\xe9\r\nMy rule."
+        self.path.write_bytes(own)
+        self.assertFalse(blocks.remove(self.path, blocks.MD, "# CLAUDE.md"))
+        self.assertEqual(self.path.read_bytes(), own)
+
     def test_removal_still_deletes_a_file_with_only_the_generated_header(self):
         for nl in ("\n", "\r\n"):
             with self.subTest(nl=nl):

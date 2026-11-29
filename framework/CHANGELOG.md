@@ -13,6 +13,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - `docs-budget` (also in `check`): in a project whose agents do not include claude, a non-UTF-8
   `CLAUDE.md` without a ravdo begin marker is now skipped instead of failing. A readable
   `CLAUDE.md` still counts, and other unreadable documents still fail. No ravdo.toml key changed.
+- Workers: `worker approve` now escalates, instead of allowing, a path attached to a short option
+  that can be outside the worktree: `grep -f/etc/passwd`, `git commit -F../x`, also in a cluster
+  (`grep -rf/x`). It does not judge which options take a value, so a `/` after letters or digits
+  counts too: `grep -fsub/patterns` and `git commit -madd/remove` escalate; give a relative value
+  as a separate word. `sed -e` scripts and `grep -e` patterns read as patterns are unaffected.
+  This also applies under configured allow rules. No new deny. No ravdo.toml key changed.
 - The changelog guard now fails when `.ravdo-changelog.json` has an entry for a version without a
   `## <version>` section in that changelog, for example after an accepted section was deleted, and
   names the entry: restore the section, or delete the entry if the removal was meant. A line that

@@ -35,34 +35,43 @@ OPENER = re.compile(r"^( {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(```+(?=[^`]*$)|~
 CLOSER = re.compile(r"^(\s*)(```+|~~~+)\s*$")
 
 
+def closes(opened: str, line: str, nested: bool) -> bool:
+    """Whether `line` closes the block that `opened` began."""
+    if opened == "<!--":
+        return "-->" in line
+    fence = CLOSER.match(line)
+    return bool(fence) and fence[2].startswith(opened) and (nested or len(fence[1]) <= 3)
+
+
 def headings(lines: list[str]) -> list[int]:
     """Numbers of the `## ` lines that are headings: not in a code fence or an HTML comment.
 
-    Only a block opened at the start of a line hides them. A `## ` line ends a list item, so it
-    also ends a block that is indented or follows a list marker. A block that hides and is still
-    open at the end is a mistake that can mispair the ones above it, so then every `## ` line
-    counts.
+    Only a block opened at the start of a line hides them. A block that is indented or follows a
+    list marker hides none, and ends at the next unindented line that does not close it, as a
+    list item does. A block that hides and is still open at the end is a mistake that can mispair
+    the ones above it, so then every `## ` line counts.
     """
     every, shown = [], []
     opened, nested = None, False
     for n, line in enumerate(lines, 1):
-        if SECTION.match(line):
+        section = SECTION.match(line)
+        if section:
             every.append(n)
-            if opened is None or nested:
-                shown.append(n)
+            if nested:
                 opened = None
-        if opened == "<!--":
-            if "-->" in line:
+        if opened:
+            if closes(opened, line, nested):
                 opened = None
-        elif opened:
-            fence = CLOSER.match(line)
-            if fence and fence[2].startswith(opened) and (nested or len(fence[1]) <= 3):
-                opened = None
-        else:
-            start = OPENER.match(line)
-            # `<!-->` and `<!-- x -->` close on their own line.
-            if start and not (start[2] == "<!--" and "-->" in line[start.start(2) + 2 :]):
-                opened, nested = start[2], bool(start[1])
+                continue
+            if not (nested and line[:1].strip()):
+                continue
+            opened = None
+        if section:
+            shown.append(n)
+        start = OPENER.match(line)
+        # `<!-->` and `<!-- x -->` close on their own line.
+        if start and not (start[2] == "<!--" and "-->" in line[start.start(2) + 2 :]):
+            opened, nested = start[2], bool(start[1])
     return every if opened and not nested else shown
 
 

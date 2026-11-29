@@ -116,6 +116,7 @@ class HeadingRuleTest(ChangelogJobCase):
             ("comment with text on its lines", f"<!-- Template:\n{second}end -->"),
             ("fence marker inside a comment", f"<!--\n```\n{second}-->"),
             ("comment marker inside a fence", f"```\n<!--\n{second}```"),
+            ("after a list item fence left open", f"-  x\n\n  ```\n\nText.\n\n```sh\n{second}```"),
         ):
             with self.subTest(label):
                 self.assert_passes(f"{SEED}\n{block}\n")
@@ -143,9 +144,11 @@ class HeadingRuleTest(ChangelogJobCase):
             ("fence on a list marker line", "- ```\n  code\n  ```"),
         ):
             with self.subTest(label):
-                # The closing pair at the end must not turn the block into one that hides.
+                # The tail is balanced as it stands, and would also close a block wrongly taken
+                # as open above, which would then hide the second heading.
+                tail = "```\n```sh\n```\n\n<!--\n-->\n"
                 self.assert_fails(
-                    f"{SEED}\n{block}\n\n## Unreleased\n- Late.\n\n<!--\n-->\n",
+                    f"{SEED}\n{block}\n\n## Unreleased\n- Late.\n\n{tail}",
                     "2 '## Unreleased' headings",
                 )
 

@@ -280,6 +280,11 @@ def block_files(root: Path, cfg: config.Config) -> list[str]:
 
 def drop_claude_block(root: Path, cfg: config.Config) -> None:
     """A project without claude has no ravdo block in CLAUDE.md: the block is removed, and the file
-    with it when nothing else is in it. Text outside the block stays."""
-    if "CLAUDE.md" not in init.agent_files(cfg.get("project", "agents")):
-        blocks.remove(root / "CLAUDE.md", blocks.MD, "# CLAUDE.md")
+    with it when nothing else is in it. Text outside the block stays. A CLAUDE.md that is the same
+    file as AGENTS.md (a link either way) is left alone: the block in it is AGENTS.md's."""
+    if "CLAUDE.md" in init.agent_files(cfg.get("project", "agents")):
+        return
+    claude, agents = root / "CLAUDE.md", root / "AGENTS.md"
+    if claude.exists() and claude.samefile(agents):
+        return
+    blocks.remove(claude, blocks.MD, "# CLAUDE.md")

@@ -147,7 +147,8 @@ After editing `[project] agents` in `ravdo.toml`, commit it and run `upgrade --s
 `--from` when the install came from a local checkout). At the installed version it adds the selected
 agents' files, removes the others' worker files and `CLAUDE.md`'s ravdo block (the file too when
 nothing else is in it; your own text stays) and commits `Sync ravdo agent files`. A normal upgrade
-applies the same rule to a `CLAUDE.md` in a project without claude.
+applies the same rule to a `CLAUDE.md` in a project without claude. One that is the same file as
+`AGENTS.md` (a link either way) is left alone, so `AGENTS.md` keeps its block.
 
 ## FAQ
 

@@ -5,6 +5,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 - `upgrade` (also `--sync-agents`): in a project whose agents do not include claude, a
+  `CLAUDE.md` that is the same file as `AGENTS.md` (a symlink in either direction, or a hard link)
+  is no longer treated as having a block to remove, so `AGENTS.md` keeps its ravdo block and the
+  link stays. Before, upgrade removed that block. A block already lost this way comes back on the
+  next release upgrade or `upgrade --sync-agents`. No ravdo.toml key changed.
+- `upgrade` (also `--sync-agents`): in a project whose agents do not include claude, a
   `CLAUDE.md` without a ravdo begin marker is no longer refused for not being UTF-8; upgrade leaves
   its bytes as they are. A non-UTF-8 one that holds the marker, and a directory or unreadable file
   there, are still refused before anything is written. No ravdo.toml key changed.

@@ -1,10 +1,11 @@
 ---
 id: RV-247
 title: '[INS-024] A failure after the install commit says how to repair the index'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv247'
 created_date: '2026-11-29 01:10'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 03:45'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-216.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 2): claude sonnet medium. After RV-246 (install.py).
+
+Launched rv247: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

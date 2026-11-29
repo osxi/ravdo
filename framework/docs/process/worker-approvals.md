@@ -142,23 +142,28 @@ Defaults, in `approvals.py`:
   `git commit -madd/remove` and `git log -S/api` need `--once`. A relative value can be a separate
   word instead (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a
   configured rule) is not judged. A deny still denies.
-- **escalate, built in**: a typed option of `git add`, `commit`, `diff`, `log` or `show`, under
-  any allow rule, that lets the command write a file, rewrite history or run a program:
+- **escalate, built in**: a typed option of `git add`, `commit`, `status`, `diff`, `log` or
+  `show`, under any allow rule, that lets the command write a file, rewrite history or run a
+  program:
 
   | Command | Long options | Short letters, also in a cluster |
   | --- | --- | --- |
   | `add` | `--force` (adds ignored files), `--edit`, `--interactive`, `--patch` | `f`, `e`, `i`, `p` (`-fv`, `-Ae`) |
-  | `commit` | `--amend`, `--edit`, `--reedit-message`, `--template`, `--fixup` with an `amend:` or `reword:` value, `--interactive`, `--patch`, `--gpg-sign`, `--trailer` | `e`, `c`, `t`, `p`, `S` (`-aS`) |
+  | `commit` | `--amend`, `--edit`, `--reedit-message`, `--template`, `--fixup` with an `amend:` or `reword:` value, `--interactive`, `--patch`, `--gpg-sign`, `--trailer`, `--verbose` | `e`, `c`, `t`, `p`, `S`, `v` (`-aS`) |
+  | `status` | `--verbose` (shows a diff through a configured text conversion program, as `commit --verbose` can) | `v` (`-sv`) |
   | `diff`, `log`, `show` | `--output`, `--ext-diff`, `--textconv`, `--submodule=diff`, `--show-signature`, `--remerge-diff`, `--diff-merges=remerge` (also `r`), `--alternate-refs`; for `log` and `show` also a `%G` format (`--format=%G?`) | none |
 
   Any start of a long name counts (`--amen`, `--outpu=x`, `--f`), because git takes an unambiguous
-  one for `add` and `commit` (git 2.47 rejects it for the three others); `--text` is its own option
-  and stays allowed, as do `--no-...` forms. In a short word of `add` or `commit`, the letters are
-  read until one takes the rest of the word as its value (`-m`, `-F`, `-C`, `-u`: `-mfix` and `-am x`
-  stay allowed) or is no letter or digit; a letter the policy does not know escalates
-  too. The check is looser than git: it also reads a word after `--` and one that is another
-  option's value, so `git commit -m --amend` escalates. `--output-indicator-new=x`,
-  `--submodule=log`, `--fixup=HEAD`, `-C HEAD` and `git status` options stay allowed.
+  one for `add`, `commit` and `status` (git 2.47 rejected each one tried for the three others);
+  `--text` is its own option and stays allowed, as do `--no-...` forms. In a short word of `add`,
+  `commit` or `status`, the letters are read until one takes the rest of the word as its value
+  (`-m`, `-F`, `-C`, `-u`, and `-M` of `status`: `-mfix` and `-am x` stay allowed) or is no letter
+  or digit; a letter the policy does not know escalates too. The check is looser than git: it also
+  reads a word after `--` and one that is another option's value, so `git commit -m --amend`
+  escalates, and so do forms that show no diff (`git status -sv`, `git commit -v -m x`).
+  `--output-indicator-new=x`, `--submodule=log`, `--fixup=HEAD`, `-C HEAD` and `--verify` stay
+  allowed. So do options that only ask `log` to show or search a diff (`-p`, `-S`, `-G`), although
+  they run a configured text conversion program, as plain `git diff` does.
   Only typed options are judged: configuration, attributes and hooks can still run programs on an
   allowed line (`git diff` runs a configured diff or text conversion program by default, and
   `git commit` without a message opens the editor), and `--no-verify` (`-n`), which skips hooks,

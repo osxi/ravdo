@@ -1583,6 +1583,17 @@ class PolicyTest(unittest.TestCase):
             ("git commit --fixup reword:HEAD", "--fixup"),
             ("git commit --fix=reword:HEAD", "--fix=reword:HEAD"),
             ("git commit -h", ""),
+            ("git status -v", "-v"),  # shows the staged diff, through a configured textconv
+            ("git status -vv", "-vv"),
+            ("git status -sv", "-sv"),
+            ("git status --verbose", "--verbose"),
+            ("git status --ve", "--ve"),
+            ("git status -x", "-x"),  # a letter the policy does not know
+            ("git commit --dry-run -v", "-v"),
+            ("git commit --long --verbose -m x", "--verbose"),
+            ("git commit --dry-run --verb", "--verb"),
+            ("git commit -v -m x", "-v"),  # looser than git, which runs nothing here
+            ("git commit -qv", "-qv"),
             ("git diff --output x", "--output"),
             ("git diff --outpu=x", "--outpu=x"),
             ("git diff HEAD --ou x", "--ou"),
@@ -1642,7 +1653,9 @@ class PolicyTest(unittest.TestCase):
             "git commit -C HEAD",
             "git commit -CHEAD",
             "git commit -uno -m x",
-            "git commit -asvniozq -m x",
+            "git commit -asniozq -m x",
+            "git commit --verify -m x",
+            "git commit -mv",
             "git commit --all --message=x",
             "git commit --no-edit",
             "git commit --no-verify -m x",
@@ -1655,7 +1668,10 @@ class PolicyTest(unittest.TestCase):
             "git commit --include x -m x",
             "git commit -m 'do not --amend'",
             "git status -sb --ignored",
-            "git status -vv",
+            "git status -uno -z",
+            "git status -M -b",
+            "git status -M90% --porcelain",
+            "git log -p -3",  # asks for the diff itself, as `git diff` does
             "git diff --stat --name-only",
             "git diff -p -U5 -w",
             "git diff --text",  # an option itself, although it also starts `--textconv`

@@ -187,6 +187,8 @@ PLAIN = {"cat", "head", "ls", "pwd", "tail"}
 # `name: (values, effect)`. git can take an unambiguous start of a name, so any start counts. With
 # `values`, only such a value does it.
 _GIT_ADD_PICKS = (None, "run an editor or another program from an interactive session")
+# `status` and `commit` show a diff, through a configured textconv driver, only when asked to.
+_GIT_VERBOSE = (None, "run a configured text conversion program")
 # One table for `diff`, `log` and `show`, looser than git: `diff` checks no signature.
 _GIT_VIEW = {
     "output": (None, "write a file"),
@@ -215,22 +217,32 @@ GIT_LONG = {
         "patch": _GIT_ADD_PICKS,
         "gpg-sign": (None, "run gpg"),
         "trailer": (None, "run a configured trailer command"),
+        "verbose": _GIT_VERBOSE,
     },
+    "status": {"verbose": _GIT_VERBOSE},
     "diff": _GIT_VIEW,
     "log": _GIT_VIEW,
     "show": _GIT_VIEW,
 }
 # Full options that also start a name above; git reads them as themselves.
 GIT_EXACT = {"--text"}
-# The short options of the two commands that have such ones: (the letters that stand for a long
-# name above, the other letters without a value, the letters whose value is the rest of the word).
+# The short options of the commands that have such ones: (the letters that stand for a long name
+# above, the other letters without a value, the letters whose value is the rest of the word).
 GIT_SHORT = {
     "add": ({"f": "force", "e": "edit", "i": "interactive", "p": "patch"}, "nvuANh", ""),
     "commit": (
-        {"e": "edit", "c": "reedit-message", "t": "template", "p": "patch", "S": "gpg-sign"},
-        "qvsnaiozh",
+        {
+            "e": "edit",
+            "c": "reedit-message",
+            "t": "template",
+            "p": "patch",
+            "S": "gpg-sign",
+            "v": "verbose",
+        },
+        "qsnaiozh",
         "mFCu",
     ),
+    "status": ({"v": "verbose"}, "sbzh", "uM"),
 }
 # A `log` or `show` format that makes git run gpg to check a signature (`%G?`, `%GS`).
 GIT_SIGNATURE = re.compile(r"%[-+ ]?G")

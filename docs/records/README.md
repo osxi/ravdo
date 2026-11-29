@@ -192,3 +192,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0159: RV-235: doctor probes the tool behind env assignments](cir/0159-rv-235-doctor-probes-the-tool-behind-env-assignments.md)
 - [CIR-0160: RV-218: worker approve allows the dot-dot-prefixed hidden-file glob](cir/0160-rv-218-worker-approve-allows-the-dot-dot-prefixed-hidden-file-glob.md)
 - [CIR-0161: RV-232: retire the redirect guard after named redirects are read](cir/0161-rv-232-retire-the-redirect-guard-after-named-redirects-are-read.md)
+- [CIR-0162: RV-240: the changelog guard reports a release heading hidden by a mispaired fence](cir/0162-rv-240-the-changelog-guard-reports-a-release-heading-hidden-by-a-mispaired-fence.md)

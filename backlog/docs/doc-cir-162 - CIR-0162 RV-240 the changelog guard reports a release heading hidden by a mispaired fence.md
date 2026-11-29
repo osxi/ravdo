@@ -1,0 +1,1 @@
+../../docs/records/cir/0162-rv-240-the-changelog-guard-reports-a-release-heading-hidden-by-a-mispaired-fence.md

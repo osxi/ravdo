@@ -7,6 +7,8 @@ assignee:
 created_date: '2026-11-28 00:39'
 updated_date: '2026-11-29 00:30'
 labels:
+  - P1
+  - size-S
   - review-debt
 milestone: m-4
 dependencies: []

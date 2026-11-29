@@ -3,8 +3,9 @@ id: RV-276
 title: >-
   [PRC-115] Worker approve does not allow a zsh flagged parameter such as
   `$=HOME`
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv276'
 created_date: '2026-11-29 21:49'
 updated_date: '2026-11-29 23:59'
 labels:
@@ -47,4 +48,6 @@ Follow-up from RV-269.
 Approved by the human 2026-11-29 (interactive) as a 13th slice of batch 8, after RV-260 (approvals.py): claude sonnet high. Escalate rather than hard-deny; no line newly allowed. Check in real zsh.
 
 2026-11-29 coordinator: criterion 3 added from RV-260's handoff. RV-282 runs after it (approvals.py).
+
+Launched rv276: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

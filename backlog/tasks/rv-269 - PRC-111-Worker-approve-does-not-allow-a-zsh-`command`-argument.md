@@ -1,8 +1,9 @@
 ---
 id: RV-269
 title: '[PRC-111] Worker approve does not allow a zsh `=command` argument'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv269'
 created_date: '2026-11-29 05:27'
 updated_date: '2026-11-29 19:57'
 labels:
@@ -39,4 +40,6 @@ Follow-up from RV-249.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 1): claude sonnet high. approvals.py: RV-258, RV-270, RV-260 run after it. Escalate rather than hard-deny. Workers cannot be assumed not to run zsh (launch fixes no shell). Cover the whole zsh unquoted =word argument class that RV-249's differential filtered out, not just the criterion line; judging git --output alone (RV-260) does not close it. Check in real zsh.
+
+Launched rv269: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

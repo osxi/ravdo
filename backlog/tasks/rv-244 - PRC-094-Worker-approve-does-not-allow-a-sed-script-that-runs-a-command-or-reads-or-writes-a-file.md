@@ -11,6 +11,7 @@ updated_date: '2026-11-29 03:01'
 labels:
   - P1
   - size-S
+  - review-debt
 milestone: m-4
 dependencies: []
 priority: high

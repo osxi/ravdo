@@ -4,11 +4,12 @@ Works for a missing or empty directory, a fresh `git init` and an existing proje
 overwrites a file: AGENTS.md, CLAUDE.md and .gitignore get a managed block appended and
 .gitattributes one at its top; everything else is written only when missing (an existing backlog/
 stays as it is). The commit is built in a temporary index from HEAD plus ravdo's files, so the
-user's staged and unstaged changes stay out of it (--allow-dirty). `init --self` sets up the ravdo
-repo itself (init.py).
+user's staged and unstaged changes stay out of it (--allow-dirty). An install that fails before its
+commit is undone, so it can run again. `init --self` sets up the ravdo repo itself (init.py).
 """
 
 import argparse
+import contextlib
 import os
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ from pathlib import Path
 from . import (
     board_backend,
     config,
+    gitattributes,
     init,
     init_questions,
     lock,
@@ -202,6 +204,107 @@ def commit(root: Path, paths: list[str], message: str) -> None:
     )
 
 
+def new_files(root: Path, before: dict[str, str]) -> list[str]:
+    """The untracked paths `git status` reports now and did not report `before`."""
+    return [path for path, xy in changed_paths(root).items() if xy == "??" and path not in before]
+
+
+def head_commit(root: Path) -> str:
+    return git(root, "rev-parse", "-q", "--verify", "HEAD", check=False).stdout.strip()
+
+
+# --- undoing a failed install ---
+
+
+def directories(root: Path) -> set[Path]:
+    """Every directory below root, git's own left out."""
+    found = set()
+    for folder, names, _ in os.walk(root):
+        names[:] = [name for name in names if name != ".git"]
+        found.update(Path(folder, name) for name in names)
+    return found
+
+
+def put_back(path: Path, data: bytes | None) -> None:
+    """Give a block file its old bytes, or remove it when there was no file (data None)."""
+    if data is None:
+        if path.is_file() and not path.is_symlink():
+            path.unlink()
+    elif not path.is_file() or path.read_bytes() != data:
+        path.write_bytes(data)
+
+
+class Undo:
+    """What a failed install puts back. Made before the first write. preflight has refused a target
+    with .ravdo or ravdo.toml, so both are this install's to remove."""
+
+    def __init__(self, target: Path, block_files: list[str]):
+        self.target = target
+        self.missing = [p for p in (target, *target.parents) if not p.exists()]  # deepest first
+        self.new_repo = not (target / ".git").exists()
+        self.dirs = directories(target)
+        self.blocks = {
+            name: (target / name).read_bytes() if (target / name).is_file() else None
+            for name in block_files
+        }
+        self.head = ""
+        self.before: dict[str, str] | None = None  # changed_paths before the first file
+        self.created: set[str] | None = None  # the new paths, once the commit is about to run
+        self.problems: list[str] = []
+
+    def attempt(self, what: str, action, *args) -> None:
+        """One cleanup step. A failure is noted: the others still run, and the install's own error
+        stays the one that is raised."""
+        try:
+            action(*args)
+        except Exception as err:
+            self.problems.append(f"{what}: {err}")
+
+    def run(self) -> None:
+        if self.before is not None and head_commit(self.target) != self.head:
+            # Removing files now would leave the tree disagreeing with the commit.
+            print("ravdo: the install commit was made and is kept", file=sys.stderr)
+            return
+        ravdo = self.target / ".ravdo"
+        if ravdo.exists():
+            self.attempt(".ravdo", shutil.rmtree, ravdo)
+        self.attempt(config.CONFIG_NAME, (self.target / config.CONFIG_NAME).unlink, True)
+        for name, data in self.blocks.items():
+            self.attempt(name, put_back, self.target / name, data)
+        if self.before is not None:
+            self.attempt("the new and changed files", self.undo_tree)
+        if self.new_repo and (self.target / ".git").is_dir():
+            self.attempt(".git", shutil.rmtree, self.target / ".git")
+        # Only empty directories go: rmdir refuses the others.
+        new_dirs = sorted(directories(self.target) - self.dirs, key=lambda p: -len(p.parts))
+        for folder in [*new_dirs, *self.missing]:
+            with contextlib.suppress(OSError):
+                folder.rmdir()
+        for problem in self.problems:
+            print(f"ravdo: warning: could not undo {problem}", file=sys.stderr)
+        print(
+            "ravdo: the install failed; "
+            + (
+                "clean up what is named above before running init again"
+                if self.problems
+                else "removed what this init wrote, so it can run again"
+            ),
+            file=sys.stderr,
+        )
+
+    def undo_tree(self) -> None:
+        """Remove the files the install added. Runs after the block files are back, so the
+        project's own ignore rules decide what counts as new."""
+        if self.created is None:
+            self.attempt("tracked files", restore_tracked, self.target, self.before)
+        new = new_files(self.target, self.before)
+        if self.created is not None:  # a commit hook's own files stay
+            # Record views are ignored under ravdo's rules, so `created` never lists them.
+            new = [p for p in new if p in self.created or p.startswith("reports/records/")]
+        for rel in new:
+            self.attempt(rel, (self.target / rel).unlink)
+
+
 # --- preflight ---
 
 
@@ -377,10 +480,45 @@ def install(target: Path, args: argparse.Namespace) -> int:
     if problem:
         raise Refused(problem)
 
+    undo = Undo(target, [*init.init_block_files(answers.agents), gitattributes.FILE])
+    try:
+        paths, warnings = write_and_commit(target, is_repo, existing, answers, preset, undo)
+    except BaseException:  # Ctrl-C too
+        undo.run()
+        raise
+    if not args.preset and preset.name != answers.stack:
+        warnings.insert(0, f"no preset for stack {answers.stack} yet; used {preset.name}")
+    for warning in warnings:
+        print(f"ravdo: warning: {warning}", file=sys.stderr)
+    print(
+        f"ravdo: installed v{init.version()} in {target} "
+        f"({len(paths)} files, commit '{commit_message()}')"
+    )
+    print(
+        'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
+        "the agent leads, you answer and accept"
+    )
+    return 0
+
+
+def commit_message() -> str:
+    return f"Install ravdo v{init.version()}"
+
+
+def write_and_commit(
+    target: Path,
+    is_repo: bool,
+    existing: bool,
+    answers: init_questions.Answers,
+    preset: presets.Preset,
+    undo: Undo,
+) -> tuple[list[str], list[str]]:
+    """Everything the install writes, then its commit. Returns (committed paths, warnings)."""
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:
         git(target, "init", "-q")
-    before = changed_paths(target)
+    undo.head = head_commit(target)
+    before = undo.before = changed_paths(target)
     written = copy_framework(target, answers.agents)
     (target / config.CONFIG_NAME).write_text(
         config_text(answers, config.default_branch(target), preset), encoding="utf-8"
@@ -399,8 +537,6 @@ def install(target: Path, args: argparse.Namespace) -> int:
     if init.write_if_missing(target / credits, credits_text(answers)):
         written.append(credits)
     warnings = seed_tasks(cfg, existing)
-    if not args.preset and preset.name != answers.stack:
-        warnings.insert(0, f"no preset for stack {answers.stack} yet; used {preset.name}")
     if index_existed:
         warnings.append(
             f"kept the existing {index}; `.ravdo/ravdo records sync` replaces it with "
@@ -416,16 +552,7 @@ def install(target: Path, args: argparse.Namespace) -> int:
         )
     )
 
-    paths = sorted(set(written) | (set(changed_paths(target)) - set(before)))
-    message = f"Install ravdo v{init.version()}"
-    commit(target, paths, message)
-    for warning in warnings:
-        print(f"ravdo: warning: {warning}", file=sys.stderr)
-    print(
-        f"ravdo: installed v{init.version()} in {target} ({len(paths)} files, commit '{message}')"
-    )
-    print(
-        'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
-        "the agent leads, you answer and accept"
-    )
-    return 0
+    undo.created = set(changed_paths(target)) - set(before)
+    paths = sorted(set(written) | undo.created)
+    commit(target, paths, commit_message())
+    return paths, warnings

@@ -1,10 +1,11 @@
 ---
 id: RV-257
 title: '[PRC-104] An acceptance entry for a file that no longer exists is reported'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv257'
 created_date: '2026-11-29 03:33'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 21:28'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-242.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 4): claude sonnet medium. After RV-252 (changelog_check.py). A leftover entry fails the check, like a stale one (CIR-0163).
+
+Launched rv257: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

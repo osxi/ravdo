@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Doctor: configured commands and extra checks with a bare assignment prefix now probe the
+  tool after the assignments, so `UV_CACHE_DIR=.uv-cache uvx` reports a missing `uvx`.
+  Quoted values and multiple assignments are supported. No ravdo.toml key changed.
 - Check: `ravdo changelog accept <version> --file <path>` accepts a reviewed correction in a file
   that a job running `changelog_check.py <path>` guards besides `[project] changelog`; before, only
   the project changelog could be accepted. The path is relative to the project root. Run as a

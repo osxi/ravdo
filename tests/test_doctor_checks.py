@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import config, dispatch, doctor, lock, presets, tomlwrite
+from ravdo import config, dispatch, doctor, doctor_checks, lock, presets, tomlwrite
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REFERENCE = FIXTURES / "ravdo-board-reference"
@@ -162,11 +162,29 @@ cheap = "haiku"
 
 
 class ToolsTest(unittest.TestCase):
-    def test_env_assignments_probe_the_wrapped_tool(self):
+    def test_assignment_prefix_limits(self):
+        for command, expected in (
+            ("", None),
+            ("UV_CACHE_DIR=.uv-cache", None),
+            ('UV_CACHE_DIR="cache directory" TOOL_MODE=check', None),
+            ('UV_CACHE_DIR="unterminated', 'UV_CACHE_DIR="unterminated'),
+            ("./tool=value argument", "./tool=value"),
+            ("1INVALID=value uvx", "1INVALID=value"),
+            ("env", "env"),
+            ("env UV_CACHE_DIR=.uv-cache", "env"),
+            ("env -i UV_CACHE_DIR=.uv-cache uvx", "env"),
+            ('env UV_CACHE_DIR="unterminated', "env"),
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(doctor_checks.command_tool(command), expected)
+
+    def test_assignment_prefixes_probe_the_wrapped_tool(self):
         for table in ("commands", "check.extra"):
             for command in (
                 "env UV_CACHE_DIR=.uv-cache uvx ruff@0.14.3 check .",
                 'env UV_CACHE_DIR="cache directory" TOOL_MODE=check uvx ruff@0.14.3 check .',
+                "UV_CACHE_DIR=.uv-cache uvx ruff@0.14.3 check .",
+                'UV_CACHE_DIR="cache directory" TOOL_MODE=check uvx ruff@0.14.3 check .',
             ):
                 for present in (False, True):
                     with self.subTest(table=table, command=command, present=present):

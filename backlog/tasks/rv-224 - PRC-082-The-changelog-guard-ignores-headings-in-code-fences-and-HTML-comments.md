@@ -3,10 +3,11 @@ id: RV-224
 title: >-
   [PRC-082] The changelog guard ignores headings in code fences and HTML
   comments
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv224'
 created_date: '2026-11-27 23:18'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-29 00:20'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-211.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 3): claude sonnet medium. After RV-222 (changelog guard).
+
+Launched rv224: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

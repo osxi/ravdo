@@ -162,6 +162,24 @@ cheap = "haiku"
 
 
 class ToolsTest(unittest.TestCase):
+    def test_env_assignments_probe_the_wrapped_tool(self):
+        for table in ("commands", "check.extra"):
+            for command in (
+                "env UV_CACHE_DIR=.uv-cache uvx ruff@0.14.3 check .",
+                'env UV_CACHE_DIR="cache directory" TOOL_MODE=check uvx ruff@0.14.3 check .',
+            ):
+                for present in (False, True):
+                    with self.subTest(table=table, command=command, present=present):
+                        root = installed(f"[{table}]\nlint = {command!r}\n")
+                        tools = {"git": "git", "env": "env"}
+                        if present:
+                            tools["uvx"] = "uvx"
+                        rc, out = run_doctor(root, tools=tools)
+                        self.assertEqual(rc, 0, out)
+                        status = "ok      " if present else "missing "
+                        self.assertIn(f"{status}{table}.lint: uvx", out)
+                        self.assertNotIn(f"{table}.lint: env", out)
+
     def test_extra_tools_are_checked_without_running_them_or_failing(self):
         root = installed(
             '[check.extra]\nmissing = "synthetic-missing-tool --all"\n'

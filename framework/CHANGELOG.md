@@ -15,6 +15,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   removes the built-in `changelog` step while `.gitattributes` keeps `merge=union` on
   `[project] changelog`. The default keeps the step. A value that is not `true` or `false` also
   keeps it, with a warning. No default or migration changed.
+- `worker approve`: a line with a possible named redirect (`{v}>out`, `{a[0]}<in`) now escalates
+  instead of being allowed. bash does not pass `{v}` to the command, so
+  `grep -e {v}>out -e /etc/passwd`, allowed before, reads that file. Harmless uses such as
+  `ls {v}>out` escalate too; deny verdicts are unchanged. No ravdo.toml key changed.
 - `init` and `upgrade`: writing the managed block in `AGENTS.md`, `CLAUDE.md` or `.gitignore` keeps
   the file's line endings. Before, adding or refreshing a block turned every CRLF line into LF.
   Bytes outside a refreshed block now stay as they are; the block takes the line ending of its begin

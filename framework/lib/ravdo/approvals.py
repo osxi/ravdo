@@ -109,6 +109,9 @@ OPERATORS = set("();&|<>")
 # Unquoted digits that start a word and touch `<` or `>`: bash may read them as a descriptor.
 DESCRIPTOR = re.compile(r"(?<![^ \t;&|()<>])[0-9]+(?=[<>])")
 CLOSE = re.compile(r"[<>]&[ \t]*-")  # bash ends the redirect at this `-`: `>&-x` passes `x`
+# A word bash may take as the name of the redirect it touches (`{v}>out`, `{a[0]}<in`) and so not
+# pass to the command. Looser than bash: any unquoted braces match, whatever is between them.
+NAMED = re.compile(r"(?<![^ \t;&|()<>])\{[^ \t;&|()<>]*\}(?=[<>])")
 # The grep options that name no file; e takes a pattern and A, B, C, m take a number.
 GREP_SHORT = re.compile(r"^-[EFGHILPRZabchilnoqrsvwxz]*(?:([ABCem])(.*))?$", re.S)
 GREP_FLAGS = set(
@@ -409,10 +412,23 @@ def lex(line: str) -> list[str]:
     return list(lexer)
 
 
-def tokenize(command: str) -> list[Word]:
-    """The tokens of a shell line, each marked from how the line quotes it."""
+def spaced(command: str) -> str:
+    """`command` with a space after each `-` that ends a redirect, where bash ends the word."""
     for found in reversed(list(CLOSE.finditer(scan(command)[0]))):
         command = f"{command[: found.end()]} {command[found.end() :]}"
+    return command
+
+
+def named_redirect(command: str) -> str:
+    """The first word bash may take as a redirect's name, else ''."""
+    command = spaced(command)
+    found = NAMED.search(scan(command)[0])
+    return command[found.start() : found.end()] if found else ""
+
+
+def tokenize(command: str) -> list[Word]:
+    """The tokens of a shell line, each marked from how the line quotes it."""
+    command = spaced(command)
     # bash reads a number too large for an int as an ordinary word.
     marked = DESCRIPTOR.sub(lambda m: "^" if int(m[0]) < 2**31 else m[0], scan(command)[0])
     # The four lines lex alike: `_`, `^` and the text they replace are ordinary word text.
@@ -516,6 +532,10 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
     glob = next((word for seg in segments for word in seg if word.dotdot), None)
     if glob is not None:
         reason = f"the glob `{glob}` can match `..`"
+        return {"verdict": "escalate", "rule": "", "reason": reason}
+    name = named_redirect(command)  # judged above as a word: that reading must not allow it
+    if name:
+        reason = f"`{name}` can be a named redirect, which bash does not pass to the command"
         return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))
     return {"verdict": "allow", "rule": rule, "reason": f"matches allow rule `{rule}`"}

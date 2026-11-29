@@ -7,10 +7,11 @@ status: Done
 assignee:
   - '@rv245'
 created_date: '2026-11-29 01:10'
-updated_date: '2026-11-29 03:40'
+updated_date: '2026-11-29 03:41'
 labels:
   - P2
   - size-S
+  - review-debt
 milestone: m-4
 dependencies: []
 priority: medium

@@ -1,11 +1,11 @@
 ---
 id: RV-269
 title: '[PRC-111] Worker approve does not allow a zsh `=command` argument'
-status: In Progress
+status: Done
 assignee:
   - '@rv269'
 created_date: '2026-11-29 05:27'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 21:50'
 labels:
   - P1
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-249.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `git diff --output =ls` is not allowed, or workers are shown not to run zsh
+- [x] #1 `git diff --output =ls` is not allowed, or workers are shown not to run zsh
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -43,3 +43,9 @@ Approved 2026-11-29 (batch 8 of 12, wave 1): claude sonnet high. approvals.py: R
 
 Launched rv269: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+worker approve escalates every word in which zsh may replace =name with a command path: arguments, command words, assignments and redirect targets. CIR-0180. Follow-up RV-276 (P1).
+<!-- SECTION:FINAL_SUMMARY:END -->

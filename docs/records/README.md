@@ -213,3 +213,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0177: RV-263: worker finish stops on a changed changelog acceptance record](cir/0177-rv-263-worker-finish-stops-on-a-changed-changelog-acceptance-record.md)
 - [CIR-0178: RV-252: an acceptance entry for a version the changelog no longer has is reported](cir/0178-rv-252-an-acceptance-entry-for-a-version-the-changelog-no-longer-has-is-reported.md)
 - [CIR-0179: RV-262: an interrupted upgrade says how to restore the project](cir/0179-rv-262-an-interrupted-upgrade-says-how-to-restore-the-project.md)
+- [CIR-0180: RV-269: worker approve escalates a word zsh may replace with a command path](cir/0180-rv-269-worker-approve-escalates-a-word-zsh-may-replace-with-a-command-path.md)

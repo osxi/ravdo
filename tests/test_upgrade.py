@@ -7,13 +7,16 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import support
 import test_install
-from ravdo import blocks, cli, config, upgrade
-from test_install import NOT_UTF8, InstallTestCase, denied_read, tree_bytes
+from ravdo import blocks, cli, config, install, upgrade
+from test_install import NOT_UTF8, WITH_DISPOSITION, InstallTestCase, denied_read, tree_bytes
 from test_telemetry_prices import fake_fetch
 
 MIGRATION = """VERSION = "0.1.1"
@@ -31,6 +34,32 @@ def apply(project):
 CHANGELOG = (
     "# Changelog\n\n## 0.1.1\n\n- Fixture release with one migration.\n\n## 0.1.0\n\n- First.\n"
 )
+# Signals the upgrade when .git/signal names a signal and who gets it (this process runs the target
+# release; its parent is the installed side that handed over).
+SIGNALING_MIGRATION = """import os
+import signal
+import time
+
+VERSION = "0.1.1"
+
+
+def apply(project):
+    (project / "docs" / "migrated.txt").write_text("migrated by 0001\\n")
+    order = project / ".git" / "signal"
+    if order.is_file():
+        name, *receivers = order.read_text().split()
+        for who in receivers:
+            os.kill(os.getppid() if who == "parent" else os.getpid(), getattr(signal, name))
+        time.sleep(5)
+"""
+PRICES = ".ravdo/data/telemetry_prices.local.json"
+
+
+def files(target):
+    """tree_bytes without directories: git tracks none, and its clean also removes empty ones."""
+    return {path: data for path, data in tree_bytes(target).items() if data is not None}
+
+
 BLOCK = re.compile(r"(<!-- ravdo:begin -->|# ravdo:begin).*?(<!-- ravdo:end -->|# ravdo:end)", re.S)
 DROPPED = "framework/examples/board/shell-board"
 ADDED = "framework/docs/process/new-in-0.1.1.md"
@@ -159,6 +188,150 @@ class UpgradeIndexRepairTest(UpgradeTestCase):
         self.assertNotIn("commit was made and is kept", done.stderr)
         self.assertNotIn("  git ", done.stderr)
         self.assertEqual(self.commits(target), before)
+
+
+class InterruptedUpgradeTest(UpgradeTestCase):
+    """An upgrade ended by a signal before its commit says how to restore the tree (INS-026)."""
+
+    hook = test_install.FailedInitTest.hook
+    repair_index = test_install.FailedInitTest.repair_index
+
+    def setUp(self):
+        super().setUp()
+        self.box.env["PYTHONDONTWRITEBYTECODE"] = "1"  # do not count Python's import caches
+        scratch = self.box.base / "tmp"
+        scratch.mkdir()
+        self.box.env["TMPDIR"] = str(scratch)
+
+    def project(self):
+        """A committed install with a local price override and a rule that ignores a file the
+        new release adds, and a release whose migration can signal the upgrade."""
+        target = self.installed()
+        with (target / ".gitignore").open("a") as fh:
+            fh.write("new-in-*\n")
+        self.box.git(target, "commit", "-qam", "Ignore some names")
+        (target / PRICES).write_text('{"models": {}}\n')
+        new = self.source("0.1.1", migration=True)
+        (new / "framework" / "migrations" / "0001_fixture.py").write_text(SIGNALING_MIGRATION)
+        return target, new
+
+    def interrupted(self, target, name, *args):
+        """upgrade through the installed ravdo, with `name` at its default disposition."""
+        command = [str(target / ".ravdo" / "ravdo"), "upgrade", *args]
+        done = self.box.run(
+            [sys.executable, "-c", WITH_DISPOSITION, name, "SIG_DFL", *command], target
+        )
+        output = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 128 + getattr(signal, name), output)
+        self.assertNotIn("Traceback", output)
+        stop = "Ctrl-C" if name == "SIGINT" else name
+        self.assertIn(f"upgrade stopped by {stop}", done.stderr)
+        self.assertEqual(list((self.box.base / "tmp").iterdir()), [])
+        return done
+
+    def restore(self, target, done):
+        """Run the command upgrade printed, from outside the target, as pasted into a shell."""
+        self.assertIn("nothing was committed", done.stderr)
+        self.assertNotIn("commit was made", done.stderr)
+        commands = [x.strip() for x in done.stderr.splitlines() if x.startswith("  git ")]
+        self.assertEqual(len(commands), 1, done.stderr)
+        restored = self.box.run(["sh", "-c", commands[0]], self.box.base)
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+
+    def check_restores(self, name, *receivers):
+        target, new = self.project()
+        before, commits = files(target), self.commits(target)
+        (target / ".git" / "signal").write_text(" ".join([name, *receivers]))
+        done = self.interrupted(target, name, "--from", str(new))
+        self.assertNotEqual(files(target), before)  # nothing is restored automatically
+        self.restore(target, done)
+        self.assertEqual(files(target), before)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertEqual(self.commits(target), commits)
+        (target / ".git" / "signal").unlink()
+        self.upgrade(target, "--from", str(new))
+        self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
+
+    def test_sigterm_to_the_target_release(self):
+        self.check_restores("SIGTERM", "target")
+
+    def test_sigterm_to_the_installed_side_alone_reaches_the_target_release(self):
+        self.check_restores("SIGTERM", "parent")
+
+    def test_sighup_to_both(self):
+        self.check_restores("SIGHUP", "parent", "target")
+
+    def test_ctrl_c_reaches_both(self):
+        self.check_restores("SIGINT", "parent", "target")
+
+    def signal_upgrade(self, name):
+        """A hook line that signals the upgrade: the parent of the git that runs the hook."""
+        return f'kill -{name[3:]} $(ps -o ppid= -p "$PPID"); sleep 2'
+
+    def test_a_signal_during_the_commit_prints_how_to_restore(self):
+        target, new = self.project()
+        before, commits = files(target), self.commits(target)
+        hook = self.hook(target, "pre-commit", self.signal_upgrade("SIGTERM") + "; exit 1")
+        done = self.interrupted(target, "SIGTERM", "--from", str(new))
+        self.restore(target, done)
+        self.assertEqual(files(target), before)
+        self.assertEqual(self.commits(target), commits)
+        hook.unlink()
+
+    def check_kept(self, name, subject, *args):
+        target, new = self.project()
+        if "--sync-agents" in args:
+            path = target / "ravdo.toml"
+            path.write_text(re.sub(r"(?m)^agents = .*$", 'agents = ["codex"]', path.read_text()))
+            self.box.git(target, "commit", "-qam", "Change agents")
+            new = self.box.base / "src-0.1.0"
+        self.hook(target, "post-commit", self.signal_upgrade(name))
+        done = self.interrupted(target, name, "--from", str(new), *args)
+        self.assertIn("commit was made and is kept", done.stderr)
+        self.assertNotIn("nothing was committed", done.stderr)
+        self.assertNotIn("restore", done.stderr)
+        self.assertNotIn("clean -fd", done.stderr)
+        self.assertEqual(self.commits(target)[0], subject)
+        self.repair_index(target, done)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertEqual((target / PRICES).read_text(), '{"models": {}}\n')
+
+    def test_ctrl_c_after_the_commit_keeps_it_and_names_the_index_repair(self):
+        self.check_kept("SIGINT", "Upgrade ravdo v0.1.0 -> v0.1.1")
+
+    def test_sigterm_after_the_sync_agents_commit_keeps_it(self):
+        self.check_kept("SIGTERM", "Sync ravdo agent files (v0.1.0)", "--sync-agents")
+
+    def interrupt_in_process(self, target, step, error):
+        """Raise `error` from `step` of an upgrade to this checkout, run in this process."""
+        err = io.StringIO()
+        with patch.object(install, step, side_effect=error), contextlib.redirect_stderr(err):
+            try:
+                rc = upgrade.main(config.load(target), [])
+            except (KeyboardInterrupt, install.Terminated) as raised:  # would end the test run
+                self.fail(f"upgrade let {type(raised).__name__} through")
+        return SimpleNamespace(returncode=rc, stderr=err.getvalue())
+
+    def test_an_interrupted_copy_keeps_the_local_prices(self):
+        target, _ = self.project()
+        before = files(target)
+        done = self.interrupt_in_process(target, "copy_framework", KeyboardInterrupt)
+        self.assertEqual(done.returncode, 130, done.stderr)
+        self.assertEqual((target / PRICES).read_text(), '{"models": {}}\n')
+        self.restore(target, done)
+        self.assertEqual(files(target), before)
+
+    def test_an_interrupted_legacy_price_move_leaves_no_override(self):
+        target = self.installed()
+        (target / ".ravdo/data/telemetry_prices.json").write_text('{"models": {"old": {}}}\n')
+        self.box.git(target, "commit", "-qam", "Legacy price refresh")
+        before = files(target)
+        stop = install.Terminated(signal.SIGTERM)
+        done = self.interrupt_in_process(target, "commit", stop)
+        self.assertEqual(done.returncode, 128 + signal.SIGTERM, done.stderr)
+        self.assertFalse((target / PRICES).exists())
+        self.restore(target, done)
+        self.assertEqual(files(target), before)
 
 
 class UpgradeTest(UpgradeTestCase):

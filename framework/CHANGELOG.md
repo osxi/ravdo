@@ -4,6 +4,13 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `upgrade` (also `--sync-agents`): an upgrade ended by Ctrl-C, SIGTERM or SIGHUP before its
+  commit now prints the command that restores the tree (tracked files are not restored
+  automatically) and keeps the local price override; after the commit it keeps the commit and
+  names the index repair. It exits 128 plus the signal number, without a traceback. This report
+  comes from the release being installed. The installed side now waits for that release instead
+  of killing it on Ctrl-C, and passes SIGTERM and SIGHUP on to it, from the first upgrade run by
+  an install that holds this change. No ravdo.toml key changed.
 - Workers: shipped Codex rules now prompt before `.ravdo/ravdo changelog` and
   `./.ravdo/ravdo changelog`, including `accept` with or without `--file`, overriding the
   broad ravdo allow rule. The rules apply to newly launched workers after upgrade;

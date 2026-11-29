@@ -5,14 +5,18 @@ The project's own `.ravdo/` only finds the target release (a local checkout as i
 shallow-cloned from a git url) and hands over to that release's `framework/ravdo upgrade`, run in
 the project. So the templates, VERSION, migrations and changelog all come from one tree, the way
 `init` runs from a checkout. The target compares the managed files with the lock hashes, replaces
-`.ravdo/`, refreshes the managed blocks, runs the migrations, rewrites the lock and commits.
+`.ravdo/`, refreshes the managed blocks, runs the migrations, rewrites the lock and commits. An
+upgrade ended by Ctrl-C, SIGTERM or SIGHUP restores no tracked file: before the commit it prints
+the command that does, after it the commit is kept and the index repair is named.
 """
 
 import argparse
+import contextlib
 import json
 import os
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -108,7 +112,41 @@ def hand_over(cfg: config.Config, args: argparse.Namespace) -> int:
             "PYTHONDONTWRITEBYTECODE": "1",
             "RAVDO_UPGRADE_NEXT_COMMAND": next_command(args, source),
         }
-        return subprocess.call(cmd, cwd=cfg.root, env=env)
+        return run_target(cmd, cfg.root, env)
+
+
+def run_target(cmd: list[str], root: Path, env: dict) -> int:
+    """Run the target release's upgrade and wait for it, interrupted or not: it has to say what it
+    left, and subprocess.call would SIGKILL it on Ctrl-C."""
+    with subprocess.Popen(cmd, cwd=root, env=env) as target, signals_passed_to(target):
+        code = target.wait()
+    return code if code >= 0 else 128 - code  # killed by a signal: the shell's exit status
+
+
+@contextlib.contextmanager
+def signals_passed_to(child: subprocess.Popen):
+    """Inside, SIGTERM and SIGHUP are passed on to `child`, and Ctrl-C does nothing here: the
+    terminal sends it to the child too, and a second one could cut its report short. Entered after
+    the child started, so it inherits none of this. A signal the caller ignores (nohup) or handles
+    is left alone."""
+
+    def forward(signum, _frame):
+        child.send_signal(signum)
+
+    def wait_on(_signum, _frame):
+        pass
+
+    previous = {}
+    try:
+        for name, handler in (("SIGINT", wait_on), ("SIGTERM", forward), ("SIGHUP", forward)):
+            signum = getattr(signal, name, None)  # no SIGHUP on Windows
+            untouched = (signal.SIG_DFL, signal.default_int_handler)
+            if signum is not None and signal.getsignal(signum) in untouched:
+                previous[signum] = signal.signal(signum, handler)
+        yield
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
 
 
 def fetch(source: str, tag: str | None, tmp: Path) -> tuple[Path, str]:
@@ -205,7 +243,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         raise Refused(f"--sync-agents works at the installed version v{old}; v{new} is a release")
     edited = drift(root, recorded.get("files", {}))
     local = root / lock.LOCAL_PRICES
-    price_data = local.read_bytes() if local.is_file() else None
+    local_before = price_data = local.read_bytes() if local.is_file() else None
     seed = ".ravdo/data/telemetry_prices.json"
     # Older refreshes edited the managed seed. Move those bytes into the override on upgrade.
     if seed in edited and seed in recorded.get("files", {}) and (root / seed).is_file():
@@ -230,30 +268,38 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     problem = init.block_problem(root, block_files(root, cfg))
     if problem:
         raise Refused(problem)
-    shutil.rmtree(root / ".ravdo")
-    install.copy_framework(root, cfg.get("project", "agents"))
-    if price_data is not None:
-        local.parent.mkdir(parents=True, exist_ok=True)
-        local.write_bytes(price_data)
-    init.apply_blocks(root, cfg)
-    drop_claude_block(root, cfg)
-    try:
-        applied = migrations.run(root, old, new)
-    except ValueError as err:  # a malformed migration; the tree was clean, so git undoes it all
-        raise Refused(
-            f"migration failed: {err}; nothing was committed. "
-            "Undo with `git restore . && git clean -fd`"
-        ) from None
-    lock.write(root, new, label, lock.source_commit(init.REPO))
-    paths = sorted(install.changed_paths(root))
     if args.sync_agents:
         message = f"Sync ravdo agent files (v{old})"
-        commit_with_repair(root, paths, message)
+    else:
+        message = f"Upgrade ravdo v{old} -> v{new}"
+    head = install.head_commit(root)
+    paths: list[str] = []  # what the commit holds, filled just before it
+    with install.termination_raises() as ignore_termination:
+        try:
+            shutil.rmtree(root / ".ravdo")
+            install.copy_framework(root, cfg.get("project", "agents"))
+            if price_data is not None:
+                local.parent.mkdir(parents=True, exist_ok=True)
+                local.write_bytes(price_data)
+            init.apply_blocks(root, cfg)
+            drop_claude_block(root, cfg)
+            try:
+                applied = migrations.run(root, old, new)
+            except ValueError as err:  # a malformed migration; the tree was clean: git undoes it
+                raise Refused(
+                    f"migration failed: {err}; nothing was committed. "
+                    "Undo with `git restore . && git clean -fd`"
+                ) from None
+            lock.write(root, new, label, lock.source_commit(init.REPO))
+            paths += sorted(install.changed_paths(root))
+            commit_with_repair(root, paths, message)
+        except (KeyboardInterrupt, install.Terminated) as err:
+            ignore_termination()
+            return report_stop(root, err, head, paths, local_before)
+    if args.sync_agents:
         print(f"ravdo: synced agent files for {', '.join(cfg.get('project', 'agents'))}")
         print(f"ravdo: {len(paths)} files changed, commit '{message}'")
         return 0
-    message = f"Upgrade ravdo v{old} -> v{new}"
-    commit_with_repair(root, paths, message)
     print("\n\n".join(notes(old, new)))
     print(f"ravdo: migrations applied: {', '.join(applied) or 'none'}")
     if edited:
@@ -262,6 +308,63 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         print("ravdo: the previous contents are in the commit before the upgrade commit")
     print(f"ravdo: upgraded v{old} -> v{new} ({len(paths)} files, commit '{message}')")
     return 0
+
+
+def report_stop(
+    root: Path, err: BaseException, head: str, paths: list[str], prices: bytes | None
+) -> int:
+    """Say what an interrupted upgrade left and how to go on; returns the exit status. `head` is the
+    commit it started from, `prices` the local price override it found: git does not track that
+    file, so without a new commit it is put back here. Nothing else is restored."""
+    signum = getattr(err, "signum", signal.SIGINT)  # KeyboardInterrupt has none
+    name = "Ctrl-C" if signum == signal.SIGINT else signal.Signals(signum).name
+    previous = signal.signal(signal.SIGINT, signal.SIG_IGN)  # a second Ctrl-C; git inherits this
+    try:
+        committed = install.head_commit(root) != head
+        problem = "" if committed else put_back_prices(root, prices)
+        with contextlib.suppress(OSError):  # after SIGHUP the terminal may be gone
+            print(f"ravdo: upgrade stopped by {name}", file=sys.stderr)
+            if committed:
+                print("ravdo: the commit was made and is kept", file=sys.stderr)
+                if paths:  # an empty list would make the repair reset every path
+                    install.name_index_repair(root, paths, "upgrade")
+            else:
+                if problem:
+                    print(f"ravdo: warning: {problem}", file=sys.stderr)
+                print(
+                    "ravdo: nothing was committed, and the tree may be partly upgraded. It was "
+                    "clean before; restore it (this removes files created since) with:\n"
+                    f"  {restore_command(root)}",
+                    file=sys.stderr,
+                )
+    finally:
+        signal.signal(signal.SIGINT, previous)
+    return 128 + signum
+
+
+def put_back_prices(root: Path, data: bytes | None) -> str:
+    """Give the local price override its old state; returns why that failed, or ""."""
+    path = root / lock.LOCAL_PRICES
+    try:
+        if data is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        install.put_back(path, data)
+    except OSError as err:
+        return f"could not put back {lock.LOCAL_PRICES}: {err}"
+    return ""
+
+
+def restore_command(root: Path) -> str:
+    """The shell command that gives a tree that was clean before upgrade HEAD's state again. The
+    last step removes new framework files that the project's ignore rules hide from the one before;
+    it keeps local files (*.local.*)."""
+    git = ["git", "-C", str(root)]
+    steps = (
+        [*git, "restore", "--staged", "--worktree", "."],
+        [*git, "clean", "-fdq"],
+        [*git, "clean", "-fdqx", "-e", "*.local.*", "--", ".ravdo"],
+    )
+    return " && ".join(shlex.join(step) for step in steps)
 
 
 def commit_with_repair(root: Path, paths: list[str], message: str) -> None:

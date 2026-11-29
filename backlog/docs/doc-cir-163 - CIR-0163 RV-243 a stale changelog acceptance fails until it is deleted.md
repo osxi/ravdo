@@ -1,0 +1,1 @@
+../../docs/records/cir/0163-rv-243-a-stale-changelog-acceptance-fails-until-it-is-deleted.md

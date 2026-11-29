@@ -1,0 +1,37 @@
+---
+id: RV-252
+title: >-
+  [PRC-099] An acceptance entry for a version the changelog no longer has is
+  reported
+status: To Do
+assignee: []
+created_date: '2026-11-29 02:53'
+labels:
+  - P3
+  - size-S
+milestone: m-4
+dependencies: []
+priority: low
+type: feature
+ordinal: 249000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-243.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 with an accepted section deleted from the changelog, check names its leftover record entry
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

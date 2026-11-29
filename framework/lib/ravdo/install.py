@@ -4,17 +4,20 @@ Works for a missing or empty directory, a fresh `git init` and an existing proje
 overwrites a file: AGENTS.md, CLAUDE.md and .gitignore get a managed block appended and
 .gitattributes one at its top; everything else is written only when missing (an existing backlog/
 stays as it is). The commit is built in a temporary index from HEAD plus ravdo's files, so the
-user's staged and unstaged changes stay out of it (--allow-dirty). An install that fails before its
-commit is undone, so it can run again. `init --self` sets up the ravdo repo itself (init.py).
+user's staged and unstaged changes stay out of it (--allow-dirty). An install that fails, or is
+ended by Ctrl-C, SIGTERM or SIGHUP, before its commit is undone, so it can run again.
+`init --self` sets up the ravdo repo itself (init.py).
 """
 
 import argparse
 import contextlib
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from . import (
@@ -76,6 +79,14 @@ class Refused(Exception):
     """The install cannot go ahead; nothing has been written."""
 
 
+class Terminated(BaseException):
+    """SIGTERM or SIGHUP ended the install. A BaseException: no `except Exception` may eat it."""
+
+    def __init__(self, signum: int):
+        super().__init__(signum)
+        self.signum = signum
+
+
 def parse(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="ravdo init", description="Install ravdo into a directory.")
     p.add_argument("dir", nargs="?", default=".", help="target directory (created when missing)")
@@ -121,17 +132,45 @@ def main(argv: list[str]) -> int:
     except Refused as err:
         print(f"ravdo: {err}", file=sys.stderr)
         return 1
+    except Terminated as err:
+        print(f"ravdo: init stopped by {signal.Signals(err.signum).name}", file=sys.stderr)
+        return 128 + err.signum
 
 
 # --- git ---
 
 
+GIT_STOP_WAIT = 5  # seconds a stopped git gets to remove its lock files before SIGKILL
+
+
+def stop_git(proc: subprocess.Popen) -> None:
+    """End a git whose caller is being interrupted. SIGTERM lets it remove its lock files, which a
+    SIGKILL (what subprocess.run sends) leaves behind to block the next git command."""
+    proc.terminate()
+    try:
+        proc.wait(GIT_STOP_WAIT)  # not communicate(): a hook may keep the pipes open
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
 def git(
     root: Path, *args: str, env: dict | None = None, data: str | None = None, check: bool = True
 ) -> subprocess.CompletedProcess:
-    done = subprocess.run(
-        ["git", *args], cwd=root, env=env, input=data, capture_output=True, text=True, check=False
-    )
+    with subprocess.Popen(
+        ["git", *args],
+        cwd=root,
+        env=env,
+        stdin=None if data is None else subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as proc:
+        try:
+            out, err = proc.communicate(data)
+        except BaseException:
+            stop_git(proc)
+            raise
+    done = subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
     if check and done.returncode:
         raise Refused(
             f"git {' '.join(args[:2])} failed in {root}: {(done.stderr or done.stdout).strip()}"
@@ -303,6 +342,37 @@ class Undo:
             new = [p for p in new if p in self.created or p.startswith("reports/records/")]
         for rel in new:
             self.attempt(rel, (self.target / rel).unlink)
+
+
+@contextlib.contextmanager
+def termination_raises():
+    """Inside, the first SIGTERM or SIGHUP raises Terminated instead of killing the process, and
+    later ones do nothing. Yields a function that ignores both, for the cleanup: the git it runs
+    inherits that. A signal the caller already ignores or handles (nohup) is left alone, as are all
+    signals off the main thread, where Python cannot set handlers."""
+    caught = []
+    if threading.current_thread() is threading.main_thread():
+        known = [getattr(signal, name, None) for name in ("SIGTERM", "SIGHUP")]  # no HUP: Windows
+        caught = [s for s in known if s is not None and signal.getsignal(s) == signal.SIG_DFL]
+    raised = False
+
+    def stop(signum, _frame):
+        nonlocal raised
+        if not raised:
+            raised = True
+            raise Terminated(signum)
+
+    def ignore():
+        for signum in caught:
+            signal.signal(signum, signal.SIG_IGN)
+
+    try:
+        for signum in caught:
+            signal.signal(signum, stop)
+        yield ignore
+    finally:
+        for signum in caught:
+            signal.signal(signum, signal.SIG_DFL)
 
 
 # --- preflight ---
@@ -481,11 +551,13 @@ def install(target: Path, args: argparse.Namespace) -> int:
         raise Refused(problem)
 
     undo = Undo(target, [*init.init_block_files(answers.agents), gitattributes.FILE])
-    try:
-        paths, warnings = write_and_commit(target, is_repo, existing, answers, preset, undo)
-    except BaseException:  # Ctrl-C too
-        undo.run()
-        raise
+    with termination_raises() as ignore_termination:
+        try:
+            paths, warnings = write_and_commit(target, is_repo, existing, answers, preset, undo)
+        except BaseException:  # Ctrl-C, SIGTERM and SIGHUP too
+            ignore_termination()
+            undo.run()
+            raise
     if not args.preset and preset.name != answers.stack:
         warnings.insert(0, f"no preset for stack {answers.stack} yet; used {preset.name}")
     for warning in warnings:

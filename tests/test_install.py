@@ -6,6 +6,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tomllib
@@ -337,6 +338,68 @@ serve(HalfBoard)
 """
 
 
+# A `git` whose `commit` holds a lock file that only a catchable signal lets it remove.
+LOCKING_GIT = """#!/bin/sh
+if [ "$1" = commit ] && [ ! -e "{pid_file}.done" ]; then
+  : > "{pid_file}.done"
+  trap 'rm -f .git/held.lock; kill $!; exit 143' TERM
+  : > .git/held.lock
+  kill -TERM "$(cat "{pid_file}")"
+  sleep 5 &
+  wait $!
+  exit 1
+fi
+exec "{git}" "$@"
+"""
+
+SIGNALING_BOARD = """#!{python}
+import os
+import signal
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, {lib!r})
+from ravdo.board_sdk import Board, Failure, serve
+
+
+class SignalingBoard(Board):
+    name = "signaling-board"
+
+    def list_tasks(self, drafts=False):
+        return []
+
+    def get_task(self, task_id):
+        return {{}}
+
+    def create_task(self, payload):
+        return {{}}
+
+    def update_status(self, task_id, status):
+        return {{}}
+
+    def init(self, name, prefix):
+        (self.root / "README.md").write_text("rewritten by the board\\n")
+        Path({pid_file!r}).write_text(str(os.getppid()))
+        if {send!r}:
+            os.kill(os.getppid(), getattr(signal, {send!r}))
+            time.sleep({wait})
+        if {fail!r}:
+            raise Failure("board init broke")
+        return []
+
+
+serve(SignalingBoard)
+"""
+
+# argv: signal name, "SIG_DFL" or "SIG_IGN", then the command that inherits that disposition.
+WITH_DISPOSITION = (
+    "import os, signal, sys\n"
+    "signal.signal(getattr(signal, sys.argv[1]), getattr(signal, sys.argv[2]))\n"
+    "os.execv(sys.argv[3], sys.argv[3:])\n"
+)
+
+
 class FailedInitTest(InstallTestCase):
     """A failed init leaves nothing that blocks a retry (INS-021)."""
 
@@ -489,6 +552,115 @@ class FailedInitTest(InstallTestCase):
         self.assertNotIn("removed what this init wrote", done.stderr)
         self.assertEqual(self.commits(target), [SUBJECT, "First commit"])
         self.assertTrue((target / ".ravdo" / "ravdo").is_file())
+        self.assertTrue((target / "ravdo.toml").is_file())
+
+
+class TerminatedInitTest(InstallTestCase):
+    """An init ended by SIGTERM or SIGHUP leaves nothing that blocks a retry (INS-023)."""
+
+    hook = FailedInitTest.hook
+    snapshot = FailedInitTest.snapshot
+
+    def board(self, send="", wait=10, fail=False):
+        """A board whose `init` records ravdo's pid and, with `send`, signals ravdo."""
+        path = self.box.base / "ravdo-board-signaling"
+        text = SIGNALING_BOARD.format(
+            python=sys.executable,
+            lib=str(support.REPO / "framework" / "lib"),
+            pid_file=str(self.box.base / "ravdo.pid"),
+            send=send,
+            wait=wait,
+            fail=fail,
+        )
+        path.write_text(text)
+        path.chmod(0o755)
+        return str(path)
+
+    def signal_ravdo(self, name):
+        """A hook line that signals the running init (its pid comes from the board)."""
+        return f'kill -{name[3:]} "$(cat "{self.box.base / "ravdo.pid"}")"'
+
+    def init_with(self, name, disposition, target, board):
+        """init, started with the signal `name` set to `disposition` whatever the runner has."""
+        command = [str(SOURCE_CLI), "init", str(target), "--board-backend", board]
+        return self.box.run(
+            [sys.executable, "-c", WITH_DISPOSITION, name, disposition, *command], self.box.base
+        )
+
+    def assert_stopped(self, done, name):
+        output = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 128 + getattr(signal, name), output)
+        self.assertIn(f"init stopped by {name}", done.stderr)
+        self.assertNotIn("Traceback", output)
+
+    def test_a_signal_after_the_copy_removes_the_install_and_a_retry_succeeds(self):
+        for name in ("SIGTERM", "SIGHUP"):
+            with self.subTest(signal=name):
+                target = self.box.existing_repo(name.lower())
+                before = self.snapshot(target)
+                done = self.init_with(name, "SIG_DFL", target, self.board(send=name))
+                self.assertFalse((target / ".ravdo").exists(), done.stderr)
+                self.assertFalse((target / "ravdo.toml").exists(), done.stderr)
+                self.assert_stopped(done, name)
+                self.assertIn("removed what this init wrote", done.stderr)
+                self.assertEqual(self.snapshot(target), before)
+                self.assertEqual(self.box.git(target, "status", "--porcelain", "--ignored"), "")
+                self.install_ok(target)
+                self.assert_installed(target, before=1)
+
+    def test_a_signal_during_the_commit_removes_the_install(self):
+        target = self.box.existing_repo()
+        before = self.snapshot(target)
+        script = f"{self.signal_ravdo('SIGTERM')}; sleep 2; exit 1"
+        hook = self.hook(target, "pre-commit", script)
+        done = self.init_with("SIGTERM", "SIG_DFL", target, self.board())
+        self.assert_stopped(done, "SIGTERM")
+        self.assertEqual(self.snapshot(target), before)
+        self.assertEqual(self.commits(target), ["First commit"])
+        hook.unlink()
+        self.install_ok(target)
+
+    def test_a_stopped_git_gets_to_remove_its_locks(self):
+        target = self.box.existing_repo()
+        shim = self.box.base / "bin" / "git"
+        shim.parent.mkdir()
+        pid_file = self.box.base / "ravdo.pid"
+        shim.write_text(LOCKING_GIT.format(pid_file=pid_file, git=shutil.which("git")))
+        shim.chmod(0o755)
+        board = self.board()
+        self.box.env["PATH"] = f"{shim.parent}{os.pathsep}{self.box.env['PATH']}"
+        done = self.init_with("SIGTERM", "SIG_DFL", target, board)
+        self.assert_stopped(done, "SIGTERM")
+        self.assertEqual(list((target / ".git").rglob("*.lock")), [])
+
+    def test_a_second_signal_does_not_cut_the_cleanup_short(self):
+        target = self.box.existing_repo()
+        before = self.snapshot(target)
+        # The cleanup restores the board's README.md edit with `git checkout`, which runs this.
+        script = f"echo ran >> .git/second-signal; {self.signal_ravdo('SIGTERM')}; sleep 1"
+        self.hook(target, "post-checkout", script)
+        done = self.init_with("SIGTERM", "SIG_DFL", target, self.board(send="SIGTERM"))
+        self.assertTrue((target / ".git" / "second-signal").is_file(), done.stderr)
+        self.assert_stopped(done, "SIGTERM")
+        self.assertIn("removed what this init wrote", done.stderr)
+        self.assertEqual(self.snapshot(target), before)
+
+    def test_a_signal_during_the_cleanup_of_a_failure_does_not_cut_it_short(self):
+        target = self.box.existing_repo()
+        before = self.snapshot(target)
+        script = f"echo ran >> .git/late-signal; {self.signal_ravdo('SIGHUP')}; sleep 1"
+        self.hook(target, "post-checkout", script)
+        done = self.init_with("SIGHUP", "SIG_DFL", target, self.board(fail=True))
+        self.assertTrue((target / ".git" / "late-signal").is_file(), done.stderr)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("board init broke", done.stderr)
+        self.assertIn("removed what this init wrote", done.stderr)
+        self.assertEqual(self.snapshot(target), before)
+
+    def test_an_ignored_signal_stays_ignored(self):
+        target = self.box.base / "nohup"
+        done = self.init_with("SIGHUP", "SIG_IGN", target, self.board(send="SIGHUP", wait=1))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue((target / "ravdo.toml").is_file())
 
 

@@ -62,7 +62,8 @@ def source_commit(repo: Path, paths: tuple[str, ...] = ("framework", "scaffold")
     head = git("rev-parse", "HEAD")
     if head.returncode:
         return ""
-    dirty = git("status", "--porcelain", "--", *paths).stdout.strip()
+    # No index refresh: a stopped init kills this git, which would leave index.lock behind.
+    dirty = git("--no-optional-locks", "status", "--porcelain", "--", *paths).stdout.strip()
     return head.stdout.strip() + ("-dirty" if dirty else "")
 
 

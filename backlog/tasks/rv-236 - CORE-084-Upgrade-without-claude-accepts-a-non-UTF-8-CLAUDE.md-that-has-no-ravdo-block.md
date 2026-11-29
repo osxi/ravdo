@@ -1,0 +1,37 @@
+---
+id: RV-236
+title: >-
+  [CORE-084] Upgrade without claude accepts a non-UTF-8 CLAUDE.md that has no
+  ravdo block
+status: To Do
+assignee: []
+created_date: '2026-11-29 00:24'
+labels:
+  - P3
+  - size-S
+milestone: m-4
+dependencies: []
+priority: low
+type: bug
+ordinal: 233000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-234.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 upgrade of a codex-only project whose CLAUDE.md is not UTF-8 and has no ravdo block succeeds and leaves CLAUDE.md byte-identical
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

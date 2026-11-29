@@ -182,3 +182,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0150: RV-233: removing a managed block keeps CRLF line endings](cir/0150-rv-233-removing-a-managed-block-keeps-crlf-line-endings.md)
 - [CIR-0151: RV-223: a project can turn off the changelog guard and keep the union rule](cir/0151-rv-223-a-project-can-turn-off-the-changelog-guard-and-keep-the-union-rule.md)
 - [CIR-0152: RV-222: this repo runs the changelog guard once](cir/0152-rv-222-this-repo-runs-the-changelog-guard-once.md)
+- [CIR-0153: RV-234: a block file that is not UTF-8 is reported before init or upgrade writes](cir/0153-rv-234-a-block-file-that-is-not-utf-8-is-reported-before-init-or-upgrade-writes.md)

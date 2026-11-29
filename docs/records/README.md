@@ -26,6 +26,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0007: Preset setup defaults: optional key, venv-only pip, non-frozen node install](cdr/0007-preset-setup-defaults-optional-key-venv-only-pip-non-frozen-node-install.md) (accepted)
 - [CDR-0008: Rails preset: privacy skip for the stock Kamal sample, runtime rspec detection](cdr/0008-rails-preset-privacy-skip-for-the-stock-kamal-sample-runtime-rspec-detection.md) (accepted)
 - [CDR-0009: SQLite board: transaction lock, user_version schema, DB committed to git](cdr/0009-sqlite-board-transaction-lock-user-version-schema-db-committed-to-git.md) (accepted)
+- [CDR-0010: Worker approve escalates any possible named redirect](cdr/0010-worker-approve-escalates-any-possible-named-redirect.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -183,3 +184,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0151: RV-223: a project can turn off the changelog guard and keep the union rule](cir/0151-rv-223-a-project-can-turn-off-the-changelog-guard-and-keep-the-union-rule.md)
 - [CIR-0152: RV-222: this repo runs the changelog guard once](cir/0152-rv-222-this-repo-runs-the-changelog-guard-once.md)
 - [CIR-0153: RV-234: a block file that is not UTF-8 is reported before init or upgrade writes](cir/0153-rv-234-a-block-file-that-is-not-utf-8-is-reported-before-init-or-upgrade-writes.md)
+- [CIR-0154: RV-230: worker approve escalates a possible named redirect](cir/0154-rv-230-worker-approve-escalates-a-possible-named-redirect.md)

@@ -27,8 +27,8 @@ when to write one: `docs/process/records.md`.
 - [CDR-0008: Rails preset: privacy skip for the stock Kamal sample, runtime rspec detection](cdr/0008-rails-preset-privacy-skip-for-the-stock-kamal-sample-runtime-rspec-detection.md) (accepted)
 - [CDR-0009: SQLite board: transaction lock, user_version schema, DB committed to git](cdr/0009-sqlite-board-transaction-lock-user-version-schema-db-committed-to-git.md) (accepted)
 - [CDR-0010: Worker approve escalates any possible named redirect](cdr/0010-worker-approve-escalates-any-possible-named-redirect.md) (accepted)
-- [CDR-0011: Worker approve trusts sed only through an option and script allowlist](cdr/0011-worker-approve-trusts-sed-only-through-an-option-and-script-allowlist.md) (proposed; waiting on the human)
-- [CDR-0012: Worker approve trusts an option-capable glob only for named commands](cdr/0012-worker-approve-trusts-an-option-capable-glob-only-for-named-commands.md) (proposed; waiting on the human)
+- [CDR-0011: Worker approve trusts sed only through an option and script allowlist](cdr/0011-worker-approve-trusts-sed-only-through-an-option-and-script-allowlist.md) (accepted)
+- [CDR-0012: Worker approve trusts an option-capable glob only for named commands](cdr/0012-worker-approve-trusts-an-option-capable-glob-only-for-named-commands.md) (accepted)
 
 
 ## Change implementation records

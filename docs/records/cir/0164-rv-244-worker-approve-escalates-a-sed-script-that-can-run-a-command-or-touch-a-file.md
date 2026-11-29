@@ -9,7 +9,7 @@ created_date: '2026-11-28'
 
 Worker: claude sonnet high.
 
-Status: done 2026-11-28 · Tasks: RV-244 · Decisions: CDR-0011 (proposed) · Commits: 1dbd4f4, 69431bd, c8f6896
+Status: done 2026-11-28 · Tasks: RV-244 · Decisions: CDR-0011 (accepted 2026-11-28) · Commits: 1dbd4f4, 69431bd, c8f6896
 
 **Scope / outcome.** `worker approve` escalates a `sed` command that could run a command or read or
 write a file; `sed -n '1e git push' notes.txt` no longer skips the deny rules by being allowed.

@@ -7,11 +7,10 @@ status: Done
 assignee:
   - '@rv245'
 created_date: '2026-11-29 01:10'
-updated_date: '2026-11-29 03:41'
+updated_date: '2026-11-29 04:27'
 labels:
   - P2
   - size-S
-  - review-debt
 milestone: m-4
 dependencies: []
 priority: medium
@@ -47,6 +46,8 @@ Approved 2026-11-28 (batch 7 of 12, wave 3): claude sonnet high. After RV-249 (a
 2026-11-28 coordinator: run before RV-249 (zsh not yet installed). sed_risk() from RV-244 (CDR-0011, proposed) is the base; escalate only, so the result holds whatever the human decides.
 
 Launched rv245: provider claude, model sonnet, effort high.
+
+Human accepted CDR-0012 as is 2026-11-28; review-debt cleared.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

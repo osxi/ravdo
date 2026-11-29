@@ -9,7 +9,7 @@ created_date: '2026-11-28'
 
 Worker: claude sonnet (Sonnet 5.5), high.
 
-Status: done 2026-11-28 · Tasks: RV-245 · Decisions: CDR-0012 (proposed) · Commits: 441f343
+Status: done 2026-11-28 · Tasks: RV-245 · Decisions: CDR-0012 (accepted 2026-11-28) · Commits: 441f343
 
 **Scope / outcome.** `worker approve` escalates a glob that can become an option of an allowed
 command; before, `sed -n p *` could run a command and `git diff */x` could write outside the

@@ -3,10 +3,11 @@ id: RV-252
 title: >-
   [PRC-099] An acceptance entry for a version the changelog no longer has is
   reported
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv252'
 created_date: '2026-11-29 02:53'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 20:52'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-243.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 3): claude sonnet medium. changelog_check.py: RV-257 runs after it. A leftover entry fails the check, like a stale one (CIR-0163).
+
+Launched rv252: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

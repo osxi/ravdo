@@ -9,7 +9,7 @@ created_date: '2026-11-29'
 
 Worker: claude sonnet medium.
 
-Status: done 2026-11-29 · Tasks: RV-257 · Decisions: CDR-0014 (proposed) · Commits: 0b0dd66
+Status: done 2026-11-29 · Tasks: RV-257 · Decisions: CDR-0014 (accepted 2026-11-29) · Commits: 0b0dd66
 
 **Scope / outcome.** `check` fails in a new `acceptance record` step on a `.ravdo-changelog.json` path that accepts a version but is no file in the project, whatever the changelog settings are.
 

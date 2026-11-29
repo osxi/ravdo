@@ -9,7 +9,7 @@ created_date: '2026-11-29'
 
 Worker: claude sonnet medium.
 
-Status: done 2026-11-29 · Tasks: RV-262 · Decisions: CDR-0013 (proposed) · Commits: f6cd75d, 0a10cea
+Status: done 2026-11-29 · Tasks: RV-262 · Decisions: CDR-0013 (accepted 2026-11-29) · Commits: f6cd75d, 0a10cea
 
 **Scope / outcome.** `upgrade` and `--sync-agents` ended by Ctrl-C, SIGTERM or SIGHUP print how to restore the tree before the commit, or keep the commit and name the index repair after it.
 

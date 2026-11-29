@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 21:49'
-updated_date: '2026-11-29 22:49'
+updated_date: '2026-11-29 23:51'
 labels:
   - size-S
   - P0
@@ -42,4 +42,6 @@ Follow-up from RV-269.
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-29 coordinator: raised to P0; RV-270's proposed follow-up (an option or path behind a dropped zsh flag) is folded in as criterion 2. In default zsh 5.9 the worker saw the allowed sed line run id. Not part of batch 8; waits for the human's approval. Escalate rather than hard-deny.
+
+Approved by the human 2026-11-29 (interactive) as a 13th slice of batch 8, after RV-260 (approvals.py): claude sonnet high. Escalate rather than hard-deny; no line newly allowed. Check in real zsh.
 <!-- SECTION:NOTES:END -->

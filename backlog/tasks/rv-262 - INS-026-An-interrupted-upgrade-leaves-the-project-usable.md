@@ -5,11 +5,10 @@ status: Done
 assignee:
   - '@rv262'
 created_date: '2026-11-29 03:44'
-updated_date: '2026-11-29 21:37'
+updated_date: '2026-11-29 23:51'
 labels:
   - P3
   - size-S
-  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -43,6 +42,8 @@ Follow-up from RV-246.
 Approved 2026-11-29 (batch 8 of 12, wave 3): claude sonnet medium. After RV-266 (upgrade/install). Print how to restore (as a failed migration does) rather than restoring files automatically.
 
 Launched rv262: provider claude, model sonnet, effort medium.
+
+Human accepted CDR-0013 as built 2026-11-29 (interactive); review-debt cleared.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

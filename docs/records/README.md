@@ -29,8 +29,8 @@ when to write one: `docs/process/records.md`.
 - [CDR-0010: Worker approve escalates any possible named redirect](cdr/0010-worker-approve-escalates-any-possible-named-redirect.md) (accepted)
 - [CDR-0011: Worker approve trusts sed only through an option and script allowlist](cdr/0011-worker-approve-trusts-sed-only-through-an-option-and-script-allowlist.md) (accepted)
 - [CDR-0012: Worker approve trusts an option-capable glob only for named commands](cdr/0012-worker-approve-trusts-an-option-capable-glob-only-for-named-commands.md) (accepted)
-- [CDR-0013: Upgrade waits for the target release and restores only the ignored price override](cdr/0013-upgrade-waits-for-the-target-release-and-restores-only-the-ignored-price-override.md) (proposed; waiting on the human)
-- [CDR-0014: The acceptance record step runs whatever the changelog settings are](cdr/0014-the-acceptance-record-step-runs-whatever-the-changelog-settings-are.md) (proposed; waiting on the human)
+- [CDR-0013: Upgrade waits for the target release and restores only the ignored price override](cdr/0013-upgrade-waits-for-the-target-release-and-restores-only-the-ignored-price-override.md) (accepted)
+- [CDR-0014: The acceptance record step runs whatever the changelog settings are](cdr/0014-the-acceptance-record-step-runs-whatever-the-changelog-settings-are.md) (accepted)
 
 
 ## Change implementation records

@@ -39,6 +39,7 @@ DEFAULTS: dict = {
         "timeout": 900,
         "extra": {},
         "runner": "shell",  # bundled, in process; or ravdo-check-<name> / a path (ADR-0007)
+        # Optional "changelog_guard": false drops the `changelog` step (check.py).
     },
     "board": {
         # Bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006).

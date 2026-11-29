@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: the new optional key `check.changelog_guard` (`changelog_guard = false` in `[check]`)
+  removes the built-in `changelog` step while `.gitattributes` keeps `merge=union` on
+  `[project] changelog`. The default keeps the step. A value that is not `true` or `false` also
+  keeps it, with a warning. No default or migration changed.
 - `init` and `upgrade`: writing the managed block in `AGENTS.md`, `CLAUDE.md` or `.gitignore` keeps
   the file's line endings. Before, adding or refreshing a block turned every CRLF line into LF.
   Bytes outside a refreshed block now stay as they are; the block takes the line ending of its begin

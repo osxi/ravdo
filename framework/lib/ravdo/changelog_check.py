@@ -126,11 +126,17 @@ def main(argv: list[str]) -> int:
     return report(Path(argv[0]), argv[0])
 
 
-def guard(root: Path, changelog) -> int:
+def guard(root: Path, changelog, setting=True) -> int:
     """The `check` step for [project] changelog. A file that does not exist (a new project) and
-    a value gitattributes.py writes no rule for both pass, with a line saying why."""
+    a value gitattributes.py writes no rule for both pass, with a line saying why. `setting` is
+    [check] changelog_guard: `check` leaves the step out only when it is false."""
     from . import gitattributes  # here: run as a script, this file has no package
 
+    if setting is not True:
+        print(
+            f"changelog check: warning: [check] changelog_guard {setting!r} is not true or "
+            "false; the guard stays on"
+        )
     name = gitattributes.normalize(changelog)
     if name is None:
         print(

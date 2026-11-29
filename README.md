@@ -105,6 +105,17 @@ before merging more. It reads `[project] changelog` on every run and passes whil
 does not exist. `""` turns the guard off along with the rule. A passing check does not prove that
 each entry is in the right release section.
 
+To turn off only the guard and keep `merge=union`, add this to `ravdo.toml` (if the file already
+has a `[check]` table, put the line in it):
+
+```toml
+[check]
+changelog_guard = false
+```
+
+`check` then has no `changelog` step; the `.gitattributes` rule stays, so look over the changelog
+after merges yourself.
+
 ## Upgrade
 
 ```sh

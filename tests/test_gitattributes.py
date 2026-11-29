@@ -271,6 +271,21 @@ class UpgradeAttributesTest(UpgradeTestCase):
         self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "NEWS.md"))
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
+    def test_sync_agents_writes_the_rule_while_the_changelog_guard_is_off(self):
+        old = self.source("0.1.0")
+        target = self.box.existing_repo()
+        done = self.box.run(
+            [str(old / "framework" / "ravdo"), "init", str(target), "--yes"], self.box.base
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        toml = target / "ravdo.toml"
+        toml.write_text(toml.read_text() + "\n[check]\nchangelog_guard = false\n")
+        (target / ".gitattributes").unlink()
+        self.box.git(target, "commit", "-q", "-am", "Turn the guard off")
+        self.upgrade(target, "--sync-agents", "--from", str(old))
+        self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "CHANGELOG.md"))
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
 
 class SelfModeTest(unittest.TestCase):
     def test_init_self_writes_the_rule_for_the_configured_path(self):

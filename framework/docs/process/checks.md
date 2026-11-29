@@ -51,6 +51,12 @@ comment. A missing file passes; a file that cannot be read as UTF-8 fails.
 `changelog = ""` removes the step and, at the next `upgrade --sync-agents` or release upgrade, the
 union rule.
 
+`changelog_guard = false` in `[check]` removes only the step: `.gitattributes` keeps `merge=union`
+on the changelog, also after `upgrade`, and nothing in the built-in steps then catches a bad merge
+of it. Leave the key out, or set `true`, to keep the step. Any other value, such as the text
+`"false"`, keeps it too, and the step prints a warning. The key does not change a job of your own
+in `[check.extra]`.
+
 A merge can also leave normal headings and put a new entry in a released section: when the release
 added a new Unreleased heading above the version, or the entry went at the end of the section. The
 step therefore compares each `## <version>` section (`## v1.2.0` and `## [1.2.0]` count too) with

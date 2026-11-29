@@ -1,10 +1,11 @@
 ---
 id: RV-258
 title: '[PRC-105] Worker approve checks a path attached to a short option'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv258'
 created_date: '2026-11-29 03:40'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 21:50'
 labels:
   - P2
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-245.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 2): claude sonnet high. After RV-269 (approvals.py). Escalate rather than hard-deny.
+
+Launched rv258: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

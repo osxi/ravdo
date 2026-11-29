@@ -200,3 +200,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0165: RV-242: a correction in another guarded changelog can be accepted](cir/0165-rv-242-a-correction-in-another-guarded-changelog-can-be-accepted.md)
 - [CIR-0166: RV-245: worker approve escalates a glob that can become an option](cir/0166-rv-245-worker-approve-escalates-a-glob-that-can-become-an-option.md)
 - [CIR-0167: RV-246: a terminated init leaves nothing that blocks a retry](cir/0167-rv-246-a-terminated-init-leaves-nothing-that-blocks-a-retry.md)
+- [CIR-0168: RV-248: doctor probes the tool behind bare assignments](cir/0168-rv-248-doctor-probes-the-tool-behind-bare-assignments.md)

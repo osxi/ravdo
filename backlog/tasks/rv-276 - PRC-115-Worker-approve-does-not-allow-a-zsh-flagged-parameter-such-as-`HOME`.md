@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 21:49'
-updated_date: '2026-11-29 23:51'
+updated_date: '2026-11-29 23:59'
 labels:
   - size-S
   - P0
@@ -27,6 +27,7 @@ Follow-up from RV-269.
 <!-- AC:BEGIN -->
 - [ ] #1 `cat $=HOME/x`, `cat "$~HOME/x"`, `cat $^HOME/x`, `ls $+HOME` and `git diff --output $=HOME/x` are not allowed
 - [ ] #2 `sed -n p $=''-e'1e id' notes.txt`, `sed -n p $=''-i notes.txt`, `cat $=''/etc/hostname` and `cat $=''../x` are not allowed
+- [ ] #3 `git commit $=''--amend` is not allowed
 <!-- AC:END -->
 
 ## Definition of Done
@@ -44,4 +45,6 @@ Follow-up from RV-269.
 2026-11-29 coordinator: raised to P0; RV-270's proposed follow-up (an option or path behind a dropped zsh flag) is folded in as criterion 2. In default zsh 5.9 the worker saw the allowed sed line run id. Not part of batch 8; waits for the human's approval. Escalate rather than hard-deny.
 
 Approved by the human 2026-11-29 (interactive) as a 13th slice of batch 8, after RV-260 (approvals.py): claude sonnet high. Escalate rather than hard-deny; no line newly allowed. Check in real zsh.
+
+2026-11-29 coordinator: criterion 3 added from RV-260's handoff. RV-282 runs after it (approvals.py).
 <!-- SECTION:NOTES:END -->

@@ -31,6 +31,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0012: Worker approve trusts an option-capable glob only for named commands](cdr/0012-worker-approve-trusts-an-option-capable-glob-only-for-named-commands.md) (accepted)
 - [CDR-0013: Upgrade waits for the target release and restores only the ignored price override](cdr/0013-upgrade-waits-for-the-target-release-and-restores-only-the-ignored-price-override.md) (accepted)
 - [CDR-0014: The acceptance record step runs whatever the changelog settings are](cdr/0014-the-acceptance-record-step-runs-whatever-the-changelog-settings-are.md) (accepted)
+- [CDR-0015: Worker approve judges git by a list of risky typed options](cdr/0015-worker-approve-judges-git-by-a-list-of-risky-typed-options.md) (accepted)
 
 
 ## Change implementation records
@@ -219,3 +220,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0182: RV-268: docs budget skips a project-owned non-UTF-8 CLAUDE.md in a project without claude](cir/0182-rv-268-docs-budget-skips-a-project-owned-non-utf-8-claude-md-in-a-project-without-claude.md)
 - [CIR-0183: RV-258: worker approve escalates a path attached to a short option](cir/0183-rv-258-worker-approve-escalates-a-path-attached-to-a-short-option.md)
 - [CIR-0184: RV-270: worker approve escalates a zsh glob that can become an option](cir/0184-rv-270-worker-approve-escalates-a-zsh-glob-that-can-become-an-option.md)
+- [CIR-0185: RV-260: worker approve escalates a git option that writes, rewrites history or runs a program](cir/0185-rv-260-worker-approve-escalates-a-git-option-that-writes-rewrites-history-or-runs-a-program.md)

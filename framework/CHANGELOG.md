@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a line with an unquoted redirect
+  that dash, zsh or busybox sh reads differently from bash: `&>` and `&>>` (under dash
+  `ls &>o curl` runs `curl`), a descriptor of two or more digits (`grep 12>o file`), `>!`, text
+  right after `>&-` or `<&-`, `<->` or `<1-9>`, a target starting with `=`, and `{v} >out` (zsh
+  drops `{v}` although a blank follows it). This also applies under configured allow rules. Write
+  `>out 2>&1` for `&>out`. No new deny. No ravdo.toml key changed.
 - Doctor: configured commands and extra checks with a bare assignment prefix now probe the
   tool after the assignments, so `UV_CACHE_DIR=.uv-cache uvx` reports a missing `uvx`.
   Quoted values and multiple assignments are supported. No ravdo.toml key changed.

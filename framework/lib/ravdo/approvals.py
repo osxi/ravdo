@@ -112,6 +112,17 @@ CLOSE = re.compile(r"[<>]&[ \t]*-")  # bash ends the redirect at this `-`: `>&-x
 # A word bash may take as the name of the redirect it touches (`{v}>out`, `{a[0]}<in`) and so not
 # pass to the command. Looser than bash: any unquoted braces match, whatever is between them.
 NAMED = re.compile(r"(?<![^ \t;&|()<>])\{[^ \t;&|()<>]*\}(?=[<>])")
+# The redirects dash, zsh or busybox sh read differently from bash, which the policy follows.
+OTHER_SHELL = re.compile(
+    r"&>>?"  # dash: `&` ends the command, and what follows starts the next one
+    r"|(?<![^ \t;&|()<>])[0-9]{2,}(?=[<>])"  # a word in dash and zsh; busybox sh drops a huge one
+    r"|>[>&]*!"  # zsh: `!` is part of the operator, so the next word is the target
+    r"|[<>]&[ \t]*-(?=[^ \t;&|()<>])"  # zsh and busybox sh: a file such as `-x`
+    r"|<[0-9]*-[0-9]*>"  # zsh: a glob of numbered file names, not two redirects
+    r"|[<>]&?[ \t]*="  # zsh: a target `=name` is the path of the command `name`
+    # zsh: `{v} >out` names the redirect despite the blank, so the command does not get `{v}`
+    r"|(?<![^ \t;&|()<>])\{\w+\}(?=[ \t]+[<>])"
+)
 # The grep options that name no file; e takes a pattern and A, B, C, m take a number.
 GREP_SHORT = re.compile(r"^-[EFGHILPRZabchilnoqrsvwxz]*(?:([ABCem])(.*))?$", re.S)
 GREP_FLAGS = set(
@@ -523,6 +534,12 @@ def named_redirect(command: str) -> str:
     return command[found.start() : found.end()] if found else ""
 
 
+def other_shell_redirect(command: str) -> str:
+    """The first unquoted redirect text another shell reads differently from bash, else ''."""
+    found = OTHER_SHELL.search(scan(command)[0])
+    return found[0] if found else ""
+
+
 def tokenize(command: str) -> list[Word]:
     """The tokens of a shell line, each marked from how the line quotes it."""
     command = spaced(command)
@@ -644,6 +661,13 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
     name = named_redirect(command)  # judged above as a word: that reading must not allow it
     if name:
         reason = f"`{name}` can be a named redirect, which bash does not pass to the command"
+        return {"verdict": "escalate", "rule": "", "reason": reason}
+    form = other_shell_redirect(command)  # as above: the bash reading must not allow it
+    if form:
+        reason = (
+            f"another shell reads `{form}` differently from bash, so it may run other words or "
+            "open another file"
+        )
         return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))
     return {"verdict": "allow", "rule": rule, "reason": f"matches allow rule `{rule}`"}

@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import stat
 import subprocess
 import unittest
@@ -940,6 +941,42 @@ class ContractTest(unittest.TestCase):
     def test_worker_files_ship_with_the_framework(self):
         for name in ("claude-settings.json", "codex-worker.rules"):
             self.assertTrue((worker.FILES / name).is_file(), name)
+
+
+@unittest.skipUnless(shutil.which("codex"), "Codex execpolicy is not installed")
+class CodexExecpolicyTest(unittest.TestCase):
+    def decision(self, *command):
+        done = subprocess.run(
+            [
+                "codex",
+                "execpolicy",
+                "check",
+                "--rules",
+                str(worker.FILES / "codex-worker.rules"),
+                "--",
+                *command,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return json.loads(done.stdout).get("decision")  # Absent when no rule matches.
+
+    def test_changelog_prompts_with_both_relative_command_spellings(self):
+        for command in (".ravdo/ravdo", "./.ravdo/ravdo"):
+            for args in (
+                ("changelog",),
+                ("changelog", "accept", "1.2.0"),
+                ("changelog", "accept", "1.2.0", "--file", "docs/NOTES.md"),
+            ):
+                with self.subTest(command=command, args=args):
+                    self.assertEqual(self.decision(command, *args), "prompt")
+
+    def test_ordinary_ravdo_commands_stay_allowed(self):
+        for args in (("test", "--full"), ("check", "--jobs", "4"), ("format",)):
+            with self.subTest(args=args):
+                self.assertEqual(self.decision(".ravdo/ravdo", *args), "allow")
 
 
 if __name__ == "__main__":

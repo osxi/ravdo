@@ -24,3 +24,13 @@ manual trust approval, depending on the agent's trust scope.
 
 Ravdo has no install-time human-trust record, so it does not infer permission to
 select Yes from project configuration, repository identity, or permission files.
+
+## Codex changelog approval
+
+The shipped Codex worker rules prompt before `.ravdo/ravdo changelog` and
+`./.ravdo/ravdo changelog`, including `accept <version>` with or without `--file`.
+This prompt overrides the broad `.ravdo/ravdo` allow rule because accepting a
+released changelog correction requires review. Ordinary ravdo commands remain
+allowed. `worker launch` copies these rules into each new Codex worktree; existing
+workers keep their copied rules. Installed projects receive the rules through
+`upgrade` after a release.

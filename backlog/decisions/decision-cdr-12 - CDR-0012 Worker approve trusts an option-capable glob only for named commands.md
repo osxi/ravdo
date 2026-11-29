@@ -1,0 +1,1 @@
+../../docs/records/cdr/0012-worker-approve-trusts-an-option-capable-glob-only-for-named-commands.md

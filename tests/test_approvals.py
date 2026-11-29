@@ -944,6 +944,8 @@ class PolicyTest(unittest.TestCase):
         for command in ("grep -f/etc/x notes.txt", "git commit -F../x"):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command, worktree="")["verdict"], "escalate")
+        # The `sed` option rule answers first, with its own reason.
+        self.assertEqual(verdict("sed -n -s/etc/x p notes.txt")["verdict"], "escalate")
 
     def test_a_configured_rule_does_not_allow_a_path_attached_to_a_short_option(self):
         allow = ["python3 scripts/*", "sed"]
@@ -999,6 +1001,8 @@ class PolicyTest(unittest.TestCase):
             "git log -L1,5:framework/lib/x.py",
             "git log -n5 --format=%h/%s",
             "git log -S 'docs/process'",
+            "grep -f sub/patterns notes.txt",  # a relative value as a separate word
+            "git commit -m 'add/remove'",
             "ls -la framework/lib",
         ):
             with self.subTest(command=command):

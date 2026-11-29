@@ -1,0 +1,35 @@
+---
+id: RV-279
+title: '[PRC-118] Worker approve knows which git commit short options take a message'
+status: To Do
+assignee: []
+created_date: '2026-11-29 22:17'
+labels:
+  - P3
+  - size-S
+milestone: m-4
+dependencies: []
+priority: low
+type: feature
+ordinal: 276000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-258.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 `git commit -madd/remove` is allowed while `git commit -F/etc/x` still escalates
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

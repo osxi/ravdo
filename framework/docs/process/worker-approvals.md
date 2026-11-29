@@ -83,6 +83,13 @@ Defaults, in `approvals.py`:
   match `..` are not affected either: a component that starts with `.??` or `.[!.]` (`ls .??*`,
   `ls .[!.]*`), when nothing in its word is quoted or escaped. `.[^.]*` and `..?*` still escalate.
   A deny still denies.
+- **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
+  unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
+  it as the redirect's name and does not pass it to the command, so
+  `grep -e {v}>out -e /etc/passwd` reads that file. The check is looser than bash (`{1}>out`
+  escalates too, as does a harmless `ls {v}>out`). `{v} >out`, `'{v}'>out` and `{v}&>out` pass an
+  ordinary word. A deny still denies, but deny rules read `{v}` as a word: `git {v}>out push`
+  escalates.
 
 The guidance sent with a refusal names the command (or, when none was parsed, calls it an
 unrecognized prompt) and the reason, and tells the worker to stay in the worktree, use

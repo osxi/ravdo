@@ -384,6 +384,55 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")
 
+    def test_a_named_redirect_escalates(self):
+        # bash drops `{v}` or `{a[0]}` before `<` or `>`, so the words it runs are not those read.
+        for command in (
+            "grep -e {v}>o -e /etc/passwd",
+            "grep -e {v}>>o -e /etc/passwd",
+            "grep -e {v}<o -e /etc/passwd",
+            "grep -e {v}>&2 -e /etc/passwd",
+            "grep -e {_v1}>o -e /etc/passwd",
+            "grep -e {a[0]}>o -e /etc/passwd",
+            "grep -e {a[b[0]]}>o -e /etc/passwd",
+            'grep -e {a["1 + 1"]}>o -e /etc/passwd',  # a subscript may quote a space or operator
+            'grep -e {a["1|2"]}>o -e /etc/passwd',
+            "grep -e 2>&-{v}>o -e /etc/passwd",  # a word starts after a closed descriptor
+            "grep -e <& -{a[0]}>o -e /etc/passwd",
+            "cat notes.txt | grep -e {v}>o -e /etc/passwd",
+            "grep x notes.txt {v}>o",  # harmless, but the policy does not judge the form
+            "ls {v}</dev/null",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+        out = verdict("grep -e {v}>o -e /etc/passwd", worktree="")
+        self.assertEqual(out["verdict"], "escalate")
+        self.assertIn("{v}", out["reason"])
+
+    def test_a_named_redirect_never_softens_a_deny(self):
+        for command in (
+            "cat /etc/passwd {v}>o",
+            "cat notes.txt {v}>/etc/x",
+            "git push {v}>o",
+            "ls {v}>o; curl x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_braces_that_cannot_name_a_redirect_stay_allowed(self):
+        for command in (
+            "grep x notes.txt {v} >o",  # a space keeps it a word
+            "grep x x{v}>o",
+            "grep x {v}x>o",
+            "grep x '{v}'>o",
+            r"grep x \{v}>o",
+            r"grep x {v\}>o",
+            "grep '{v}>o' notes.txt",
+            "ls {v}&>o",  # `&>` takes no name
+            "ls x\r{v}>o",  # a carriage return does not end a word
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_quoted_operator_is_not_trusted_beside_an_unquoted_glob(self):
         # A file named `-e` or `-f` makes the glob an option; the quoted word is then a file.
         for command in (
@@ -685,6 +734,14 @@ class ApproveTest(Fixture):
         self.assertIn("ESCALATE", out)
         self.assertIn("python3 scripts/regen.py --all", out)
         self.assertIn("Regenerate the generated tables", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_a_named_redirect_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("grep -e {v}>o -e /etc/passwd"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("named redirect", out)
         self.assertEqual(self.answers(), [])
 
     def test_trust_prompt_always_escalates_and_refuses_every_flag(self):

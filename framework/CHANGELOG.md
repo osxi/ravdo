@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` also allows, instead of denying, a quoted `grep` pattern that looks
+  like an outside glob beside a redirect (`grep "/etc/[x]" notes.txt > out.txt`). Redirect targets
+  and file arguments are checked as before. Some lines with such a pattern now escalate instead of
+  being denied, because another rule now judges them, for example beside a named redirect
+  (`{v}>out`) or a glob that can become an option (`grep "/etc/[x]" notes.txt * > out.txt`). No
+  ravdo.toml key changed.
 - Doctor: configured commands and extra checks beginning with `env NAME=value ...` now probe
   the wrapped tool, so a missing `uvx` is reported for `env UV_CACHE_DIR=.uv-cache uvx`.
   Quoted assignment values and multiple assignments are supported. No ravdo.toml key changed.

@@ -111,8 +111,10 @@ To correct a released section on purpose, review the edit, run
 `.ravdo/ravdo changelog accept 1.2.0` and commit `.ravdo-changelog.json`, which records the
 section's hash. `check` passes the section while it stays that way; a later entry in it still
 fails. If the section goes back to the released text, `check` fails until you delete its entry from
-that file; it also fails on an entry whose version has no section left in the changelog. For another file, which a `[check.extra]` job guards with
-`changelog_check.py docs/NOTES.md`, add `--file docs/NOTES.md` to the command. Details:
+that file; it also fails on an entry whose version has no section left in the changelog, and on an
+entry whose file is no longer in the project (this one also with the guard turned off). For another
+file, which a `[check.extra]` job guards with `changelog_check.py docs/NOTES.md`, add
+`--file docs/NOTES.md` to the command. Details:
 [checks.md](framework/docs/process/checks.md#accepting-a-reviewed-correction).
 
 To turn off only the guard and keep `merge=union`, add this to `ravdo.toml` (if the file already
@@ -124,7 +126,8 @@ changelog_guard = false
 ```
 
 `check` then has no `changelog` step; the `.gitattributes` rule stays, so look over the changelog
-after merges yourself.
+after merges yourself. The `acceptance record` step, present when `.ravdo-changelog.json` exists,
+stays.
 
 ## Upgrade
 

@@ -1,10 +1,11 @@
 ---
 id: RV-218
 title: '[PRC-079] Worker approve allows the dot-dot-prefixed hidden-file glob'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv218'
 created_date: '2026-11-27 23:02'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-29 01:11'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-210.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 3): claude sonnet medium. After RV-231 (approvals.py).
+
+Launched rv218: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -7,6 +7,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Doctor: configured commands and extra checks beginning with `env NAME=value ...` now probe
   the wrapped tool, so a missing `uvx` is reported for `env UV_CACHE_DIR=.uv-cache uvx`.
   Quoted assignment values and multiple assignments are supported. No ravdo.toml key changed.
+- Workers: `worker approve` also allows, instead of escalating, a path component that starts with
+  `..?`, which cannot match `..`, as in `ls ..?*` and `ls ..??`, in a word with no quoting.
+  `cat ..*/x` still escalates, and no deny verdict changed. No ravdo.toml key changed.
 - Check: a deliberate, reviewed correction of a released changelog section can be accepted. The new
   command `ravdo changelog accept <version>` records the section's hash in `.ravdo-changelog.json`
   in the project root (commit it). The `changelog` step passes the section while it matches and

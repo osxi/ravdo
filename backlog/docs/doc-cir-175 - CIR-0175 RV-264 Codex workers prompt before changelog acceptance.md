@@ -1,0 +1,1 @@
+../../docs/records/cir/0175-rv-264-codex-workers-prompt-before-changelog-acceptance.md

@@ -1,0 +1,38 @@
+---
+id: RV-249
+title: >-
+  [PRC-096] Worker approve does not allow a line whose redirects another shell
+  reads differently from bash
+status: To Do
+assignee: []
+created_date: '2026-11-29 02:00'
+labels:
+  - P1
+  - size-S
+milestone: m-4
+dependencies: []
+priority: high
+type: bug
+ordinal: 246000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-232.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 `ls &>o curl`, `grep 12>o /etc/passwd` and `grep -e 2147483648>o -e /etc/passwd notes.txt` are not allowed, or workers are shown to run commands only in bash
+- [ ] #2 the zsh reading of multi-digit descriptors is checked in a real zsh
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

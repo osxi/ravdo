@@ -1,0 +1,1 @@
+../../docs/records/cir/0161-rv-232-retire-the-redirect-guard-after-named-redirects-are-read.md

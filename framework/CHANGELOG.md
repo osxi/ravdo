@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a path attached to a short option
+  that can be outside the worktree: `grep -f/etc/passwd`, `git commit -F../x`, also in a cluster
+  (`grep -rf/x`). It does not judge which options take a value, so a `/` after letters or digits
+  counts too: `grep -fsub/patterns` and `git commit -madd/remove` escalate; give a relative value
+  as a separate word. `sed -e` scripts and `grep -e` patterns read as patterns are unaffected.
+  This also applies under configured allow rules. No new deny. No ravdo.toml key changed.
 - The changelog guard now fails when `.ravdo-changelog.json` has an entry for a version without a
   `## <version>` section in that changelog, for example after an accepted section was deleted, and
   names the entry: restore the section, or delete the entry if the removal was meant. A line that

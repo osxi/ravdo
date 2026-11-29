@@ -166,6 +166,9 @@ INTO_OPTION = re.compile(r"(?!--[^*?\[=]*=)(?:-[^*?\[]*)?[*?\[]")
 # The same start, literal `=` or not, before a `/`: its values can hold a path. A folder named
 # `--file=..` makes `*/x` and `--file=*/x` the option `--file=../x`.
 INTO_PATH = re.compile(r"(?:-[^*?\[/]*)?[*?\[][^/]*/")
+# A short option, up to where a value attached to it can start at the latest: after the option
+# character, further letters and digits can be options too (`-rf/x` is `-r -f /x`).
+SHORT_CLUSTER = re.compile(r"-[^-][^\W_]*")
 # The commands none of whose options opens, writes or runs a file.
 PLAIN = {"cat", "head", "ls", "pwd", "tail"}
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
@@ -447,6 +450,26 @@ def glob_risk(words: list[Word]) -> str:
     return ""
 
 
+def attached_risk(command: str, words: list[Word], worktree: str) -> str:
+    """'' when no word can attach a path outside the worktree to a short option, else why one can.
+
+    Which options take a value is not judged, so it may start after the option character or any
+    letter or digit that follows. A `sed` script attached to `-e` names no file: `sed_risk()`
+    judges it.
+    """
+    for word in words:
+        cluster = SHORT_CLUSTER.match(word)
+        script = SED_SHORT.fullmatch(word) if command == "sed" else None
+        if not cluster or (script and script[1]):
+            continue
+        # A value that starts between these two climbs out only when the first one does.
+        for value in (word[2:], word[cluster.end() :]):
+            why = outside(value, worktree)
+            if why:
+                return f"`{word}` can attach a path to a short option: {why}"
+    return ""
+
+
 def changelog_risk(words: list[Word]) -> str:
     """'' unless this is a `ravdo changelog` command, or a glob can make it one: its `accept`
     pins a released section as it stands, which takes a review (RV-241)."""
@@ -654,7 +677,8 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
     if words[0] == "git" and words[1:2] and words[1].startswith("-"):
         return "escalate", "", "git global options are not judged"
     risk = sed_risk(words) if words[0] == "sed" else ""
-    risk = risk or changelog_risk(words) or glob_risk(words)  # all under any allow rule
+    risk = risk or changelog_risk(words) or glob_risk(words)
+    risk = risk or attached_risk(words[0], arguments, worktree)  # all under any allow rule
     if risk:
         return "escalate", "", risk
     for rule in settings_["allow"]:

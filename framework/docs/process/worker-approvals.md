@@ -131,6 +131,16 @@ Defaults, in `approvals.py`:
   `grep -r TODO */` need `--once`. Starting the word with literal text (`./*`, `src/*.py`) avoids
   this rule. The check is looser than the commands: where the word stands, even after `--`, is not
   judged, and a configured rule such as `python3 scripts/*` is narrowed too. A deny still denies.
+- **escalate, built in**: a path attached to a short option that can be outside the worktree, under
+  any allow rule (`grep -f/etc/passwd`, `git commit -F../x`, in a cluster `grep -rf/x`). It concerns
+  a word that starts with one `-`. The policy does not judge which options take a value, so the value
+  may start after the option character or after any letter or digit that follows, and is checked like
+  any path (inside the worktree and `/dev/null` pass). A `grep -e` pattern that the policy reads as
+  a pattern (above) and a `sed -e` script are not affected. The check is looser than the commands: a
+  `/` after letters or digits reads as an absolute path, so `grep -fsub/patterns`,
+  `git commit -madd/remove` and `git log -S/api` need `--once`. A relative value can be a separate
+  word instead (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a
+  configured rule) is not judged. A deny still denies.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

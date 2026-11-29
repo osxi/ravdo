@@ -895,6 +895,115 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_path_attached_to_a_short_option_escalates(self):
+        for command in (
+            "grep -f/etc/passwd notes.txt",  # RV-258
+            "git commit -F../x",
+            "grep -rf/etc/x notes.txt",  # in a cluster
+            "grep -rnf../x notes.txt",
+            "grep -f~/x notes.txt",
+            "grep -f./../x notes.txt",
+            "grep -f.. notes.txt",
+            "grep -f../x=y notes.txt",
+            "grep -f/etc/a=b notes.txt",
+            "grep -f'/etc/x' notes.txt",
+            'grep "-f/etc/x" notes.txt',
+            r"grep -f\/etc/x notes.txt",
+            "grep -f/etc/x* notes.txt",
+            "grep -e/etc/* notes.txt",  # an unquoted glob: not read as a pattern alone
+            "grep -f p.txt -e/etc/x notes.txt",  # beside `-f` no word is read as a pattern
+            "grep notes.txt -e/etc/x",
+            "git commit -aF/etc/x",
+            "git commit -t../x",
+            "git diff -O/etc/x",
+            "git log -O../x",
+            "git show -O/etc/x",
+            "git status -x/etc/x",
+            "git add -x../x",
+            "ls -I/etc",
+            "cat -x/etc/x",
+            "head -c/etc/x notes.txt",
+            "tail -n1../x notes.txt",
+            "wc -l/etc/x",
+            "pwd -P../x",
+            ".ravdo/ravdo records new -x../x",
+            "./.ravdo/ravdo records new -x/etc/x",
+            "env grep -f/etc/x notes.txt",
+            "RAVDO_X=1 git commit -F../x",
+            "git status && grep -f/etc/x notes.txt",
+            "git diff | grep -f/etc/x",
+            "grep -f/etc/x notes.txt 2>/dev/null",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("attach a path to a short option", out["reason"])
+        reason = verdict("git commit -F../x")["reason"]
+        self.assertIn("`-F../x`", reason)
+        self.assertIn("../x is outside the worktree", reason)
+        for command in ("grep -f/etc/x notes.txt", "git commit -F../x"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, worktree="")["verdict"], "escalate")
+
+    def test_a_configured_rule_does_not_allow_a_path_attached_to_a_short_option(self):
+        allow = ["python3 scripts/*", "sed"]
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+        self.assertEqual(verdict("python3 scripts/x.py -isrc", cfg)["verdict"], "allow")
+        for command in ("python3 scripts/x.py -o../x", "python3 scripts/x.py -vo/etc/x"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg)["verdict"], "escalate")
+
+    def test_a_slash_after_option_letters_is_read_as_a_possible_path(self):
+        # Looser than the commands: which letters take a value is not judged.
+        for command in (
+            "grep -fsub/patterns notes.txt",
+            "git commit -madd/remove",
+            "git log -S/api",
+            "git log -L/x/,+2:a.py",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+
+    def test_a_path_attached_to_a_short_option_never_softens_a_deny(self):
+        for command in (
+            "grep -f/etc/x /etc/passwd",
+            "git commit -F../x ../y",
+            "git commit -F../x; git push",
+            "cat /etc/passwd && git commit -F../x",
+            "git push -F../x",
+            "grep -f=/etc/x notes.txt",
+            "grep -fsub/../../x notes.txt",
+            "grep -f/etc/x notes.txt > /tmp/x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_an_attached_value_that_stays_inside_or_names_no_file_stays_allowed(self):
+        for command in (
+            "grep -fpatterns.txt notes.txt",
+            "grep -f./patterns.txt notes.txt",
+            "grep -rf/work/demo-wt/patterns.txt notes.txt",
+            "grep -f/dev/null notes.txt",
+            "grep -e/etc/x notes.txt",  # an attached `grep` pattern or `sed` script is no path
+            "grep -rne/etc/x notes.txt",
+            "grep -e'/etc/[x]' notes.txt",
+            "grep -e../x notes.txt",
+            "sed -n -e/x/p notes.txt",
+            "sed -n -ne/x/p -e'/y/,/z/p' notes.txt",
+            "grep -A3 -m1 x notes.txt",
+            "head -n5 notes.txt",
+            "git commit -mfix",
+            'git commit -m"see /x and a..b"',
+            "git diff -U5 main..HEAD",
+            "git diff -M50% -B50%/70%",
+            "git log -L1,5:framework/lib/x.py",
+            "git log -n5 --format=%h/%s",
+            "git log -S 'docs/process'",
+            "ls -la framework/lib",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_sed_script_that_can_run_a_command_or_touch_a_file_escalates(self):
         for command in (
             "sed -n '1e git push' notes.txt",  # RV-244
@@ -1383,6 +1492,16 @@ class ApproveTest(Fixture):
                 self.assertEqual(rc, approvals.ESCALATED)
                 self.assertIn("ESCALATE", out)
                 self.assertIn("can become an option", out)
+                self.assertEqual(self.answers(), [])
+
+    def test_a_path_attached_to_a_short_option_exits_3_and_sends_nothing(self):
+        for command in ("grep -f/etc/passwd notes.txt", "git commit -F../x"):
+            with self.subTest(command=command):
+                (self.root / "pane.txt").write_text(real_pane(command))
+                rc, out, _ = self.approve()
+                self.assertEqual(rc, approvals.ESCALATED)
+                self.assertIn("ESCALATE", out)
+                self.assertIn("short option", out)
                 self.assertEqual(self.answers(), [])
 
     def test_accepting_a_changelog_section_exits_3_and_sends_nothing(self):

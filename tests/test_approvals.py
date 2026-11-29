@@ -777,8 +777,8 @@ class PolicyTest(unittest.TestCase):
     def test_a_word_zsh_may_replace_with_a_command_path_escalates(self):
         # (line, the word the reason names); each was expanded by zsh 5.9 (RV-269).
         for command, word in (
-            ("git diff --output =ls", "=ls"),
-            ("git diff --output\t=ls HEAD", "=ls"),
+            ("git diff --src-prefix =ls", "=ls"),
+            ("git diff --src-prefix\t=ls HEAD", "=ls"),
             ("cat =ls", "=ls"),
             ("ls ==ls", "==ls"),  # zsh looks up the command `=ls`
             ("=ls", None),  # no allow rule matches a command word `=ls`
@@ -804,9 +804,9 @@ class PolicyTest(unittest.TestCase):
             (r"A=x\:=ls ls", r"A=x\:=ls"),
             ('A="x:"=ls ls', 'A="x:"=ls'),
             ("env A==ls ls", "A==ls"),  # zsh with magicequalsubst, as for the next four
-            ("git diff --output==ls", "--output==ls"),
-            ("git diff --output=x:=ls", "--output=x:=ls"),
-            ('git diff --output=""=ls', '--output=""=ls'),
+            ("git diff --src-prefix==ls", "--src-prefix==ls"),
+            ("git diff --src-prefix=x:=ls", "--src-prefix=x:=ls"),
+            ('git diff --src-prefix=""=ls', '--src-prefix=""=ls'),
             ("grep a==b notes.txt", "a==b"),  # looser than zsh, which keeps this one
         ):
             with self.subTest(command=command):
@@ -832,7 +832,7 @@ class PolicyTest(unittest.TestCase):
             "cat $^__=ls",  # an unset name
             "A=$^''=ls ls",
             "A=x:$=''=ls ls",
-            "git diff --output $~''=ls",
+            "git diff --src-prefix $~''=ls",
         ):
             with self.subTest(command=command):
                 out = verdict(command)
@@ -880,7 +880,7 @@ class PolicyTest(unittest.TestCase):
             "grep = notes.txt; ls",
             "ls x=ls",
             "ls x:=ls",
-            "git diff --output=ls",
+            "git diff --src-prefix=ls",
             "git log --format=%H",
             'ls "x"=ls',
             "ls ' '=ls",
@@ -1532,6 +1532,185 @@ class PolicyTest(unittest.TestCase):
         ):
             self.assertEqual(verdict(command)["verdict"], "allow", command)
 
+    def test_a_git_option_that_writes_rewrites_or_runs_a_program_escalates(self):
+        for command, option in (
+            ("git add -f x", "-f"),  # RV-260: adds ignored files
+            ("git commit --amend -m x", "--amend"),
+            ("git diff --output=x", "--output=x"),
+            ("git add --force x", "--force"),
+            ("git add --forc x", "--forc"),  # git takes an unambiguous abbreviation
+            ("git add --f x", "--f"),
+            ("git add -fv x", "-fv"),
+            ("git add -vf x", "-vf"),
+            ("git add -Af", "-Af"),
+            ("git add -e", "-e"),
+            ("git add --edit", "--edit"),
+            ("git add -p", "-p"),
+            ("git add --patch", "--patch"),
+            ("git add -i", "-i"),
+            ("git add --interactive", "--interactive"),
+            ("git add x -f", "-f"),
+            ("git add -- -f", "-f"),  # looser than git: `--` is not modeled
+            ("git add '--force' x", "--force"),
+            (r"git add \-f x", "-f"),
+            ("git add -v''f x", "-vf"),
+            ("git add -x x", "-x"),  # a letter the policy does not know
+            ("git commit --amen -m x", "--amen"),
+            ("git commit --am --no-edit", "--am"),
+            ("git commit '--amend'", "--amend"),
+            ("git commit -m x --amend", "--amend"),
+            ("git commit -m -- --amend", "--amend"),  # `--` is the message here
+            ("git commit -e -m x", "-e"),
+            ("git commit -ae", "-ae"),
+            ("git commit --edit -m x", "--edit"),
+            ("git commit --ed -m x", "--ed"),
+            ("git commit -c HEAD", "-c"),
+            ("git commit --reedit-message=HEAD", "--reedit-message=HEAD"),
+            ("git commit --ree HEAD", "--ree"),
+            ("git commit -t notes.txt", "-t"),
+            ("git commit --templ=notes.txt", "--templ=notes.txt"),
+            ("git commit -p -m x", "-p"),
+            ("git commit --patch", "--patch"),
+            ("git commit --inter", "--inter"),
+            ("git commit -S -m x", "-S"),
+            ("git commit -aS -m x", "-aS"),
+            ("git commit -qSkey -m x", "-qSkey"),
+            ("git commit --gpg-sign=key -m x", "--gpg-sign=key"),
+            ("git commit --gpg -m x", "--gpg"),
+            ("git commit --trailer 'a: b' -m x", "--trailer"),
+            ("git commit --tr=a=b -m x", "--tr=a=b"),
+            ("git commit --fixup=amend:HEAD", "--fixup=amend:HEAD"),
+            ("git commit --fixup reword:HEAD", "--fixup"),
+            ("git commit --fix=reword:HEAD", "--fix=reword:HEAD"),
+            ("git commit -h", ""),
+            ("git status -v", "-v"),  # shows the staged diff, through a configured textconv
+            ("git status -vv", "-vv"),
+            ("git status -sv", "-sv"),
+            ("git status --verbose", "--verbose"),
+            ("git status --ve", "--ve"),
+            ("git status -x", "-x"),  # a letter the policy does not know
+            ("git commit --dry-run -v", "-v"),
+            ("git commit --long --verbose -m x", "--verbose"),
+            ("git commit --dry-run --verb", "--verb"),
+            ("git commit -v -m x", "-v"),  # looser than git, which runs nothing here
+            ("git commit -qv", "-qv"),
+            ("git diff --output x", "--output"),
+            ("git diff --outpu=x", "--outpu=x"),
+            ("git diff HEAD --ou x", "--ou"),
+            ("git log --output=x", "--output=x"),
+            ("git show --output x HEAD", "--output"),
+            ("git diff --ext-diff", "--ext-diff"),
+            ("git log -p --ext-d", "--ext-d"),
+            ("git show --textconv HEAD:x", "--textconv"),
+            ("git diff --textc", "--textc"),
+            ("git log --show-signature", "--show-signature"),
+            ("git show --show-sig", "--show-sig"),
+            ("git log --format=%G?", "--format=%G?"),
+            ("git show --pretty=format:%h%GS", "--pretty=format:%h%GS"),
+            ("git log --format='%h %-GK'", "--format=%h %-GK"),
+            ("git log --remerge-diff", "--remerge-diff"),
+            ("git show --remerge", "--remerge"),
+            ("git log --diff-merges=remerge", "--diff-merges=remerge"),
+            ("git log --diff-merges r -1", "--diff-merges"),
+            ("git log --alternate-refs", "--alternate-refs"),
+            ("git diff --alternate-refs", "--alternate-refs"),  # runs it too (git 2.47)
+            ("git diff --submodule=diff", "--submodule=diff"),
+            ("git log -p --submodule=diff", "--submodule=diff"),
+            ("env git add -f x", "-f"),
+            ("RAVDO_X=1 git commit --amend", "--amend"),
+            ("git add -f x 2>/dev/null", "-f"),
+            ("git status && git commit --amend --no-edit", "--amend"),
+            ("git diff --output=x | head", "--output=x"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                if not option:
+                    self.assertEqual(out["verdict"], "allow")
+                    continue
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"`{option}`", out["reason"])
+                self.assertIn("`git ", out["reason"])
+        reason = verdict("git commit --amen -m x")["reason"]
+        self.assertIn("`--amen` can make `git commit` rewrite the last commit", reason)
+
+    def test_other_git_options_stay_allowed(self):
+        for command in (
+            "git add x",
+            "git add -A",
+            "git add -u -v",
+            "git add -nN x",
+            "git add --all --verbose",
+            "git add --intent-to-add x",
+            "git add --no-force x",
+            "git add --chmod=+x x",
+            "git commit -am x",
+            "git commit -qm x",
+            "git commit -mfeature",  # the rest of the word is the message
+            "git commit -mfix",
+            "git commit -m '- add the thing'",
+            "git commit -Fnotes.txt",
+            "git commit -F notes.txt",
+            "git commit -C HEAD",
+            "git commit -CHEAD",
+            "git commit -uno -m x",
+            "git commit -asniozq -m x",
+            "git commit --verify -m x",
+            "git commit -mv",
+            "git commit --all --message=x",
+            "git commit --no-edit",
+            "git commit --no-verify -m x",
+            "git commit --no-gpg-sign -m x",
+            "git commit --allow-empty -m x",
+            "git commit --fixup=HEAD",
+            "git commit --fixup HEAD~1",
+            "git commit --squash=HEAD -m x",
+            "git commit --reuse-message=HEAD",
+            "git commit --include x -m x",
+            "git commit -m 'do not --amend'",
+            "git status -sb --ignored",
+            "git status -uno -z",
+            "git status -M -b",
+            "git status -M90% --porcelain",
+            "git log -p -3",  # asks for the diff itself, as `git diff` does
+            "git diff --stat --name-only",
+            "git diff -p -U5 -w",
+            "git diff --text",  # an option itself, although it also starts `--textconv`
+            "git diff --exit-code --no-ext-diff --no-textconv",
+            "git diff --output-indicator-new=x",
+            "git diff --submodule=log",
+            "git diff --submodule",
+            "git diff -Skey",  # `-S` searches here
+            "git log --oneline --graph --all",
+            "git log -p -S key -G x -c",
+            "git log --diff-merges=first-parent",
+            "git log --diff-filter=A --remotes --reverse",
+            "git log --format=%h%x09%s",
+            "git log --grep=--amend",
+            "git show --stat --show-notes HEAD",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_a_git_option_never_softens_a_deny(self):
+        for command in (
+            "git commit --amend; git push",
+            "git add -f x && git push",
+            "git diff --output=../x",
+            "git diff --output=/etc/x",
+            "git commit --amend -F ../x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"deny": ["git commit"]}}})
+        self.assertEqual(verdict("git commit --amend", cfg)["verdict"], "deny")
+
+    def test_a_configured_rule_does_not_trust_a_git_option_that_writes(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["git", "ls"]}}})
+        self.assertEqual(verdict("git commit -m x", cfg)["verdict"], "allow")
+        self.assertEqual(verdict("git commit --amend", cfg)["verdict"], "escalate")
+        self.assertEqual(verdict("git rebase main", cfg)["verdict"], "allow")  # not judged
+        self.assertEqual(verdict("ls -f", cfg)["verdict"], "allow")
+
     def test_absolute_paths_escalate_when_the_worktree_is_unknown(self):
         self.assertEqual(verdict("cat /work/demo-wt/a", worktree="")["verdict"], "escalate")
         self.assertEqual(verdict("cat a.txt", worktree="")["verdict"], "allow")
@@ -1660,7 +1839,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_zsh_command_path_argument_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("git diff --output =ls"))
+        (self.root / "pane.txt").write_text(real_pane("git diff --src-prefix =ls"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)

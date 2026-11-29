@@ -3,10 +3,11 @@ id: RV-237
 title: >-
   [CORE-085] A block path that cannot be read is reported before init or upgrade
   writes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv237'
 created_date: '2026-11-29 00:24'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 04:15'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-234.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 3): codex gpt-6.1-sol medium. After RV-247 (init/install).
+
+Launched rv237: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

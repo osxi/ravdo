@@ -35,20 +35,30 @@ def skipped_framework_files(agents: list[str]) -> set[str]:
     return {rel for rel in every - wanted if rel.startswith("worker/")}
 
 
-def utf8_problem(root: Path, names: tuple[str, ...] | list[str] = TEXT_BLOCK_FILES) -> str:
-    """Why the blocks cannot be written: the files among `names` that are not UTF-8, or "".
+def block_problem(root: Path, names: tuple[str, ...] | list[str] = TEXT_BLOCK_FILES) -> str:
+    """Why the text blocks cannot be written: unreadable or non-UTF-8 paths, or "".
     init and upgrade ask before their first write."""
-    bad = []
+    bad, unreadable = [], []
     for name in names:
         path = root / name
-        if path.is_file():
-            try:
-                path.read_bytes().decode("utf-8")
-            except UnicodeDecodeError:
-                bad.append(name)
-    if not bad:
+        try:
+            path.read_bytes().decode("utf-8")
+        except FileNotFoundError:
+            continue  # a missing block file will be created
+        except OSError:
+            unreadable.append(name)
+        except UnicodeDecodeError:
+            bad.append(name)
+    problems = []
+    if unreadable:
+        problems.append(
+            f"cannot read: {', '.join(unreadable)}; make each path a readable file and run again"
+        )
+    if bad:
+        problems.append(f"not UTF-8: {', '.join(bad)}; save as UTF-8 and run again")
+    if not problems:
         return ""
-    return f"not UTF-8: {', '.join(bad)}; save as UTF-8 and run again (nothing was written)"
+    return f"{'; '.join(problems)} (nothing was written)"
 
 
 def init_block_files(agents: list[str]) -> list[str]:
@@ -149,7 +159,7 @@ def init_self(root: Path) -> int:
         )
         return 1
     cfg = config.load(root)
-    problem = utf8_problem(root, init_block_files(cfg.get("project", "agents")))
+    problem = block_problem(root, init_block_files(cfg.get("project", "agents")))
     if problem:
         print(f"ravdo: {problem}", file=sys.stderr)
         return 1

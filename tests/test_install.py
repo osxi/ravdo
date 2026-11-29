@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tomllib
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 import support
 from ravdo import init, install
@@ -19,6 +21,31 @@ SOURCE_CLI = support.REPO / "framework" / "ravdo"
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
 SUBJECT = f"Install ravdo v{init.version()}"
 NOT_UTF8 = b"caf\xe9\n"  # Latin-1
+
+
+def tree_bytes(target):
+    """Project paths and bytes, including the framework but excluding git's own metadata."""
+    return {
+        p.relative_to(target).as_posix(): None if p.is_dir() else p.read_bytes()
+        for p in target.rglob("*")
+        if p.relative_to(target).parts[0] != ".git"
+    }
+
+
+@contextlib.contextmanager
+def denied_read(path):
+    """A denied read even on hosts where the test process can read chmod(0) files."""
+    read = Path.read_bytes
+
+    def read_bytes(subject):
+        if subject == path:
+            raise PermissionError(13, "Permission denied", str(subject))
+        return read(subject)
+
+    with patch.object(Path, "read_bytes", read_bytes):
+        yield
+
+
 GITCONFIG = (
     "[user]\n\tname = ravdo test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n"
 )
@@ -262,6 +289,36 @@ class SafetyTest(InstallTestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("no-such-tracker", done.stderr)
         self.assertEqual(list(target.iterdir()), [])
+
+
+class UnreadableBlockFileTest(InstallTestCase):
+    def test_directory_is_named_before_init_writes(self):
+        target = self.box.base / "directory-block"
+        (target / "AGENTS.md").mkdir(parents=True)
+        (target / "AGENTS.md" / "keep.txt").write_text("keep\n")
+        before = tree_bytes(target)
+        done = self.box.install(target, "--yes")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("cannot read: AGENTS.md;", done.stderr)
+        self.assertIn("nothing was written", done.stderr)
+        self.assertEqual(tree_bytes(target), before)
+        self.assertFalse((target / ".git").exists())
+
+    def test_permission_error_is_named_before_init_writes(self):
+        target = self.box.base / "denied-block"
+        target.mkdir()
+        path = target / "AGENTS.md"
+        path.write_text("keep\n")
+        before = tree_bytes(target)
+        err = io.StringIO()
+        with denied_read(path), contextlib.redirect_stderr(err):
+            rc = install.main([str(target), "--yes"])
+        self.assertEqual(rc, 1)
+        self.assertIn("cannot read: AGENTS.md;", err.getvalue())
+        self.assertIn("nothing was written", err.getvalue())
+        self.assertEqual(tree_bytes(target), before)
+        self.assertFalse((target / ".git").exists())
 
 
 class NotUtf8BlockFileTest(InstallTestCase):

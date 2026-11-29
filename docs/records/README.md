@@ -216,3 +216,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0179: RV-262: an interrupted upgrade says how to restore the project](cir/0179-rv-262-an-interrupted-upgrade-says-how-to-restore-the-project.md)
 - [CIR-0180: RV-269: worker approve escalates a word zsh may replace with a command path](cir/0180-rv-269-worker-approve-escalates-a-word-zsh-may-replace-with-a-command-path.md)
 - [CIR-0181: RV-257: an acceptance entry for a missing file is reported](cir/0181-rv-257-an-acceptance-entry-for-a-missing-file-is-reported.md)
+- [CIR-0182: RV-268: docs budget skips a project-owned non-UTF-8 CLAUDE.md in a project without claude](cir/0182-rv-268-docs-budget-skips-a-project-owned-non-utf-8-claude-md-in-a-project-without-claude.md)

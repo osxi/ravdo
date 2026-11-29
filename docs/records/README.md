@@ -29,6 +29,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0010: Worker approve escalates any possible named redirect](cdr/0010-worker-approve-escalates-any-possible-named-redirect.md) (accepted)
 - [CDR-0011: Worker approve trusts sed only through an option and script allowlist](cdr/0011-worker-approve-trusts-sed-only-through-an-option-and-script-allowlist.md) (accepted)
 - [CDR-0012: Worker approve trusts an option-capable glob only for named commands](cdr/0012-worker-approve-trusts-an-option-capable-glob-only-for-named-commands.md) (accepted)
+- [CDR-0013: Upgrade waits for the target release and restores only the ignored price override](cdr/0013-upgrade-waits-for-the-target-release-and-restores-only-the-ignored-price-override.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -211,3 +212,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0176: RV-266: upgrade names the index repair after its commit](cir/0176-rv-266-upgrade-names-the-index-repair-after-its-commit.md)
 - [CIR-0177: RV-263: worker finish stops on a changed changelog acceptance record](cir/0177-rv-263-worker-finish-stops-on-a-changed-changelog-acceptance-record.md)
 - [CIR-0178: RV-252: an acceptance entry for a version the changelog no longer has is reported](cir/0178-rv-252-an-acceptance-entry-for-a-version-the-changelog-no-longer-has-is-reported.md)
+- [CIR-0179: RV-262: an interrupted upgrade says how to restore the project](cir/0179-rv-262-an-interrupted-upgrade-says-how-to-restore-the-project.md)

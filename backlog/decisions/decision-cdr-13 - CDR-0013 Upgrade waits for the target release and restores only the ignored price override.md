@@ -1,0 +1,1 @@
+../../docs/records/cdr/0013-upgrade-waits-for-the-target-release-and-restores-only-the-ignored-price-override.md

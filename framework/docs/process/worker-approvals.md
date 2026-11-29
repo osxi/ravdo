@@ -66,9 +66,8 @@ Defaults, in `approvals.py`:
   both an unquoted `*`, `?`, `[` or `{`, which could expand into an option, and a carriage return or
   a quoted or escaped `<`, `>`, `;`, `|` or `&` (also inside a pattern). A redirect alone does not
   have them checked: `grep "/etc/[x]" notes.txt > out.txt` is allowed (the target is still a
-  path). Redirects are read as bash reads them, and the differences in other shells are not judged:
-  dash differs on `&>` and on a descriptor of two or more digits, busybox sh on a number too large
-  for a descriptor.
+  path). Redirects are read as bash reads them; a form another shell reads differently never leaves
+  a line allowed (below).
 - **env prefix** (RV-69): leading `NAME=value` words and `env NAME=value` are stripped, so
   `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Variables that change what runs
   (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate.
@@ -135,9 +134,27 @@ Defaults, in `approvals.py`:
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so
   `grep -e {v}>out -e /etc/passwd` reads that file. The check is looser than bash (`{1}>out`
-  escalates too, as does a harmless `ls {v}>out`). `{v} >out`, `'{v}'>out` and `{v}&>out` pass an
-  ordinary word. A deny still denies, but deny rules read `{v}` as a word: `git {v}>out push`
-  escalates.
+  escalates too, as does a harmless `ls {v}>out`). `'{v}'>out` passes an ordinary word; `{v} >out`
+  does in bash but not in zsh (below). A deny still denies, but deny rules read `{v}` as a word:
+  `git {v}>out push` escalates.
+- **escalate, built in**: a line that would otherwise be allowed but holds an unquoted redirect
+  form that dash, zsh or busybox sh reads differently from bash, because a worker's commands are not
+  known to run in bash:
+
+  | Form | Another shell | Instead |
+  | --- | --- | --- |
+  | `&>`, `&>>` | dash ends the command at `&`: `ls &>out curl` runs `curl` | `>out 2>&1` |
+  | two or more digits touching `<` or `>` (`12>out`) | dash and zsh pass the number as a word; busybox sh drops one too large for bash (`2147483648>out`) | a one-digit descriptor |
+  | `>!`, `>>!`, `>&!` | in zsh `!` is part of the operator, so what follows is the target | a space: `> !name` |
+  | text right after `>&-` or `<&-`, also `>& -x` | zsh and busybox sh can read a file `-x` | a space after the `-` |
+  | `<->`, `<1-9>` | zsh reads a glob of numbered file names | spaces: `<name >out` |
+  | a target starting with `=` | zsh takes the path of that command: `>=ls` writes over it | `./=name` |
+  | `{v} >out`: letters, digits or `_` in braces, then blanks and `<` or `>` | zsh still takes `{v}` as the redirect's name: `grep -e {v} >out -e /etc/passwd` reads that file | quotes: `'{v}' >out` |
+
+  The check is looser than the shells: where the form stands is not judged, so `ls x>!y` escalates
+  although only the target differs. It covers redirects only: other differences, such as zsh
+  expanding an argument `=ls` to a command's path, are not judged. A deny still denies, read as
+  bash reads the line.
 
 The guidance sent with a refusal names the command (or, when none was parsed, calls it an
 unrecognized prompt) and the reason, and tells the worker to stay in the worktree, use

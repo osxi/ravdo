@@ -380,7 +380,6 @@ class PolicyTest(unittest.TestCase):
             "grep '/etc/[x]' notes.txt >>out.txt",
             "grep '/etc/[x]' < notes.txt",
             "grep '/etc/[x]' notes.txt 2>err.txt",
-            "grep '/etc/[x]' notes.txt &>out.txt",
             "grep '/etc/[x]' notes.txt >out.txt 2>&1",
             "grep '/etc/[x]' notes.txt >&-",
             "grep 5>out.txt '/etc/[x]' notes.txt",
@@ -457,14 +456,12 @@ class PolicyTest(unittest.TestCase):
 
     def test_braces_that_cannot_name_a_redirect_stay_allowed(self):
         for command in (
-            "grep x notes.txt {v} >o",  # a space keeps it a word
             "grep x x{v}>o",
             "grep x {v}x>o",
             "grep x '{v}'>o",
             r"grep x \{v}>o",
             r"grep x {v\}>o",
             "grep '{v}>o' notes.txt",
-            "ls {v}&>o",  # `&>` takes no name
             "ls x\r{v}>o",  # a carriage return does not end a word
         ):
             with self.subTest(command=command):
@@ -682,10 +679,97 @@ class PolicyTest(unittest.TestCase):
             "grep '' notes.txt",
             "grep ';' curl",  # curl is a file here, not a second command
             "grep 2>/dev/null /etc/x notes.txt",  # the descriptor is not the pattern
-            "grep 2147483647>out /etc/x notes.txt",
             "grep\t/etc/x\tnotes.txt 2>&1|head",
             "grep /etc/x notes.txt 2>&-",
             "grep '>&-x' notes.txt",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_a_redirect_another_shell_reads_differently_escalates(self):
+        # (line, the form the reason names); the comments give the other shell's reading (RV-249).
+        for command, form in (
+            ("ls &>o curl", "&>"),  # dash: `ls &`, then `>o curl` runs curl
+            ("ls &>>o curl", "&>>"),
+            ("ls {v}&>o", "&>"),
+            ("grep '/etc/[x]' notes.txt &>out.txt", "&>"),
+            ("grep 12>o /etc/passwd", "12"),  # dash, zsh: `12` is the pattern, so a file is read
+            ("grep -e 2147483648>o -e /etc/passwd notes.txt", "2147483648"),  # busybox sh drops it
+            ("grep 2147483647>out /etc/x notes.txt", "2147483647"),
+            ("grep 05<o /etc/passwd", "05"),
+            ("cat notes.txt | grep 10>>o /etc/passwd", "10"),
+            ("ls 2>&-12>o", ">&-"),
+            ("grep -e >! x -e /etc/passwd notes.txt", ">!"),  # zsh: `x` is the target
+            ("grep -e >>! x -e /etc/passwd notes.txt", ">>!"),
+            ("grep -e >&! x -e /etc/passwd notes.txt", ">&!"),
+            ("cat notes.txt >!/etc/x", ">!"),  # zsh writes /etc/x
+            ("grep -e >&-x -e /etc/passwd notes.txt", ">&-"),  # zsh, busybox sh: a file `-x`
+            ("grep -e >& -x -e /etc/passwd notes.txt", ">& -"),
+            ("grep -e 2>&-x -e /etc/passwd notes.txt", ">&-"),
+            ("grep -e <&-x -e /etc/passwd notes.txt", "<&-"),
+            ('grep -e >&-"x" -e /etc/passwd notes.txt', ">&-"),
+            ("grep -e {v} >o -e /etc/passwd notes.txt", "{v}"),  # zsh: still the redirect's name
+            ("grep -e {_a1}\t>>o -e /etc/passwd", "{_a1}"),
+            ("grep -e {1} <o -e /etc/passwd", "{1}"),
+            ("grep -e {v}  >&2 -e /etc/passwd", "{v}"),
+            ("grep x notes.txt {v} >o", "{v}"),
+            ("grep -e <->x /etc/passwd", "<->"),  # zsh: a glob such as `1x`, not two redirects
+            ("grep -e <1-3>x /etc/passwd", "<1-3>"),
+            ("cat notes.txt >=ls", ">="),  # zsh writes over the command `ls`
+            ("cat < =ls", "< ="),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"`{form}`", out["reason"])
+                self.assertIn("another shell", out["reason"])
+
+    def test_a_redirect_another_shell_reads_differently_never_softens_a_deny(self):
+        for command in (
+            "cat /etc/passwd &>o",
+            "git push 12>o",
+            "ls >!o; curl x",
+            "grep 5&>out /etc/passwd",
+            "grep 2147483648>out /etc/passwd",
+            "grep >&-x /etc/passwd",
+            "cat <->x /etc/passwd",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_redirect_every_probed_shell_reads_like_bash_stays_allowed(self):
+        for command in (
+            "ls >o",
+            "ls 5>o",
+            "ls 0<notes.txt",
+            "ls >o 2>&1",
+            "ls 2>&-",
+            "ls >&- x",
+            "ls >&-; ls <&-|head",
+            "ls 2>&-\tx",
+            "ls >&o",
+            "ls x12>o",
+            "ls 12 >o",
+            "ls '12'>o",
+            "ls > !o",
+            r"ls >\!o",
+            "ls ! >o",
+            "ls {v} 2>o",  # a descriptor before `>` leaves `{v}` a word in every probed shell
+            "ls {v} x >o",
+            "ls x{v} >o",
+            "ls '{v}' >o",
+            "ls {a-b} >o",
+            "ls {} >o",
+            "ls >-x",
+            "ls >o=1",
+            "ls >'=ls'",
+            "grep '&>' notes.txt",
+            r"grep \&\>o notes.txt",
+            "grep '12>o' notes.txt",
+            "grep '>!' notes.txt",
+            "grep '>&-x' notes.txt",
+            "grep '<->' notes.txt",
+            "grep '>=ls' notes.txt",
         ):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
@@ -1136,6 +1220,14 @@ class ApproveTest(Fixture):
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
         self.assertIn("named redirect", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_a_redirect_another_shell_reads_differently_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("ls &>o curl"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("another shell", out)
         self.assertEqual(self.answers(), [])
 
     def test_a_grep_pattern_beside_an_option_glob_exits_3_and_sends_nothing(self):

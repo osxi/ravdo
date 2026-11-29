@@ -7,6 +7,7 @@
       "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(wc:*)", "Bash(sed -n:*)",
       "Read", "Edit", "Write", "Glob", "Grep"
     ],
+    "ask": ["Bash(.ravdo/ravdo changelog:*)", "Bash(./.ravdo/ravdo changelog:*)"],
     "deny": ["Bash(git push:*)", "Bash(git remote:*)", "Bash(git fetch:*)", "Bash(git pull:*)",
              "Bash(git clone:*)", "Bash(git config:*)", "Bash(gh:*)"]
   }

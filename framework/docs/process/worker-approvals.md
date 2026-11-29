@@ -52,7 +52,7 @@ words, and a number is a redirect's descriptor only when it is unquoted and touc
 Defaults, in `approvals.py`:
 
 - **allow**: `.ravdo/ravdo` (also `./.ravdo/ravdo`), `git add|commit|status|diff|log|show`, `ls`,
-  `cat`, `head`, `tail`, `grep`, `wc`, `pwd`, `sed -n`.
+  `cat`, `head`, `tail`, `grep`, `wc`, `pwd`, `sed -n`. The built-in rules below narrow them.
 - **deny**: `git push|remote|fetch|pull|clone|config|clean`, `git reset --hard`, `gh`, `curl`,
   `wget`, `ssh`, `scp`, `rsync`, `sudo`, package installs (`pip`, `npm`, `npx`, `yarn`, `pnpm`,
   `cargo`, `go`, `gem`, `bundle`, `apt`, `brew`) and `rm -r`, `rm -rf`.
@@ -93,6 +93,18 @@ Defaults, in `approvals.py`:
   other patterns (`grep TODO *`), a glob after other literal text (`src/*.py`), a long option with
   a literal `=` (`--include=*.py`) and quoted globs. The check is looser than bash: where the glob
   stands in the command, even after `--`, is not judged. A deny still denies.
+- **escalate, built in**: `ravdo changelog`, under any allow rule, because `changelog accept`
+  (with or without `--file`) pins an edit of a
+  [released changelog section](checks.md#accepting-a-reviewed-correction), which takes a review. It
+  concerns a command whose first word is `ravdo` or a path ending in `/ravdo` (`.ravdo/ravdo`,
+  `./.ravdo/ravdo`) and whose next word is `changelog`, or holds an unquoted `*`, `?`, `[` or `{`
+  that a file name could turn into it (`chan*log`). Every `changelog` command escalates, `--help`
+  too. After reviewing the section, answer `--once`. The shipped Claude worker settings list
+  `.ravdo/ravdo changelog` and `./.ravdo/ravdo changelog` under `ask`, so Claude Code prompts
+  although `.ravdo/ravdo` is allowed. That match is on the command's text and can miss other
+  spellings; a worker launched before this change keeps its old settings. Neither rule stops an
+  edit of `.ravdo-changelog.json` itself: review that file's diff before merging. A deny still
+  denies.
 - **escalate, built in**: any `sed` command, under any allow rule, whose options or script are not
   on this list, because a script can run a command (`e`, `s///e`) or read or write a file (`r`,
   `R`, `w`, `W`, `s///w`), and `-i` rewrites files. Options: `-n`, `-E`, `-r`, `-s`, `-u`, `-z`,

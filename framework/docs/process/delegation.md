@@ -109,7 +109,8 @@ sent to the pane. `.ravdo/ravdo worker approve <agent>` reads the prompt (each p
 prints the command and reason, and applies `[worker.approvals]`: allowed local commands (`.ravdo/ravdo`
 with or without an env prefix, `git add|commit|status|diff`, read-only tools) are answered yes once;
 denied ones (push, remote, fetch, pull, clone, `gh`, network installs, paths outside the worktree,
-destructive deletes) are refused with guidance for the worker; everything else prints the exact
+destructive deletes) are refused with guidance for the worker; everything else, including
+`.ravdo/ravdo changelog accept`, prints the exact
 question and exits 3: relay it to the human. A folder-trust prompt is never answered, and a prompt
 with no parsed command is never answered yes (only `--deny`, or the pane itself). Nothing is
 answered "always" unless the config says `always = true` and you pass `--always`. The BLOCKED line
@@ -129,7 +130,8 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 
 `.ravdo/ravdo worker launch <N> <slug> <kind> <model> <effort> "<refs>" "<notes>"` creates the
 worktree and branch (`feat/<prefix>-N-slug`, label `<prefix>-N`), installs the worker permissions
-(a local settings file, or for Codex `.codex/rules/worker.local.rules`; push, remote and `gh` denied), starts
+(a local settings file, or for Codex `.codex/rules/worker.local.rules`; push, remote and `gh` denied;
+the settings file also asks before `.ravdo/ravdo changelog`), starts
 the agent (the kinds are in the command's usage) with an explicit model and effort, and sends the filled contract. The model must be in
 `models.allowed`. It claims the task and prints the watch line to arm a Monitor with; see
 [Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; without it, launch uses the

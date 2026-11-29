@@ -802,6 +802,66 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command, cfg)["verdict"], "escalate")
 
+    def test_a_worker_accepting_a_released_changelog_section_escalates(self):
+        for command in (
+            ".ravdo/ravdo changelog accept 1.2.0",
+            "./.ravdo/ravdo changelog accept v1.2.0",
+            ".ravdo/ravdo changelog accept 1.2.0 --file docs/NOTES.md",
+            "./.ravdo/ravdo changelog accept 1.2.0 --file docs/NOTES.md",
+            f"{WT}/.ravdo/ravdo changelog accept 1.2.0",
+            "RAVDO_JOBS=4 .ravdo/ravdo changelog accept 1.2.0",
+            "env RAVDO_JOBS=1 .ravdo/ravdo changelog accept 1.2.0",
+            "git status && .ravdo/ravdo changelog accept 1.2.0",
+            ".ravdo/ravdo 'changelog' \"accept\" 1.2.0",
+            ".ravdo/ravdo change\\log acc''ept 1.2.0",
+            ".ravdo/ravdo >out.txt changelog 2>&1 accept 1.2.0",
+            ".ravdo/ravdo chan*log accept 1.2.0",
+            ".ravdo/ravdo changelo? accept 1.2.0",
+            ".ravdo/ravdo changelog accep? 1.2.0",
+            ".ravdo/ravdo changelog --help",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate", out)
+                self.assertIn("released changelog section", out["reason"])
+
+    def test_a_configured_rule_does_not_allow_accepting_a_changelog_section(self):
+        for allow, command in (
+            ([".ravdo/ravdo"], ".ravdo/ravdo changelog accept 1.2.0"),
+            ([".ravdo/ravdo changelog accept"], ".ravdo/ravdo changelog accept 1.2.0"),
+            (["framework/ravdo"], "framework/ravdo changelog accept 1.2.0"),
+            (["ravdo"], "ravdo changelog accept 1.2.0 --file docs/NOTES.md"),
+        ):
+            cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+            with self.subTest(command=command):
+                out = verdict(command, cfg)
+                self.assertEqual(out["verdict"], "escalate", out)
+                self.assertIn("released changelog section", out["reason"])
+
+    def test_accepting_a_changelog_section_never_softens_a_deny(self):
+        for command in (
+            ".ravdo/ravdo changelog accept 1.2.0 && git push",
+            ".ravdo/ravdo changelog accept 1.2.0 --file /etc/x",
+            ".ravdo/ravdo changelog accept 1.2.0 > /tmp/x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        deny = {"worker": {"approvals": {"deny": [".ravdo/ravdo changelog"]}}}
+        cfg = config.Config(Path("/x"), deny)
+        self.assertEqual(verdict(".ravdo/ravdo changelog accept 1.2.0", cfg)["verdict"], "deny")
+
+    def test_other_ravdo_commands_stay_allowed(self):
+        for command in (
+            ".ravdo/ravdo check --jobs 4",
+            ".ravdo/ravdo records new cir 'changelog accept'",
+            ".ravdo/ravdo backlog task RV-1 --plain",
+            ".ravdo/ravdo format framework/*.py",
+            "grep -n 'changelog accept' README.md",
+            "git log --grep changelog",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_an_expansion_that_can_hide_a_path_escalates(self):
         for command in (
             "cat {a,/etc/passwd}",
@@ -1102,6 +1162,19 @@ class ApproveTest(Fixture):
                 self.assertEqual(rc, approvals.ESCALATED)
                 self.assertIn("ESCALATE", out)
                 self.assertIn("can become an option", out)
+                self.assertEqual(self.answers(), [])
+
+    def test_accepting_a_changelog_section_exits_3_and_sends_nothing(self):
+        for command in (
+            ".ravdo/ravdo changelog accept 1.2.0",
+            ".ravdo/ravdo changelog accept 1.2.0 --file docs/NOTES.md",
+        ):
+            with self.subTest(command=command):
+                (self.root / "pane.txt").write_text(real_pane(command))
+                rc, out, _ = self.approve()
+                self.assertEqual(rc, approvals.ESCALATED)
+                self.assertIn("ESCALATE", out)
+                self.assertIn("released changelog section", out)
                 self.assertEqual(self.answers(), [])
 
     def test_trust_prompt_always_escalates_and_refuses_every_flag(self):

@@ -7,6 +7,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Doctor: configured commands and extra checks with a bare assignment prefix now probe the
   tool after the assignments, so `UV_CACHE_DIR=.uv-cache uvx` reports a missing `uvx`.
   Quoted values and multiple assignments are supported. No ravdo.toml key changed.
+- Workers: `worker approve` now escalates, instead of allowing, `ravdo changelog` commands,
+  `changelog accept` with or without `--file` included, also under configured allow rules, and the
+  shipped Claude worker settings list `.ravdo/ravdo changelog` and `./.ravdo/ravdo changelog`
+  under `ask`, so Claude Code prompts before such a command although `.ravdo/ravdo` is allowed.
+  The settings apply to workers launched after the upgrade. Codex worker rules are unchanged. No
+  new deny. No ravdo.toml key changed.
 - Check: `ravdo changelog accept <version> --file <path>` accepts a reviewed correction in a file
   that a job running `changelog_check.py <path>` guards besides `[project] changelog`; before, only
   the project changelog could be accepted. The path is relative to the project root. Run as a

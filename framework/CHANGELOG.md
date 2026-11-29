@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: shipped Codex rules now prompt before `.ravdo/ravdo changelog` and
+  `./.ravdo/ravdo changelog`, including `accept` with or without `--file`, overriding the
+  broad ravdo allow rule. The rules apply to newly launched workers after upgrade;
+  existing workers keep their copied rules. No ravdo.toml key changed.
 - `upgrade` (also `--sync-agents`): in a project whose agents do not include claude, a
   `CLAUDE.md` that is the same file as `AGENTS.md` (a symlink in either direction, or a hard link)
   is no longer treated as having a block to remove, so `AGENTS.md` keeps its ravdo block and the
@@ -30,7 +34,7 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `changelog accept` with or without `--file` included, also under configured allow rules, and the
   shipped Claude worker settings list `.ravdo/ravdo changelog` and `./.ravdo/ravdo changelog`
   under `ask`, so Claude Code prompts before such a command although `.ravdo/ravdo` is allowed.
-  The settings apply to workers launched after the upgrade. Codex worker rules are unchanged. No
+  The settings apply to workers launched after the upgrade. No
   new deny. No ravdo.toml key changed.
 - `init`: when it fails or is stopped after its install commit, before the git index is updated, it
   now names the command that updates the index for the install's files and leaves other staged

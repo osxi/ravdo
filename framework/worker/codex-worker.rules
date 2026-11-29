@@ -4,5 +4,7 @@ prefix_rule(pattern=["git", "commit"], decision="allow")
 prefix_rule(pattern=["git", ["push", "remote", "fetch", "pull", "clone", "config"]], decision="forbidden")
 prefix_rule(pattern=["gh"], decision="forbidden")
 prefix_rule(pattern=[".ravdo/ravdo"], decision="allow")
+# Changelog corrections require review, even under the broad ravdo allow rule.
+prefix_rule(pattern=[[".ravdo/ravdo", "./.ravdo/ravdo"], "changelog"], decision="prompt")
 prefix_rule(pattern=["git", ["rebase", "merge"]], decision="forbidden")  # .git is read-only in the sandbox
 prefix_rule(pattern=["git", "commit", "--amend"], decision="forbidden")

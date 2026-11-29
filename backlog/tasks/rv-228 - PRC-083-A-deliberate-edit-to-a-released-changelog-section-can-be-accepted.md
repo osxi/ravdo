@@ -1,8 +1,9 @@
 ---
 id: RV-228
 title: '[PRC-083] A deliberate edit to a released changelog section can be accepted'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv228'
 created_date: '2026-11-27 23:39'
 updated_date: '2026-11-29 00:41'
 labels:
@@ -41,4 +42,6 @@ Follow-up from RV-212.
 Approved 2026-11-28 (batch of 12, wave 4): claude sonnet high. After RV-224 (changelog guard). Human: a ravdo command records the reviewed section's hash in a tracked file; check passes while the section matches that hash, and a new late entry still fails.
 
 2026-11-28 coordinator: RV-224 changed releases(): section boundaries now skip ## lines inside closed fences and comments; build the section hash on releases().
+
+Launched rv228: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

@@ -3,10 +3,11 @@ id: RV-240
 title: >-
   [PRC-090] The changelog guard reports a release heading hidden by a mispaired
   fence
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv240'
 created_date: '2026-11-29 00:40'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 02:14'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-224.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 1): claude sonnet medium. Changelog guard: RV-243, RV-242 run after it.
+
+Launched rv240: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

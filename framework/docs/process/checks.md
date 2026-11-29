@@ -93,6 +93,13 @@ order (the heading, blank lines, trailing spaces and line endings do not count).
 change, a new late entry included, the section is compared with the tag again, so the accepted
 lines fail along with the new ones. Review again and rerun the command, or restore the section.
 
+An entry does not outlive its correction. When the section has no line the tag lacks (the released
+text is back, lines were only removed, or the tag now holds the correction), `check` fails and
+names the section: delete that version's entry from `.ravdo-changelog.json` and commit the file.
+Otherwise the old correction could return and pass unreviewed. The step says this once the headings
+pass, and only for a section it can compare: not without a tag that holds it, and not for a version
+the changelog no longer has.
+
 The command accepts the whole section as it stands: read every line it prints, so that no late
 entry goes in with the correction. It is meant to run after the review, not to quiet a failing
 check. It writes nothing when the section has no line the tag lacks, when no tag holds the section,

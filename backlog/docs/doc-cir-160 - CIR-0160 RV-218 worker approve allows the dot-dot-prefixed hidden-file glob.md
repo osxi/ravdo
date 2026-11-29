@@ -1,0 +1,1 @@
+../../docs/records/cir/0160-rv-218-worker-approve-allows-the-dot-dot-prefixed-hidden-file-glob.md

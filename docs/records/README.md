@@ -218,3 +218,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0181: RV-257: an acceptance entry for a missing file is reported](cir/0181-rv-257-an-acceptance-entry-for-a-missing-file-is-reported.md)
 - [CIR-0182: RV-268: docs budget skips a project-owned non-UTF-8 CLAUDE.md in a project without claude](cir/0182-rv-268-docs-budget-skips-a-project-owned-non-utf-8-claude-md-in-a-project-without-claude.md)
 - [CIR-0183: RV-258: worker approve escalates a path attached to a short option](cir/0183-rv-258-worker-approve-escalates-a-path-attached-to-a-short-option.md)
+- [CIR-0184: RV-270: worker approve escalates a zsh glob that can become an option](cir/0184-rv-270-worker-approve-escalates-a-zsh-glob-that-can-become-an-option.md)

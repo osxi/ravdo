@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 21:49'
+updated_date: '2026-11-29 22:49'
 labels:
-  - P1
   - size-S
+  - P0
 milestone: m-4
 dependencies: []
 priority: high
@@ -25,6 +26,7 @@ Follow-up from RV-269.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 `cat $=HOME/x`, `cat "$~HOME/x"`, `cat $^HOME/x`, `ls $+HOME` and `git diff --output $=HOME/x` are not allowed
+- [ ] #2 `sed -n p $=''-e'1e id' notes.txt`, `sed -n p $=''-i notes.txt`, `cat $=''/etc/hostname` and `cat $=''../x` are not allowed
 <!-- AC:END -->
 
 ## Definition of Done
@@ -35,3 +37,9 @@ Follow-up from RV-269.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-29 coordinator: raised to P0; RV-270's proposed follow-up (an option or path behind a dropped zsh flag) is folded in as criterion 2. In default zsh 5.9 the worker saw the allowed sed line run id. Not part of batch 8; waits for the human's approval. Escalate rather than hard-deny.
+<!-- SECTION:NOTES:END -->

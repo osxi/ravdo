@@ -9,7 +9,7 @@ created_date: '2026-11-28'
 
 Worker: claude sonnet medium.
 
-Status: done 2026-11-28 · Tasks: RV-243 · Decisions: see CDR candidate · Commits: d1d5e26
+Status: done 2026-11-28 · Tasks: RV-243 · Decisions: None (candidate dismissed) · Commits: d1d5e26
 
 **Scope / outcome.** The changelog guard fails when `.ravdo-changelog.json` keeps an entry for a
 tagged section with no line its tag lacks, so an old correction cannot return unnoticed.

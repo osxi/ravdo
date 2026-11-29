@@ -581,6 +581,117 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_sed_script_that_can_run_a_command_or_touch_a_file_escalates(self):
+        for command in (
+            "sed -n '1e git push' notes.txt",  # RV-244
+            "sed -n 'w /tmp/x' notes.txt",
+            "sed -n 'r ../secret' notes.txt",
+            "sed -n e notes.txt",
+            "sed -n 'R extra.txt' notes.txt",
+            "sed -n 'W out.txt' notes.txt",
+            "sed -n '1,/x/ ! w out.txt' notes.txt",
+            "sed -n ' /x/Iw out.txt' notes.txt",
+            "sed -n 'p;w out.txt' notes.txt",
+            "sed -n 's/a/b/w out.txt' notes.txt",
+            "sed -n 's/a/id/e' notes.txt",
+            "sed -n 's/a/b/p' notes.txt",  # `s` is not read, so even a harmless one
+            "sed -n '1{p}' notes.txt",
+            "sed -n 'a text' notes.txt",
+            r"sed -n '\%x%p' notes.txt",  # nor is a custom delimiter
+            "sed -n ' /[/]w out.txt/p' notes.txt",  # GNU sed ends this regex inside `[`
+            "sed -n '1,/x/' notes.txt",
+            "sed -n 1,2,p notes.txt",
+            "sed -n -e p -e '1e id' notes.txt",
+            "sed -n -ep -e'1e id' notes.txt",
+            "sed -n -Ee 'w out.txt' notes.txt",
+            "sed -n --expression='w out.txt' notes.txt",
+            "sed -n --expression 'w out.txt' notes.txt",
+            "sed -n -- 'w out.txt' notes.txt",
+            "sed -n 1* notes.txt",  # a file name can become the script
+            "sed -n -e 1p* notes.txt",
+            "env sed -n '1e id' notes.txt",
+            "RAVDO_X=1 sed -n '1e id' notes.txt",
+            "cat notes.txt | sed -n '1e id'",
+            "git status && sed -n 'w out.txt' notes.txt",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("`sed` script", out["reason"])
+
+    def test_a_sed_option_the_policy_does_not_trust_escalates(self):
+        for command in (
+            "sed -n -f script.sed notes.txt",
+            "sed -n --file=script.sed notes.txt",
+            "sed -n -i p notes.txt",
+            "sed -n -i.bak p notes.txt",
+            "sed -n --in-place p notes.txt",
+            "sed -n -ni p notes.txt",
+            "sed -n -l 5 p notes.txt",  # other seds give `-l` no value
+            "sed -n --expr='w out.txt' p",  # an abbreviated long option
+            # A later option changes which word is the script, unless POSIXLY_CORRECT or a
+            # comment stops sed from seeing it.
+            "sed -n '1e id' -e p notes.txt",
+            "sed -n '1e id' # -e p",
+            "sed -n p notes.txt -i",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("`sed` option", out["reason"])
+        for command in ("sed -n", "sed -n -s"):
+            with self.subTest(command=command):
+                self.assertIn("no script", verdict(command)["reason"])
+
+    def test_a_sed_script_that_only_prints_stays_allowed(self):
+        for command in (
+            "sed -n 5p notes.txt",
+            "sed -n '10,20p' notes.txt",
+            "sed -n '$p' notes.txt",
+            "sed -n '$=' notes.txt",
+            "sed -n '1~2p' notes.txt",
+            "sed -n '0,/x/p' notes.txt",
+            "sed -n '5,+3p' notes.txt",
+            "sed -n '5,~4p' notes.txt",
+            "sed -n ' 1 , 5 ! p ; 9q ' notes.txt",
+            "sed -n '1,5p;10,12P;l;d;n;N;Q' notes.txt",
+            "sed -n 'p;=;' notes.txt",
+            "sed -n '1,/^def /p' notes.txt",
+            "sed -n '1,/w x/p' notes.txt",  # command letters inside a regex
+            r"sed -n '1,/a\/e/p' notes.txt",
+            "sed -n '1,/[0-9];w/ Ip' notes.txt",
+            "sed -n -E '1,/a|b/p' notes.txt",
+            "sed -n -nsuzr --posix --quiet 1p notes.txt",
+            "sed -n -e 1p -e '$p' notes.txt",
+            "sed -n -ne1p --expression=2p notes.txt",
+            "sed -n -- 1p notes.txt",
+            "sed -n 1p -- -e",  # after `--` every word is a file
+            "sed -n 1p notes.txt other.txt 2>/dev/null",
+            "sed -n 1p < notes.txt",
+            "cat notes.txt | sed -n 1,5p",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_a_sed_script_never_softens_a_deny(self):
+        for command in (
+            "sed -n 'w out.txt' /etc/passwd",
+            "sed -n '1e id' notes.txt > /tmp/x",
+            "sed -n '1e id' notes.txt; git push",
+            "cat /etc/passwd && sed -n -i p notes.txt",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"deny": ["sed"]}}})
+        self.assertEqual(verdict("sed -n '1e id' notes.txt", cfg)["verdict"], "deny")
+
+    def test_a_broader_configured_sed_rule_still_judges_the_script(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["sed"]}}})
+        self.assertEqual(verdict("sed -n 1p notes.txt", cfg)["verdict"], "allow")
+        for command in ("sed '1e id' notes.txt", "sed -i 1d notes.txt"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg)["verdict"], "escalate")
+
     def test_an_expansion_that_can_hide_a_path_escalates(self):
         for command in (
             "cat {a,/etc/passwd}",
@@ -863,6 +974,14 @@ class ApproveTest(Fixture):
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
         self.assertIn("can become an option", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_a_sed_script_that_runs_a_command_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("sed -n '1e git push' notes.txt"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("`sed` script", out)
         self.assertEqual(self.answers(), [])
 
     def test_trust_prompt_always_escalates_and_refuses_every_flag(self):

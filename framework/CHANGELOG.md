@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a `sed` command unless its options
+  and script are ones the policy trusts, so `sed -n '1e git push' notes.txt`, `w out`, `r ../x`
+  and `-i` are no longer answered yes. Trusted scripts use only `p P l = d n N q Q` after
+  addresses; `s///` and `{...}` escalate even when harmless. This also applies under a configured
+  allow rule such as `sed`. No new deny. No ravdo.toml key changed.
 - Workers: `worker approve` also allows, instead of denying, a quoted `grep` pattern that looks
   like an outside glob beside a redirect (`grep "/etc/[x]" notes.txt > out.txt`). Redirect targets
   and file arguments are checked as before. Some lines with such a pattern now escalate instead of

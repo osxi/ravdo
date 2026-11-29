@@ -93,6 +93,19 @@ Defaults, in `approvals.py`:
   other patterns (`grep TODO *`), a glob after other literal text (`src/*.py`), a long option with
   a literal `=` (`--include=*.py`) and quoted globs. The check is looser than bash: where the glob
   stands in the command, even after `--`, is not judged. A deny still denies.
+- **escalate, built in**: any `sed` command, under any allow rule, whose options or script are not
+  on this list, because a script can run a command (`e`, `s///e`) or read or write a file (`r`,
+  `R`, `w`, `W`, `s///w`), and `-i` rewrites files. Options: `-n`, `-E`, `-r`, `-s`, `-u`, `-z`,
+  `-e`, `--expression`, `--quiet`, `--silent`, `--regexp-extended`, `--separate`,
+  `--null-data`, `--unbuffered`, `--posix`, `--debug` and `--`; one after the script or a file name
+  escalates, because `POSIXLY_CORRECT` or a comment can hide it from `sed`. A script is
+  `;`-separated commands `p`, `P`, `l`, `=`, `d`, `n`, `N`, `q` or `Q`, with no argument, each after
+  at most two addresses (a line number, `$`, `first~step` or `/regex/` with `I` or `M`; the second
+  may also be `+N` or `~N`) and an optional `!`. So `s`, `{}`, `y`, a custom regex delimiter
+  (`\%x%`) and a script word with an unquoted `*`, `?`, `[` or `{` escalate, even when harmless.
+  A regex ends at its first unescaped `/`, as in GNU `sed`. A script that starts with `/` is still
+  denied as an outside path (write `1,/x/p`, or put a space first). A glob among the file names is
+  not judged. A deny still denies.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

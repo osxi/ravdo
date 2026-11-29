@@ -35,6 +35,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   is no longer treated as having a block to remove, so `AGENTS.md` keeps its ravdo block and the
   link stays. Before, upgrade removed that block. A block already lost this way comes back on the
   next release upgrade or `upgrade --sync-agents`. No ravdo.toml key changed.
+- Workers: `worker approve` now escalates, instead of allowing, a word in which zsh may replace
+  `=name` with a command's path: an unquoted `=` first in a word (`git diff --output =ls`), also
+  after empty quotes (`""=ls`) or after `$^`, `$=` or `$~` (`$^''=ls`), or after an `=` or,
+  following one, a `:` (`A==ls`, `--output=x:=ls`; in arguments zsh does this with
+  `magicequalsubst`). So `grep a==b file` escalates too; quote it. This also applies under
+  configured allow rules. No new deny. No ravdo.toml key changed.
 - `upgrade` (also `--sync-agents`): in a project whose agents do not include claude, a
   `CLAUDE.md` without a ravdo begin marker is no longer refused for not being UTF-8; upgrade leaves
   its bytes as they are. A non-UTF-8 one that holds the marker, and a directory or unreadable file

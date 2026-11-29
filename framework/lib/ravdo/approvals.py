@@ -123,6 +123,10 @@ OTHER_SHELL = re.compile(
     # zsh: `{v} >out` names the redirect despite the blank, so the command does not get `{v}`
     r"|(?<![^ \t;&|()<>])\{\w+\}(?=[ \t]+[<>])"
 )
+WORD = re.compile(r"[^ \t;&|()<>]+")  # in a line whose quoted text is masked
+EMPTY_QUOTES = re.compile(r"""(?:""|'')*$""")  # they leave what follows at the start of its word
+# So may zsh's `$^`, `$=` and `$~`, quoted or not, which leave nothing when they name nothing.
+ZSH_FLAG = re.compile(r"\$[\^=~]")
 # The grep options that name no file; e takes a pattern and A, B, C, m take a number.
 GREP_SHORT = re.compile(r"^-[EFGHILPRZabchilnoqrsvwxz]*(?:([ABCem])(.*))?$", re.S)
 GREP_FLAGS = set(
@@ -540,6 +544,29 @@ def other_shell_redirect(command: str) -> str:
     return found[0] if found else ""
 
 
+def zsh_equals(command: str) -> str:
+    """The first word in which zsh may replace `=name` with the path of a command, else ''.
+
+    That takes an unquoted `=` with text after it which starts the word, also behind empty quotes
+    (`""=ls`), or, in an assignment and with the option `magicequalsubst` in any argument, follows
+    an unquoted `=` (`--output==ls`) or a later `:`, quoted or not (`A=x:=ls`). Any such `=` after
+    `$^`, `$=` or `$~` in its word counts, as zsh may drop all that precedes it (`$^''=ls`).
+    """
+    bare = scan(command)[0]
+    for word in WORD.finditer(bare):
+        first = word.start()
+        for n in range(first, word.end() - 1):
+            if bare[n] != "=":
+                continue
+            before = command[first:n]
+            quotes = EMPTY_QUOTES.search(before).start()  # where the empty quotes before it start
+            separated = "=" in bare[first:n] and before.rstrip("\"'").endswith(":")
+            leads = not quotes or ZSH_FLAG.search(before)  # `=` may come first in the word
+            if leads or bare[first + quotes - 1] == "=" or separated:
+                return command[first : word.end()]
+    return ""
+
+
 def tokenize(command: str) -> list[Word]:
     """The tokens of a shell line, each marked from how the line quotes it."""
     command = spaced(command)
@@ -667,6 +694,13 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
         reason = (
             f"another shell reads `{form}` differently from bash, so it may run other words or "
             "open another file"
+        )
+        return {"verdict": "escalate", "rule": "", "reason": reason}
+    word = zsh_equals(command)  # as above
+    if word:
+        reason = (
+            f"zsh may replace an `=name` in `{word}` with the path of a command, so it may run "
+            "other words or open another file"
         )
         return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))

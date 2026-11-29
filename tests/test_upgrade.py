@@ -11,7 +11,7 @@ import unittest
 
 import support
 from ravdo import cli
-from test_install import InstallTestCase
+from test_install import NOT_UTF8, InstallTestCase
 from test_telemetry_prices import fake_fetch
 
 MIGRATION = """VERSION = "0.1.1"
@@ -450,6 +450,49 @@ class SyncAgentsTest(UpgradeTestCase):
         target, old = self.install("codex")
         done = self.upgrade(target, "--from", str(old))
         self.assertIn("up to date", done.stdout)
+
+
+class NotUtf8UpgradeTest(UpgradeTestCase):
+    """A block file that is not UTF-8 stops upgrade before it writes (CORE-082)."""
+
+    def assert_refused(self, target, name, *args):
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Latin-1 file")
+        head = self.box.git(target, "rev-parse", "HEAD")
+        data = (target / name).read_bytes()
+        done = self.upgrade(target, *args, ok=False)
+        output = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 1, output)
+        self.assertNotIn("Traceback", output)
+        self.assertIn(f"not UTF-8: {name};", done.stderr)
+        self.assertEqual((target / name).read_bytes(), data)
+        self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_a_release_upgrade_names_the_file_and_leaves_the_tree_unchanged(self):
+        target = self.installed()
+        new = str(self.source("0.1.1"))
+        for name in ("AGENTS.md", "CLAUDE.md", ".gitignore"):
+            with self.subTest(name=name):
+                path = target / name
+                good = path.read_bytes()
+                path.write_bytes(good + NOT_UTF8)
+                self.assert_refused(target, name, "--from", new)
+                self.assertEqual(self.lock(target)["version"], "0.1.0")
+                path.write_bytes(good)
+                self.box.git(target, "commit", "-qam", "UTF-8 again")
+
+    def test_sync_agents_checks_the_claude_md_it_would_remove_the_block_from(self):
+        target = self.installed()
+        toml = target / "ravdo.toml"
+        text, count = re.subn(r"(?m)^agents = .*$", 'agents = ["codex"]', toml.read_text())
+        self.assertEqual(count, 1)
+        toml.write_text(text)
+        path = target / "CLAUDE.md"
+        path.write_bytes(path.read_bytes() + NOT_UTF8)
+        old = str(self.box.base / "src-0.1.0")
+        self.assert_refused(target, "CLAUDE.md", "--sync-agents", "--from", old)
+        self.assertTrue((target / ".ravdo" / "worker" / "claude-settings.json").is_file())
 
 
 class SelfModeTest(unittest.TestCase):

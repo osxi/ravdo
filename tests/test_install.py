@@ -14,6 +14,7 @@ from ravdo import init
 SOURCE_CLI = support.REPO / "framework" / "ravdo"
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
 SUBJECT = f"Install ravdo v{init.version()}"
+NOT_UTF8 = b"caf\xe9\n"  # Latin-1
 GITCONFIG = (
     "[user]\n\tname = ravdo test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n"
 )
@@ -257,6 +258,47 @@ class SafetyTest(InstallTestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("no-such-tracker", done.stderr)
         self.assertEqual(list(target.iterdir()), [])
+
+
+class NotUtf8BlockFileTest(InstallTestCase):
+    """A block file that is not UTF-8 is named before anything is written (CORE-082)."""
+
+    def assert_refused(self, done, *names):
+        output = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 1, output)
+        self.assertNotIn("Traceback", output)
+        self.assertIn(f"not UTF-8: {', '.join(names)};", done.stderr)
+
+    def test_init_names_the_file_and_leaves_the_repo_unchanged(self):
+        for name in ("AGENTS.md", "CLAUDE.md", ".gitignore"):
+            with self.subTest(name=name):
+                target = self.box.existing_repo(f"bad-{name.strip('.')}")
+                (target / name).write_bytes(NOT_UTF8)
+                self.box.git(target, "add", "-A")
+                self.box.git(target, "commit", "-q", "-m", "Latin-1 file")
+                head = self.box.git(target, "rev-parse", "HEAD")
+                before = sorted(p.name for p in target.iterdir())
+                self.assert_refused(self.box.install(target, "--yes"), name)
+                self.assertEqual(sorted(p.name for p in target.iterdir()), before)
+                self.assertEqual((target / name).read_bytes(), NOT_UTF8)
+                self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
+                self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_init_outside_a_repo_names_every_bad_file_and_creates_no_repo(self):
+        target = self.box.base / "plain"
+        target.mkdir()
+        for name in ("AGENTS.md", ".gitignore"):
+            (target / name).write_bytes(NOT_UTF8)
+        self.assert_refused(self.box.install(target, "--yes"), "AGENTS.md", ".gitignore")
+        self.assertEqual(sorted(p.name for p in target.iterdir()), [".gitignore", "AGENTS.md"])
+
+    def test_codex_only_ignores_a_claude_md_it_never_reads(self):
+        target = self.box.existing_repo()
+        (target / "CLAUDE.md").write_bytes(NOT_UTF8)
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Latin-1 file")
+        self.install_ok(target, "--agents", "codex")
+        self.assertEqual((target / "CLAUDE.md").read_bytes(), NOT_UTF8)
 
 
 class ConfigLockAndTasksTest(InstallTestCase):

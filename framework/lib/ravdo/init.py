@@ -19,6 +19,9 @@ AGENT_FILES = {
     "codex": ("worker/codex-worker.rules",),
 }
 
+# The block files that are read as UTF-8 text (.gitattributes is handled as bytes).
+TEXT_BLOCK_FILES = ("AGENTS.md", "CLAUDE.md", ".gitignore")
+
 
 def agent_files(agents: list[str]) -> set[str]:
     """The agent-specific files a project set up for `agents` has (entry files and worker files)."""
@@ -30,6 +33,28 @@ def skipped_framework_files(agents: list[str]) -> set[str]:
     wanted = agent_files(agents)
     every = agent_files(list(AGENT_FILES))
     return {rel for rel in every - wanted if rel.startswith("worker/")}
+
+
+def utf8_problem(root: Path, names: tuple[str, ...] | list[str] = TEXT_BLOCK_FILES) -> str:
+    """Why the blocks cannot be written: the files among `names` that are not UTF-8, or "".
+    init and upgrade ask before their first write."""
+    bad = []
+    for name in names:
+        path = root / name
+        if path.is_file():
+            try:
+                path.read_bytes().decode("utf-8")
+            except UnicodeDecodeError:
+                bad.append(name)
+    if not bad:
+        return ""
+    return f"not UTF-8: {', '.join(bad)}; save as UTF-8 and run again (nothing was written)"
+
+
+def init_block_files(agents: list[str]) -> list[str]:
+    """The block files apply_blocks reads: CLAUDE.md only when `agents` includes claude."""
+    wanted = agent_files(agents)
+    return [name for name in TEXT_BLOCK_FILES if name != "CLAUDE.md" or name in wanted]
 
 
 def version() -> str:
@@ -123,10 +148,14 @@ def init_self(root: Path) -> int:
             f'ravdo: write {config.CONFIG_NAME} with [ravdo] mode = "self" first', file=sys.stderr
         )
         return 1
+    cfg = config.load(root)
+    problem = utf8_problem(root, init_block_files(cfg.get("project", "agents")))
+    if problem:
+        print(f"ravdo: {problem}", file=sys.stderr)
+        return 1
     link = root / ".ravdo"
     if not link.is_symlink() and not link.exists():
         link.symlink_to("framework")
-    cfg = config.load(root)
     if not cfg.is_self:
         print('ravdo: ravdo.toml needs [ravdo] mode = "self" for init --self', file=sys.stderr)
         return 1

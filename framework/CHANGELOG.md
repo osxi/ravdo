@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `init` (also `init --self`) and `upgrade`: a block file that is not UTF-8 (`AGENTS.md`,
+  `CLAUDE.md` or `.gitignore`) is named before anything is written, and the command exits 1. Before,
+  it stopped with a traceback after writing part of the tree. `init` reads `CLAUDE.md` only when the
+  agents include claude; `upgrade` always checks it. No ravdo.toml key changed.
 - Check: the new optional key `check.changelog_guard` (`changelog_guard = false` in `[check]`)
   removes the built-in `changelog` step while `.gitattributes` keeps `merge=union` on
   `[project] changelog`. The default keeps the step. A value that is not `true` or `false` also

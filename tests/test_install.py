@@ -585,6 +585,7 @@ class FailedInitTest(InstallTestCase):
         self.assertFalse((target / "reports").exists())
         self.assertTrue((target / "hook.log").is_file())
 
+    @unittest.skipIf(os.geteuid() == 0, "root ignores the read-only directory the hook sets")
     def test_what_cannot_be_removed_is_named_and_the_first_error_still_reported(self):
         target = self.box.existing_repo()
         locked = target / "docs" / "process"

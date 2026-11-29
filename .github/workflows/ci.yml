@@ -2,7 +2,15 @@ name: CI
 
 on:
   push:
+    # Board and project-record commits run nothing the coordinator's local check --full has not
+    # already passed; skip them to save runner time.
+    paths-ignore: ["backlog/**", "docs/**"]
   pull_request:
+    paths-ignore: ["backlog/**", "docs/**"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -21,6 +29,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      # Self-hosted runners have no Node; the pinned Backlog.md CLI runs through npx.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
       - name: Install uv (runs the pinned ruff through uvx)
         run: python3 -m pip install uv==0.13.10
       - name: Unit tests, installation e2e, privacy scan and leak check

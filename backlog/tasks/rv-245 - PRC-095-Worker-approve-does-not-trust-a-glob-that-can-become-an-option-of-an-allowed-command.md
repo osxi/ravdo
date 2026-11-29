@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 01:10'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 03:02'
 labels:
   - P2
   - size-S
@@ -41,4 +41,6 @@ Follow-up from RV-231.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 3): claude sonnet high. After RV-249 (approvals.py). Escalate rather than hard-deny.
+
+2026-11-28 coordinator: run before RV-249 (zsh not yet installed). sed_risk() from RV-244 (CDR-0011, proposed) is the base; escalate only, so the result holds whatever the human decides.
 <!-- SECTION:NOTES:END -->

@@ -1,10 +1,11 @@
 ---
 id: RV-235
 title: '[CORE-083] Doctor probes the tool behind env assignments'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv235'
 created_date: '2026-11-28 18:13'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-29 01:11'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-214.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 4): codex gpt-6.1-sol medium.
+
+Launched rv235: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

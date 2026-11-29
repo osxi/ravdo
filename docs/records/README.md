@@ -208,3 +208,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0173: RV-249: worker approve escalates redirects another shell reads differently from bash](cir/0173-rv-249-worker-approve-escalates-redirects-another-shell-reads-differently-from-bash.md)
 - [CIR-0174: RV-267: upgrade keeps the AGENTS.md block when CLAUDE.md is the same file](cir/0174-rv-267-upgrade-keeps-the-agents-md-block-when-claude-md-is-the-same-file.md)
 - [CIR-0175: RV-264: Codex workers prompt before changelog acceptance](cir/0175-rv-264-codex-workers-prompt-before-changelog-acceptance.md)
+- [CIR-0176: RV-266: upgrade names the index repair after its commit](cir/0176-rv-266-upgrade-names-the-index-repair-after-its-commit.md)

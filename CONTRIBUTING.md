@@ -90,9 +90,9 @@ Both run `uvx ruff@<version>`, pinned in `ravdo.toml [commands]`; to move the pi
 `setup`, `format` and `lint` together (a test holds them equal). Consuming projects choose their own
 lint and format commands. A missing development tool does not make `doctor` fail.
 
-GitHub Actions runs the full check on Python 3.11–3.14. The configured test command is
-`python3 tests/run.py` (`[commands] test`): it runs the test modules in parallel and includes the
-installation e2e tests. `check --full` runs `[commands] test_full`, `python3 tests/run.py --full`,
+GitHub Actions runs the full check on Python 3.11 (the floor) and 3.14 (the newest). The
+configured test command is `python3 tests/run.py` (`[commands] test`): it runs the test modules in
+parallel and includes the installation e2e tests. `check --full` runs `[commands] test_full`, `python3 tests/run.py --full`,
 which also runs the slow tests. The check also runs the privacy scan and the repository leak gate.
 
 git merges `framework/CHANGELOG.md` with `merge=union`: a release that renames `## Unreleased`

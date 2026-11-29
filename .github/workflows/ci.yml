@@ -21,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        # The supported floor (3.11+, ADR 0003) and the newest release; breaks land at the ends.
+        python-version: ["3.11", "3.14"]
     steps:
       - uses: actions/checkout@v4
         with:

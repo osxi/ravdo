@@ -3,8 +3,9 @@ id: RV-245
 title: >-
   [PRC-095] Worker approve does not trust a glob that can become an option of an
   allowed command
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv245'
 created_date: '2026-11-29 01:10'
 updated_date: '2026-11-29 03:02'
 labels:
@@ -43,4 +44,6 @@ Follow-up from RV-231.
 Approved 2026-11-28 (batch 7 of 12, wave 3): claude sonnet high. After RV-249 (approvals.py). Escalate rather than hard-deny.
 
 2026-11-28 coordinator: run before RV-249 (zsh not yet installed). sed_risk() from RV-244 (CDR-0011, proposed) is the base; escalate only, so the result holds whatever the human decides.
+
+Launched rv245: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

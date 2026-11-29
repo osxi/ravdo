@@ -3,11 +3,11 @@ id: RV-263
 title: >-
   [PRC-108] A branch that changes the changelog acceptance record is flagged
   before merge
-status: In Progress
+status: Done
 assignee:
   - '@rv263'
 created_date: '2026-11-29 04:11'
-updated_date: '2026-11-29 20:25'
+updated_date: '2026-11-29 20:51'
 labels:
   - P2
   - size-S
@@ -26,16 +26,16 @@ Follow-up from RV-241.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `worker finish` stops and names `.ravdo-changelog.json` when the branch changes it and the coordinator has not said it was reviewed
+- [x] #1 `worker finish` stops and names `.ravdo-changelog.json` when the branch changes it and the coordinator has not said it was reviewed
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Approved 2026-11-29 (batch 8 of 12, wave 2): claude sonnet medium. Human decisio
 
 Launched rv263: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+worker finish stops before merging a branch that changes .ravdo-changelog.json until it gets --changelog-reviewed for that run. CIR-0177. Follow-up RV-272 (P3).
+<!-- SECTION:FINAL_SUMMARY:END -->

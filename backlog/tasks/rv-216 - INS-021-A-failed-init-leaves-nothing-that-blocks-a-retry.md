@@ -1,10 +1,11 @@
 ---
 id: RV-216
 title: '[INS-021] A failed init leaves nothing that blocks a retry'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv216'
 created_date: '2026-11-27 22:59'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-29 00:31'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-202.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 3): claude sonnet medium. After RV-234 (init).
+
+Launched rv216: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

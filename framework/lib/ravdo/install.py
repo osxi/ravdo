@@ -373,6 +373,9 @@ def install(target: Path, args: argparse.Namespace) -> int:
         preset = presets.choose(answers.stack, args.preset, target)
     except presets.PresetError as err:
         raise Refused(str(err)) from None
+    problem = init.utf8_problem(target, init.init_block_files(answers.agents))
+    if problem:
+        raise Refused(problem)
 
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:

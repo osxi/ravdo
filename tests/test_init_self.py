@@ -48,6 +48,16 @@ class InitSelfTest(unittest.TestCase):
             (root / "ravdo.toml").write_text('[project]\nname = "x"\n')
             self.assertEqual(init.init_self(root), 1)
 
+    def test_names_a_block_file_that_is_not_utf8_and_writes_nothing(self):
+        root = fake_repo()
+        (root / ".gitignore").write_bytes(b"caf\xe9\n")
+        before = sorted(p.name for p in root.iterdir())
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(self.init(root), 1)
+        self.assertIn("not UTF-8: .gitignore;", err.getvalue())
+        self.assertEqual(sorted(p.name for p in root.iterdir()), before)
+
     def test_init_self_flag_routes_to_self_mode(self):
         root = fake_repo()
         with contextlib.redirect_stdout(io.StringIO()):

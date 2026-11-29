@@ -895,6 +895,201 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_zsh_extended_glob_that_can_become_an_option_escalates(self):
+        # (line, the word the reason names); zsh 5.9 with `extendedglob` expanded each to a
+        # file or folder name that starts with `-` (RV-270).
+        for command, word in (
+            ("sed -n p ^x", "^x"),
+            ("sed -n p ^", "^"),
+            ("git add -^x", "-^x"),
+            ('sed -n p ""^x', "^x"),  # empty quotes leave `^` first
+            ("git add ^x", "^x"),
+            ("git log ^main", "^main"),  # a git revision zsh reads as a glob
+            ("wc -l notes.txt ^x", "^x"),
+            ("sed -n p a#-*", "a#-*"),  # `#` lets `a` occur no times
+            ("sed -n p .#-x", ".#-x"),
+            ("sed -n p %#?e*", "%#?e*"),
+            ("sed -n p 'a'#-*", "a#-*"),  # a quoted character repeats too
+            (r"sed -n p \a#-*", "a#-*"),
+            ('sed -n p ""a#-*', "a#-*"),
+            ("git add a#b#-x", "a#b#-x"),
+            ("git add -#x", "-#x"),
+            ("git log -S#x", "-S#x"),
+            ("git log --include=#*", "--include=#*"),  # no `=` at all: `--include`
+            ('git log --include=""#*', "--include=#*"),
+            ("git add --include~x=*", "--include~x=*"),  # `~x=*` is excluded: `--include`
+            ("git log --a#=x", "--a#=x"),
+            ("git diff a#-x/y", "a#-x/y"),
+            ("git diff ^s/x", "^s/x"),
+            ("grep x ^s/x", "^s/x"),  # a folder `--file=..` makes it a path
+            ("grep x a#-*/x", "a#-*/x"),
+            (".ravdo/ravdo records list ^x", "^x"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"`{word}`", out["reason"])
+                self.assertIn("can become an option", out["reason"])
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_glob_behind_a_parameter_zsh_drops_escalates(self):
+        # zsh 5.9, also without `extendedglob`: `$^`, `$=` and `$~` with nothing to name
+        # leave nothing, so the glob after them comes first.
+        for command in (
+            "sed -n p $=''*",
+            'git add "$~"*',
+            "wc -l $^''?e*",
+            "git add $=''[-]x",
+            "git add $=''^x",
+            'git add "$^"^x',
+            "git add $=''a#-*",
+            "grep x $=''*/x",
+            "grep x $^''^s/x",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("can become an option", out["reason"])
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_zsh_exclusion_that_leaves_an_outside_path_escalates(self):
+        # zsh 5.9 with `extendedglob` passes only what precedes `~`: `../x`, while the whole
+        # word reads as a path inside the worktree.
+        for command, left in (
+            ("cat ../x~/../demo-wt/y*", "../x"),
+            ("cat ../x~/../demo-wt/y#", "../x"),
+            ("cat ../x~/../demo-wt/^y", "../x"),
+            ("ls ../x~/../demo-wt/?", "../x"),
+            ("ls ../x~/../demo-wt/[y]", "../x"),
+            ("ls ../x~'/../demo-wt/y'*", "../x"),
+            ('ls ..""/x~/../demo-wt/y*', "../x"),
+            ("ls sub/../../x~/../demo-wt/y*", "sub/../../x"),
+            ("ls ../^q~/../demo-wt/y", "../^q"),
+            ("ls ../x~y~/../demo-wt/z*", "../x"),
+            ("cat notes.txt >../x~/../demo-wt/y*", "../x"),
+            ("cat < ../x~/../demo-wt/y*", "../x"),
+            ("grep x ../x~/../demo-wt/y#", "../x"),
+            ("git diff --output=../x~/../demo-wt/y*", "--output=../x"),
+            ("head -f../x~/../demo-wt/y*", "-f../x"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"`{left}`", out["reason"])
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_grep_pattern_zsh_may_expand_to_outside_files_escalates(self):
+        for command in (
+            "grep /etc/^x notes.txt",
+            "grep /etc/x# notes.txt",
+            "grep -e /etc/^x notes.txt",
+            "grep ../^x notes.txt",
+            "git status && grep -n /etc/^x notes.txt",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_zsh_extended_glob_beside_an_unchecked_grep_pattern_escalates(self):
+        for command in ("grep /etc/passwd ^x", "grep -e /etc/passwd a#-*"):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("can become an option", out["reason"])
+
+    def test_a_zsh_extended_glob_does_not_make_a_trusted_word(self):
+        # (line, what the reason says)
+        for command, why in (
+            ("sed -n 1,/^x/p notes.txt", "`sed` script"),
+            ("sed -n -e 1,/a#/p notes.txt", "`sed` script"),
+            (".ravdo/ravdo chang^x accept", "changelog"),
+            (".ravdo/ravdo changelog# accept", "changelog"),
+            ("env A=#* .ravdo/ravdo check", "`env`"),  # zsh also matches a file `Apt`
+            ('env A=""#* ls', "`env`"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(why, out["reason"])
+
+    def test_a_zsh_extended_glob_needing_parentheses_or_angles_escalates(self):
+        for command in (
+            "sed -n p (#i)-X",
+            "sed -n p x(#c0,1)",
+            "ls ..(#)",
+            "sed -n p (^x)",
+            "ls x<->",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+
+    def test_a_configured_rule_does_not_trust_a_zsh_extended_glob(self):
+        allow = ["python3 scripts/*", "rm"]
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+        self.assertEqual(verdict("python3 scripts/x.py src/^y", cfg)["verdict"], "allow")
+        for command in (
+            "python3 scripts/x.py ^y",
+            "python3 scripts/x.py a#-y",
+            "rm ^x",
+            "rm ../x~/../demo-wt/y*",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg)["verdict"], "escalate")
+
+    def test_a_zsh_extended_glob_never_softens_a_deny(self):
+        for command in (
+            "sed -n p ^x /etc/passwd",
+            "git add ^x; git push",
+            "env A=#* git push",
+            "cat ../x~/../demo-wt/y* /etc/passwd",
+            "grep /etc/^x notes.txt /etc/passwd",
+            "grep ^x/y /etc/passwd",
+            "sed -n p $=''* ../x",
+            ".ravdo/ravdo chang^x accept > /tmp/x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_text_zsh_cannot_turn_into_an_option_or_outside_path_stays_allowed(self):
+        for command in (
+            "git diff HEAD~1",  # `~` alone is no glob
+            "git diff HEAD^",  # a literal start: only names such as `HEAD2` can match
+            "git diff HEAD^^",
+            "git diff HEAD~1^",
+            "git log HEAD~2..HEAD^",
+            "git show HEAD^:notes.txt",
+            "git log v1.0..HEAD~1",
+            "git add x#",  # only names made of `x`
+            "git add x##",
+            "git add fix#12/notes.txt",
+            "git status # check",  # a first `#` repeats nothing
+            "sed -n p ./^x",
+            "wc -l src/^x",
+            "wc -l src/x~y*",
+            "git add src/a#-x",
+            "ls ^x",  # no option of `ls` or `cat` opens or writes a file
+            "cat a#-*",
+            "grep ^foo notes.txt",  # a file name holds no `/`
+            "grep -n x# notes.txt",
+            "cat src/../a~b",  # no glob: zsh keeps the whole word
+            "git add '^x'",
+            r"git add \^x",
+            "sed -n p 'a#-x'",
+            r"git add a\#-x",
+            "ls '../x~/../demo-wt/y*'",
+            "git log --include=*.py",
+            "git log --grep=^fix",
+            "git log --format=%h^",
+            "git commit -m 'fix #12 ^ ~'",
+            "grep '/etc/^x' notes.txt",
+            "sed -n '1,/^$/p' notes.txt",
+            "env A=x# .ravdo/ravdo check",
+            "A=#x .ravdo/ravdo check",  # zsh does not glob a bare assignment
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_path_attached_to_a_short_option_escalates(self):
         for command in (
             "grep -f/etc/passwd notes.txt",  # RV-258
@@ -1466,6 +1661,14 @@ class ApproveTest(Fixture):
 
     def test_a_zsh_command_path_argument_exits_3_and_sends_nothing(self):
         (self.root / "pane.txt").write_text(real_pane("git diff --output =ls"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("zsh", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_a_zsh_extended_glob_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("sed -n p ^x"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)

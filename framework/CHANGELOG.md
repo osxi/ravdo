@@ -4,6 +4,13 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a line that zsh can turn into an
+  option or an outside path through a glob: with `extendedglob`, `^` (`sed -n p ^x`,
+  `git log ^main`), `#` after a first character (`a#-*`), and `~` that leaves only the text before
+  it (`cat ../x~/../name*`); also without that option, a glob after `$^`, `$=` or `$~`
+  (`$=''*`). `HEAD~1`, `HEAD^` and `grep ^foo file` stay allowed; quote other such words
+  (`'^main'`). This also applies under configured allow rules. No new deny. No ravdo.toml key
+  changed.
 - `check` has a new `acceptance record` step, present when `.ravdo-changelog.json` exists: it
   fails on an entry that accepts a correction in a path that is no file in the project, for example
   after the file was deleted or moved, and names the path and versions: restore the file, or delete

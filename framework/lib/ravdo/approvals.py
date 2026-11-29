@@ -166,6 +166,18 @@ INTO_OPTION = re.compile(r"(?!--[^*?\[=]*=)(?:-[^*?\[]*)?[*?\[]")
 # The same start, literal `=` or not, before a `/`: its values can hold a path. A folder named
 # `--file=..` makes `*/x` and `--file=*/x` the option `--file=../x`.
 INTO_PATH = re.compile(r"(?:-[^*?\[/]*)?[*?\[][^/]*/")
+# A glob only zsh reads, with `extendedglob`: `^` (negation) and `#` (repetition). A `#` that
+# starts a word repeats nothing.
+ZSH_GLOB = re.compile(r"\^|(?<!^)#")
+# Every unquoted character that can make zsh read a word as a glob; `<` and `(` split the line.
+ZSH_WILD = re.compile(r"[*?\[^]|(?<!^)#")
+# The starts only zsh can expand into an option: `^` first, or a first character that `#` lets
+# occur no times (`a#-x` matches `-x`; `a##` keeps the `a`). So can a literal `-` before a glob.
+_ZSH_FIRST = r"\^|[^#/]#[^#/]"
+# A long option stays itself only when literal text and a `=` that no `#` follows come first:
+# `--x=#*` and `--x~y=*` both match a file named `--x`.
+ZSH_INTO_OPTION = re.compile(rf"(?!--[^*?\[^#~=]*=(?!#))(?:{_ZSH_FIRST}|-[^*?\[^#]*[*?\[^#])")
+ZSH_INTO_PATH = re.compile(rf"(?:{_ZSH_FIRST}|-[^*?\[^#/]*[*?\[^#])[^/]*/")  # as `INTO_PATH`
 # A short option, up to where a value attached to it can start at the latest: after the option
 # character, further letters and digits can be options too (`-rf/x` is `-r -f /x`).
 SHORT_CLUSTER = re.compile(r"-[^-][^\W_]*")
@@ -190,7 +202,9 @@ class Word(str):
     """A shell token. `globs`: bash may expand it into several file names. `operator`: it is
     unquoted shell syntax. `descriptor`: it is the number of the redirect that follows.
     `dotdot`: it holds an unquoted glob that can match `..`. `option`: it holds an unquoted glob
-    that can match a word starting with `-`. `option_path`: such a word can also hold a path."""
+    that bash or zsh can match to a word starting with `-`. `option_path`: such a word can also
+    hold a path. `zsh_glob`: it holds a glob only zsh reads (`^`, `#`). `cuts`: for a word zsh
+    reads as a glob, the text before each unquoted `~`, which zsh may pass instead of the word."""
 
     def __new__(
         cls,
@@ -201,10 +215,13 @@ class Word(str):
         dotdot: bool,
         option: bool,
         option_path: bool,
+        zsh_glob: bool,
+        cuts: tuple[str, ...],
     ):
         word = super().__new__(cls, text)
         word.globs, word.operator, word.descriptor = globs, operator, descriptor
         word.dotdot, word.option, word.option_path = dotdot, option, option_path
+        word.zsh_glob, word.cuts = zsh_glob, cuts
         return word
 
 
@@ -426,7 +443,7 @@ def sed_risk(words: list[Word]) -> str:
     if not scripts:
         return "`sed` has no script the policy can read"
     for script, word in scripts:
-        if word.globs or not SED_SCRIPT.fullmatch(script):
+        if word.globs or word.zsh_glob or not SED_SCRIPT.fullmatch(script):
             return (
                 f"the `sed` script `{script}` is not known to only print: it may run a command "
                 "or read or write a file"
@@ -443,9 +460,11 @@ def glob_risk(words: list[Word]) -> str:
         # `grep` writes and runs nothing, and a file such an option names without a `/` is in the
         # worktree. `judge()` checks the pattern that the option can turn into a file.
         if word.option_path or (word.option and command != "grep"):
+            zsh = word.zsh_glob or word.cuts or ZSH_FLAG.search(word)
+            shell = " in zsh" if zsh else ""
             return (
-                f"the glob `{word}` can become an option of `{command}`: a file or folder name "
-                "can choose what it writes, runs or reads"
+                f"the glob `{word}` can become an option of `{command}`{shell}: a file or folder "
+                "name can choose what it writes, runs or reads"
             )
     return ""
 
@@ -470,12 +489,26 @@ def attached_risk(command: str, words: list[Word], worktree: str) -> str:
     return ""
 
 
+def zsh_path_risk(command: str, words: list[Word], patterns: list[Word], worktree: str) -> str:
+    """'' when zsh cannot make a path outside the worktree that was not judged as one: from an
+    unchecked `grep` pattern, or from the part of a word before an exclusion `~`."""
+    for word in patterns:
+        if word.zsh_glob and outside(word, worktree):
+            return f"zsh with `extendedglob` can expand the pattern `{word}` to outside files"
+    for word in words:
+        for left in word.cuts:  # `../x~/../name*` reads as inside, yet zsh passes `../x`
+            why = outside(left, worktree) or attached_risk(command, [left], worktree)
+            if why:
+                return f"zsh may drop `~` and what follows in `{word}` and pass `{left}`: {why}"
+    return ""
+
+
 def changelog_risk(words: list[Word]) -> str:
     """'' unless this is a `ravdo changelog` command, or a glob can make it one: its `accept`
     pins a released section as it stands, which takes a review (RV-241)."""
     if words[0].rsplit("/", 1)[-1] != "ravdo" or len(words) < 2:
         return ""
-    if words[1] != "changelog" and not words[1].globs:
+    if words[1] != "changelog" and not (words[1].globs or words[1].zsh_glob):
         return ""
     return (
         f"`{words[0]} {words[1]}` can accept an edit of a released changelog section: "
@@ -518,9 +551,10 @@ def expansion(command: str) -> str:
 
 
 def mask_globs(command: str) -> str:
-    """`command` with each quoted or escaped `*`, `?`, `[` and `{` replaced by `_`."""
+    """`command` with each quoted or escaped `*`, `?`, `[`, `{`, `^`, `#` and `~` replaced by
+    `_`."""
     pairs = zip(command, scan(command)[0], strict=False)
-    return "".join("_" if masked == "_" and EXPANDS.match(char) else char for char, masked in pairs)
+    return "".join("_" if masked == "_" and char in "*?[{^#~" else char for char, masked in pairs)
 
 
 def live_globs(command: str) -> str:
@@ -597,18 +631,28 @@ def tokenize(command: str) -> list[Word]:
     marked = DESCRIPTOR.sub(lambda m: "^" if int(m[0]) < 2**31 else m[0], scan(command)[0])
     # The four lines lex alike: `_`, `^` and the text they replace are ordinary word text.
     lines = (command, live_globs(command), marked, mask_globs(command))
-    return [
-        Word(
-            text,
-            globs=bool(EXPANDS.search(live)),
-            operator=text == mark and set(mark) <= OPERATORS,
-            descriptor=mark == "^" and text.isdigit(),
-            dotdot=bool(DOTDOT.search(NOT_DOTDOT.sub("_", text) if text == mark else unquoted)),
-            option=bool(INTO_OPTION.match(unquoted)),
-            option_path=bool(INTO_PATH.match(unquoted)),
-        )
-        for text, live, mark, unquoted in zip(*map(lex, lines), strict=True)
-    ]
+    return [word(*forms) for forms in zip(*map(lex, lines), strict=True)]
+
+
+def word(text: str, live: str, mark: str, unquoted: str) -> Word:
+    """The token `text`, marked from its forms on the four lines that `tokenize()` lexes."""
+    flag = ZSH_FLAG.search(text)
+    # zsh may drop `$^`, `$=` or `$~` and all before it, so any later glob may come first.
+    dropped = bool(flag and ZSH_WILD.search(unquoted, flag.end()))
+    wild = ZSH_WILD.search(unquoted)
+    cuts = [text[: found.start()] for found in re.finditer("~", unquoted)] if wild else []
+    return Word(
+        text,
+        globs=bool(EXPANDS.search(live)),
+        operator=text == mark and set(mark) <= OPERATORS,
+        descriptor=mark == "^" and text.isdigit(),
+        dotdot=bool(DOTDOT.search(NOT_DOTDOT.sub("_", text) if text == mark else unquoted)),
+        option=dropped or bool(INTO_OPTION.match(unquoted) or ZSH_INTO_OPTION.match(unquoted)),
+        option_path=(dropped and "/" in text)
+        or bool(INTO_PATH.match(unquoted) or ZSH_INTO_PATH.match(unquoted)),
+        zsh_glob=bool(ZSH_GLOB.search(unquoted)),
+        cuts=tuple(cut for cut in cuts if cut),  # a `~` first in its word is a home folder
+    )
 
 
 def split(command: str) -> list[list[Word]] | None:
@@ -646,16 +690,21 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
             words.append(token)
     if skip:
         return "escalate", "", "a redirect has no target"
-    if words[:1] == ["env"]:
+    prefixed = words[:1] == ["env"]
+    if prefixed:
         words = words[1:]
         if words[:1] and words[0].startswith("-"):
             return "escalate", "", "env options are not judged"
-    env = []
+    env, unset = [], ""
     while words and ASSIGN.match(words[0]):
-        name, value = ASSIGN.match(words.pop(0)).groups()
+        assigned = words.pop(0)
+        name, value = ASSIGN.match(assigned).groups()
         if UNSAFE_ENV.match(name):
             return "escalate", "", f"environment variable {name} can change what runs"
         env.append(value)
+        # zsh globs the words of `env`, and `A=#*` also matches a file `Apt`, which `env` runs
+        if prefixed and assigned.zsh_glob and value.startswith("#"):
+            unset = f"zsh with `extendedglob` can expand `{assigned}` into what `env` runs"
     if not words:
         return "escalate", "", "no command"
     skipped = grep_patterns(words) if words[0] == "grep" else set()
@@ -679,6 +728,8 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
     risk = sed_risk(words) if words[0] == "sed" else ""
     risk = risk or changelog_risk(words) or glob_risk(words)
     risk = risk or attached_risk(words[0], arguments, worktree)  # all under any allow rule
+    patterns = [words[n] for n in sorted(skipped)]
+    risk = risk or unset or zsh_path_risk(words[0], [*words, *paths], patterns, worktree)
     if risk:
         return "escalate", "", risk
     for rule in settings_["allow"]:

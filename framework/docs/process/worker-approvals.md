@@ -130,7 +130,8 @@ Defaults, in `approvals.py`:
   stay allowed (`grep` has the pattern rule above), while `git add *`, `wc -l *` and
   `grep -r TODO */` need `--once`. Starting the word with literal text (`./*`, `src/*.py`) avoids
   this rule. The check is looser than the commands: where the word stands, even after `--`, is not
-  judged, and a configured rule such as `python3 scripts/*` is narrowed too. A deny still denies.
+  judged, and a configured rule such as `python3 scripts/*` is narrowed too. zsh's globs count as
+  well (last rule below). A deny still denies.
 - **escalate, built in**: a path attached to a short option that can be outside the worktree, under
   any allow rule (`grep -f/etc/passwd`, `git commit -F../x`, in a cluster `grep -rf/x`). It concerns
   a word that starts with one `-`. The policy does not judge which options take a value, so the value
@@ -180,8 +181,33 @@ Defaults, in `approvals.py`:
 
   Quote the `=` to pass it as text (`'=ls'`, `\=ls`). A lone `=`, `--output=ls` and `x:=ls` stay
   allowed. The check is looser than zsh: it also escalates `grep a==b notes.txt`, which zsh keeps
-  without that option, and `=""`. Other uses of `$^`, `$=` and `$~` are not judged: zsh can expand
-  `$=HOME` to the home folder, and such a line can still be allowed. A deny still denies.
+  without that option, and `=""`. Other uses of `$^`, `$=` and `$~` are judged only before a glob
+  (next rule): zsh can expand `$=HOME` to the home folder and `$=''-i` to `-i`, and such a line can
+  still be allowed. A deny still denies.
+- **escalate, built in**: a line that would otherwise be allowed but that a zsh glob can turn into
+  an option or an outside path, because a worker's commands are not known to run in bash, or in zsh
+  without `extendedglob`. With that option `sed -n p ^x` expands to every name but `x`, so a file
+  named `-e1e id` runs `id`.
+
+  | Where | What zsh does | Escalates |
+  | --- | --- | --- |
+  | `^` first in a word, or after a leading `-` (`^x`, `^main`, `-^x`) | matches any other name | as an option glob (above) |
+  | `#` after a first character, with more text (`a#-*`, `.#-x`, `'a'#-*`) | that character may occur no times | as an option glob |
+  | a long option with `^`, `#` or `~` before its `=`, or `#` right after it (`--x=#*`, `--x~y=*`) | can match plain `--x` | as an option glob |
+  | those starts before the first `/` (`^s/x`, `a#-x/y`) | a folder `--file=..` gives `--file=../x` | as an option glob before `/`, `grep` too |
+  | a glob after `$^`, `$=` or `$~` (`$=''*`), also without `extendedglob` | drops them, so the glob can come first | as an option glob |
+  | `~` after other text in a word with `*`, `?`, `[`, `^` or `#` (`../x~/../name*`) | can pass only what precedes `~`: `../x` | any command, redirects too, when that part is outside the worktree |
+  | a `grep` pattern with `^` or `#` (`grep /etc/^x f`) | expands it to file names | when, read as a path, it is outside the worktree |
+  | a `sed` script, or the word after `ravdo`, with `^` or `#` | replaces it with file names | as in the `sed` and `changelog` rules |
+  | `env NAME=#...` | the `=` may occur no times, giving `env` another word | always |
+
+  Quote the word (`'^main'`) or, for a path, start it with literal text (`./^x`, `src/^x`). A `~`
+  alone is no glob, and a literal first character that stays cannot start an option, so `HEAD~1`,
+  `HEAD^`, `HEAD~2..HEAD^`, `HEAD^:x`, `x#`, `--grep=^fix` and `grep ^foo notes.txt` stay allowed.
+  zsh can still replace `HEAD^` with names in the worktree that start with `HEAD`, and a redirect
+  such as `>^x` writes every file it matches. Parenthesized forms (`(#i)x`) and `<->` already
+  escalate. The check is looser than zsh: `git log -S#x` and `git commit -m C#sharp` escalate. A
+  deny still denies, and no line is newly denied.
 
 The guidance sent with a refusal names the command (or, when none was parsed, calls it an
 unrecognized prompt) and the reason, and tells the worker to stay in the worktree, use

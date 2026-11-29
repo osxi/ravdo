@@ -7,6 +7,7 @@ Each function takes the config and doctor's `line(ok, text, required)` printer w
 
 import difflib
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -111,23 +112,24 @@ def config_key_lines(cfg: config.Config, line) -> None:
 
 
 def command_tool(command: str) -> str | None:
-    """Find the leading tool, looking through a simple `env NAME=value ...` prefix."""
+    """Find the leading tool through simple assignments, with or without `env`."""
     words = command.split()
     if not words:
         return None
     first = words[0]
-    if first != "env":
+    assignment = r"[A-Za-z_][A-Za-z_0-9]*="
+    if first != "env" and not re.match(assignment, first):
         return first
     try:
         words = shlex.split(command)
     except ValueError:
         return first  # Keep malformed shell text from crashing doctor.
-    for word in words[1:]:
-        if word.startswith("-"):
+    for word in words[1:] if first == "env" else words:
+        if first == "env" and word.startswith("-"):
             return first  # Options need their own parsing; only assignments are unwrapped.
-        if "=" not in word:
+        if not ("=" in word if first == "env" else re.match(assignment, word)):
             return word
-    return first  # With no wrapped command, env itself is the tool.
+    return first if first == "env" else None  # Bare assignments alone have no tool.
 
 
 def tool_lines(cfg: config.Config) -> None:

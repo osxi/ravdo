@@ -29,6 +29,9 @@ fails until someone deletes it (RV-243). An entry for a version without a sectio
 (RV-252); where a line names that version as a hidden or malformed heading would, the line is
 reported instead, with no advice to delete the entry. For a file given to the script, `ravdo
 changelog accept <version> --file <changelog>` records the hash (RV-242).
+
+`ravdo check` also has an `acceptance record` step, whatever the settings for the `changelog` step
+are: an entry whose path from the project root is no file in the project fails it (RV-257).
 """
 
 import hashlib
@@ -242,6 +245,32 @@ def leftover_entries(
                 "is gone"
             )
     return out
+
+
+def record_step(root: Path) -> int:
+    """The `check` step for root/RECORD itself: every path that accepts a version is a file in
+    the project. It reads no changelog, so no changelog setting turns it off."""
+    from . import gitattributes  # here: run as a script, this file has no package
+
+    try:
+        accepted = records(root)
+    except ValueError as err:
+        print(f"changelog check: cannot use {RECORD} ({err}); fix or restore it")
+        return 1
+    failed = 0
+    for path, versions in accepted.items():
+        name = gitattributes.normalize(path)  # None: absolute, with "..", or no file path
+        # os.path.isfile is False, not an error, for a path the system cannot look up.
+        if not versions or (name and os.path.isfile(root / name)):
+            continue
+        sections = ", ".join(f"'## {version}'" for version in versions)
+        print(
+            f"changelog check: no file in the project at {path}, but {RECORD} still accepts a "
+            f"correction of {sections} in it; restore the file, or, if it was removed or moved "
+            f'on purpose, delete "{path}" there and commit the record'
+        )
+        failed = 1
+    return failed
 
 
 def new_lines(body: list[tuple[int, str]], released: list[str]) -> list[tuple[int, str]]:

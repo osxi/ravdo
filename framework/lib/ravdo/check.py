@@ -57,6 +57,8 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     guarded = cfg.get("check", "changelog_guard", default=True)  # false keeps the union rule
     if changelog != "" and guarded is not False:  # "" opts out of the union rule and the guard
         steps.append(("changelog", lambda: changelog_check.guard(root, changelog, guarded)))
+    if (root / changelog_check.RECORD).exists():  # judged whatever the two settings above say
+        steps.append(("acceptance record", lambda: changelog_check.record_step(root)))
     if cfg.get("licensing", "check"):
         steps.append(("licensing", lambda: licensing.main(root, cfg.get("licensing"))))
     if cfg.get("project", "spelling") == "en-US":

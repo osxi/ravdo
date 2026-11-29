@@ -1054,6 +1054,31 @@ class InstalledProjectTest(InstallTestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.check(0)
 
+    def test_an_entry_for_a_deleted_file_fails_check_with_or_without_the_guard(self):
+        self.project()
+        released = SEED.replace("## Unreleased", "## 0.2.0")
+        self.write("docs/OTHER.md", released)
+        self.box.git(self.target, "add", "docs/OTHER.md")
+        self.box.git(self.target, "commit", "-q", "-m", "Release")
+        self.box.git(self.target, "tag", "v0.2.0")
+        self.write("docs/OTHER.md", released.replace("Existing entry.", "Corrected entry."))
+        done = self.box.ravdo(
+            self.target, "changelog", "accept", "0.2.0", "--file", "docs/OTHER.md"
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.check(0)
+        (self.target / "docs" / "OTHER.md").unlink()
+        toml = self.target / "ravdo.toml"
+        text = toml.read_text(encoding="utf-8")
+        for settings in ("", "\n[check]\nchangelog_guard = false\n"):
+            with self.subTest(settings=settings):
+                toml.write_text(text + settings, encoding="utf-8")
+                out = self.check(1)
+                self.assertIn("no file in the project at docs/OTHER.md", out)
+                self.assertIn("FAILED: acceptance record", out)
+        self.write(RECORD, "{}\n")  # as the message says: delete the path's entry
+        self.check(0)
+
     def test_a_new_project_without_a_changelog_passes(self):
         self.project()
         self.assertIn("no file at CHANGELOG.md; nothing to check", self.check(0))
@@ -1073,6 +1098,108 @@ class InstalledProjectTest(InstallTestCase):
         self.assertNotIn("== changelog", self.check(0))
         attr = self.box.git(self.target, "check-attr", "merge", "--", "CHANGELOG.md")
         self.assertEqual(attr.strip(), "CHANGELOG.md: merge: union")
+
+
+class MissingFileEntryTest(unittest.TestCase):
+    """The `acceptance record` step of `check` names a record entry whose file is missing from
+    the project, whatever the changelog settings are (RV-257)."""
+
+    STEP = "acceptance record"
+    SETTINGS = (
+        {},
+        {"check": {"changelog_guard": False}},
+        {"project": {"changelog": ""}},
+        {"project": {"changelog": "docs/NEWS.md"}},
+    )
+
+    def setUp(self):
+        self.root = support.mkdtemp() / "project"
+        (self.root / "docs").mkdir(parents=True)
+        (self.root / CHANGELOG).parent.mkdir(exist_ok=True)
+        (self.root / CHANGELOG).write_text(SEED, encoding="utf-8")
+        self.record = self.root / RECORD
+
+    def steps(self, settings: dict) -> dict:
+        data = config.merge(config.DEFAULTS, settings)
+        return dict(check.quick_steps(config.Config(self.root, data)))
+
+    def run_step(self, data, settings: dict | None = None) -> tuple[int, str]:
+        self.record.write_text(json.dumps(data), encoding="utf-8")
+        steps = self.steps(settings or {})
+        self.assertIn(self.STEP, steps)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = steps[self.STEP]()
+        return rc, out.getvalue()
+
+    def missing(self, path: str, sections: str = "'## 0.2.0'") -> str:
+        return (
+            f"changelog check: no file in the project at {path}, but {RECORD} still accepts a "
+            f"correction of {sections} in it; restore the file, or, if it was removed or moved "
+            f'on purpose, delete "{path}" there and commit the record'
+        )
+
+    def test_an_entry_for_a_missing_file_fails_whatever_the_changelog_settings_are(self):
+        for settings in self.SETTINGS:
+            with self.subTest(settings=settings):
+                rc, out = self.run_step({"docs/GONE.md": {"0.2.0": "sha256:x"}}, settings)
+                self.assertEqual(rc, 1, out)
+                self.assertIn(self.missing("docs/GONE.md"), out)
+
+    def test_each_missing_file_is_named_once_with_its_versions(self):
+        entry = {"0.2.0": "sha256:x"}
+        data = {
+            CHANGELOG: entry,
+            "GONE.md": {"0.2.0": "sha256:x", "0.1.0": "sha256:y"},
+            "docs/GONE.md": entry,
+        }
+        rc, out = self.run_step(data)
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(
+            out.splitlines(),
+            [self.missing("GONE.md", "'## 0.2.0', '## 0.1.0'"), self.missing("docs/GONE.md")],
+        )
+
+    def test_entries_for_files_in_the_project_pass_silently(self):
+        (self.root / "docs" / "OTHER.md").write_text(SEED, encoding="utf-8")
+        for path in (CHANGELOG, f"./{CHANGELOG}", "docs/OTHER.md"):
+            with self.subTest(path=path):
+                self.assertEqual(self.run_step({path: {"0.2.0": "sha256:x"}}), (0, ""))
+
+    def test_a_path_that_is_no_file_in_the_project_fails(self):
+        outside = self.root.parent / "NEWS.md"
+        outside.write_text(SEED, encoding="utf-8")
+        for path in ("../NEWS.md", str(outside), "docs", "", f"{CHANGELOG}/x", "x" * 5000):
+            with self.subTest(path=path[:60]):
+                rc, out = self.run_step({path: {"0.2.0": "sha256:x"}})
+                self.assertEqual(rc, 1, out)
+                self.assertIn(self.missing(path), out)
+
+    def test_a_table_that_accepts_nothing_passes(self):
+        for data in ({}, {"docs/GONE.md": {}}):
+            with self.subTest(data=data):
+                self.assertEqual(self.run_step(data), (0, ""))
+
+    def test_a_record_that_cannot_be_used_fails(self):
+        for label, content in (("conflict markers", "<<<<<<< ours\n{}\n"), ("a list", "[]\n")):
+            with self.subTest(label):
+                self.record.write_text(content, encoding="utf-8")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    rc = self.steps({"check": {"changelog_guard": False}})[self.STEP]()
+                self.assertEqual(rc, 1, out.getvalue())
+                self.assertIn(f"cannot use {RECORD}", out.getvalue())
+        self.record.unlink()
+        self.record.mkdir()
+        self.assertIn(self.STEP, self.steps({}))
+
+    def test_the_step_follows_the_changelog_step_and_only_a_record_adds_it(self):
+        for settings in self.SETTINGS:
+            with self.subTest(settings=settings):
+                self.assertNotIn(self.STEP, self.steps(settings))
+        self.record.write_text("{}\n", encoding="utf-8")
+        names = list(self.steps({}))
+        self.assertEqual(names.index(self.STEP), names.index("changelog") + 1)
 
 
 class ConfiguredValueTest(unittest.TestCase):

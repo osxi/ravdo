@@ -59,7 +59,8 @@ such a block and the changelog file in tag `v<version>` or `<version>` has that 
 or not: remove the stray marker. An example inside a block passes when it names a version with no
 tag, or one that also has a visible heading.
 
-A missing file passes; a file that cannot be read as UTF-8 fails.
+A missing file passes this step (an accepted correction in it fails `acceptance record`, below); a
+file that cannot be read as UTF-8 fails.
 `changelog = ""` removes the step and, at the next `upgrade --sync-agents` or release upgrade, the
 union rule.
 
@@ -105,8 +106,16 @@ the entry and commit the file. Where a line still names the version as its headi
 code fence or comment, or malformed, such as `##1.2.0` or `### 1.2.0`), the step names that line
 instead and does not advise deleting the entry: make it a `## 1.2.0` heading, or reword it if the
 section is gone (for a hidden heading of a tagged release, the message above about the stray marker
-is the one shown). Entries filed under another changelog path are judged only by a job for that
-path.
+is the one shown). The sections of entries filed under another changelog path are judged only by a
+job for that path.
+
+An entry for a file that is gone fails `check` in its own step, `acceptance record`. The step runs
+whenever `.ravdo-changelog.json` exists, also with `changelog_guard = false` or `changelog = ""`,
+and needs no job for the file. It takes each path from the project root and names every one that
+accepts a version but is no file in the project: a deleted or moved file, a directory, or a path
+that is absolute or has `..` in it. Restore the file, or, if it was removed or moved on purpose,
+delete that path's entry and commit the record. A path with no version under it passes. The step
+reads no changelog: it does not compare sections, and it also fails on a record file it cannot use.
 
 The command accepts the whole section as it stands: read every line it prints, so that no late
 entry goes in with the correction. It is meant to run after the review, not to quiet a failing

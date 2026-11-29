@@ -4,6 +4,7 @@ title: '[PRC-091] A worker cannot accept a released changelog section unprompted
 status: To Do
 assignee: []
 created_date: '2026-11-29 01:04'
+updated_date: '2026-11-29 02:13'
 labels:
   - P2
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-228.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch 7 of 12, wave 4): claude sonnet medium. After RV-245 (approvals.py, worker settings). Escalate rather than hard-deny.
+<!-- SECTION:NOTES:END -->

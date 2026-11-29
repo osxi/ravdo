@@ -4,6 +4,7 @@ title: '[PRC-093] A stale acceptance does not stay usable'
 status: To Do
 assignee: []
 created_date: '2026-11-29 01:04'
+updated_date: '2026-11-29 02:13'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-228.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch 7 of 12, wave 2): claude sonnet medium. After RV-240 (changelog guard).
+<!-- SECTION:NOTES:END -->

@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 02:00'
+updated_date: '2026-11-29 02:13'
 labels:
   - P1
   - size-S
@@ -36,3 +37,9 @@ Follow-up from RV-232.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch 7 of 12, wave 2): claude sonnet high. After RV-244 (approvals.py). CDR-0010 accepted 2026-11-28. Real zsh: the human installs zsh before this wave; check the multi-digit descriptor reading in it.
+<!-- SECTION:NOTES:END -->

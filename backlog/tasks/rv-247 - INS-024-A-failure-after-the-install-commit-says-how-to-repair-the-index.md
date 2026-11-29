@@ -4,6 +4,7 @@ title: '[INS-024] A failure after the install commit says how to repair the inde
 status: To Do
 assignee: []
 created_date: '2026-11-29 01:10'
+updated_date: '2026-11-29 02:13'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-216.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-28 (batch 7 of 12, wave 2): claude sonnet medium. After RV-246 (install.py).
+<!-- SECTION:NOTES:END -->

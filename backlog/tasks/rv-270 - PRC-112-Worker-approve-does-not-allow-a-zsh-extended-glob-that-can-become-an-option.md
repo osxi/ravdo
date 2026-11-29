@@ -3,10 +3,11 @@ id: RV-270
 title: >-
   [PRC-112] Worker approve does not allow a zsh extended glob that can become an
   option
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv270'
 created_date: '2026-11-29 05:27'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 22:17'
 labels:
   - P2
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-249.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 3): claude sonnet high. After RV-258 (approvals.py). Escalate rather than hard-deny. Workers cannot be assumed not to run zsh with extendedglob. Check in real zsh. Extends CDR-0012.
+
+Launched rv270: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

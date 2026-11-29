@@ -534,10 +534,58 @@ class AcceptTest(ChangelogJobCase):
         proc = self.run_job()
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
-    def test_restoring_the_released_text_passes(self):
+    def stale(self, version: str = "0.2.0") -> str:
+        return f"'## {version}' has no line that tag v{version} lacks, but {RECORD} still accepts"
+
+    def test_restoring_the_released_text_reports_the_old_record_entry(self):
         self.corrected()
         self.accept()
+        out = self.assert_job(
+            self.RELEASED, 1, self.stale(), f'delete "0.2.0" under "{CHANGELOG}"', "commit"
+        )
+        self.assertNotIn("A tagged release does not change", out)
+        self.assertNotIn("headings are ok", out)
+        self.record.write_text(f'{{"{CHANGELOG}": {{}}}}\n', encoding="utf-8")
         self.assert_job(self.RELEASED, 0, "no new lines in 1 tagged release section")
+        self.assert_job(self.CORRECTED, 1, "1 line in '## 0.2.0' is not in tag v0.2.0")
+
+    def test_an_entry_for_a_section_that_only_lost_lines_is_reported(self):
+        self.corrected()
+        self.accept()
+        for label, text in (
+            ("one line gone", self.CORRECTED.replace("- 3rd.\n", "")),
+            ("all lines gone", self.CORRECTED.replace("- Second.\n- 3rd.\n", "")),
+        ):
+            with self.subTest(label):
+                self.assert_job(text, 1, self.stale())
+
+    def test_an_old_entry_leaves_the_other_sections_acceptance_alone(self):
+        self.release(self.RELEASED, "v0.2.0")
+        must(self.root, "tag", "v0.1.0")
+        both = self.CORRECTED.replace("First.", "1st.")
+        self.log.write_text(both, encoding="utf-8")
+        self.accept()
+        self.accept("0.1.0")
+        restored = self.RELEASED.replace("First.", "1st.")
+        out = self.assert_job(
+            restored, 1, self.stale(), f"'## 0.1.0' matches the hash accepted in {RECORD}"
+        )
+        self.assertNotIn(self.stale("0.1.0"), out)
+
+    def test_an_old_entry_waits_until_the_headings_pass(self):
+        # A stray heading can cut a section short, so it only seems to match its tag.
+        self.corrected()
+        self.accept()
+        cut = self.CORRECTED.replace("- 3rd.", "## Unreleased\n- 3rd.")
+        out = self.assert_job(cut, 1, "no blank line above")
+        self.assertNotIn("still accepts", out)
+
+    def test_an_entry_for_a_section_that_cannot_be_compared_is_not_reported(self):
+        self.corrected()
+        self.accept()
+        must(self.root, "tag", "-d", "v0.2.0")  # as in a clone without tags
+        out = self.assert_job(self.RELEASED, 0, "headings are ok")
+        self.assertNotIn("still accepts", out)
 
     def test_the_acceptance_covers_only_the_named_section(self):
         self.release(self.RELEASED, "v0.2.0")

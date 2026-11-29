@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: the `changelog` step now fails when `.ravdo-changelog.json` still has an entry for a
+  released section with no line that its tag lacks, for example after the released text came back;
+  before, it passed, and the old correction could return unnoticed. Delete that version's entry and
+  commit the file. A project that already has such an entry fails until then. No ravdo.toml key
+  changed.
 - Check: the `changelog` step now fails when a tagged release heading is hidden in a code fence or
   HTML comment, as two stray markers around it do; before, that section was not compared with its
   tag and nothing said so. It fails when no `## <version>` line of the version is outside a block

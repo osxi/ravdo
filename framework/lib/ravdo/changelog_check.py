@@ -23,7 +23,9 @@ section no tag holds is not compared, and nothing is ever moved.
 
 A reviewed correction of a released section is the exception (RV-228): `ravdo changelog accept`
 records the section's hash in .ravdo-changelog.json in the project root (the current directory
-when run as a script), and the section passes while it matches that hash.
+when run as a script), and the section passes while it matches that hash. Once the section has no
+line the tag lacks, that entry excuses nothing but would let the same correction back in, so it
+fails until someone deletes it (RV-243).
 """
 
 import hashlib
@@ -215,11 +217,11 @@ def records(root: Path) -> dict[str, dict[str, str]]:
 
 def release_problems(
     file: Path, text: str, accepted: dict[str, str]
-) -> tuple[list[tuple[int, str]], int, list[str], str | None]:
+) -> tuple[list[tuple[int, str]], int, list[str], list[tuple[str, str]], str | None]:
     """Compare each version section with its release tag: (problems, sections compared, versions
-    that pass on their `accepted` hash, the version of the first (newest) section when no tag
-    holds it)."""
-    out, compared, excused, unguarded = [], 0, [], None
+    that pass on their `accepted` hash, (version, tag) of each section with an `accepted` hash but
+    no new line, the version of the first (newest) section when no tag holds it)."""
+    out, compared, excused, stale, unguarded = [], 0, [], [], None
     for i, (version, body) in enumerate(releases(text).items()):
         baseline = tagged_section(file, version)
         if baseline is None:
@@ -232,6 +234,8 @@ def release_problems(
             excused.append(version)
             continue
         compared += 1
+        if not new and version in accepted:
+            stale.append((version, tag))
         if new:
             count = "1 line" if len(new) == 1 else f"{len(new)} lines"
             verb = "is" if len(new) == 1 else "are"
@@ -240,7 +244,7 @@ def release_problems(
             if version in accepted:
                 message = f"'## {version}' changed after it was accepted in {RECORD}"
                 out.append((new[0][0], message))
-    return out, compared, excused, unguarded
+    return out, compared, excused, stale, unguarded
 
 
 def main(argv: list[str]) -> int:
@@ -288,7 +292,9 @@ def report(root: Path, file: Path, path: str, name: str) -> int:
     except ValueError as err:
         accepted, unusable = {}, str(err)
     headings = problems(text)
-    added, compared, excused, unguarded = release_problems(file.resolve(), text, accepted)
+    added, compared, excused, stale, unguarded = release_problems(file.resolve(), text, accepted)
+    if headings:
+        stale = []  # a stray heading can cut a section short, so it only seems to match
     hidden = hidden_releases(file.resolve(), text)
     for n, message in sorted(headings + added + hidden):
         print(f"changelog check: {path}:{n}: {message}")
@@ -309,12 +315,18 @@ def report(root: Path, file: Path, path: str, name: str) -> int:
         print(f"changelog check: cannot use {RECORD} ({unusable}); fix or restore it")
     for version in excused:
         print(f"changelog check: '## {version}' matches the hash accepted in {RECORD}")
+    for version, tag in stale:
+        print(
+            f"changelog check: '## {version}' has no line that tag {tag} lacks, but {RECORD} "
+            "still accepts a correction of it, which could return unnoticed; delete "
+            f'"{version}" under "{name}" there and commit the file'
+        )
     if unguarded:
         print(
             f"changelog check: note: no tag v{unguarded} or {unguarded} holds '## {unguarded}', "
             "so entries added to it are not detected; tag the release"
         )
-    if headings or added or hidden or unusable:
+    if headings or added or hidden or unusable or stale:
         return 1
     if compared:
         noun = "section" if compared == 1 else "sections"

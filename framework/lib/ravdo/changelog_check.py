@@ -25,8 +25,10 @@ A reviewed correction of a released section is the exception (RV-228): `ravdo ch
 records the section's hash in .ravdo-changelog.json in the project root (the current directory
 when run as a script), and the section passes while it matches that hash. Once the section has no
 line the tag lacks, that entry excuses nothing but would let the same correction back in, so it
-fails until someone deletes it (RV-243). For a file given to the script, `ravdo changelog accept
-<version> --file <changelog>` records the hash (RV-242).
+fails until someone deletes it (RV-243). An entry for a version without a section fails too
+(RV-252); where a line names that version as a hidden or malformed heading would, the line is
+reported instead, with no advice to delete the entry. For a file given to the script, `ravdo
+changelog accept <version> --file <changelog>` records the hash (RV-242).
 """
 
 import hashlib
@@ -45,6 +47,10 @@ VERSION = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)
 # A fence or comment opener, with what precedes it on the line: indent, maybe a list marker.
 OPENER = re.compile(r"^( {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(```+(?=[^`]*$)|~~~+|<!--)")
 CLOSER = re.compile(r"^(\s*)(```+|~~~+)\s*$")
+# A `#` heading of any shape, also quoted, in a list or after a marker; `#12` is not one.
+HASH = re.compile(r"^(?:[ \t>]|<!--|```+|~~~+|(?:[-*+]|\d{1,9}[.)])[ \t])*(?:##|#(?!\d))")
+UNDERLINE = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")  # makes the line above it a heading
+GLUED_DATE = re.compile(r"-\d{4}-\d\d-\d\d")
 RECORD = ".ravdo-changelog.json"  # {changelog path: {version: hash}}, tracked by the project
 ACCEPT = ".ravdo/ravdo changelog accept <version>"
 
@@ -183,6 +189,57 @@ def hidden_releases(file: Path, text: str) -> list[tuple[int, str]]:
     return out
 
 
+def unread_heading(lines: list[str], version: str) -> int | None:
+    """Number of the first line that names `version` as its heading would, hidden or malformed.
+    An entry or a link reference that only mentions it, and another version's heading, do not."""
+    # Not part of a longer version: 10.2.0, 0.2.0.1 and 0.2.0-rc.1 do not name 0.2.0.
+    token = rf"(?<![0-9A-Za-z.])[vV]?{re.escape(version)}(?!\.?\d|-?[A-Za-z])"
+    named = re.compile(token)
+    # The heading text without its `##`: [0.2.0] - date, **0.2.0**.
+    bare = re.compile(rf"^[ \t>]*[\[*_]*{token}[\]*_]*[ \t]*(?:[-(\u2013\u2014].*)?$")
+    for n, line in enumerate(lines, 1):
+        read = VERSION.match(line)
+        if read:
+            # `## 0.2.0-2026-01-02` reads as a pre-release, but is 0.2.0 with its date glued on.
+            if read[1] == version or GLUED_DATE.fullmatch(read[1].removeprefix(version)):
+                return n
+        elif named.search(line) and (
+            HASH.match(line) or bare.match(line) or (n < len(lines) and UNDERLINE.match(lines[n]))
+        ):
+            return n
+    return None
+
+
+def leftover_entries(
+    text: str, accepted: dict[str, str], hidden: list[tuple[int, str]], path: str, name: str
+) -> list[str]:
+    """A message for each `accepted` version that has no section in `text`, unless `hidden`
+    (from hidden_releases()) already reports its heading."""
+    lines = text.splitlines()
+    sections = releases(text)
+    reported = {VERSION.match(lines[n - 1])[1] for n, _ in hidden}
+    out = []
+    for version in accepted:
+        if version in sections:
+            continue
+        # A key that does not start with a digit matches no section, whatever the file says.
+        n = unread_heading(lines, version) if version[:1].isdigit() else None
+        if n is None:
+            out.append(
+                f"{path} has no '## {version}' section, but {RECORD} still accepts a correction "
+                "of it; restore the section, or, if it was removed on purpose, delete "
+                f'"{version}" under "{name}" there and commit the file'
+            )
+        elif version not in reported:
+            out.append(
+                f"{path}:{n}: this line names {version}, but no heading is read as "
+                f"'## {version}' and {RECORD} accepts a correction of it under \"{name}\"; make "
+                "it that heading, outside code fences and comments, or reword it if the section "
+                "is gone"
+            )
+    return out
+
+
 def new_lines(body: list[tuple[int, str]], released: list[str]) -> list[tuple[int, str]]:
     """The entries of `body` that the `released` lines do not cover, each line once per copy."""
     left = Counter(released)
@@ -303,6 +360,8 @@ def report(root: Path, file: Path, path: str, name: str, command: str | None) ->
     if headings:
         stale = []  # a stray heading can cut a section short, so it only seems to match
     hidden = hidden_releases(file.resolve(), text)
+    # As for stale entries, the headings come first.
+    leftover = [] if headings else leftover_entries(text, accepted, hidden, path, name)
     for n, message in sorted(headings + added + hidden):
         print(f"changelog check: {path}:{n}: {message}")
     if headings:
@@ -333,12 +392,14 @@ def report(root: Path, file: Path, path: str, name: str, command: str | None) ->
             "still accepts a correction of it, which could return unnoticed; delete "
             f'"{version}" under "{name}" there and commit the file'
         )
+    for message in leftover:
+        print(f"changelog check: {message}")
     if unguarded:
         print(
             f"changelog check: note: no tag v{unguarded} or {unguarded} holds '## {unguarded}', "
             "so entries added to it are not detected; tag the release"
         )
-    if headings or added or hidden or unusable or stale:
+    if headings or added or hidden or unusable or stale or leftover:
         return 1
     if compared:
         noun = "section" if compared == 1 else "sections"

@@ -97,8 +97,16 @@ An entry does not outlive its correction. When the section has no line the tag l
 text is back, lines were only removed, or the tag now holds the correction), `check` fails and
 names the section: delete that version's entry from `.ravdo-changelog.json` and commit the file.
 Otherwise the old correction could return and pass unreviewed. The step says this once the headings
-pass, and only for a section it can compare: not without a tag that holds it, and not for a version
-the changelog no longer has.
+pass, and only for a section it can compare: not without a tag that holds it.
+
+An entry for a version the changelog has no `## <version>` section for fails too, once the
+headings pass, with or without a tag. Restore the section, or, if it was removed on purpose, delete
+the entry and commit the file. Where a line still names the version as its heading would (inside a
+code fence or comment, or malformed, such as `##1.2.0` or `### 1.2.0`), the step names that line
+instead and does not advise deleting the entry: make it a `## 1.2.0` heading, or reword it if the
+section is gone (for a hidden heading of a tagged release, the message above about the stray marker
+is the one shown). Entries filed under another changelog path are judged only by a job for that
+path.
 
 The command accepts the whole section as it stands: read every line it prints, so that no late
 entry goes in with the correction. It is meant to run after the review, not to quiet a failing

@@ -587,6 +587,121 @@ class AcceptTest(ChangelogJobCase):
         out = self.assert_job(self.RELEASED, 0, "headings are ok")
         self.assertNotIn("still accepts", out)
 
+    DELETED = "# Changelog\n\n## 0.1.0\n- First.\n"
+
+    def leftover(self, version: str = "0.2.0", path: str = CHANGELOG) -> str:
+        return (
+            f"{path} has no '## {version}' section, but {RECORD} still accepts a correction of "
+            f'it; restore the section, or, if it was removed on purpose, delete "{version}" under '
+            f'"{path}" there and commit the file'
+        )
+
+    def test_a_deleted_accepted_section_reports_its_record_entry(self):
+        self.corrected()
+        self.accept()
+        out = self.assert_job(self.DELETED, 1, self.leftover())
+        self.assertNotIn("headings are ok", out)
+        self.assert_job("# Changelog\n", 1, self.leftover())
+        self.record.write_text(f'{{"{CHANGELOG}": {{}}}}\n', encoding="utf-8")
+        self.assert_job(self.DELETED, 0, "headings are ok")
+
+    def test_a_leftover_entry_needs_no_tag_and_leaves_other_entries_alone(self):
+        self.release(self.RELEASED, "v0.2.0")
+        must(self.root, "tag", "v0.1.0")
+        both = self.CORRECTED.replace("First.", "1st.")
+        self.log.write_text(both, encoding="utf-8")
+        self.accept()
+        self.accept("0.1.0")
+        kept = self.DELETED.replace("First.", "1st.")
+        out = self.assert_job(
+            kept, 1, self.leftover(), f"'## 0.1.0' matches the hash accepted in {RECORD}"
+        )
+        self.assertNotIn(self.leftover("0.1.0"), out)
+        must(self.root, "tag", "-d", "v0.2.0")  # as in a clone without tags
+        self.assert_job(kept, 1, self.leftover())
+
+    def test_a_key_that_is_no_version_number_is_a_leftover_entry(self):
+        self.release(self.RELEASED, "v0.2.0")
+        for key in ("v0.2.0", ""):
+            with self.subTest(key=key):
+                self.record.write_text(json.dumps({CHANGELOG: {key: "sha256:x"}}))
+                self.assert_job(self.RELEASED, 1, self.leftover(key))
+
+    def test_a_mention_of_the_version_elsewhere_does_not_hide_a_leftover_entry(self):
+        self.corrected()
+        self.accept()
+        for label, extra in (
+            ("entry", "- Fixed a fault from 0.2.0."),
+            ("entry with an issue number", "- #12 broke in 0.2.0."),
+            ("link reference", "[0.2.0]: https://example.com/releases/0.2.0"),
+            ("another version's heading", "\n## 0.0.9 (before 0.2.0)"),
+            ("pre-release heading", "\n## 0.2.0-rc.1"),
+            ("longer versions", "\n### 0.2.0.1 and 10.2.0 and 0.2.01"),
+            ("pre-release subheading", "\n### 0.2.0-rc.1"),
+        ):
+            with self.subTest(label):
+                self.assert_job(f"{self.DELETED}{extra}\n", 1, self.leftover())
+
+    def test_a_malformed_or_hidden_heading_is_not_called_a_deleted_section(self):
+        self.corrected()
+        self.accept()
+        for heading in (
+            "##0.2.0",
+            "# 0.2.0",
+            "### [0.2.0] - 2026-01-02",
+            " ## 0.2.0",
+            "- ## 0.2.0",
+            "> ## 0.2.0",
+            "## Release 0.2.0",
+            "## **0.2.0**",
+            "## V0.2.0",
+            "## 0.2.0, 2026-01-02",
+            "## 0.2.0—2026-01-02",
+            "## 0.2.0-2026-01-02",
+            "[v0.2.0] - 2026-01-02",
+            "**0.2.0**",
+            "0.2.0\n-----",
+            "Version 0.2.0\n===",
+            "<!-- ## 0.2.0 -->",
+        ):
+            with self.subTest(heading):
+                text = self.RELEASED.replace("## 0.2.0", heading)
+                out = self.assert_job(
+                    text,
+                    1,
+                    f"{CHANGELOG}:3: this line names 0.2.0, but no heading is read as '## 0.2.0'",
+                    f'{RECORD} accepts a correction of it under "{CHANGELOG}"',
+                )
+                self.assertNotIn("delete", out)
+
+    def test_a_hidden_heading_of_an_accepted_section_is_not_called_deleted(self):
+        self.corrected()
+        self.accept()
+        for opener, closer in TaggedSectionTest.MARKERS:
+            text = self.RELEASED.replace("## 0.2.0", f"{opener}\n## 0.2.0\n{closer}")
+            with self.subTest(opener, tag=True):
+                out = self.assert_job(text, 1, f":4: {TaggedSectionTest.HIDDEN}")
+                self.assertNotIn("delete", out)
+                self.assertNotIn("this line names", out)  # reported once
+        must(self.root, "tag", "-d", "v0.2.0")
+        for opener, closer in TaggedSectionTest.MARKERS:
+            text = self.RELEASED.replace("## 0.2.0", f"{opener}\n## 0.2.0\n{closer}")
+            with self.subTest(opener, tag=False):
+                out = self.assert_job(text, 1, f"{CHANGELOG}:4: this line names 0.2.0")
+                self.assertNotIn("delete", out)
+
+    def test_a_leftover_entry_waits_until_the_headings_pass(self):
+        self.corrected()
+        self.accept()
+        for label, text in (
+            ("deleted", self.DELETED.replace("\n## 0.1.0", "## 0.1.0")),
+            ("malformed", self.RELEASED.replace("## 0.2.0", "##0.2.0") + "## 0.0.9\n"),
+        ):
+            with self.subTest(label):
+                out = self.assert_job(text, 1, "no blank line above")
+                self.assertNotIn("still accepts", out)
+                self.assertNotIn("this line names", out)
+
     def test_the_acceptance_covers_only_the_named_section(self):
         self.release(self.RELEASED, "v0.2.0")
         must(self.root, "tag", "v0.1.0")
@@ -764,6 +879,14 @@ class AcceptOtherFileTest(ChangelogJobCase):
                 self.assertEqual(list(self.accepted()), [self.OTHER])
                 self.script(0)
                 self.script(0, f"./{self.OTHER}")
+
+    def test_a_deleted_section_of_the_other_file_reports_its_entry(self):
+        self.corrected()
+        self.accept()
+        (self.root / self.OTHER).write_text("# Changelog\n", encoding="utf-8")
+        out = self.script(1, f"./{self.OTHER}")
+        self.assertIn(f"./{self.OTHER} has no '## 0.2.0' section", out)
+        self.assertIn(f'delete "0.2.0" under "{self.OTHER}"', out)
 
     def test_the_other_entries_stay(self):
         self.corrected()

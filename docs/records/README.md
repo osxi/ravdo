@@ -199,3 +199,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0164: RV-244: worker approve escalates a sed script that can run a command or touch a file](cir/0164-rv-244-worker-approve-escalates-a-sed-script-that-can-run-a-command-or-touch-a-file.md)
 - [CIR-0165: RV-242: a correction in another guarded changelog can be accepted](cir/0165-rv-242-a-correction-in-another-guarded-changelog-can-be-accepted.md)
 - [CIR-0166: RV-245: worker approve escalates a glob that can become an option](cir/0166-rv-245-worker-approve-escalates-a-glob-that-can-become-an-option.md)
+- [CIR-0167: RV-246: a terminated init leaves nothing that blocks a retry](cir/0167-rv-246-a-terminated-init-leaves-nothing-that-blocks-a-retry.md)

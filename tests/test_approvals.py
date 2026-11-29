@@ -544,6 +544,115 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_glob_that_can_become_an_option_of_an_allowed_command_escalates(self):
+        # The shell expands the glob into file names; one starting with `-` is read as an option.
+        for command in (
+            "sed -n p *",  # RV-245: a file named `-e1e id` adds a script that runs `id`
+            "sed -n 1p *.txt",
+            "sed -n p notes.txt ?e*",
+            "wc -*",
+            "sed -n p -- *",  # looser than the command: the glob's place is not judged
+            "sed -n p [-]*",
+            'sed -n p ""*',
+            "wc *",  # a file named `--files0-from=.list` reads the files `.list` names
+            "wc -l *.txt",
+            "git add *",  # a file named `-f` adds ignored files
+            "git commit -m x *",  # a file named `--amend` rewrites a commit
+            "git diff *",
+            "git log -o*",
+            ".ravdo/ravdo records check *",
+            "env sed -n p *",
+            "RAVDO_X=1 wc *",
+            "sed -n p * 2>/dev/null",
+            "git status && sed -n p * | head",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("can become an option", out["reason"])
+        self.assertEqual(verdict("wc *", worktree="")["verdict"], "escalate")
+        reason = verdict("wc -l ?e")["reason"]
+        self.assertIn("`?e` can become an option of `wc`", reason)
+
+    def test_a_glob_that_can_become_an_option_holding_a_path_escalates(self):
+        # A folder named `--file=..` makes `*/x` the option `--file=../x`, outside the worktree.
+        for command in (
+            "grep x */x",  # RV-245
+            "grep -rn TODO */",
+            "grep TODO */*.py",
+            "grep x ?e/x",
+            "grep x [-]*/x",
+            "grep x -f*/x",
+            'grep x *"/"x',
+            r"grep x *\/x",
+            "grep x --file=*/x",
+            "grep x --exclude-from=?./x notes.txt",
+            "git diff */x",  # a folder named `--output=..` writes `../x`
+            "git diff --output=*/x",
+            "wc -l */x",
+            "sed -n p */x",
+            "env grep x */x",
+            "git status && grep x */x",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("can become an option", out["reason"])
+
+    def test_a_glob_stays_allowed_when_no_option_it_becomes_matters(self):
+        for command in (
+            "ls *",  # no option of `ls`, `cat`, `head`, `tail` or `pwd` opens or writes a file
+            "ls -d */",
+            "cat */x",
+            "cat -- *",
+            "head -n 5 *",
+            "tail -n 5 */*.log",
+            "pwd *",
+            "grep -n TODO *",  # a file name holds no `/`, and `grep` writes and runs nothing
+            "grep foo *.py",
+            "grep -rn --include=*.py x src",
+            "grep x ./*/x",  # a literal start cannot become an option
+            "grep x src/*/x",
+            "grep x -- src/*",
+            "sed -n p ./*",
+            "wc -l ./*.md",
+            "wc -l src/*.py",
+            "git add ./*",
+            "git add src/*.py",
+            "git add '*.py'",  # a quoted or escaped glob never expands
+            r"git add \*",
+            "git diff '*/x'",
+            "git diff '*'/x",
+            "git log --format=%h*",  # a literal `--name=` keeps the word that option
+            "sed -n 1p notes.txt | cat *",  # another command's glob
+            "wc -l notes.txt && ls *",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_a_glob_that_can_become_any_commands_option_never_softens_a_deny(self):
+        for command in (
+            "sed -n p * /etc/passwd",
+            "grep x */x /etc/passwd",
+            "git diff */x ../y",
+            "git add *; git push",
+            "cat /etc/passwd && wc *",
+            "wc * > /tmp/x",
+            "git push */x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"deny": ["wc"]}}})
+        self.assertEqual(verdict("wc *", cfg)["verdict"], "deny")
+
+    def test_a_configured_rule_does_not_trust_a_glob_that_can_become_an_option(self):
+        allow = ["python3 scripts/*"]
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+        self.assertEqual(verdict("python3 scripts/x.py src/*", cfg)["verdict"], "allow")
+        for command in ("python3 scripts/x.py *", "python3 scripts/x.py */y"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg)["verdict"], "escalate")
+
     def test_a_grep_command_is_split_the_way_bash_splits_it(self):
         for command in (
             "grep '<' notes.txt /etc/passwd",  # a quoted operator is an ordinary word
@@ -984,6 +1093,16 @@ class ApproveTest(Fixture):
         self.assertIn("ESCALATE", out)
         self.assertIn("`sed` script", out)
         self.assertEqual(self.answers(), [])
+
+    def test_a_glob_that_can_become_an_option_exits_3_and_sends_nothing(self):
+        for command in ("sed -n p *", "grep x */x"):
+            with self.subTest(command=command):
+                (self.root / "pane.txt").write_text(real_pane(command))
+                rc, out, _ = self.approve()
+                self.assertEqual(rc, approvals.ESCALATED)
+                self.assertIn("ESCALATE", out)
+                self.assertIn("can become an option", out)
+                self.assertEqual(self.answers(), [])
 
     def test_trust_prompt_always_escalates_and_refuses_every_flag(self):
         self.show("claude-trust.txt")

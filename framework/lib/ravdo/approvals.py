@@ -148,6 +148,11 @@ NOT_DOTDOT = re.compile(r"(?<![^/])\.(?:\?\?|\.\?|\[!\.\])")
 # The start of a word whose unquoted glob can match an option: the glob comes first, or after a
 # literal `-`. A long option with a literal `=` (`--include=*.py`) can only match its own values.
 INTO_OPTION = re.compile(r"(?!--[^*?\[=]*=)(?:-[^*?\[]*)?[*?\[]")
+# The same start, literal `=` or not, before a `/`: its values can hold a path. A folder named
+# `--file=..` makes `*/x` and `--file=*/x` the option `--file=../x`.
+INTO_PATH = re.compile(r"(?:-[^*?\[/]*)?[*?\[][^/]*/")
+# The commands none of whose options opens, writes or runs a file.
+PLAIN = {"cat", "head", "ls", "pwd", "tail"}
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
@@ -167,14 +172,21 @@ class Word(str):
     """A shell token. `globs`: bash may expand it into several file names. `operator`: it is
     unquoted shell syntax. `descriptor`: it is the number of the redirect that follows.
     `dotdot`: it holds an unquoted glob that can match `..`. `option`: it holds an unquoted glob
-    that can match a word starting with `-`."""
+    that can match a word starting with `-`. `option_path`: such a word can also hold a path."""
 
     def __new__(
-        cls, text: str, globs: bool, operator: bool, descriptor: bool, dotdot: bool, option: bool
+        cls,
+        text: str,
+        globs: bool,
+        operator: bool,
+        descriptor: bool,
+        dotdot: bool,
+        option: bool,
+        option_path: bool,
     ):
         word = super().__new__(cls, text)
         word.globs, word.operator, word.descriptor = globs, operator, descriptor
-        word.dotdot, word.option = dotdot, option
+        word.dotdot, word.option, word.option_path = dotdot, option, option_path
         return word
 
 
@@ -404,6 +416,22 @@ def sed_risk(words: list[Word]) -> str:
     return ""
 
 
+def glob_risk(words: list[Word]) -> str:
+    """'' when no file name a glob expands to can be an option that matters, else why one can."""
+    command = words[0]
+    if command in PLAIN:
+        return ""
+    for word in words[1:]:
+        # `grep` writes and runs nothing, and a file such an option names without a `/` is in the
+        # worktree. `judge()` checks the pattern that the option can turn into a file.
+        if word.option_path or (word.option and command != "grep"):
+            return (
+                f"the glob `{word}` can become an option of `{command}`: a file or folder name "
+                "can choose what it writes, runs or reads"
+            )
+    return ""
+
+
 def scan(command: str) -> tuple[str, str]:
     """(`command` with quoted and escaped text masked as `_`, the first live `$` expansion)."""
     bare, dollar, quote, n = [], "", "", 0
@@ -497,6 +525,7 @@ def tokenize(command: str) -> list[Word]:
             descriptor=mark == "^" and text.isdigit(),
             dotdot=bool(DOTDOT.search(NOT_DOTDOT.sub("_", text) if text == mark else unquoted)),
             option=bool(INTO_OPTION.match(unquoted)),
+            option_path=bool(INTO_PATH.match(unquoted)),
         )
         for text, live, mark, unquoted in zip(*map(lex, lines), strict=True)
     ]
@@ -567,7 +596,8 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
         return "escalate", "", reason
     if words[0] == "git" and words[1:2] and words[1].startswith("-"):
         return "escalate", "", "git global options are not judged"
-    risk = sed_risk(words) if words[0] == "sed" else ""  # under any allow rule
+    risk = sed_risk(words) if words[0] == "sed" else ""
+    risk = risk or glob_risk(words)  # both under any allow rule
     if risk:
         return "escalate", "", risk
     for rule in settings_["allow"]:

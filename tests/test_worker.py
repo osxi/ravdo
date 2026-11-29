@@ -298,6 +298,8 @@ class LaunchTest(WorkerTestBase):
         self.assertIn("Bash(.ravdo/ravdo:*)", settings["permissions"]["allow"])
         self.assertIn("Bash(git push:*)", settings["permissions"]["deny"])
         self.assertIn("Bash(gh:*)", settings["permissions"]["deny"])
+        for cli in (".ravdo/ravdo", "./.ravdo/ravdo"):  # ask beats the wrapper's allow rule
+            self.assertIn(f"Bash({cli} changelog:*)", settings["permissions"]["ask"])
         self.assertTrue((self.wt / "reports").is_dir())
         prompt = next(c for c in calls if c[:2] == ["agent", "prompt"])
         self.assertEqual(prompt[2], "rv8")

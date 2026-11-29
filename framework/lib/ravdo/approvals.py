@@ -432,6 +432,19 @@ def glob_risk(words: list[Word]) -> str:
     return ""
 
 
+def changelog_risk(words: list[Word]) -> str:
+    """'' unless this is a `ravdo changelog` command, or a glob can make it one: its `accept`
+    pins a released section as it stands, which takes a review (RV-241)."""
+    if words[0].rsplit("/", 1)[-1] != "ravdo" or len(words) < 2:
+        return ""
+    if words[1] != "changelog" and not words[1].globs:
+        return ""
+    return (
+        f"`{words[0]} {words[1]}` can accept an edit of a released changelog section: "
+        "the reviewer decides that, not the worker"
+    )
+
+
 def scan(command: str) -> tuple[str, str]:
     """(`command` with quoted and escaped text masked as `_`, the first live `$` expansion)."""
     bare, dollar, quote, n = [], "", "", 0
@@ -597,7 +610,7 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
     if words[0] == "git" and words[1:2] and words[1].startswith("-"):
         return "escalate", "", "git global options are not judged"
     risk = sed_risk(words) if words[0] == "sed" else ""
-    risk = risk or glob_risk(words)  # both under any allow rule
+    risk = risk or changelog_risk(words) or glob_risk(words)  # all under any allow rule
     if risk:
         return "escalate", "", risk
     for rule in settings_["allow"]:

@@ -106,6 +106,11 @@ check. It writes nothing when the section has no line the tag lacks, when no tag
 or while the headings fail. `check` fails on a record file it cannot use, such as one with merge
 conflict markers: resolve it, or restore it and accept again.
 
+A delegated worker does not decide this alone: `worker approve` escalates the command, and the
+shipped Claude worker settings prompt for it ([worker approvals](worker-approvals.md)). Review
+the section before answering yes, and review any change to `.ravdo-changelog.json` before
+merging a branch.
+
 The tag is what makes a section released:
 
 - Tag the release commit before merging anything else. An entry merged before the tag was made is

@@ -69,7 +69,29 @@ step therefore compares each `## <version>` section (`## v1.2.0` and `## [1.2.0]
 the same section in the git tag `v<version>` or `<version>`, and fails on a non-blank line the tag
 does not have, naming the first one. It moves nothing: move each new entry under `## Unreleased`.
 Removed lines, blank lines and the heading line itself may differ. A reworded or re-wrapped
-released line fails as well, and no setting allows it.
+released line fails as well, and no setting allows it; a reviewed correction is accepted one
+section at a time.
+
+### Accepting a reviewed correction
+
+When a released section has to change on purpose (a wrong fact, a typo), review the edit, then run:
+
+```sh
+.ravdo/ravdo changelog accept 1.2.0
+```
+
+It prints the lines that differ from the tag and records a hash of the section in
+`.ravdo-changelog.json` in the project root, by changelog path and version. Commit that file with
+the changelog. `check` passes the section, and says so, while its non-blank lines match the hash in
+order (the heading, blank lines, trailing spaces and line endings do not count). After any other
+change, a new late entry included, the section is compared with the tag again, so the accepted
+lines fail along with the new ones. Review again and rerun the command, or restore the section.
+
+The command accepts the whole section as it stands: read every line it prints, so that no late
+entry goes in with the correction. It is meant to run after the review, not to quiet a failing
+check. It writes nothing when the section has no line the tag lacks, when no tag holds the section,
+or while the headings fail. `check` fails on a record file it cannot use, such as one with merge
+conflict markers: resolve it, or restore it and accept again.
 
 The tag is what makes a section released:
 

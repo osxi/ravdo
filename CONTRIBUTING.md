@@ -104,7 +104,8 @@ projects get by default and which applies the same heading and tag rules. The jo
 blank line above it. Some bad merges leave headings that look normal, so it also fails when a
 `## <version>` section has a line that its release tag (`v<version>` or `<version>`) does not: move
 the entry under `## Unreleased`. Tag a release commit before merging anything else; without the tag,
-check by hand that each entry is in the right section.
+check by hand that each entry is in the right section. For a deliberate, reviewed correction of a
+released section, run `.ravdo/ravdo changelog accept <version>` and commit `.ravdo-changelog.json`.
 
 For the leak gate, put one Python regular expression per line in `leak-patterns.local.txt`.
 Blank lines are ignored; use inline flags such as `(?i)` for case-insensitive matches.

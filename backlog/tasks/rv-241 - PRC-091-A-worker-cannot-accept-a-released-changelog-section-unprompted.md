@@ -1,10 +1,11 @@
 ---
 id: RV-241
 title: '[PRC-091] A worker cannot accept a released changelog section unprompted'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv241'
 created_date: '2026-11-29 01:04'
-updated_date: '2026-11-29 03:33'
+updated_date: '2026-11-29 03:44'
 labels:
   - P2
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-228.
 Approved 2026-11-28 (batch 7 of 12, wave 4): claude sonnet medium. After RV-245 (approvals.py, worker settings). Escalate rather than hard-deny.
 
 2026-11-28 coordinator: RV-242 added `changelog accept <version> --file <path>`; escalate that form too.
+
+Launched rv241: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

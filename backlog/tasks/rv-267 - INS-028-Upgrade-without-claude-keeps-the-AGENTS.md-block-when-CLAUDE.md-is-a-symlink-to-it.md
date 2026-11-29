@@ -1,0 +1,37 @@
+---
+id: RV-267
+title: >-
+  [INS-028] Upgrade without claude keeps the AGENTS.md block when CLAUDE.md is a
+  symlink to it
+status: To Do
+assignee: []
+created_date: '2026-11-29 05:20'
+labels:
+  - P2
+  - size-S
+milestone: m-4
+dependencies: []
+priority: medium
+type: bug
+ordinal: 264000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-236.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 upgrade of a codex-only project whose `CLAUDE.md` is a symlink to `AGENTS.md` leaves `AGENTS.md` with its refreshed ravdo block
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

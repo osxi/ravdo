@@ -1,0 +1,37 @@
+---
+id: RV-271
+title: >-
+  [INS-029] A project with claude keeps the AGENTS.md block when CLAUDE.md is
+  the same file
+status: To Do
+assignee: []
+created_date: '2026-11-29 20:18'
+labels:
+  - P2
+  - size-S
+milestone: m-4
+dependencies: []
+priority: medium
+type: bug
+ordinal: 268000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-267.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 init, upgrade and upgrade --sync-agents of a claude project whose CLAUDE.md links to AGENTS.md leave AGENTS.md with its ravdo agents block
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

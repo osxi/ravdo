@@ -1,0 +1,1 @@
+../../docs/records/cir/0174-rv-267-upgrade-keeps-the-agents-md-block-when-claude-md-is-the-same-file.md

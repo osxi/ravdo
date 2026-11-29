@@ -3,10 +3,11 @@ id: RV-236
 title: >-
   [CORE-084] Upgrade without claude accepts a non-UTF-8 CLAUDE.md that has no
   ravdo block
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv236'
 created_date: '2026-11-29 00:24'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 04:51'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-234.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 4): claude sonnet medium. After RV-237 (upgrade).
+
+Launched rv236: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

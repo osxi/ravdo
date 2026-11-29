@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `docs-budget` (also in `check`): in a project whose agents do not include claude, a non-UTF-8
+  `CLAUDE.md` without a ravdo begin marker is now skipped instead of failing. A readable
+  `CLAUDE.md` still counts, and other unreadable documents still fail. No ravdo.toml key changed.
 - The changelog guard now fails when `.ravdo-changelog.json` has an entry for a version without a
   `## <version>` section in that changelog, for example after an accepted section was deleted, and
   names the entry: restore the section, or delete the entry if the removal was meant. A line that

@@ -171,9 +171,13 @@ Entry means each root `AGENTS.md` and `CLAUDE.md`, including project-owned conte
 Handoffs are `reports/**/*handoff*.md`, even though reports are gitignored; use that
 filename convention for coordinator-supplied handoff paths. Other diagnostics are excluded.
 CIRs are `docs/records/cir/*.md`. Missing documents and symbolic links are skipped;
-unreadable existing documents fail. Task descriptions use the normalized board backend's
-`body` field, including drafts, archived and completed tasks. This may include task sections
-beyond the description depending on the backend. A backend failure fails the lint too.
+unreadable existing documents, non-UTF-8 ones included, fail. One exception: when
+`[project] agents` omits claude, a non-UTF-8 `CLAUDE.md` without a ravdo begin marker is
+skipped. A readable `CLAUDE.md` still counts.
+
+Task descriptions use the normalized board backend's `body` field, including drafts, archived
+and completed tasks. This may include task sections beyond the description depending on the
+backend. A backend failure fails the lint too.
 All four limits must be nonnegative integers; zero permits only empty text. Override a
 limit in `ravdo.toml` when the project needs a different budget, keeping worker entry docs
 short and moving coordinator instructions into their marked playbooks.

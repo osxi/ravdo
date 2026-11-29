@@ -1,15 +1,18 @@
 """e2e: init installs into missing, empty, git-init'ed or existing directories (INS-001)."""
 
+import contextlib
 import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tomllib
 import unittest
 
 import support
-from ravdo import init
+from ravdo import init, install
 
 SOURCE_CLI = support.REPO / "framework" / "ravdo"
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
@@ -299,6 +302,194 @@ class NotUtf8BlockFileTest(InstallTestCase):
         self.box.git(target, "commit", "-q", "-m", "Latin-1 file")
         self.install_ok(target, "--agents", "codex")
         self.assertEqual((target / "CLAUDE.md").read_bytes(), NOT_UTF8)
+
+
+HALF_BOARD = """#!{python}
+import sys
+
+sys.path.insert(0, {lib!r})
+from ravdo.board_sdk import Board, Failure, serve
+
+
+class HalfBoard(Board):
+    name = "half-board"
+
+    def list_tasks(self, drafts=False):
+        return []
+
+    def get_task(self, task_id):
+        raise Failure("no such task")
+
+    def create_task(self, payload):
+        raise Failure("read-only board")
+
+    def update_status(self, task_id, status):
+        raise Failure("read-only board")
+
+    def init(self, name, prefix):
+        (self.root / "README.md").write_text("rewritten by the board\\n")
+        (self.root / "boards" / "deep").mkdir(parents=True)
+        (self.root / "boards" / "deep" / "new.txt").write_text("new\\n")
+        raise Failure("board init broke")
+
+
+serve(HalfBoard)
+"""
+
+
+class FailedInitTest(InstallTestCase):
+    """A failed init leaves nothing that blocks a retry (INS-021)."""
+
+    def hook(self, target, name, script):
+        path = target / ".git" / "hooks" / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(f"#!/bin/sh\n{script}\n")
+        path.chmod(0o755)
+        return path
+
+    def no_identity(self):
+        """Make `git commit` fail; returns a function that gives the identity back."""
+        (self.box.base / "gitconfig").write_text("[user]\n\tuseConfigOnly = true\n")
+        return lambda: (self.box.base / "gitconfig").write_text(GITCONFIG)
+
+    def snapshot(self, target):
+        """Every path under target with its link target or bytes (None for a directory)."""
+        out = {}
+        for path in target.rglob("*"):
+            rel = path.relative_to(target)
+            if rel.parts[0] == ".git":
+                continue
+            if path.is_symlink():
+                out[rel.as_posix()] = os.readlink(path)
+            else:
+                out[rel.as_posix()] = None if path.is_dir() else path.read_bytes()
+        return out
+
+    def assert_failed(self, done, *messages):
+        output = done.stdout + done.stderr
+        self.assertNotEqual(done.returncode, 0, output)
+        for message in messages:
+            self.assertIn(message, done.stderr)
+
+    def test_refused_commit_leaves_an_existing_repo_as_it_was_and_a_retry_succeeds(self):
+        target = self.box.existing_repo()
+        before = self.snapshot(target)
+        hook = self.hook(target, "pre-commit", "echo hook says no >&2; exit 1")
+        done = self.box.install(target)
+        self.assert_failed(done, "hook says no", "removed what this init wrote")
+        self.assertFalse((target / ".ravdo").exists())
+        self.assertFalse((target / "ravdo.toml").exists())
+        self.assertEqual(self.snapshot(target), before)
+        self.assertEqual(self.box.git(target, "status", "--porcelain", "--ignored"), "")
+        self.assertEqual(self.commits(target), ["First commit"])
+        hook.unlink()
+        self.install_ok(target)
+        self.assert_installed(target, before=1)
+
+    def test_an_error_before_the_commit_restores_what_the_board_changed(self):
+        target = self.box.existing_repo()
+        board = self.box.base / "ravdo-board-half"
+        lib = str(support.REPO / "framework" / "lib")
+        board.write_text(HALF_BOARD.format(python=sys.executable, lib=lib))
+        board.chmod(0o755)
+        before = self.snapshot(target)
+        done = self.box.install(target, "--board-backend", str(board))
+        self.assert_failed(done, "board init broke")
+        self.assertEqual(self.snapshot(target), before)
+        self.assertEqual(self.box.git(target, "status", "--porcelain", "--ignored"), "")
+        self.install_ok(target)
+
+    def test_missing_directory_is_removed_again_and_a_retry_treats_it_as_new(self):
+        target = self.box.base / "brand" / "new"
+        give_back = self.no_identity()
+        self.assert_failed(self.box.install(target), "git commit")
+        self.assertFalse((self.box.base / "brand").exists())
+        give_back()
+        self.install_ok(target)
+        self.assert_installed(target)
+        tasks = " ".join(p.read_text() for p in (target / "backlog/tasks").glob("*.md"))
+        self.assertNotIn("[EN-001]", tasks)
+
+    def test_empty_directory_is_left_empty(self):
+        target = self.box.base / "empty"
+        target.mkdir()
+        self.no_identity()
+        self.assert_failed(self.box.install(target), "git commit")
+        self.assertEqual(list(target.iterdir()), [])
+
+    def test_plain_directory_gets_its_files_back_and_loses_the_new_repo(self):
+        target = self.box.base / "plain"
+        (target / "docs").mkdir(parents=True)
+        (target / "assets").mkdir()
+        (target / "AGENTS.md").write_bytes(b"# mine\r\nno final newline")
+        (target / "CLAUDE.md").symlink_to("AGENTS.md")
+        (target / ".gitignore").write_bytes(b"build/\n")
+        (target / ".gitattributes").write_bytes(b"*.bin binary\n")
+        (target / "build").mkdir()
+        (target / "build" / "out.txt").write_text("ignored\n")
+        before = self.snapshot(target)
+        give_back = self.no_identity()
+        self.assert_failed(self.box.install(target), "git commit")
+        self.assertEqual(self.snapshot(target), before)
+        self.assertFalse((target / ".git").exists())
+        give_back()
+        self.install_ok(target)
+
+    def test_allow_dirty_failure_keeps_the_users_changes_and_the_hooks_files(self):
+        target = self.box.existing_repo()
+        (target / "README.md").write_text("# demo app\nstaged change\n")
+        self.box.git(target, "add", "README.md")
+        (target / "README.md").write_text("# demo app\nunstaged change\n")
+        (target / "notes.txt").write_text("untracked notes\n")
+        before = self.snapshot(target)
+        status = self.box.git(target, "status", "--porcelain")
+        self.hook(target, "pre-commit", "echo ran > hook.log; exit 1")
+        self.assert_failed(self.box.install(target, "--allow-dirty"), "git commit")
+        self.assertEqual((target / "hook.log").read_text(), "ran\n")
+        (target / "hook.log").unlink()
+        self.assertEqual(self.snapshot(target), before)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), status)
+        self.assertIn("staged change", self.box.git(target, "show", ":README.md"))
+
+    def test_the_ignored_record_views_go_even_when_the_commit_fails(self):
+        target = self.box.existing_repo()
+        undo = install.Undo(target, [])
+        undo.head = install.head_commit(target)
+        undo.before = install.changed_paths(target)
+        undo.created = set()
+        (target / "reports" / "records").mkdir(parents=True)
+        (target / "reports" / "records" / "decision-cdr-1.md").write_text("# view\n")
+        (target / "hook.log").write_text("not the install's\n")
+        with contextlib.redirect_stderr(io.StringIO()):
+            undo.run()
+        self.assertFalse((target / "reports").exists())
+        self.assertTrue((target / "hook.log").is_file())
+
+    def test_what_cannot_be_removed_is_named_and_the_first_error_still_reported(self):
+        target = self.box.existing_repo()
+        locked = target / "docs" / "process"
+        self.addCleanup(lambda: locked.is_dir() and locked.chmod(0o755))
+        self.hook(target, "pre-commit", "chmod a-w docs/process; echo hook says no >&2; exit 1")
+        done = self.box.install(target)
+        self.assert_failed(
+            done,
+            "could not undo docs/process/charter.md",
+            "clean up what is named above",
+            "hook says no",
+        )
+        self.assertNotIn("so it can run again", done.stderr)
+        self.assertFalse((target / ".ravdo").exists())
+        self.assertFalse((target / "ravdo.toml").exists())
+
+    def test_a_failure_after_the_commit_keeps_the_committed_install(self):
+        target = self.box.existing_repo()
+        self.hook(target, "post-commit", 'touch "$(git rev-parse --git-dir)/index.lock"')
+        done = self.box.install(target)
+        self.assert_failed(done, "git --literal-pathspecs reset")
+        self.assertNotIn("removed what this init wrote", done.stderr)
+        self.assertEqual(self.commits(target), [SUBJECT, "First commit"])
+        self.assertTrue((target / ".ravdo" / "ravdo").is_file())
+        self.assertTrue((target / "ravdo.toml").is_file())
 
 
 class ConfigLockAndTasksTest(InstallTestCase):

@@ -140,7 +140,8 @@ For backends without `types`, `followups` retains the defaults (`feature`, `bug`
 `ravdo init` calls `init` once when it installs into a project, then seeds the first tasks
 (`[HU-001]` kickoff on `m-2`, plus `[EN-001]` on `m-1` for an existing project) through `create`.
 `init` never overwrites a file and keeps an existing board. A failed `create` is a warning, not
-a failed install. Every file a backend writes during the install lands in the install commit.
+a failed install. Every file a backend writes during the install lands in the install commit; an
+install that fails removes the new files and restores clean tracked ones.
 
 A task has exactly these keys: `id`, `title`, `status`, `lane`, `labels`, `milestone`,
 `dependencies`, `priority` (`high`, `medium`, `low` or null), `size`, `criteria` (a list of

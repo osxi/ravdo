@@ -21,6 +21,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   searches whose pattern looks like an outside path, such as `grep -rn /api/ *`, escalate too;
   `grep TODO *` and `grep -rn --include=*.py /api/ src` are unaffected, and no deny verdict changed.
   No ravdo.toml key changed.
+- `init`: an install that fails after it starts writing (an error or Ctrl-C) removes `.ravdo/`,
+  `ravdo.toml` and the other files it added, gives the block files their old bytes, and removes a
+  git repository and directories it created, so it can run again. Before, a retry was refused. After
+  a failed commit, files a commit hook wrote and a hook's edits to tracked files other than the
+  block files stay. Once the install commit exists, it is kept. A step that cannot be undone is
+  named. `init --self` is unchanged. No ravdo.toml key changed.
 - Development: this repository's `check` runs the changelog guard once, as its `[check.extra]`
   `changelog` job; its own `ravdo.toml` sets `check.changelog_guard = false`. No consuming-project
   behavior changed.

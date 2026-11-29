@@ -1,7 +1,18 @@
 """Word budgets for agent entry docs, handoffs, CIRs and normalized task bodies."""
 
-from . import adapter, board, board_backend, records_store, recordshape
+from . import adapter, blocks, board, board_backend, init, records_store, recordshape
 from .config import Config
+
+
+def _own_claude_md(cfg: Config, rel: str) -> bool:
+    """Whether a non-UTF-8 document is the project's own: a CLAUDE.md without a ravdo block in a
+    project without claude, which upgrade leaves alone too (upgrade.block_files)."""
+    if rel != "CLAUDE.md" or rel in init.agent_files(cfg.get("project", "agents")):
+        return False
+    try:
+        return not blocks.mentions((cfg.root / rel).read_bytes(), blocks.MD)
+    except OSError:
+        return False
 
 
 def main(cfg: Config) -> int:
@@ -39,7 +50,9 @@ def main(cfg: Config) -> int:
         rel = path.relative_to(cfg.root).as_posix()
         try:
             measure(rel, path.read_text(encoding="utf-8"), kind)
-        except (OSError, UnicodeError):
+        except (OSError, UnicodeError) as err:
+            if isinstance(err, UnicodeError) and _own_claude_md(cfg, rel):
+                return
             print(f"{rel}: cannot read document for {kind} budget")
             hits += 1
 

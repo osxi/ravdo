@@ -10,6 +10,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   the entry if the removal was meant. It also fails on a record it cannot use. It runs with
   `[check] changelog_guard = false` and `[project] changelog = ""` too. A project that has such an
   entry or record fails `check` after upgrading. No ravdo.toml key changed.
+- `docs-budget` (also in `check`): in a project whose agents do not include claude, a non-UTF-8
+  `CLAUDE.md` without a ravdo begin marker is now skipped instead of failing. A readable
+  `CLAUDE.md` still counts, and other unreadable documents still fail. No ravdo.toml key changed.
 - The changelog guard now fails when `.ravdo-changelog.json` has an entry for a version without a
   `## <version>` section in that changelog, for example after an accepted section was deleted, and
   names the entry: restore the section, or delete the entry if the removal was meant. A line that

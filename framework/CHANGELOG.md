@@ -13,6 +13,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   under `ask`, so Claude Code prompts before such a command although `.ravdo/ravdo` is allowed.
   The settings apply to workers launched after the upgrade. Codex worker rules are unchanged. No
   new deny. No ravdo.toml key changed.
+- `init`: when it fails or is stopped after its install commit, before the git index is updated, it
+  now names the command that updates the index for the install's files and leaves other staged
+  changes alone. The command reads a path list that init saves as `ravdo-install-paths` in the git
+  directory. If git named an `index.lock`, remove it first as git says. No ravdo.toml key changed.
 - Check: `ravdo changelog accept <version> --file <path>` accepts a reviewed correction in a file
   that a job running `changelog_check.py <path>` guards besides `[project] changelog`; before, only
   the project changelog could be accepted. The path is relative to the project root. Run as a

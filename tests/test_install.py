@@ -544,6 +544,13 @@ class FailedInitTest(InstallTestCase):
         self.assertFalse((target / ".ravdo").exists())
         self.assertFalse((target / "ravdo.toml").exists())
 
+    def repair_index(self, target, done):
+        """Run the command init printed, from outside the target, as pasted into a shell."""
+        commands = [x.strip() for x in done.stderr.splitlines() if x.startswith("  git ")]
+        self.assertEqual(len(commands), 1, done.stderr)
+        repaired = self.box.run(["sh", "-c", commands[0]], self.box.base)
+        self.assertEqual(repaired.returncode, 0, repaired.stderr)
+
     def test_a_failure_after_the_commit_keeps_the_committed_install(self):
         target = self.box.existing_repo()
         self.hook(target, "post-commit", 'touch "$(git rev-parse --git-dir)/index.lock"')
@@ -554,12 +561,37 @@ class FailedInitTest(InstallTestCase):
         self.assertTrue((target / ".ravdo" / "ravdo").is_file())
         self.assertTrue((target / "ravdo.toml").is_file())
 
+    def test_the_named_command_repairs_the_index_and_keeps_staged_changes(self):
+        target = self.box.existing_repo("it's an app")  # the command has to quote the path
+        (target / "README.md").write_text("# demo app\nstaged change\n")
+        self.box.git(target, "add", "README.md")
+        lock = target / ".git" / "index.lock"
+        self.hook(target, "post-commit", 'touch "$(git rev-parse --git-dir)/index.lock"')
+        done = self.box.install(target, "--allow-dirty")
+        self.assert_failed(done, "the install commit was made and is kept", "git status")
+        self.assertIn("D  ravdo.toml", self.box.git(target, "status", "--porcelain"))
+        lock.unlink()
+        self.repair_index(target, done)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "M  README.md\n")
+        self.assertIn("staged change", self.box.git(target, "show", ":README.md"))
+
+    def test_a_repair_that_cannot_be_named_leaves_the_first_error_reported(self):
+        target = self.box.existing_repo()
+        script = 'd="$(git rev-parse --git-dir)"; mkdir "$d/ravdo-install-paths"; '
+        self.hook(target, "post-commit", script + 'touch "$d/index.lock"')
+        done = self.box.install(target)
+        self.assert_failed(
+            done, "could not name the command", "git --literal-pathspecs reset failed"
+        )
+        self.assertNotIn("Traceback", done.stderr)
+
 
 class TerminatedInitTest(InstallTestCase):
     """An init ended by SIGTERM or SIGHUP leaves nothing that blocks a retry (INS-023)."""
 
     hook = FailedInitTest.hook
     snapshot = FailedInitTest.snapshot
+    repair_index = FailedInitTest.repair_index
 
     def board(self, send="", wait=10, fail=False):
         """A board whose `init` records ravdo's pid and, with `send`, signals ravdo."""
@@ -619,6 +651,16 @@ class TerminatedInitTest(InstallTestCase):
         self.assertEqual(self.commits(target), ["First commit"])
         hook.unlink()
         self.install_ok(target)
+
+    def test_a_signal_after_the_commit_names_the_index_repair(self):
+        target = self.box.existing_repo()
+        self.hook(target, "post-commit", f"{self.signal_ravdo('SIGTERM')}; sleep 2")
+        done = self.init_with("SIGTERM", "SIG_DFL", target, self.board())
+        self.assert_stopped(done, "SIGTERM")
+        self.assertEqual(self.commits(target), [SUBJECT, "First commit"])
+        self.assertIn("D  ravdo.toml", self.box.git(target, "status", "--porcelain"))
+        self.repair_index(target, done)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
     def test_a_stopped_git_gets_to_remove_its_locks(self):
         target = self.box.existing_repo()

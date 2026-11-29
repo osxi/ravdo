@@ -205,3 +205,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0170: RV-247: a failure after the install commit says how to repair the index](cir/0170-rv-247-a-failure-after-the-install-commit-says-how-to-repair-the-index.md)
 - [CIR-0171: RV-237: an unreadable block path is reported before init or upgrade writes](cir/0171-rv-237-an-unreadable-block-path-is-reported-before-init-or-upgrade-writes.md)
 - [CIR-0172: RV-236: upgrade without claude accepts a non-UTF-8 CLAUDE.md that has no ravdo block](cir/0172-rv-236-upgrade-without-claude-accepts-a-non-utf-8-claude-md-that-has-no-ravdo-block.md)
+- [CIR-0173: RV-249: worker approve escalates redirects another shell reads differently from bash](cir/0173-rv-249-worker-approve-escalates-redirects-another-shell-reads-differently-from-bash.md)

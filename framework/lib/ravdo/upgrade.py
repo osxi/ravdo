@@ -227,7 +227,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         raise Refused(message)
     if edited and not args.force:
         raise Refused(managed_message(listing))
-    problem = init.utf8_problem(root)  # CLAUDE.md too: a dropped claude's block is removed
+    problem = init.block_problem(root)  # CLAUDE.md too: a dropped claude's block is removed
     if problem:
         raise Refused(problem)
     shutil.rmtree(root / ".ravdo")

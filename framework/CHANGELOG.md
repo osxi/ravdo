@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `init` (also `init --self`) and `upgrade`: a directory or unreadable file at a text block path
+  (`AGENTS.md`, `CLAUDE.md`, `.gitignore`) is now named and refused before anything is written,
+  with instructions to make the path a readable file. Before, it could raise a traceback after
+  writes had started. No ravdo.toml key changed.
 - Doctor: configured commands and extra checks with a bare assignment prefix now probe the
   tool after the assignments, so `UV_CACHE_DIR=.uv-cache uvx` reports a missing `uvx`.
   Quoted values and multiple assignments are supported. No ravdo.toml key changed.

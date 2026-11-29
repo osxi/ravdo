@@ -10,8 +10,8 @@ import sys
 import unittest
 
 import support
-from ravdo import cli
-from test_install import NOT_UTF8, InstallTestCase
+from ravdo import cli, config, upgrade
+from test_install import NOT_UTF8, InstallTestCase, denied_read, tree_bytes
 from test_telemetry_prices import fake_fetch
 
 MIGRATION = """VERSION = "0.1.1"
@@ -450,6 +450,43 @@ class SyncAgentsTest(UpgradeTestCase):
         target, old = self.install("codex")
         done = self.upgrade(target, "--from", str(old))
         self.assertIn("up to date", done.stdout)
+
+
+class UnreadableUpgradeTest(UpgradeTestCase):
+    def test_directory_is_named_before_upgrade_writes(self):
+        target = self.installed()
+        new = str(self.source("0.1.1"))
+        path = target / "AGENTS.md"
+        path.unlink()
+        path.mkdir()
+        (path / "keep.txt").write_text("keep\n")
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-qm", "Directory at block path")
+        head = self.box.git(target, "rev-parse", "HEAD")
+        before = tree_bytes(target)
+        self.box.env["PYTHONDONTWRITEBYTECODE"] = "1"  # do not count Python's import caches
+        done = self.upgrade(target, "--from", new, ok=False)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertIn("cannot read: AGENTS.md;", done.stderr)
+        self.assertIn("nothing was written", done.stderr)
+        self.assertEqual(tree_bytes(target), before)
+        self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_permission_error_is_named_before_upgrade_writes(self):
+        target = self.installed()
+        head = self.box.git(target, "rev-parse", "HEAD")
+        before = tree_bytes(target)
+        err = io.StringIO()
+        with denied_read(target / "AGENTS.md"), contextlib.redirect_stderr(err):
+            rc = upgrade.main(config.load(target), [])
+        self.assertEqual(rc, 1)
+        self.assertIn("cannot read: AGENTS.md;", err.getvalue())
+        self.assertIn("nothing was written", err.getvalue())
+        self.assertEqual(tree_bytes(target), before)
+        self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
 
 class NotUtf8UpgradeTest(UpgradeTestCase):

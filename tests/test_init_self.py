@@ -6,6 +6,7 @@ from pathlib import Path
 
 import support
 from ravdo import config, init, install, records
+from test_install import denied_read, tree_bytes
 
 
 def fake_repo() -> Path:
@@ -63,6 +64,24 @@ class InitSelfTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(install.main([str(root), "--self"]), 0)
         self.assertEqual((root / ".ravdo").readlink(), Path("framework"))
+
+    def test_unreadable_block_is_named_before_the_symlink_is_created(self):
+        for directory in (True, False):
+            with self.subTest(directory=directory):
+                root = fake_repo()
+                path = root / "AGENTS.md"
+                if directory:
+                    path.mkdir()
+                else:
+                    path.write_text("keep\n")
+                before = tree_bytes(root)
+                err = io.StringIO()
+                denied = contextlib.nullcontext() if directory else denied_read(path)
+                with denied, contextlib.redirect_stderr(err):
+                    self.assertEqual(self.init(root), 1)
+                self.assertIn("cannot read: AGENTS.md;", err.getvalue())
+                self.assertEqual(tree_bytes(root), before)
+                self.assertFalse((root / ".ravdo").is_symlink())
 
 
 class RepoIsSelfHostedTest(unittest.TestCase):

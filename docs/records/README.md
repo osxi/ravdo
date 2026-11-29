@@ -181,3 +181,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0149: RV-214: Codex workers run the pinned ruff through a worktree uv cache](cir/0149-rv-214-codex-workers-run-the-pinned-ruff-through-a-worktree-uv-cache.md)
 - [CIR-0150: RV-233: removing a managed block keeps CRLF line endings](cir/0150-rv-233-removing-a-managed-block-keeps-crlf-line-endings.md)
 - [CIR-0151: RV-223: a project can turn off the changelog guard and keep the union rule](cir/0151-rv-223-a-project-can-turn-off-the-changelog-guard-and-keep-the-union-rule.md)
+- [CIR-0152: RV-222: this repo runs the changelog guard once](cir/0152-rv-222-this-repo-runs-the-changelog-guard-once.md)

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@rv223'
 created_date: '2026-11-27 23:18'
-updated_date: '2026-11-29 00:03'
+updated_date: '2026-11-29 00:04'
 labels:
   - P3
   - size-S
@@ -29,11 +29,11 @@ Follow-up from RV-211.
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Approved 2026-11-28 (batch of 12, wave 1): claude sonnet medium. Changelog guard
 
 Launched rv223: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+[check] changelog_guard = false drops the built-in changelog step; .gitattributes keeps merge=union. Only boolean false turns it off. CIR-0151. No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

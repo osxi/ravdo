@@ -152,9 +152,25 @@ Defaults, in `approvals.py`:
   | `{v} >out`: letters, digits or `_` in braces, then blanks and `<` or `>` | zsh still takes `{v}` as the redirect's name: `grep -e {v} >out -e /etc/passwd` reads that file | quotes: `'{v}' >out` |
 
   The check is looser than the shells: where the form stands is not judged, so `ls x>!y` escalates
-  although only the target differs. It covers redirects only: other differences, such as zsh
-  expanding an argument `=ls` to a command's path, are not judged. A deny still denies, read as
-  bash reads the line.
+  although only the target differs. This table covers redirects; the next rule covers `=name`, and
+  other differences between the shells are not all judged. A deny still denies, read as bash reads
+  the line.
+- **escalate, built in**: a line that would otherwise be allowed but holds a word in which zsh may
+  replace `=name` with the path of the command `name`, because a worker's commands are not known to
+  run in bash: in zsh `git diff --output =ls` names the file of the command `ls` to write. It
+  concerns an unquoted `=` with text after it:
+
+  | Where the `=` is | Examples | zsh expands it |
+  | --- | --- | --- |
+  | first in a word (argument, command, `grep` pattern, redirect target), also after empty quotes | `=ls`, `=\ls`, `="ls"`, `""=ls`, `>''=ls` | by default |
+  | after the `=` of an assignment, or a later `:` (even a quoted one) | `A==ls`, `A=x:=ls`, `A=x\:=ls` | by default |
+  | the same places in any other word | `--output==ls`, `env A==ls`, `--output=x:=ls` | with `magicequalsubst` |
+  | anywhere after `$^`, `$=` or `$~` in the word, quoted or not | `$^''=ls`, `"$="=ls` | by default, when they name nothing |
+
+  Quote the `=` to pass it as text (`'=ls'`, `\=ls`). A lone `=`, `--output=ls` and `x:=ls` stay
+  allowed. The check is looser than zsh: it also escalates `grep a==b notes.txt`, which zsh keeps
+  without that option, and `=""`. Other uses of `$^`, `$=` and `$~` are not judged: zsh can expand
+  `$=HOME` to the home folder, and such a line can still be allowed. A deny still denies.
 
 The guidance sent with a refusal names the command (or, when none was parsed, calls it an
 unrecognized prompt) and the reason, and tells the worker to stay in the worktree, use

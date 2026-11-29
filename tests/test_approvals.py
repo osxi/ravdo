@@ -774,6 +774,127 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_word_zsh_may_replace_with_a_command_path_escalates(self):
+        # (line, the word the reason names); each was expanded by zsh 5.9 (RV-269).
+        for command, word in (
+            ("git diff --output =ls", "=ls"),
+            ("git diff --output\t=ls HEAD", "=ls"),
+            ("cat =ls", "=ls"),
+            ("ls ==ls", "==ls"),  # zsh looks up the command `=ls`
+            ("=ls", None),  # no allow rule matches a command word `=ls`
+            ("ls notes.txt && cat =ls", "=ls"),
+            ("ls | grep =ls", "=ls"),  # a pattern is a word too
+            ("grep -e =ls notes.txt", "=ls"),
+            ("ls =/bin/ls", "=/bin/ls"),
+            ('ls ="ls"', '="ls"'),  # quoting what follows changes nothing
+            ("ls ='ls'", "='ls'"),
+            (r"ls =\ls", r"=\ls"),
+            ("ls =l's'", "=l's'"),
+            ("ls =''ls", "=''ls"),
+            ('ls ""=ls', '""=ls'),  # empty quotes leave `=` first
+            ("ls ''=ls", "''=ls"),
+            ('ls ""\'\'""=ls', '""\'\'""=ls'),
+            ('cat notes.txt >""=ls', '""=ls'),  # a redirect target: zsh writes over `ls`
+            ("cat notes.txt > ''=ls", "''=ls"),
+            ("RAVDO_JOBS==ls .ravdo/ravdo check", "RAVDO_JOBS==ls"),  # an assignment
+            ("A=x:=ls ls", "A=x:=ls"),
+            ('A=""=ls ls', 'A=""=ls'),
+            ('A=x:""=ls ls', 'A=x:""=ls'),
+            ('A=x":"=ls ls', 'A=x":"=ls'),  # a quoted `:` still separates
+            (r"A=x\:=ls ls", r"A=x\:=ls"),
+            ('A="x:"=ls ls', 'A="x:"=ls'),
+            ("env A==ls ls", "A==ls"),  # zsh with magicequalsubst, as for the next four
+            ("git diff --output==ls", "--output==ls"),
+            ("git diff --output=x:=ls", "--output=x:=ls"),
+            ('git diff --output=""=ls', '--output=""=ls'),
+            ("grep a==b notes.txt", "a==b"),  # looser than zsh, which keeps this one
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                if word:
+                    self.assertIn(f"`{word}`", out["reason"])
+                    self.assertIn("zsh", out["reason"])
+
+    def test_a_zsh_command_path_behind_a_parameter_zsh_drops_escalates(self):
+        # zsh 5.9 reads each word as `=ls`: `$^`, `$=` and `$~` with nothing to name leave
+        # nothing, also inside double quotes, so the `=` after them comes first (RV-269).
+        for command in (
+            "ls >$^''=''ls\"\"",  # a redirect target: zsh writes over `ls`
+            "cat $^''=ls",
+            "cat $=''=ls",
+            'cat $~""=ls',
+            'cat "$^"=ls',
+            'cat "$="=ls',
+            "cat $=^''=ls",
+            "cat $~*=ls",
+            "cat $=@=ls",
+            "cat $^__=ls",  # an unset name
+            "A=$^''=ls ls",
+            "A=x:$=''=ls ls",
+            "git diff --output $~''=ls",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_zsh_command_path_under_another_rule_still_escalates(self):
+        for command in (
+            "ls $x=ls",
+            "ls ${x}=ls",
+            "ls {=ls,b}",
+            "ls ={ls,cat}",
+            "cat =(ls)",
+            "cat >=ls",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+
+    def test_a_configured_rule_does_not_allow_a_zsh_command_path(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["*"]}}})
+        for command in ("=ls", "python3 =ls"):
+            with self.subTest(command=command):
+                out = verdict(command, cfg)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_zsh_command_path_never_softens_a_deny(self):
+        for command in (
+            "cat =ls /etc/passwd",
+            "git push =ls",
+            "ls =ls; curl x",
+            "A==ls git push",
+            "cat =ls ../x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_an_equals_sign_zsh_keeps_stays_allowed(self):
+        for command in (
+            "ls '=ls'",
+            'ls "=ls"',
+            r"ls \=ls",
+            "ls =",
+            "grep -c = notes.txt",
+            "grep = notes.txt; ls",
+            "ls x=ls",
+            "ls x:=ls",
+            "git diff --output=ls",
+            "git log --format=%H",
+            'ls "x"=ls',
+            "ls ' '=ls",
+            "ls \" \"''=ls",
+            "ls x''=ls",
+            "grep '==' notes.txt",
+            'grep "a==b" notes.txt',
+            r"grep a=\=b notes.txt",
+            "git commit -m 'set x ==y'",
+            "RAVDO_JOBS=4 .ravdo/ravdo check",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_sed_script_that_can_run_a_command_or_touch_a_file_escalates(self):
         for command in (
             "sed -n '1e git push' notes.txt",  # RV-244
@@ -1228,6 +1349,14 @@ class ApproveTest(Fixture):
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
         self.assertIn("another shell", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_a_zsh_command_path_argument_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("git diff --output =ls"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("zsh", out)
         self.assertEqual(self.answers(), [])
 
     def test_a_grep_pattern_beside_an_option_glob_exits_3_and_sends_nothing(self):

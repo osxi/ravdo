@@ -1,10 +1,11 @@
 ---
 id: RV-266
 title: '[INS-027] An upgrade that fails after its commit says how to repair the index'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv266'
 created_date: '2026-11-29 04:14'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 20:18'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-247.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 2): codex gpt-6.1-sol medium. After RV-267 (upgrade/install). Reuse install.index_repair (RV-247) where it fits.
+
+Launched rv266: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

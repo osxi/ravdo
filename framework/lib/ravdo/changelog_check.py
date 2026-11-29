@@ -47,10 +47,10 @@ VERSION = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)
 # A fence or comment opener, with what precedes it on the line: indent, maybe a list marker.
 OPENER = re.compile(r"^( {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(```+(?=[^`]*$)|~~~+|<!--)")
 CLOSER = re.compile(r"^(\s*)(```+|~~~+)\s*$")
-# A `#` heading of any shape, also quoted, in a list or after a marker; `#12` is not one.
-HASH = re.compile(r"^(?:[ \t>]|<!--|```+|~~~+|(?:[-*+]|\d{1,9}[.)])[ \t])*(?:##|#(?!\d))")
+# A `#` or HTML heading of any shape, also quoted, in a list or after a marker; `#12` is not one.
+HASH = re.compile(r"^(?:[ \t>]|<!--|```+|~~~+|(?:[-*+]|\d{1,9}[.)])[ \t])*(?:##|#(?!\d)|<h[1-6]\b)")
 UNDERLINE = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")  # makes the line above it a heading
-GLUED_DATE = re.compile(r"-\d{4}-\d\d-\d\d")
+DATE = re.compile(r"\d{4}-\d\d-\d\d")
 RECORD = ".ravdo-changelog.json"  # {changelog path: {version: hash}}, tracked by the project
 ACCEPT = ".ravdo/ravdo changelog accept <version>"
 
@@ -200,8 +200,12 @@ def unread_heading(lines: list[str], version: str) -> int | None:
     for n, line in enumerate(lines, 1):
         read = VERSION.match(line)
         if read:
-            # `## 0.2.0-2026-01-02` reads as a pre-release, but is 0.2.0 with its date glued on.
-            if read[1] == version or GLUED_DATE.fullmatch(read[1].removeprefix(version)):
+            # `## 0.2.0-2026-01-02` reads as a pre-release, but is 0.2.0 with its date glued on,
+            # and `## 2026-01-02 0.2.0` reads as the date.
+            before, _, after = read[1].partition(f"{version}-")
+            glued = not before and DATE.fullmatch(after)
+            dated = DATE.fullmatch(read[1]) and named.search(line, read.end(1))
+            if read[1] == version or glued or dated:
                 return n
         elif named.search(line) and (
             HASH.match(line) or bare.match(line) or (n < len(lines) and UNDERLINE.match(lines[n]))

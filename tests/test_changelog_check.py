@@ -663,6 +663,8 @@ class AcceptTest(ChangelogJobCase):
             "0.2.0\n-----",
             "Version 0.2.0\n===",
             "<!-- ## 0.2.0 -->",
+            "## 2026-01-02 0.2.0",
+            "<h2>0.2.0</h2>",
         ):
             with self.subTest(heading):
                 text = self.RELEASED.replace("## 0.2.0", heading)

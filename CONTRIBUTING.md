@@ -106,6 +106,7 @@ blank line above it. Some bad merges leave headings that look normal, so it also
 the entry under `## Unreleased`. Tag a release commit before merging anything else; without the tag,
 check by hand that each entry is in the right section. For a deliberate, reviewed correction of a
 released section, run `.ravdo/ravdo changelog accept <version>` and commit `.ravdo-changelog.json`.
+For another file that `changelog_check.py <path>` guards, add `--file <path>`.
 
 For the leak gate, put one Python regular expression per line in `leak-patterns.local.txt`.
 Blank lines are ignored; use inline flags such as `(?i)` for case-insensitive matches.

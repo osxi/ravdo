@@ -2,7 +2,7 @@
 that gained lines (RV-212).
 
 `ravdo check` runs this as its `changelog` step on [project] changelog, the file that gets the
-union rule (RV-211). To guard another file:
+union rule (RV-211). To guard another file, from the project root:
 
     python3 changelog_check.py <changelog>
 
@@ -25,13 +25,15 @@ A reviewed correction of a released section is the exception (RV-228): `ravdo ch
 records the section's hash in .ravdo-changelog.json in the project root (the current directory
 when run as a script), and the section passes while it matches that hash. Once the section has no
 line the tag lacks, that entry excuses nothing but would let the same correction back in, so it
-fails until someone deletes it (RV-243).
+fails until someone deletes it (RV-243). For a file given to the script, `ravdo changelog accept
+<version> --file <changelog>` records the hash (RV-242).
 """
 
 import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from collections import Counter
@@ -44,6 +46,7 @@ VERSION = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)
 OPENER = re.compile(r"^( {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(```+(?=[^`]*$)|~~~+|<!--)")
 CLOSER = re.compile(r"^(\s*)(```+|~~~+)\s*$")
 RECORD = ".ravdo-changelog.json"  # {changelog path: {version: hash}}, tracked by the project
+ACCEPT = ".ravdo/ravdo changelog accept <version>"
 
 
 def closes(opened: str, line: str, nested: bool) -> bool:
@@ -253,7 +256,10 @@ def main(argv: list[str]) -> int:
         return 2
     # The record names the changelog by its path from the project root.
     name = Path(os.path.relpath(os.path.abspath(argv[0]))).as_posix()
-    return report(Path.cwd(), Path(argv[0]), argv[0], name)
+    # accept takes only a file under the project root, so there is no command for any other.
+    inside = name.split("/")[0] != ".."
+    command = f"{ACCEPT} --file {shlex.quote(name)}" if inside else None
+    return report(Path.cwd(), Path(argv[0]), argv[0], name, command)
 
 
 def guard(root: Path, changelog, setting=True) -> int:
@@ -277,11 +283,12 @@ def guard(root: Path, changelog, setting=True) -> int:
     if not (root / name).is_file():
         print(f"changelog check: no file at {name}; nothing to check")
         return 0
-    return report(root, root / name, name, name)
+    return report(root, root / name, name, name, ACCEPT)
 
 
-def report(root: Path, file: Path, path: str, name: str) -> int:
-    """Print the verdict on `file`, naming it `path`; root/RECORD knows it as `name`."""
+def report(root: Path, file: Path, path: str, name: str, command: str | None) -> int:
+    """Print the verdict on `file`, naming it `path`; root/RECORD knows it as `name`, and
+    `command` accepts a correction of it."""
     try:
         text = file.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeError) as err:
@@ -306,11 +313,16 @@ def report(root: Path, file: Path, path: str, name: str) -> int:
             "check again: its lines can show as new in the section above until then."
         )
     if added:
-        print(
+        hint = (
             "A tagged release does not change: move each new entry under '## Unreleased', "
-            "or restore the released line. Only for a deliberate, reviewed correction, run "
-            "`.ravdo/ravdo changelog accept <version>` and commit the record."
+            "or restore the released line."
         )
+        if command:
+            hint += (
+                f" Only for a deliberate, reviewed correction, run `{command}` and commit "
+                "the record."
+            )
+        print(hint)
     if unusable:
         print(f"changelog check: cannot use {RECORD} ({unusable}); fix or restore it")
     for version in excused:

@@ -3,10 +3,11 @@ id: RV-268
 title: >-
   [CORE-087] Docs budget does not fail a project without claude on its non-UTF-8
   CLAUDE.md
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv268'
 created_date: '2026-11-29 05:20'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 21:37'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-236.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 4): claude sonnet medium. Human decision: without claude, docs-budget skips only a non-UTF-8 CLAUDE.md that has no ravdo block. A readable CLAUDE.md still counts and other unreadable files still fail. Update checks.md.
+
+Launched rv268: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

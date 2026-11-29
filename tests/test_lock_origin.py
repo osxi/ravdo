@@ -1,5 +1,6 @@
 """CDR-0005: the lock records a cleaned network origin URL, never credentials or paths."""
 
+import os
 import subprocess
 import unittest
 
@@ -62,6 +63,25 @@ class OriginSourceTest(unittest.TestCase):
 
     def test_file_origin_is_local(self):
         self.assertEqual(lock.origin_source(self.repo("file:///srv/x.git")), lock.LOCAL)
+
+
+class SourceCommitTest(unittest.TestCase):
+    def test_reading_the_checkout_leaves_its_index_alone(self):
+        """A stopped init kills this git; one that writes the index would leave index.lock."""
+        repo = support.mkdtemp(prefix="ravdo-source-")
+
+        def git(*args):
+            identity = ["-c", "user.name=t", "-c", "user.email=test@example.com"]
+            subprocess.run(["git", "-C", str(repo), *identity, *args], check=True)
+
+        git("init", "-q")
+        (repo / "file").write_text("x\n")
+        git("add", "file")
+        git("commit", "-q", "-m", "First")
+        os.utime(repo / "file", (0, 0))  # stale stat data: a plain `git status` rewrites the index
+        before = (repo / ".git" / "index").read_bytes()
+        self.assertRegex(lock.source_commit(repo, ("file",)), r"^[0-9a-f]{40}$")
+        self.assertEqual((repo / ".git" / "index").read_bytes(), before)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,14 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `init`: SIGTERM and SIGHUP now end an install the way an error or Ctrl-C does: before the install
+  commit, what it wrote is removed and it can run again. It prints `ravdo: init stopped by SIGTERM`
+  (or `SIGHUP`) and exits with 128 plus the signal number (143, 129). Before, the process was killed
+  and `.ravdo/` and `ravdo.toml` stayed, so a retry was refused. When the terminal itself is gone,
+  the message cannot be printed and the exit status can differ. An ignored signal (`nohup`) stays
+  ignored. An interrupted `git` started by `init` or `upgrade` now gets SIGTERM and up to 5 seconds
+  to remove its lock files before it is killed. `init --self` is unchanged. No ravdo.toml key
+  changed.
 - Workers: `worker approve` also allows, instead of denying, a quoted `grep` pattern that looks
   like an outside glob beside a redirect (`grep "/etc/[x]" notes.txt > out.txt`). Redirect targets
   and file arguments are checked as before. Some lines with such a pattern now escalate instead of

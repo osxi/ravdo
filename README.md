@@ -34,10 +34,10 @@ what is missing and writes nothing. It installs no tools. A symlink to it works 
 `init` creates `my-project` if needed, copies the framework into `.ravdo/`, adds `ravdo.toml`, a
 seeded board and a managed block in `AGENTS.md` and `CLAUDE.md`, and commits it all as
 `Install ravdo`. Drop `--yes` on a terminal to be asked about name, task prefix, stack and agents.
-It never overwrites a file you have. If the install fails before its commit, it removes what it
-wrote, so you can fix the cause and run it again. The detected stack picks a preset (Python, Node,
-Rails, Rust, Go, Godot 4, or a generic fallback) that fills in `[commands]`;
-`.ravdo/ravdo preset conformance` tests your own.
+It never overwrites a file you have. If the install fails, or is stopped by Ctrl-C, SIGTERM or
+SIGHUP, before its commit, it removes what it wrote, so you can fix the cause and run it again.
+The detected stack picks a preset (Python, Node, Rails, Rust, Go, Godot 4, or a generic fallback)
+that fills in `[commands]`; `.ravdo/ravdo preset conformance` tests your own.
 
 From here on, inside the project, the entry is `.ravdo/ravdo`. Type that every time; there is no
 bare `ravdo` command unless you add `.ravdo` to your `PATH` yourself.

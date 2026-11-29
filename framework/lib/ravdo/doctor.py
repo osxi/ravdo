@@ -42,12 +42,14 @@ def main(
     line(bool(cfg.get("project", "name")), f"project name {cfg.get('project', 'name')!r}")
     for name, cmd in cfg.get("commands", default={}).items():
         if cmd and isinstance(cmd, str):
-            exe = cmd.split()[0]
-            line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
+            exe = doctor_checks.command_tool(cmd)
+            if exe:
+                line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)
     for name, cmd in cfg.get("check", "extra", default={}).items():
         if cmd and isinstance(cmd, str):
-            exe = cmd.split()[0]
-            line(shutil.which(exe) is not None, f"check.extra.{name}: {exe}", required=False)
+            exe = doctor_checks.command_tool(cmd)
+            if exe:
+                line(shutil.which(exe) is not None, f"check.extra.{name}: {exe}", required=False)
     board_lines(cfg, line)
     runner_lines(cfg, line)
     records_lines(cfg, line)

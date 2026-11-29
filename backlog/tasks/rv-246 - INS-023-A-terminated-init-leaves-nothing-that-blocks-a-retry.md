@@ -1,10 +1,11 @@
 ---
 id: RV-246
 title: '[INS-023] A terminated init leaves nothing that blocks a retry'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv246'
 created_date: '2026-11-29 01:10'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 02:15'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-216.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 1): claude sonnet medium. install.py: RV-247, RV-237, RV-236 run after it.
+
+Launched rv246: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

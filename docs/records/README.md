@@ -196,3 +196,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0162: RV-240: the changelog guard reports a release heading hidden by a mispaired fence](cir/0162-rv-240-the-changelog-guard-reports-a-release-heading-hidden-by-a-mispaired-fence.md)
 - [CIR-0163: RV-243: a stale changelog acceptance fails until it is deleted](cir/0163-rv-243-a-stale-changelog-acceptance-fails-until-it-is-deleted.md)
 - [CIR-0164: RV-244: worker approve escalates a sed script that can run a command or touch a file](cir/0164-rv-244-worker-approve-escalates-a-sed-script-that-can-run-a-command-or-touch-a-file.md)
+- [CIR-0165: RV-242: a correction in another guarded changelog can be accepted](cir/0165-rv-242-a-correction-in-another-guarded-changelog-can-be-accepted.md)

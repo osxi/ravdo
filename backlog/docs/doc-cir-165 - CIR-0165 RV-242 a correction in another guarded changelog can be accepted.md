@@ -1,0 +1,1 @@
+../../docs/records/cir/0165-rv-242-a-correction-in-another-guarded-changelog-can-be-accepted.md

@@ -203,3 +203,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0168: RV-248: doctor probes the tool behind bare assignments](cir/0168-rv-248-doctor-probes-the-tool-behind-bare-assignments.md)
 - [CIR-0169: RV-241: a worker cannot accept a released changelog section unprompted](cir/0169-rv-241-a-worker-cannot-accept-a-released-changelog-section-unprompted.md)
 - [CIR-0170: RV-247: a failure after the install commit says how to repair the index](cir/0170-rv-247-a-failure-after-the-install-commit-says-how-to-repair-the-index.md)
+- [CIR-0171: RV-237: an unreadable block path is reported before init or upgrade writes](cir/0171-rv-237-an-unreadable-block-path-is-reported-before-init-or-upgrade-writes.md)

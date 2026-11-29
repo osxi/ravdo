@@ -1,0 +1,1 @@
+../../docs/records/cir/0171-rv-237-an-unreadable-block-path-is-reported-before-init-or-upgrade-writes.md

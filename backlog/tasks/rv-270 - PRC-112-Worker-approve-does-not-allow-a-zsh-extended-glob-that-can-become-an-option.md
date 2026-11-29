@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 05:27'
+updated_date: '2026-11-29 19:57'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-249.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 3): claude sonnet high. After RV-258 (approvals.py). Escalate rather than hard-deny. Workers cannot be assumed not to run zsh with extendedglob. Check in real zsh. Extends CDR-0012.
+<!-- SECTION:NOTES:END -->

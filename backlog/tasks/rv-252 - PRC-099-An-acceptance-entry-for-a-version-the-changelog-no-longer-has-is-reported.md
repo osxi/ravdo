@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 02:53'
+updated_date: '2026-11-29 19:57'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-243.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 3): claude sonnet medium. changelog_check.py: RV-257 runs after it. A leftover entry fails the check, like a stale one (CIR-0163).
+<!-- SECTION:NOTES:END -->

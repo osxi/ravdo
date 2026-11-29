@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 04:11'
+updated_date: '2026-11-29 19:57'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-241.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 2): claude sonnet medium. Human decision: worker finish takes a per-run --changelog-reviewed flag; the coordinator may pass it after reading the record's diff. Without it, finish stops before merging and names .ravdo-changelog.json. Document it in delegation.md.
+<!-- SECTION:NOTES:END -->

@@ -4,6 +4,7 @@ title: '[PRC-109] Codex worker rules prompt before changelog accept'
 status: To Do
 assignee: []
 created_date: '2026-11-29 04:11'
+updated_date: '2026-11-29 19:57'
 labels:
   - P2
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-241.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 1): codex gpt-6.1-sol medium. Both .ravdo/ravdo changelog and ./.ravdo/ravdo changelog must prompt; today the second form matches no rule. A scratch prompt rule for the first form gave decision prompt (codex-cli 0.172.0). Tests that call codex skip when it is absent. If the sandbox blocks codex execpolicy, say so in the handoff; the coordinator runs it.
+<!-- SECTION:NOTES:END -->

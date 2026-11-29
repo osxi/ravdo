@@ -4,6 +4,7 @@ title: '[PRC-104] An acceptance entry for a file that no longer exists is report
 status: To Do
 assignee: []
 created_date: '2026-11-29 03:33'
+updated_date: '2026-11-29 19:57'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-242.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 4): claude sonnet medium. After RV-252 (changelog_check.py). A leftover entry fails the check, like a stale one (CIR-0163).
+<!-- SECTION:NOTES:END -->

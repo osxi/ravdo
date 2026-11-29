@@ -4,6 +4,7 @@ title: '[PRC-105] Worker approve checks a path attached to a short option'
 status: To Do
 assignee: []
 created_date: '2026-11-29 03:40'
+updated_date: '2026-11-29 19:57'
 labels:
   - P2
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-245.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 2): claude sonnet high. After RV-269 (approvals.py). Escalate rather than hard-deny.
+<!-- SECTION:NOTES:END -->

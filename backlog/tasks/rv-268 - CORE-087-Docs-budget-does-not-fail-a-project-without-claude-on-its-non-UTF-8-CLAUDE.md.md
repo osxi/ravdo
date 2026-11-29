@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 05:20'
+updated_date: '2026-11-29 19:57'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-236.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 4): claude sonnet medium. Human decision: without claude, docs-budget skips only a non-UTF-8 CLAUDE.md that has no ravdo block. A readable CLAUDE.md still counts and other unreadable files still fail. Update checks.md.
+<!-- SECTION:NOTES:END -->

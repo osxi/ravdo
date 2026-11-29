@@ -4,6 +4,7 @@ title: '[INS-027] An upgrade that fails after its commit says how to repair the 
 status: To Do
 assignee: []
 created_date: '2026-11-29 04:14'
+updated_date: '2026-11-29 19:57'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-247.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 2): codex gpt-6.1-sol medium. After RV-267 (upgrade/install). Reuse install.index_repair (RV-247) where it fits.
+<!-- SECTION:NOTES:END -->

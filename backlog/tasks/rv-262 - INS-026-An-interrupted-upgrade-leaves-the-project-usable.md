@@ -4,6 +4,7 @@ title: '[INS-026] An interrupted upgrade leaves the project usable'
 status: To Do
 assignee: []
 created_date: '2026-11-29 03:44'
+updated_date: '2026-11-29 19:57'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-246.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved 2026-11-29 (batch 8 of 12, wave 3): claude sonnet medium. After RV-266 (upgrade/install). Print how to restore (as a failed migration does) rather than restoring files automatically.
+<!-- SECTION:NOTES:END -->

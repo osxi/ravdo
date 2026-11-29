@@ -8,6 +8,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `./.ravdo/ravdo changelog`, including `accept` with or without `--file`, overriding the
   broad ravdo allow rule. The rules apply to newly launched workers after upgrade;
   existing workers keep their copied rules. No ravdo.toml key changed.
+- `upgrade` (also `--sync-agents`): when updating the git index fails after the commit, upgrade
+  now names the command that repairs the index for the committed paths and keeps other staged
+  changes. The commit stays, and the original error is still reported if the repair command
+  cannot be named. No ravdo.toml key changed.
 - `upgrade` (also `--sync-agents`): in a project whose agents do not include claude, a
   `CLAUDE.md` that is the same file as `AGENTS.md` (a symlink in either direction, or a hard link)
   is no longer treated as having a block to remove, so `AGENTS.md` keeps its ravdo block and the

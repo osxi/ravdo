@@ -265,6 +265,20 @@ def index_repair(root: Path, paths: list[str]) -> str:
     return shlex.join([*reset, f"--pathspec-from-file={listing}", "--pathspec-file-nul"])
 
 
+def name_index_repair(root: Path, paths: list[str], operation: str) -> None:
+    """Name the repair without retrying a possibly locked index or replacing the original error."""
+    try:
+        command = index_repair(root, paths)
+    except Exception as err:
+        print(f"ravdo: warning: could not name the command: {err}", file=sys.stderr)
+        return
+    print(
+        f"ravdo: if `git status` shows staged changes to the {operation}'s files (deletions, for "
+        f"example), run:\n  {command}",
+        file=sys.stderr,
+    )
+
+
 # --- undoing a failed install ---
 
 
@@ -350,16 +364,7 @@ class Undo:
     def name_index_repair(self) -> None:
         """The index may still lack the commit: name the command that updates it. Not run here,
         since what ended the install (a held index.lock) may stop it too."""
-        try:
-            command = index_repair(self.target, self.paths)
-        except Exception as err:  # the install's own error stays the one that is raised
-            print(f"ravdo: warning: could not name the command: {err}", file=sys.stderr)
-            return
-        print(
-            "ravdo: if `git status` shows staged changes to the install's files (deletions, for "
-            f"example), run:\n  {command}",
-            file=sys.stderr,
-        )
+        name_index_repair(self.target, self.paths, "install")
 
     def undo_tree(self) -> None:
         """Remove the files the install added. Runs after the block files are back, so the

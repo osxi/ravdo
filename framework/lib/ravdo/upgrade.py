@@ -248,12 +248,12 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     paths = sorted(install.changed_paths(root))
     if args.sync_agents:
         message = f"Sync ravdo agent files (v{old})"
-        install.commit(root, paths, message)
+        commit_with_repair(root, paths, message)
         print(f"ravdo: synced agent files for {', '.join(cfg.get('project', 'agents'))}")
         print(f"ravdo: {len(paths)} files changed, commit '{message}'")
         return 0
     message = f"Upgrade ravdo v{old} -> v{new}"
-    install.commit(root, paths, message)
+    commit_with_repair(root, paths, message)
     print("\n\n".join(notes(old, new)))
     print(f"ravdo: migrations applied: {', '.join(applied) or 'none'}")
     if edited:
@@ -262,6 +262,18 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         print("ravdo: the previous contents are in the commit before the upgrade commit")
     print(f"ravdo: upgraded v{old} -> v{new} ({len(paths)} files, commit '{message}')")
     return 0
+
+
+def commit_with_repair(root: Path, paths: list[str], message: str) -> None:
+    """Keep a completed commit and name the index repair if its final update fails."""
+    before = install.head_commit(root)
+    try:
+        install.commit(root, paths, message)
+    except Exception:
+        if install.head_commit(root) != before:
+            print("ravdo: the commit was made and is kept", file=sys.stderr)
+            install.name_index_repair(root, paths, "upgrade")
+        raise
 
 
 def block_files(root: Path, cfg: config.Config) -> list[str]:

@@ -11,6 +11,7 @@ import sys
 import unittest
 
 import support
+import test_install
 from ravdo import blocks, cli, config, upgrade
 from test_install import NOT_UTF8, InstallTestCase, denied_read, tree_bytes
 from test_telemetry_prices import fake_fetch
@@ -90,6 +91,74 @@ class UpgradeTestCase(InstallTestCase):
 
     def lock(self, target):
         return json.loads((target / ".ravdo" / "lock.json").read_text())
+
+
+class UpgradeIndexRepairTest(UpgradeTestCase):
+    hook = test_install.FailedInitTest.hook
+    repair_index = test_install.FailedInitTest.repair_index
+
+    def prepare(self, sync):
+        target = self.installed()
+        if sync:
+            path = target / "ravdo.toml"
+            path.write_text(re.sub(r"(?m)^agents = .*$", 'agents = ["codex"]', path.read_text()))
+            self.box.git(target, "commit", "-qam", "Change agents")
+            source = self.box.base / "src-0.1.0"
+            flags = ["--sync-agents"]
+            subject = "Sync ravdo agent files (v0.1.0)"
+        else:
+            source = self.source("0.1.1", migration=True)
+            flags = []
+            subject = "Upgrade ravdo v0.1.0 -> v0.1.1"
+        return target, ["--from", str(source), *flags], subject
+
+    def check_repair(self, sync):
+        target, flags, subject = self.prepare(sync)
+        self.hook(
+            target,
+            "post-commit",
+            'echo "staged by hook" >> README.md\n'
+            "env -u GIT_INDEX_FILE git add README.md\n"
+            'touch "$(git rev-parse --git-dir)/index.lock"',
+        )
+        done = self.upgrade(target, *flags, ok=False)
+        self.assertIn("git --literal-pathspecs reset failed", done.stderr)
+        self.assertIn("commit was made and is kept", done.stderr)
+        self.assertIn("git status", done.stderr)
+        self.assertEqual(self.commits(target)[0], subject)
+        (target / ".git" / "index.lock").unlink()
+        self.repair_index(target, done)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "M  README.md\n")
+        self.assertIn("staged by hook", self.box.git(target, "show", ":README.md"))
+
+    def test_upgrade_repair_keeps_hook_staged_changes(self):
+        self.check_repair(False)
+
+    def test_sync_agents_repair_keeps_hook_staged_changes(self):
+        self.check_repair(True)
+
+    def test_repair_listing_failure_preserves_original_error(self):
+        target, flags, subject = self.prepare(False)
+        self.hook(
+            target,
+            "post-commit",
+            'd="$(git rev-parse --git-dir)"\nmkdir "$d/ravdo-install-paths"\ntouch "$d/index.lock"',
+        )
+        done = self.upgrade(target, *flags, ok=False)
+        self.assertIn("could not name the command", done.stderr)
+        self.assertIn("git --literal-pathspecs reset failed", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(self.commits(target)[0], subject)
+
+    def test_refused_commit_does_not_name_an_index_repair(self):
+        target, flags, _ = self.prepare(False)
+        before = self.commits(target)
+        self.hook(target, "pre-commit", "exit 1")
+        done = self.upgrade(target, *flags, ok=False)
+        self.assertIn("git commit", done.stderr)
+        self.assertNotIn("commit was made and is kept", done.stderr)
+        self.assertNotIn("  git ", done.stderr)
+        self.assertEqual(self.commits(target), before)
 
 
 class UpgradeTest(UpgradeTestCase):

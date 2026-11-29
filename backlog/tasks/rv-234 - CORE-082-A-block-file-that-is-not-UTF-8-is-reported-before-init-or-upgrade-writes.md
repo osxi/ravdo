@@ -3,10 +3,11 @@ id: RV-234
 title: >-
   [CORE-082] A block file that is not UTF-8 is reported before init or upgrade
   writes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv234'
 created_date: '2026-11-28 17:57'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-29 00:04'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-203 (read in code, not reproduced).
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 2): claude sonnet medium. After RV-233 (blocks.py); RV-216 (init) runs after it.
+
+Launched rv234: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

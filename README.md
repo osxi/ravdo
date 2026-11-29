@@ -36,6 +36,7 @@ seeded board and a managed block in `AGENTS.md` and `CLAUDE.md`, and commits it 
 `Install ravdo`. Drop `--yes` on a terminal to be asked about name, task prefix, stack and agents.
 It never overwrites a file you have. If the install fails, or is stopped by Ctrl-C, SIGTERM or
 SIGHUP, before its commit, it removes what it wrote, so you can fix the cause and run it again.
+After the commit it keeps the install and names the command that brings the git index up to date.
 The detected stack picks a preset (Python, Node, Rails, Rust, Go, Godot 4, or a generic fallback)
 that fills in `[commands]`; `.ravdo/ravdo preset conformance` tests your own.
 

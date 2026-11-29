@@ -79,10 +79,10 @@ Defaults, in `approvals.py`:
 - **escalate, built in**: a line that would otherwise be allowed but holds an unquoted glob that
   can match `..`: a path component that starts with `.` or `..` followed at once by `*`, `?` or `[`
   (`.?/x`, `.[.]/x`, `.*`), wherever it sits. The dot counts even when quoted (`\.?`); a quoted
-  glob (`'.*'`) is literal. `.git*` and `*/x` are not affected. Two hidden-file forms that cannot
-  match `..` are not affected either: a component that starts with `.??` or `.[!.]` (`ls .??*`,
-  `ls .[!.]*`), when nothing in its word is quoted or escaped. `.[^.]*` and `..?*` still escalate.
-  A deny still denies.
+  glob (`'.*'`) is literal. `.git*` and `*/x` are not affected. Three hidden-file forms that cannot
+  match `..` are not affected either: a component that starts with `.??`, `..?` or `.[!.]`
+  (`ls .??*`, `ls ..?*`, `ls .[!.]*`), when nothing in its word is quoted or escaped. `..*` and
+  `.[^.]*` still escalate. A deny still denies.
 - **escalate, built in**: a `grep` whose unchecked pattern, read as a file, is outside the
   worktree (or a path, when the worktree is unknown), beside a glob that can become an option: one
   with an unquoted `*`, `?` or `[` first in its word or after a leading `-` (`*`, `?e`, `*.txt`,

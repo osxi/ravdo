@@ -125,9 +125,10 @@ EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several 
 # A path component whose glob can match `..`: in sh, and in bash without `globskipdots`, only a
 # literal leading dot (quoted or not) lets it.
 DOTDOT = re.compile(r"(?:^|/)\.\.?[*?\[]")
-# The start of a component that cannot: after the dot it needs two more characters (`??`) or a
-# non-dot (`[!.]`). Trusted only in a wholly unquoted word: a quoted `!` does not negate.
-NOT_DOTDOT = re.compile(r"(?<![^/])\.(?:\?\?|\[!\.\])")
+# The start of a component that cannot: after the dot it needs two more characters (`??`), a
+# second dot and one more (`.?`), or a non-dot (`[!.]`). Trusted only in a wholly unquoted word:
+# a quoted `!` does not negate.
+NOT_DOTDOT = re.compile(r"(?<![^/])\.(?:\?\?|\.\?|\[!\.\])")
 # The start of a word whose unquoted glob can match an option: the glob comes first, or after a
 # literal `-`. A long option with a literal `=` (`--include=*.py`) can only match its own values.
 INTO_OPTION = re.compile(r"(?!--[^*?\[=]*=)(?:-[^*?\[]*)?[*?\[]")

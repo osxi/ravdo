@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `worker approve`: a `grep` pattern that would be an outside path if read as a file now escalates,
+  instead of being allowed, beside a glob that can become an option (`grep /etc/passwd *`,
+  `grep -e* -e /etc/passwd notes.txt`): with a file named `-e`, grep reads that file. Harmless
+  searches whose pattern looks like an outside path, such as `grep -rn /api/ *`, escalate too;
+  `grep TODO *` and `grep -rn --include=*.py /api/ src` are unaffected, and no deny verdict changed.
+  No ravdo.toml key changed.
 - Development: this repository's `check` runs the changelog guard once, as its `[check.extra]`
   `changelog` job; its own `ravdo.toml` sets `check.changelog_guard = false`. No consuming-project
   behavior changed.

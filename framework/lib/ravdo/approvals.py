@@ -128,6 +128,9 @@ DOTDOT = re.compile(r"(?:^|/)\.\.?[*?\[]")
 # The start of a component that cannot: after the dot it needs two more characters (`??`) or a
 # non-dot (`[!.]`). Trusted only in a wholly unquoted word: a quoted `!` does not negate.
 NOT_DOTDOT = re.compile(r"(?<![^/])\.(?:\?\?|\[!\.\])")
+# The start of a word whose unquoted glob can match an option: the glob comes first, or after a
+# literal `-`. A long option with a literal `=` (`--include=*.py`) can only match its own values.
+INTO_OPTION = re.compile(r"(?!--[^*?\[=]*=)(?:-[^*?\[]*)?[*?\[]")
 # The only redirects beside which a quoted glob is trusted.
 PLAIN_REDIRECT = re.compile(r"(?<![^ \t])2>(?:&1|/dev/null)(?![^ \t;|&])")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
@@ -148,12 +151,15 @@ class ApprovalError(Exception):
 class Word(str):
     """A shell token. `globs`: bash may expand it into several file names. `operator`: it is
     unquoted shell syntax. `descriptor`: it is the number of the redirect that follows.
-    `dotdot`: it holds an unquoted glob that can match `..`."""
+    `dotdot`: it holds an unquoted glob that can match `..`. `option`: it holds an unquoted glob
+    that can match a word starting with `-`."""
 
-    def __new__(cls, text: str, globs: bool, operator: bool, descriptor: bool, dotdot: bool):
+    def __new__(
+        cls, text: str, globs: bool, operator: bool, descriptor: bool, dotdot: bool, option: bool
+    ):
         word = super().__new__(cls, text)
         word.globs, word.operator, word.descriptor = globs, operator, descriptor
-        word.dotdot = dotdot
+        word.dotdot, word.option = dotdot, option
         return word
 
 
@@ -440,6 +446,7 @@ def tokenize(command: str) -> list[Word]:
             operator=text == mark and set(mark) <= OPERATORS,
             descriptor=mark == "^" and text.isdigit(),
             dotdot=bool(DOTDOT.search(NOT_DOTDOT.sub("_", text) if text == mark else unquoted)),
+            option=bool(INTO_OPTION.match(unquoted)),
         )
         for text, live, mark, unquoted in zip(*map(lex, lines), strict=True)
     ]
@@ -503,6 +510,11 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
     for rule in settings_["deny"]:
         if matches(rule, words):
             return "deny", rule, f"matches deny rule `{rule}`"
+    glob = next((word for word in words if word.option), None)
+    unread = next((words[n] for n in sorted(skipped) if outside(words[n], worktree)), None)
+    if glob is not None and unread is not None:  # a file named `-e` makes `unread` a file
+        reason = f"the glob `{glob}` can become an option, so `grep` may read `{unread}` as a file"
+        return "escalate", "", reason
     if words[0] == "git" and words[1:2] and words[1].startswith("-"):
         return "escalate", "", "git global options are not judged"
     for rule in settings_["allow"]:

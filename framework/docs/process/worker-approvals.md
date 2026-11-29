@@ -83,6 +83,13 @@ Defaults, in `approvals.py`:
   match `..` are not affected either: a component that starts with `.??` or `.[!.]` (`ls .??*`,
   `ls .[!.]*`), when nothing in its word is quoted or escaped. `.[^.]*` and `..?*` still escalate.
   A deny still denies.
+- **escalate, built in**: a `grep` whose unchecked pattern, read as a file, is outside the
+  worktree (or a path, when the worktree is unknown), beside a glob that can become an option: one
+  with an unquoted `*`, `?` or `[` first in its word or after a leading `-` (`*`, `?e`, `*.txt`,
+  `-e*`). A file named `-e` turns `grep /etc/passwd *` into a read of that file. Not affected:
+  other patterns (`grep TODO *`), a glob after other literal text (`src/*.py`), a long option with
+  a literal `=` (`--include=*.py`) and quoted globs. The check is looser than bash: where the glob
+  stands in the command, even after `--`, is not judged. A deny still denies.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

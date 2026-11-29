@@ -445,6 +445,68 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")
 
+    def test_a_grep_pattern_beside_a_glob_that_can_become_an_option_escalates(self):
+        # A file named `-e` makes the glob an option; the pattern can then be read as a file.
+        for command in (
+            "grep /etc/passwd *",  # RV-231
+            "grep /etc/passwd * notes.txt",
+            "grep /etc/passwd *.txt",  # `-e.txt` is `-e` with the value `.txt`
+            "grep ../x ?e",
+            "grep /etc/passwd [-]e",
+            'grep /etc/passwd ""*',
+            "grep -e* -e /etc/passwd notes.txt",  # `-e*` can be `-e`, which takes the next word
+            '"grep" "-e"* -e /etc/passwd notes.txt',
+            "grep -ne* -e /etc/passwd notes.txt",
+            "grep --regexp=/etc/passwd notes.txt *",
+            "grep -e /etc/passwd notes.txt *",  # looser than bash: the glob's place is not judged
+            "grep -- /etc/passwd *",  # nor is `--`
+            "grep /etc/passwd * 2>/dev/null",
+            "grep /etc/passwd * ';'",
+            "env grep /etc/passwd *",
+            "RAVDO_X=1 grep /etc/passwd *",
+            "git status && grep -rn /usr/bin * | head",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+        self.assertEqual(verdict("grep /etc/x *", worktree="")["verdict"], "escalate")
+        reason = verdict("grep /etc/passwd ?e")["reason"]
+        self.assertIn("`?e` can become an option", reason)
+        self.assertIn("`/etc/passwd`", reason)
+
+    def test_a_glob_that_can_become_an_option_never_softens_a_deny(self):
+        for command in (
+            "grep /etc/x * /etc/passwd",
+            "grep /etc/x * > /etc/y",
+            "grep /etc/x *; git push",
+            "cat /etc/passwd && grep /etc/x *",
+            "grep * -e ../secret",  # an -e after a non-option word leaves no pattern unchecked
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"deny": ["grep"]}}})
+        self.assertEqual(verdict("grep /etc/x *", cfg)["verdict"], "deny")
+
+    def test_a_glob_beside_a_grep_pattern_stays_allowed_when_nothing_outside_can_be_read(self):
+        for command in (
+            "grep -n TODO *",  # a pattern that is no outside path
+            "grep foo *.py",
+            "grep -rn TODO * | head",
+            "grep /work/demo-wt/x *",
+            "grep /dev/null *",
+            "grep /etc/x src/*.py",  # a literal start cannot become an option
+            "grep /etc/x notes*",
+            "grep /etc/x .??*",
+            "grep -rn --include=*.py /etc/x framework",
+            "grep --color=? /etc/x notes.txt",
+            "grep /etc/x '*'",  # a quoted or escaped glob never expands
+            r"grep /etc/x \*",
+            "grep /etc/x '*'e*",
+            "grep /etc/x '*' > out.txt",
+            "grep /etc/x notes.txt | ls *",  # another command's glob
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_grep_command_is_split_the_way_bash_splits_it(self):
         for command in (
             "grep '<' notes.txt /etc/passwd",  # a quoted operator is an ordinary word
@@ -742,6 +804,14 @@ class ApproveTest(Fixture):
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
         self.assertIn("named redirect", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_a_grep_pattern_beside_an_option_glob_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("grep /etc/passwd *"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("can become an option", out)
         self.assertEqual(self.answers(), [])
 
     def test_trust_prompt_always_escalates_and_refuses_every_flag(self):

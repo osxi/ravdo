@@ -189,3 +189,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0156: RV-228: a reviewed correction of a released changelog section can be accepted](cir/0156-rv-228-a-reviewed-correction-of-a-released-changelog-section-can-be-accepted.md)
 - [CIR-0157: RV-231: worker approve escalates a grep pattern beside a glob that can become an option](cir/0157-rv-231-worker-approve-escalates-a-grep-pattern-beside-a-glob-that-can-become-an-option.md)
 - [CIR-0158: RV-216: a failed init leaves nothing that blocks a retry](cir/0158-rv-216-a-failed-init-leaves-nothing-that-blocks-a-retry.md)
+- [CIR-0159: RV-235: doctor probes the tool behind env assignments](cir/0159-rv-235-doctor-probes-the-tool-behind-env-assignments.md)

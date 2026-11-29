@@ -143,6 +143,10 @@ If you edited a managed file the upgrade stops and lists it; `--force` overrides
 the upgrade commit). In ravdo's own
 repo it prints `self-hosted: nothing to upgrade`.
 
+If updating the git index fails after the upgrade or `--sync-agents` commit, the commit stays.
+Upgrade names a command that repairs the index for the committed paths and keeps other staged
+changes. If git reports an `index.lock`, resolve it as git directs before running the command.
+
 After editing `[project] agents` in `ravdo.toml`, commit it and run `upgrade --sync-agents` (with
 `--from` when the install came from a local checkout). At the installed version it adds the selected
 agents' files, removes the others' worker files and `CLAUDE.md`'s ravdo block (the file too when

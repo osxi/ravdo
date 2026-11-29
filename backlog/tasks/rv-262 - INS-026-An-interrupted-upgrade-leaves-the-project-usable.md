@@ -1,10 +1,11 @@
 ---
 id: RV-262
 title: '[INS-026] An interrupted upgrade leaves the project usable'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv262'
 created_date: '2026-11-29 03:44'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 20:44'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-246.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 3): claude sonnet medium. After RV-266 (upgrade/install). Print how to restore (as a failed migration does) rather than restoring files automatically.
+
+Launched rv262: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

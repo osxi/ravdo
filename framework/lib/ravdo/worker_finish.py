@@ -1,11 +1,13 @@
 """`ravdo worker finish <ID>`: the mechanical half of integration (docs/process/integration.md).
 
-Order: merge --no-ff, unmerged-path check, format, check --full, record the check_full outcome,
-exit the agent, harvest telemetry (and share it when [telemetry] share = auto), copy the handoff
-to the main checkout's reports/ (printing its path), remove the worktree, close the Herdr
-workspace, commit the board and records changes, then push only when policy.push_after_integrate
-is true. Deleting the merged branch needs --delete-branch. The first failure stops the command
-with everything after it untouched. After a push it reads the hosted CI run for the pushed
+Order: stop when the branch changes the changelog acceptance record and --changelog-reviewed is
+not given (RV-263), merge --no-ff, unmerged-path check, format, check --full, record the
+check_full outcome, exit the agent, harvest telemetry (and share it when [telemetry] share =
+auto), copy the handoff to the main checkout's reports/ (printing its path), remove the worktree,
+close the Herdr workspace, commit the board and records changes, then push only when
+policy.push_after_integrate is true. Deleting the merged branch needs --delete-branch. The first
+failure stops the command with everything after it untouched. After a push it reads the hosted
+CI run for the pushed
 commit with `gh` (skipped for a board, records or docs-only push); a run it cannot read is
 reported as not read, never as a pass, and a red run fails the command.
 Judgment stays with the coordinator.
@@ -32,10 +34,11 @@ import time
 from pathlib import Path
 
 from . import adapter, board_backend, config, records_store, recordshape
+from .changelog_check import RECORD
 from .launcher_herdr import herdr
 
 USAGE = (
-    "usage: ravdo worker finish <ID> [--delete-branch]   "
+    "usage: ravdo worker finish <ID> [--delete-branch] [--changelog-reviewed]   "
     "(run from the main checkout, after the handoff review)\n"
     "usage: ravdo worker close <ID> [--delete-branch]   "
     "(close out a worker whose branch is already merged)\n"
@@ -377,7 +380,31 @@ def keep_main_task_file(cfg: config.Config, task: str, unmerged: str) -> str:
     return ""
 
 
-def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
+def check_changelog_record(cfg: config.Config, branch: str, reviewed: bool) -> None:
+    """Stop when `branch` changes the acceptance record and nobody says it was reviewed.
+
+    An entry there lets a changed released section pass `check`. The three-dot diff compares the
+    branch with the merge base, so a change made on the main checkout alone does not count.
+    """
+    spec = f"HEAD...{branch}"
+    code, text = git_run(
+        cfg.root, "diff", "--quiet", "--no-ext-diff", "--no-textconv", spec, "--", RECORD
+    )
+    if code not in (0, 1):  # 1: the file differs; anything else is not an answer
+        raise Stop(f"cannot tell whether {branch} changes {RECORD}: {text}")
+    if not code:
+        return
+    if not reviewed:
+        raise Stop(
+            f"{branch} changes {RECORD}, which accepts edits of released changelog sections; "
+            f"review `git diff {spec} -- {RECORD}`, then rerun with --changelog-reviewed"
+        )
+    print(f"ok: {RECORD} change reviewed (--changelog-reviewed)", flush=True)
+
+
+def finish(
+    cfg: config.Config, task: str, delete_branch: bool = False, changelog_reviewed: bool = False
+) -> None:
     task, _num, name = parse_task(cfg, task)
     branch, wt = find_worker(cfg, task)
     code, dirt = git_run(cfg.root, "status", "--porcelain", "--untracked-files=no")
@@ -387,6 +414,7 @@ def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     if dirt:
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
     paths = board_paths(cfg)
+    check_changelog_record(cfg, branch, changelog_reviewed)
 
     code, text = git_run(cfg.root, "merge", "--no-ff", "--no-edit", branch)
     unmerged = git_run(cfg.root, "diff", "--name-only", "--diff-filter=U")[1]
@@ -421,8 +449,9 @@ def finish(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
 
 def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:
     delete = "--delete-branch" in args
-    ids = [a for a in args if a != "--delete-branch"]
-    if len(ids) != 1:
+    reviewed = "--changelog-reviewed" in args
+    ids = [a for a in args if a not in ("--delete-branch", "--changelog-reviewed")]
+    if len(ids) != 1 or (reviewed and mode != "finish"):
         print(f"ravdo: worker: {USAGE}", file=sys.stderr)
         return 2
     try:
@@ -434,7 +463,7 @@ def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:
         elif mode == "close":
             close(cfg, ids[0], delete)
         else:
-            finish(cfg, ids[0], delete)
+            finish(cfg, ids[0], delete, reviewed)
     except (Stop, OSError, subprocess.SubprocessError, RuntimeError, KeyError, ValueError) as err:
         print(f"ravdo: worker {mode}: {err}; nothing after this step ran", file=sys.stderr)
         return 1

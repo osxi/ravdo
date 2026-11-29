@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker finish` now stops before merging when the branch changes
+  `.ravdo-changelog.json` since its merge base, and names the file and the diff command. After
+  reading the diff, rerun with the new `--changelog-reviewed` flag, which counts for that run
+  only. A change on the main branch alone does not stop it. `worker close` and branches already
+  merged are not checked. No ravdo.toml key changed.
 - Workers: shipped Codex rules now prompt before `.ravdo/ravdo changelog` and
   `./.ravdo/ravdo changelog`, including `accept` with or without `--file`, overriding the
   broad ravdo allow rule. The rules apply to newly launched workers after upgrade;

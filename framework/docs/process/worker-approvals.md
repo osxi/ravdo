@@ -102,7 +102,8 @@ Defaults, in `approvals.py`:
   `.ravdo/ravdo changelog` and `./.ravdo/ravdo changelog` under `ask`, so Claude Code prompts
   although `.ravdo/ravdo` is allowed. That match is on the command's text and can miss other
   spellings; a worker launched before this change keeps its old settings. Neither rule stops an
-  edit of `.ravdo-changelog.json` itself: review that file's diff before merging. A deny still
+  edit of `.ravdo-changelog.json` itself: review that file's diff before merging
+  (`worker finish` [stops until you say so](delegation.md#integration)). A deny still
   denies.
 - **escalate, built in**: any `sed` command, under any allow rule, whose options or script are not
   on this list, because a script can run a command (`e`, `s///e`) or read or write a file (`r`,

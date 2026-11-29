@@ -202,6 +202,15 @@ Contracts between workers (shared interfaces, file ownership) are written into t
 spawning, not negotiated afterwards. Merge one worker at a time, run the full check after each, and
 fix conflicts in the coordinator, not in the workers' branches.
 
+**Changelog acceptance record.** `.ravdo/ravdo worker finish <ID>` stops before merging when the
+branch changes `.ravdo-changelog.json` since its merge base with the main checkout's HEAD; a change
+made on the main branch alone does not count. The file lets edits of released changelog sections
+pass `check` ([accepting a correction](checks.md#accepting-a-reviewed-correction)). Read the diff
+the message names (`git diff HEAD...<branch> -- .ravdo-changelog.json`) and the released lines it
+accepts, then rerun with `--changelog-reviewed`. The coordinator may pass the flag only after that
+reading; it covers one run and is not stored. A branch already merged into HEAD shows no
+difference, and `worker close` does not look: before a merge by hand, review that diff yourself.
+
 Cautions:
 
 - Never chain `check | tail && git commit`: the pipe hides the failure and the commit runs anyway.

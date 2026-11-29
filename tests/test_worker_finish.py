@@ -318,6 +318,70 @@ class FinishTest(unittest.TestCase):
         self.assertNotIn(["telemetry", "harvest", "RV-33"], self.cli)
         self.assertTrue(self.wt.exists())
 
+    def commit_record(self, cwd, text='{"CHANGELOG.md": {"1.0.0": "synthetic"}}\n'):
+        (cwd / ".ravdo-changelog.json").write_text(text)
+        git(cwd, "add", "-A")
+        git(cwd, "commit", "-qm", "accept")
+
+    def record_on_both_sides(self):
+        """The record exists at the branch point."""
+        self.commit_record(self.root, "{}\n")
+        git(self.wt, "merge", "-q", "main")
+
+    def assert_stopped_before_the_merge(self, head, result):
+        rc, out, err = result
+        self.assertEqual(rc, 1, out)
+        self.assertIn(".ravdo-changelog.json", err)
+        self.assertIn("--changelog-reviewed", err)
+        self.assertIn("git diff HEAD...feat/rv-33-slug -- .ravdo-changelog.json", err)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), head)
+        self.assertEqual(git(self.root, "status", "--porcelain", "--untracked-files=no"), "")
+        self.assertEqual(self.cli, [])
+        self.assertEqual(self.herdr_calls(), [])
+        self.assertTrue(self.wt.exists())
+
+    def test_a_branch_that_changes_the_changelog_record_stops_before_the_merge(self):
+        self.commit_record(self.wt)
+        head = git(self.root, "rev-parse", "HEAD")
+        self.assert_stopped_before_the_merge(head, self.finish("RV-33", push=True))
+        self.assertEqual(self.pushed, [])
+
+    def test_a_branch_that_deletes_the_changelog_record_stops_too(self):
+        self.record_on_both_sides()
+        git(self.wt, "rm", "-q", ".ravdo-changelog.json")
+        git(self.wt, "commit", "-qm", "drop")
+        head = git(self.root, "rev-parse", "HEAD")
+        self.assert_stopped_before_the_merge(head, self.finish("RV-33"))
+
+    def test_changelog_reviewed_lets_the_changed_record_merge(self):
+        self.commit_record(self.wt)
+        rc, out, err = self.finish("RV-33", "--changelog-reviewed")
+        self.assertEqual(rc, 0, err)
+        self.assertTrue((self.root / ".ravdo-changelog.json").is_file())
+        self.assertFalse(self.wt.exists())
+        self.assertIn(".ravdo-changelog.json", out)
+
+    def test_a_record_change_on_main_alone_does_not_stop_finish(self):
+        self.record_on_both_sides()
+        self.commit_record(self.root)
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn(".ravdo-changelog.json", out + err)
+
+    def test_a_record_change_the_branch_merged_from_main_does_not_stop_finish(self):
+        self.commit_record(self.root)
+        git(self.wt, "merge", "-q", "--no-edit", "main")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+
+    def test_changelog_reviewed_is_only_a_finish_flag(self):
+        for verb in ("close", "commit"):
+            rc, out, err = self.finish("RV-33", "--changelog-reviewed", verb=verb)
+            self.assertEqual(rc, 2, verb)
+            self.assertIn("usage", err)
+        self.assertEqual(self.herdr_calls(), [])
+        self.assertTrue(self.wt.exists())
+
     def test_never_pushes_when_policy_says_no(self):
         self.assertEqual(self.finish("RV-33", push=False)[0], 0)
         self.assertEqual(self.pushed, [])

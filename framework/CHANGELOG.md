@@ -4,6 +4,14 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a typed git option that writes a
+  file, rewrites history or runs a program: `git add -f` (also `-e`, `-i`, `-p`),
+  `git commit --amend` (also the editor, interactive, `-S` and `--trailer` options), and on
+  `git diff`, `log` and `show` `--output`, `--ext-diff`, `--textconv`, `--submodule=diff`, options
+  that run gpg, a merge driver or an alternate refs command, and, on `log` and `show`, `%G`
+  formats. Abbreviations (`--amen`) and clusters (`-fv`) count, as does an unknown short letter of
+  `add` or `commit`. Configuration and hooks are not judged. This also applies under configured
+  allow rules. No new deny. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, a line that zsh can turn into an
   option or an outside path through a glob: with `extendedglob`, `^` (`sed -n p ^x`,
   `git log ^main`), `#` after a first character (`a#-*`), and `~` that leaves only the text before

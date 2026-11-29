@@ -183,6 +183,57 @@ ZSH_INTO_PATH = re.compile(rf"(?:{_ZSH_FIRST}|-[^*?\[^#/]*[*?\[^#])[^/]*/")  # a
 SHORT_CLUSTER = re.compile(r"-[^-][^\W_]*")
 # The commands none of whose options opens, writes or runs a file.
 PLAIN = {"cat", "head", "ls", "pwd", "tail"}
+# The typed options that let an allowed git command write a file, rewrite history or run a program:
+# `name: (values, effect)`. git can take an unambiguous start of a name, so any start counts. With
+# `values`, only such a value does it.
+_GIT_ADD_PICKS = (None, "run an editor or another program from an interactive session")
+# One table for `diff`, `log` and `show`, looser than git: `diff` checks no signature.
+_GIT_VIEW = {
+    "output": (None, "write a file"),
+    "ext-diff": (None, "run a configured diff program"),
+    "textconv": (None, "run a configured text conversion program"),
+    "submodule": (re.compile("diff"), "run a diff program a submodule configures"),
+    "show-signature": (None, "run gpg"),
+    "remerge-diff": (None, "run a configured merge driver"),
+    "diff-merges": (re.compile("r|remerge"), "run a configured merge driver"),
+    "alternate-refs": (None, "run a configured command"),
+}
+GIT_LONG = {
+    "add": {
+        "force": (None, "add ignored files"),
+        "edit": (None, "run the editor"),
+        "interactive": _GIT_ADD_PICKS,
+        "patch": _GIT_ADD_PICKS,
+    },
+    "commit": {
+        "amend": (None, "rewrite the last commit"),
+        "edit": (None, "run the editor"),
+        "reedit-message": (None, "run the editor"),
+        "template": (None, "run the editor"),
+        "fixup": (re.compile("(?:amend|reword):.*"), "run the editor"),
+        "interactive": _GIT_ADD_PICKS,
+        "patch": _GIT_ADD_PICKS,
+        "gpg-sign": (None, "run gpg"),
+        "trailer": (None, "run a configured trailer command"),
+    },
+    "diff": _GIT_VIEW,
+    "log": _GIT_VIEW,
+    "show": _GIT_VIEW,
+}
+# Full options that also start a name above; git reads them as themselves.
+GIT_EXACT = {"--text"}
+# The short options of the two commands that have such ones: (the letters that stand for a long
+# name above, the other letters without a value, the letters whose value is the rest of the word).
+GIT_SHORT = {
+    "add": ({"f": "force", "e": "edit", "i": "interactive", "p": "patch"}, "nvuANh", ""),
+    "commit": (
+        {"e": "edit", "c": "reedit-message", "t": "template", "p": "patch", "S": "gpg-sign"},
+        "qvsnaiozh",
+        "mFCu",
+    ),
+}
+# A `log` or `show` format that makes git run gpg to check a signature (`%G?`, `%GS`).
+GIT_SIGNATURE = re.compile(r"%[-+ ]?G")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
@@ -503,6 +554,52 @@ def zsh_path_risk(command: str, words: list[Word], patterns: list[Word], worktre
     return ""
 
 
+def git_option(command: str, word: str, after: str) -> str | None:
+    """What the word `word` of `git <command>`, followed by `after`, can do as an option; '' for
+    nothing the policy knows of, None for a short option it does not know."""
+    options = GIT_LONG[command]
+    if word.startswith("--"):
+        name, equals, value = word[2:].partition("=")
+        if not name or word in GIT_EXACT:
+            return ""
+        for long, (values, effect) in options.items():
+            if long.startswith(name) and (
+                values is None or values.fullmatch(value if equals else after)
+            ):
+                return effect
+    elif word.startswith("-") and command in GIT_SHORT:
+        risky, flags, valued = GIT_SHORT[command]
+        for letter in word[1:]:
+            if letter in risky:
+                return options[risky[letter]][1]
+            if letter in valued or not letter.isalnum():
+                break
+            if letter not in flags:
+                return None
+    return ""
+
+
+def git_risk(words: list[Word]) -> str:
+    """'' when no typed option lets this git command write a file, rewrite history or run a
+    program, else why one can.
+
+    Looser than git: every later word that looks like an option counts, also after `--` and where
+    it is another option's value. Configuration, hooks and attributes are not judged.
+    """
+    if words[0] != "git" or len(words) < 2 or words[1] not in GIT_LONG:
+        return ""
+    command = words[1]
+    for word, after in zip(words[2:], [*words[3:], ""], strict=False):
+        effect = git_option(command, word, after)
+        if effect is None:
+            return f"the `git {command}` option `{word}` is not one the policy trusts"
+        if not effect and command in ("log", "show") and GIT_SIGNATURE.search(word):
+            effect = "run gpg"
+        if effect:
+            return f"`{word}` can make `git {command}` {effect}"
+    return ""
+
+
 def changelog_risk(words: list[Word]) -> str:
     """'' unless this is a `ravdo changelog` command, or a glob can make it one: its `accept`
     pins a released section as it stands, which takes a review (RV-241)."""
@@ -730,6 +827,7 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
     risk = risk or attached_risk(words[0], arguments, worktree)  # all under any allow rule
     patterns = [words[n] for n in sorted(skipped)]
     risk = risk or unset or zsh_path_risk(words[0], [*words, *paths], patterns, worktree)
+    risk = risk or git_risk(words)
     if risk:
         return "escalate", "", risk
     for rule in settings_["allow"]:

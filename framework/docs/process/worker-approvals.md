@@ -142,6 +142,30 @@ Defaults, in `approvals.py`:
   `git commit -madd/remove` and `git log -S/api` need `--once`. A relative value can be a separate
   word instead (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a
   configured rule) is not judged. A deny still denies.
+- **escalate, built in**: a typed option of `git add`, `commit`, `diff`, `log` or `show`, under
+  any allow rule, that lets the command write a file, rewrite history or run a program:
+
+  | Command | Long options | Short letters, also in a cluster |
+  | --- | --- | --- |
+  | `add` | `--force` (adds ignored files), `--edit`, `--interactive`, `--patch` | `f`, `e`, `i`, `p` (`-fv`, `-Ae`) |
+  | `commit` | `--amend`, `--edit`, `--reedit-message`, `--template`, `--fixup` with an `amend:` or `reword:` value, `--interactive`, `--patch`, `--gpg-sign`, `--trailer` | `e`, `c`, `t`, `p`, `S` (`-aS`) |
+  | `diff`, `log`, `show` | `--output`, `--ext-diff`, `--textconv`, `--submodule=diff`, `--show-signature`, `--remerge-diff`, `--diff-merges=remerge` (also `r`), `--alternate-refs`; for `log` and `show` also a `%G` format (`--format=%G?`) | none |
+
+  Any start of a long name counts (`--amen`, `--outpu=x`, `--f`), because git takes an unambiguous
+  one for `add` and `commit` (git 2.47 rejects it for the three others); `--text` is its own option
+  and stays allowed, as do `--no-...` forms. In a short word of `add` or `commit`, the letters are
+  read until one takes the rest of the word as its value (`-m`, `-F`, `-C`, `-u`: `-mfix` and `-am x`
+  stay allowed) or is no letter or digit; a letter the policy does not know escalates
+  too. The check is looser than git: it also reads a word after `--` and one that is another
+  option's value, so `git commit -m --amend` escalates. `--output-indicator-new=x`,
+  `--submodule=log`, `--fixup=HEAD`, `-C HEAD` and `git status` options stay allowed.
+  Only typed options are judged: configuration, attributes and hooks can still run programs on an
+  allowed line (`git diff` runs a configured diff or text conversion program by default, and
+  `git commit` without a message opens the editor), and `--no-verify` (`-n`), which skips hooks,
+  stays allowed. This rule sees only lines a worker prompts for: the shipped Claude worker
+  settings allow all these git commands, and the Codex rules allow `git add` and `git commit`
+  (forbidding only a line that starts `git commit --amend`), so such lines may run unprompted. A
+  deny still denies, and no line is newly denied.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so
@@ -169,17 +193,17 @@ Defaults, in `approvals.py`:
   the line.
 - **escalate, built in**: a line that would otherwise be allowed but holds a word in which zsh may
   replace `=name` with the path of the command `name`, because a worker's commands are not known to
-  run in bash: in zsh `git diff --output =ls` names the file of the command `ls` to write. It
+  run in bash: in zsh `cat =ls` reads the file of the command `ls`. It
   concerns an unquoted `=` with text after it:
 
   | Where the `=` is | Examples | zsh expands it |
   | --- | --- | --- |
   | first in a word (argument, command, `grep` pattern, redirect target), also after empty quotes | `=ls`, `=\ls`, `="ls"`, `""=ls`, `>''=ls` | by default |
   | after the `=` of an assignment, or a later `:` (even a quoted one) | `A==ls`, `A=x:=ls`, `A=x\:=ls` | by default |
-  | the same places in any other word | `--output==ls`, `env A==ls`, `--output=x:=ls` | with `magicequalsubst` |
+  | the same places in any other word | `--src-prefix==ls`, `env A==ls`, `--src-prefix=x:=ls` | with `magicequalsubst` |
   | anywhere after `$^`, `$=` or `$~` in the word, quoted or not | `$^''=ls`, `"$="=ls` | by default, when they name nothing |
 
-  Quote the `=` to pass it as text (`'=ls'`, `\=ls`). A lone `=`, `--output=ls` and `x:=ls` stay
+  Quote the `=` to pass it as text (`'=ls'`, `\=ls`). A lone `=`, `--src-prefix=ls` and `x:=ls` stay
   allowed. The check is looser than zsh: it also escalates `grep a==b notes.txt`, which zsh keeps
   without that option, and `=""`. Other uses of `$^`, `$=` and `$~` are judged only before a glob
   (next rule): zsh can expand `$=HOME` to the home folder and `$=''-i` to `-i`, and such a line can

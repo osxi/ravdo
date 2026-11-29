@@ -3,11 +3,11 @@ id: RV-224
 title: >-
   [PRC-082] The changelog guard ignores headings in code fences and HTML
   comments
-status: In Progress
+status: Done
 assignee:
   - '@rv224'
 created_date: '2026-11-27 23:18'
-updated_date: '2026-11-29 00:20'
+updated_date: '2026-11-29 00:41'
 labels:
   - P3
   - size-S
@@ -26,16 +26,16 @@ Follow-up from RV-211.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a changelog whose only second Unreleased heading is inside a fenced block or an HTML comment passes check
+- [x] #1 a changelog whose only second Unreleased heading is inside a fenced block or an HTML comment passes check
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Approved 2026-11-28 (batch of 12, wave 3): claude sonnet medium. After RV-222 (c
 
 Launched rv224: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The changelog guard skips ## lines in closed column-0 fences and HTML comments; fails closed on an open block. CIR-0155. Follow-up RV-240.
+<!-- SECTION:FINAL_SUMMARY:END -->

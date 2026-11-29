@@ -4,7 +4,7 @@ title: '[PRC-083] A deliberate edit to a released changelog section can be accep
 status: To Do
 assignee: []
 created_date: '2026-11-27 23:39'
-updated_date: '2026-11-28 23:48'
+updated_date: '2026-11-29 00:41'
 labels:
   - P3
   - size-S
@@ -39,4 +39,6 @@ Follow-up from RV-212.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch of 12, wave 4): claude sonnet high. After RV-224 (changelog guard). Human: a ravdo command records the reviewed section's hash in a tracked file; check passes while the section matches that hash, and a new late entry still fails.
+
+2026-11-28 coordinator: RV-224 changed releases(): section boundaries now skip ## lines inside closed fences and comments; build the section hash on releases().
 <!-- SECTION:NOTES:END -->

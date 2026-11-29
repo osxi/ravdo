@@ -96,14 +96,15 @@ installation e2e tests. `check --full` runs `[commands] test_full`, `python3 tes
 which also runs the slow tests. The check also runs the privacy scan and the repository leak gate.
 
 git merges `framework/CHANGELOG.md` with `merge=union`: a release that renames `## Unreleased`
-while another branch adds an entry merges without a conflict and keeps both lines. Two parts of
-`check` guard it with the same rules: the built-in `changelog` step, which installed projects get
-too, and this repository's older `changelog` job in `[check.extra]`, which also fails when the file
-is missing. Both fail on a second `## Unreleased` heading, on one that is not the first `## `
-section, and on a `## ` heading with no blank line above it. Some bad merges leave headings that
-look normal, so both also fail when a `## <version>` section has a line that its release tag
-(`v<version>`) does not: move the entry under `## Unreleased`. Tag a release commit before merging
-anything else; without the tag, check by hand that each entry is in the right section.
+while another branch adds an entry merges without a conflict and keeps both lines. `check` guards
+it once here, with the `changelog` job in `[check.extra]`, which also fails when the file is
+missing. `changelog_guard = false` turns off the built-in `changelog` step, which installed
+projects get by default and which applies the same heading and tag rules. The job fails on a second
+`## Unreleased` heading, on one that is not the first `## ` section, and on a `## ` heading with no
+blank line above it. Some bad merges leave headings that look normal, so it also fails when a
+`## <version>` section has a line that its release tag (`v<version>` or `<version>`) does not: move
+the entry under `## Unreleased`. Tag a release commit before merging anything else; without the tag,
+check by hand that each entry is in the right section.
 
 For the leak gate, put one Python regular expression per line in `leak-patterns.local.txt`.
 Blank lines are ignored; use inline flags such as `(?i)` for case-insensitive matches.

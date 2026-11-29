@@ -310,6 +310,16 @@ class TaggedSectionTest(ChangelogJobCase):
         self.assert_job(self.RELEASED, 0, "note: no tag v0.2.0", "headings are ok")
 
 
+class RepoCheckTest(unittest.TestCase):
+    """`check` in this repository guards the changelog once (RV-222)."""
+
+    def test_check_has_one_changelog_guard(self):
+        cfg = config.load(support.REPO)
+        names = [name for name, _ in check.quick_steps(cfg)]
+        names += cfg.get("check", "jobs") + list(cfg.get("check", "extra"))
+        self.assertEqual(names.count("changelog"), 1, names)
+
+
 class InstalledProjectTest(InstallTestCase):
     """`.ravdo/ravdo check` in a project made by `ravdo init` guards [project] changelog."""
 

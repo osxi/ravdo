@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Development: this repository's `check` runs the changelog guard once, as its `[check.extra]`
+  `changelog` job; its own `ravdo.toml` sets `check.changelog_guard = false`. No consuming-project
+  behavior changed.
 - Check: the new optional key `check.changelog_guard` (`changelog_guard = false` in `[check]`)
   removes the built-in `changelog` step while `.gitattributes` keeps `merge=union` on
   `[project] changelog`. The default keeps the step. A value that is not `true` or `false` also

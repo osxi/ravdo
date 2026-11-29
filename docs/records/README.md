@@ -201,3 +201,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0166: RV-245: worker approve escalates a glob that can become an option](cir/0166-rv-245-worker-approve-escalates-a-glob-that-can-become-an-option.md)
 - [CIR-0167: RV-246: a terminated init leaves nothing that blocks a retry](cir/0167-rv-246-a-terminated-init-leaves-nothing-that-blocks-a-retry.md)
 - [CIR-0168: RV-248: doctor probes the tool behind bare assignments](cir/0168-rv-248-doctor-probes-the-tool-behind-bare-assignments.md)
+- [CIR-0169: RV-241: a worker cannot accept a released changelog section unprompted](cir/0169-rv-241-a-worker-cannot-accept-a-released-changelog-section-unprompted.md)

@@ -1,0 +1,1 @@
+../../docs/records/cir/0169-rv-241-a-worker-cannot-accept-a-released-changelog-section-unprompted.md

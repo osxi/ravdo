@@ -9,6 +9,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   the project changelog could be accepted. The path is relative to the project root. Run as a
   script, the guard now prints the command with `--file`, and for a file outside the directory it
   runs in it prints no accept command. No ravdo.toml key changed.
+- Workers: `worker approve` now escalates, instead of allowing, a glob that can become an option of
+  the command: `sed -n p *` (a file named `-e1e id` runs `id`), `wc *`, `git add *`, and, before a
+  `/`, `grep x */x` or `git diff --output=*/x` (a folder named `--file=..` or `--output=..` reads
+  or writes outside the worktree). `cat`, `head`, `ls`, `pwd`, `tail` and a `grep` glob without a
+  `/` are unaffected, as is a word with a literal start (`./*`, `src/*.py`). This also applies
+  under configured allow rules. No new deny. No ravdo.toml key changed.
 - Check: the `changelog` step now fails when `.ravdo-changelog.json` still has an entry for a
   released section with no line that its tag lacks, for example after the released text came back;
   before, it passed, and the old correction could return unnoticed. Delete that version's entry and

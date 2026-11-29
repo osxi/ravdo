@@ -105,7 +105,20 @@ Defaults, in `approvals.py`:
   (`\%x%`) and a script word with an unquoted `*`, `?`, `[` or `{` escalate, even when harmless.
   The policy ends a regex at its first unescaped `/`. GNU `sed` also keeps a `/` inside `[...]`
   in the regex, so some harmless scripts with one escalate. A script that starts with `/` is still
-  denied as an outside path. A glob among the file names is not judged. A deny still denies.
+  denied as an outside path. A glob among the file names falls under the next rule. A deny still
+  denies.
+- **escalate, built in**: a glob that can become an option of the command, under any allow rule,
+  because a file or folder name then chooses what the command does: with `sed -n p *` a file named
+  `-e1e id` runs `id`, and with `grep x */x` or `git diff */x` a folder named `--file=..` or
+  `--output=..` reads or writes `../x`. It concerns an unquoted `*`, `?` or `[` that comes first in
+  its word or after a leading `-`. Such a word (`*`, `*.txt`, `-e*`; not a long option with a
+  literal `=`) escalates, except for `cat`, `head`, `ls`, `pwd`, `tail` and `grep`. When the glob
+  is in the first path component and a `/` follows (`*/x`, `*/`, `--output=*/x`; a literal `=`
+  changes nothing here), the word escalates for `grep` too. So `ls *`, `cat */x` and `grep TODO *`
+  stay allowed (`grep` has the pattern rule above), while `git add *`, `wc -l *` and
+  `grep -r TODO */` need `--once`. Starting the word with literal text (`./*`, `src/*.py`) avoids
+  this rule. The check is looser than the commands: where the word stands, even after `--`, is not
+  judged, and a configured rule such as `python3 scripts/*` is narrowed too. A deny still denies.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

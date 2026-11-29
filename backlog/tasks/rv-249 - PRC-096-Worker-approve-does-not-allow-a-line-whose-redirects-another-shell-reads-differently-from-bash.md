@@ -3,10 +3,11 @@ id: RV-249
 title: >-
   [PRC-096] Worker approve does not allow a line whose redirects another shell
   reads differently from bash
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv249'
 created_date: '2026-11-29 02:00'
-updated_date: '2026-11-29 03:44'
+updated_date: '2026-11-29 04:11'
 labels:
   - P1
   - size-S
@@ -46,4 +47,6 @@ Approved 2026-11-28 (batch 7 of 12, wave 2): claude sonnet high. After RV-244 (a
 2026-11-28 coordinator: moved after RV-245 while zsh is not installed.
 
 2026-11-28 coordinator: still no zsh after RV-245; RV-241 runs first, RV-249 last in the approvals lane.
+
+Launched rv249: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

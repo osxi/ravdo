@@ -3,10 +3,11 @@ id: RV-267
 title: >-
   [INS-028] Upgrade without claude keeps the AGENTS.md block when CLAUDE.md is a
   symlink to it
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv267'
 created_date: '2026-11-29 05:20'
-updated_date: '2026-11-29 19:57'
+updated_date: '2026-11-29 19:58'
 labels:
   - P2
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-236.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-29 (batch 8 of 12, wave 1): claude sonnet medium. upgrade.py/blocks.py: RV-266, RV-262 run after it.
+
+Launched rv267: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -53,6 +53,12 @@ very start of a line and is closed; an indented one, or one on a list item's lin
 `<!--` later in a line opens nothing. If a fence or comment opened at the start of a line is never
 closed, every `## ` line in the file counts as a heading.
 
+Two stray fence or comment markers can pair up and hide a release heading, whose section is then
+not compared with its tag. The step fails when every `## <version>` line of a version is inside
+such a block and the changelog file in tag `v<version>` or `<version>` has that line, hidden there
+or not: remove the stray marker. An example inside a block passes when it names a version with no
+tag, or one that also has a visible heading.
+
 A missing file passes; a file that cannot be read as UTF-8 fails.
 `changelog = ""` removes the step and, at the next `upgrade --sync-agents` or release upgrade, the
 union rule.

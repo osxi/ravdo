@@ -377,6 +377,49 @@ class TaggedSectionTest(ChangelogJobCase):
         self.release(released, "v0.2.0")
         self.assert_job(released.replace("## x\n", "## x\n## y\n"), 1, ":8:", "## y")
 
+    MARKERS = (("```", "```"), ("~~~", "~~~"), ("<!--", "-->"))
+    UNRELEASED = RELEASED.replace("## 0.2.0", "## Unreleased\n- New.\n\n## 0.2.0")
+    HIDDEN = "'## 0.2.0' is only inside a code fence or HTML comment"
+
+    def test_a_release_heading_hidden_by_stray_markers_fails(self):
+        for opener, closer in self.MARKERS:
+            around = f"- New.\n\n{opener}\n## 0.2.0\n{closer}\n"
+            apart = f"- New.\n{opener}\n\n## 0.2.0\n- Second.\n{closer}\n"
+            for label, text in (
+                ("around", self.UNRELEASED.replace("- New.\n\n## 0.2.0\n", around)),
+                (
+                    "apart",
+                    self.UNRELEASED.replace("- New.\n\n## 0.2.0\n- Second.\n", apart),
+                ),
+            ):
+                with self.subTest(opener=opener, label=label):
+                    self.new_root()
+                    self.release(self.UNRELEASED, "v0.2.0")
+                    line = text.splitlines().index("## 0.2.0") + 1
+                    expected = f"{CHANGELOG}:{line}: {self.HIDDEN}"
+                    self.assert_job(text, 1, expected, "tag v0.2.0", "stray")
+                    late = text.replace("- Third.\n", "- Third.\n- Late.\n")
+                    self.assert_job(late, 1, expected)
+
+    def test_a_release_tagged_with_its_heading_already_hidden_fails(self):
+        text = self.UNRELEASED.replace("- New.\n", "- New.\n```\n")
+        text = text.replace("- Second.\n", "- Second.\n```\n")
+        self.release(text, "0.2.0")
+        self.assert_job(text, 1, f":7: {self.HIDDEN}", "tag 0.2.0")
+
+    def test_a_hidden_release_heading_is_reported_once_in_any_heading_form(self):
+        self.release(self.RELEASED, "v0.2.0")
+        block = "```\n## [v0.2.0] - 2026-01-02\n## 0.2.0\n```\n"
+        out = self.assert_job(self.RELEASED.replace("## 0.2.0\n", block), 1, f":4: {self.HIDDEN}")
+        self.assertEqual(out.count("is only inside"), 1, out)
+
+    def test_an_example_of_a_visible_or_untagged_version_in_a_block_passes(self):
+        self.release(self.RELEASED, "v0.2.0")
+        for version in ("0.2.0", "0.3.0"):
+            with self.subTest(version):
+                example = f"```\n## {version}\n```\n\n## 0.2.0\n"
+                self.assert_job(self.RELEASED.replace("## 0.2.0\n", example), 0)
+
     def test_a_repeated_released_line_fails(self):
         self.release(self.RELEASED, "v0.2.0")
         self.assert_job(self.RELEASED.replace("- Third.\n", "- Third.\n- Third.\n"), 1, ":6:")

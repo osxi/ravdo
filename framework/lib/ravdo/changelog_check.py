@@ -11,7 +11,9 @@ entry under it merges without a conflict and keeps both lines. The result has tw
 headings, or a release heading beside the Unreleased one: out of order, or with no blank line
 between the sections. All three fail here. A changelog with no Unreleased heading passes this
 part when each `## ` heading has a blank line above it. A `## ` line inside a code fence or an
-HTML comment is not a heading, here and below (RV-224).
+HTML comment is not a heading, here and below (RV-224). Two stray markers can hide a release
+heading that way, so a version with no visible heading whose hidden `## <version>` line is also
+in its tag's file fails (RV-240).
 
 A union merge can also leave normal headings and put an entry in the release section: when the
 release added a new Unreleased heading above the version, or the entry went at the section end.
@@ -145,6 +147,37 @@ def tagged_section(file: Path, version: str) -> tuple[str, list[str]] | None:
     return None
 
 
+def tag_with_heading(file: Path, version: str) -> str | None:
+    """The `version` release tag whose file has a `## <version>` line, hidden or not."""
+    for tag in (f"v{version}", version):
+        for line in (tagged(file, tag) or "").splitlines():
+            heading = VERSION.match(line)
+            if heading and heading.group(1) == version:
+                return tag
+    return None
+
+
+def hidden_releases(file: Path, text: str) -> list[tuple[int, str]]:
+    """(line number, message) for each tagged version whose `## <version>` lines are all in a
+    code fence or HTML comment, so releases() has no section to compare with the tag."""
+    shown = releases(text)
+    first: dict[str, int] = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        heading = VERSION.match(line)
+        if heading and heading.group(1) not in shown:
+            first.setdefault(heading.group(1), n)
+    out = []
+    for version, n in first.items():
+        tag = tag_with_heading(file, version)
+        if tag:
+            message = (
+                f"'## {version}' is only inside a code fence or HTML comment, so its section "
+                f"is not compared with tag {tag}"
+            )
+            out.append((n, message))
+    return out
+
+
 def new_lines(body: list[tuple[int, str]], released: list[str]) -> list[tuple[int, str]]:
     """The entries of `body` that the `released` lines do not cover, each line once per copy."""
     left = Counter(released)
@@ -256,10 +289,16 @@ def report(root: Path, file: Path, path: str, name: str) -> int:
         accepted, unusable = {}, str(err)
     headings = problems(text)
     added, compared, excused, unguarded = release_problems(file.resolve(), text, accepted)
-    for n, message in sorted(headings + added):
+    hidden = hidden_releases(file.resolve(), text)
+    for n, message in sorted(headings + added + hidden):
         print(f"changelog check: {path}:{n}: {message}")
     if headings:
         print("After fixing the headings, check that each entry is in the right section.")
+    if hidden:
+        print(
+            "Remove the stray fence or comment marker that hides the release heading, then run "
+            "check again: its lines can show as new in the section above until then."
+        )
     if added:
         print(
             "A tagged release does not change: move each new entry under '## Unreleased', "
@@ -275,7 +314,7 @@ def report(root: Path, file: Path, path: str, name: str) -> int:
             f"changelog check: note: no tag v{unguarded} or {unguarded} holds '## {unguarded}', "
             "so entries added to it are not detected; tag the release"
         )
-    if headings or added or unusable:
+    if headings or added or hidden or unusable:
         return 1
     if compared:
         noun = "section" if compared == 1 else "sections"

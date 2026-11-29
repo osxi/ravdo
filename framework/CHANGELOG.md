@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: the `changelog` step now fails when a tagged release heading is hidden in a code fence or
+  HTML comment, as two stray markers around it do; before, that section was not compared with its
+  tag and nothing said so. It fails when no `## <version>` line of the version is outside a block
+  and the changelog in its tag has one. Remove the stray marker, or give an example a version with
+  no tag. No ravdo.toml key changed.
 - Workers: `worker approve` also allows, instead of denying, a quoted `grep` pattern that looks
   like an outside glob beside a redirect (`grep "/etc/[x]" notes.txt > out.txt`). Redirect targets
   and file arguments are checked as before. Some lines with such a pattern now escalate instead of

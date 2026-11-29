@@ -248,6 +248,8 @@ class InterruptedUpgradeTest(UpgradeTestCase):
         self.assertEqual(files(target), before)
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
         self.assertEqual(self.commits(target), commits)
+        doctor = self.box.ravdo(target, "doctor")
+        self.assertEqual(doctor.returncode, 0, doctor.stdout + doctor.stderr)
         (target / ".git" / "signal").unlink()
         self.upgrade(target, "--from", str(new))
         self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")

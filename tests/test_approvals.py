@@ -374,15 +374,52 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")
 
-    def test_a_quoted_glob_is_not_trusted_beside_a_redirect_bash_may_name(self):
-        # bash drops `{v}` before a redirect, so the first -e takes the second as its pattern.
+    def test_a_quoted_glob_is_trusted_beside_a_redirect(self):
         for command in (
-            "grep -e {v}>out -e '/etc/[x]' notes.txt",
-            "grep -e {v}</dev/null -e '/etc/[x]' notes.txt",
-            "grep -e {v}>>out -e ';' -e '/etc/[x]' notes.txt",
+            'grep "/etc/[x]" notes.txt > out.txt',  # RV-232
+            "grep '/etc/[x]' notes.txt >>out.txt",
+            "grep '/etc/[x]' < notes.txt",
+            "grep '/etc/[x]' notes.txt 2>err.txt",
+            "grep '/etc/[x]' notes.txt &>out.txt",
+            "grep '/etc/[x]' notes.txt >out.txt 2>&1",
+            "grep '/etc/[x]' notes.txt >&-",
+            "grep 5>out.txt '/etc/[x]' notes.txt",
+            "grep -e >out.txt '/etc/[x]' notes.txt",
+            "grep -e ';' -e '/etc/[x]' notes.txt > out.txt",
+            "grep '/etc/[x]' notes.txt > out.txt | head",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_a_redirect_does_not_hide_a_file_or_a_target_outside_the_worktree(self):
+        for command in (
+            "grep x '/etc/[x]' > out.txt",
+            "grep -e x '/etc/[x]' > out.txt",
+            "grep '/etc/[x]' notes.txt > /etc/y",
+            "grep x notes.txt > '/etc/[x]'",
+            "grep '/etc/[x]' < '/etc/pass*'",
+            "grep >&-x '/etc/[x]'",  # `x` is the pattern, so the glob is a file
+            "grep '/etc/[x]' ';' * > out.txt",  # the guard beside an unquoted glob stays
+            "grep '/etc/[x]' notes.txt $Y > out.txt",  # as does the one beside an expansion
         ):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_redirect_leaves_the_option_glob_rule_to_judge_a_quoted_pattern(self):
+        out = verdict("grep '/etc/[x]' notes.txt * > out.txt")
+        self.assertEqual(out["verdict"], "escalate")
+        self.assertIn("can become an option", out["reason"])
+
+    def test_a_quoted_glob_beside_a_redirect_bash_may_name_is_never_allowed(self):
+        # bash drops `{v}` before a redirect, so the first -e takes the second as its pattern.
+        for command, want in (
+            ("grep -e {v}>out -e '/etc/[x]' notes.txt", "escalate"),
+            ("grep -e {v}</dev/null -e '/etc/[x]' notes.txt", "escalate"),
+            # `{` counts as an unquoted glob, so the quoted `;` keeps the pattern checked
+            ("grep -e {v}>>out -e ';' -e '/etc/[x]' notes.txt", "deny"),
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], want)
 
     def test_a_named_redirect_escalates(self):
         # bash drops `{v}` or `{a[0]}` before `<` or `>`, so the words it runs are not those read.

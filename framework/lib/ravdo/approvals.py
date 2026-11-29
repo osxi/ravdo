@@ -132,8 +132,6 @@ NOT_DOTDOT = re.compile(r"(?<![^/])\.(?:\?\?|\.\?|\[!\.\])")
 # The start of a word whose unquoted glob can match an option: the glob comes first, or after a
 # literal `-`. A long option with a literal `=` (`--include=*.py`) can only match its own values.
 INTO_OPTION = re.compile(r"(?!--[^*?\[=]*=)(?:-[^*?\[]*)?[*?\[]")
-# The only redirects beside which a quoted glob is trusted.
-PLAIN_REDIRECT = re.compile(r"(?<![^ \t])2>(?:&1|/dev/null)(?![^ \t;|&])")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
@@ -395,19 +393,15 @@ def live_globs(command: str) -> str:
     """`mask_globs(command)` where its quoting can be trusted.
 
     Quoting is not trusted, and the line is returned unchanged, when the policy may misread which
-    word `grep` gets as its pattern: beside a live expansion; beside a redirect other than `2>&1`
-    and `2>/dev/null` (bash drops the `{v}` of `{v}>out`, which the policy reads as a word); or
-    when an unquoted glob, which can expand into an option such as `-e`, shares the line with a
-    carriage return or a quoted or escaped operator.
+    word `grep` gets as its pattern: beside a live expansion; or when an unquoted glob, which can
+    expand into an option such as `-e`, shares the line with a carriage return or a quoted or
+    escaped operator. A redirect is no such case: the one bash reads differently, `{v}>out`, never
+    leaves a line allowed (`named_redirect()`).
     """
     bare = scan(command)[0]
     pairs = zip(command, bare, strict=False)
     odd = "\r" in command or any(masked == "_" and char in "<>;|&" for char, masked in pairs)
-    if (
-        expansion(command)
-        or re.search(r"[<>]", PLAIN_REDIRECT.sub("", bare))
-        or (odd and EXPANDS.search(bare))
-    ):
+    if expansion(command) or (odd and EXPANDS.search(bare)):
         return command
     return mask_globs(command)
 

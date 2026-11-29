@@ -62,10 +62,13 @@ Defaults, in `approvals.py`:
   `?`, `[` or `{` (`grep /etc/*` is denied, `grep "/etc/*" notes.txt` is not), or when the command
   has `-f`, an option the policy does not know, or `-e` after a non-option word. Quoted and escaped
   ones are checked too when the simple command does not start with `grep` (an env prefix), or the
-  line has a shell expansion that can hide a path (below) or a redirect other than `2>&1` and
-  `2>/dev/null`. They are checked too when the line holds both an unquoted `*`, `?`, `[` or `{`,
-  which could expand into an option, and a carriage return or a quoted or escaped `<`, `>`, `;`,
-  `|` or `&` (also inside a pattern).
+  line has a shell expansion that can hide a path (below). They are checked too when the line holds
+  both an unquoted `*`, `?`, `[` or `{`, which could expand into an option, and a carriage return or
+  a quoted or escaped `<`, `>`, `;`, `|` or `&` (also inside a pattern). A redirect alone does not
+  have them checked: `grep "/etc/[x]" notes.txt > out.txt` is allowed (the target is still a
+  path). Redirects are read as bash reads them, and the differences in other shells are not judged:
+  dash differs on `&>` and on a descriptor of two or more digits, busybox sh on a number too large
+  for a descriptor.
 - **env prefix** (RV-69): leading `NAME=value` words and `env NAME=value` are stripped, so
   `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Variables that change what runs
   (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate.

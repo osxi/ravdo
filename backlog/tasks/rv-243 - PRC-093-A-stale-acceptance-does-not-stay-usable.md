@@ -1,10 +1,11 @@
 ---
 id: RV-243
 title: '[PRC-093] A stale acceptance does not stay usable'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv243'
 created_date: '2026-11-29 01:04'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 02:33'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-228.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 2): claude sonnet medium. After RV-240 (changelog guard).
+
+Launched rv243: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

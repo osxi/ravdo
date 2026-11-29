@@ -121,6 +121,22 @@ GREP_FLAGS = set(
     "--line-number --with-filename --no-filename --color".split()
 )
 GREP_VALUED = {"--color", "--include", "--exclude", "--exclude-dir", "--max-count"}
+# The `sed` options that name no file and write none; `e` takes a script.
+SED_SHORT = re.compile(r"-[Ensruz]*(?:(e)(.*))?", re.S)
+SED_FLAGS = set(
+    "--quiet --silent --regexp-extended --separate --null-data --unbuffered --posix --debug".split()
+)
+# The `sed` scripts the policy trusts: `;`-separated commands that only print, delete or move on,
+# each after at most two addresses. Here a regex ends at its first unescaped `/`. GNU sed also
+# keeps a `/` inside `[...]` in the regex, so its regex can be longer. `]` fits only inside a regex
+# here, so the longer one ends where one of these does: sed finds no command that is unread here.
+_REGEX = r"/(?:[^\\/]|\\.)*/(?:[ \t]*[IM])*"
+_FIRST = rf"(?:[0-9]+(?:~[0-9]+)?|\$|{_REGEX})"
+_SECOND = rf"(?:[0-9]+|[+~][0-9]+|\$|{_REGEX})"
+_ADDRESS = rf"{_FIRST}(?:[ \t]*,[ \t]*{_SECOND})?[ \t]*"
+# Each run of blanks has one place to match, so a script that fails does not backtrack for long.
+_PART = rf"[ \t]*(?:(?:{_ADDRESS})?(?:![ \t]*)?[dlnNpPqQ=][ \t]*)?"
+SED_SCRIPT = re.compile(rf"{_PART}(?:;{_PART})*")
 EXPANDS = re.compile(r"[*?\[{]")  # the shell may turn such a word into several file names
 # A path component whose glob can match `..`: in sh, and in bash without `globskipdots`, only a
 # literal leading dot (quoted or not) lets it.
@@ -349,6 +365,45 @@ def grep_patterns(words: list[Word]) -> set[int]:
     return {n for n in patterns if n < len(words) and not words[n].globs}
 
 
+def sed_risk(words: list[Word]) -> str:
+    """'' when this `sed` command runs only trusted scripts and options, else why that is unsure."""
+    given, rest, n = [], [], 1
+    while n < len(words):
+        word = words[n]
+        short = SED_SHORT.fullmatch(word)
+        name, equals, value = word.partition("=")
+        if word == "--":
+            rest += words[n + 1 :]
+            break
+        if word == "-" or not word.startswith("-"):
+            rest.append(word)
+        elif rest:  # POSIXLY_CORRECT or a comment can stop `sed` from reading it as an option
+            return f"the `sed` option `{word}` follows another word, so the script is unsure"
+        elif name == "--expression" or (short and short[1]):
+            attached = bool(equals) if name == "--expression" else bool(short[2])
+            if name != "--expression":
+                value = short[2]
+            if not attached:
+                n += 1
+                if n == len(words):
+                    break
+                word = value = words[n]
+            given.append((value, word))
+        elif not (short or word in SED_FLAGS):
+            return f"the `sed` option `{word}` is not one the policy trusts"
+        n += 1
+    scripts = given or [(word, word) for word in rest[:1]]
+    if not scripts:
+        return "`sed` has no script the policy can read"
+    for script, word in scripts:
+        if word.globs or not SED_SCRIPT.fullmatch(script):
+            return (
+                f"the `sed` script `{script}` is not known to only print: it may run a command "
+                "or read or write a file"
+            )
+    return ""
+
+
 def scan(command: str) -> tuple[str, str]:
     """(`command` with quoted and escaped text masked as `_`, the first live `$` expansion)."""
     bare, dollar, quote, n = [], "", "", 0
@@ -512,6 +567,9 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
         return "escalate", "", reason
     if words[0] == "git" and words[1:2] and words[1].startswith("-"):
         return "escalate", "", "git global options are not judged"
+    risk = sed_risk(words) if words[0] == "sed" else ""  # under any allow rule
+    if risk:
+        return "escalate", "", risk
     for rule in settings_["allow"]:
         if matches(rule, words):
             return "allow", rule, f"matches allow rule `{rule}`"

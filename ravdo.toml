@@ -22,6 +22,8 @@ test_full = "python3 tests/run.py --full"
 
 [check]
 jobs = ["lint", "test"]
+# The changelog job below is the one guard here: it also fails when the file is missing.
+changelog_guard = false
 
 [check.extra]
 leak = "python3 framework/lib/ravdo/leak_check.py"

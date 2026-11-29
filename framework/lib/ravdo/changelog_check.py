@@ -10,7 +10,8 @@ With `merge=union`, a release that edits the `## Unreleased` line while another 
 entry under it merges without a conflict and keeps both lines. The result has two Unreleased
 headings, or a release heading beside the Unreleased one: out of order, or with no blank line
 between the sections. All three fail here. A changelog with no Unreleased heading passes this
-part when each `## ` heading has a blank line above it.
+part when each `## ` heading has a blank line above it. A `## ` line inside a code fence or an
+HTML comment is not a heading, here and below (RV-224).
 
 A union merge can also leave normal headings and put an entry in the release section: when the
 release added a new Unreleased heading above the version, or the entry went at the section end.
@@ -29,12 +30,46 @@ from pathlib import Path
 SECTION = re.compile(r"^##\s")
 UNRELEASED = re.compile(r"^##\s+\[?unreleased\b", re.I)
 VERSION = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)*(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)(?=[\]\s(:]|$)")
+# A fence or comment opener, with what precedes it on the line: indent, maybe a list marker.
+OPENER = re.compile(r"^( {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(```+(?=[^`]*$)|~~~+|<!--)")
+CLOSER = re.compile(r"^(\s*)(```+|~~~+)\s*$")
+
+
+def headings(lines: list[str]) -> list[int]:
+    """Numbers of the `## ` lines that are headings: not in a code fence or an HTML comment.
+
+    Only a block opened at the start of a line hides them. A `## ` line ends a list item, so it
+    also ends a block that is indented or follows a list marker. A block that hides and is still
+    open at the end is a mistake that can mispair the ones above it, so then every `## ` line
+    counts.
+    """
+    every, shown = [], []
+    opened, nested = None, False
+    for n, line in enumerate(lines, 1):
+        if SECTION.match(line):
+            every.append(n)
+            if opened is None or nested:
+                shown.append(n)
+                opened = None
+        if opened == "<!--":
+            if "-->" in line:
+                opened = None
+        elif opened:
+            fence = CLOSER.match(line)
+            if fence and fence[2].startswith(opened) and (nested or len(fence[1]) <= 3):
+                opened = None
+        else:
+            start = OPENER.match(line)
+            # `<!-->` and `<!-- x -->` close on their own line.
+            if start and not (start[2] == "<!--" and "-->" in line[start.start(2) + 2 :]):
+                opened, nested = start[2], bool(start[1])
+    return every if opened and not nested else shown
 
 
 def problems(text: str) -> list[tuple[int, str]]:
     """(line number, message) for every heading problem, in file order."""
     lines = text.splitlines()
-    sections = [n for n, line in enumerate(lines, 1) if SECTION.match(line)]
+    sections = headings(lines)
     unreleased = [n for n in sections if UNRELEASED.match(lines[n - 1])]
     out = []
     if len(unreleased) > 1:
@@ -55,8 +90,10 @@ def releases(text: str) -> dict[str, list[tuple[int, str]]]:
     versions in file order."""
     out: dict[str, list[tuple[int, str]]] = {}
     body = None
-    for n, line in enumerate(text.splitlines(), 1):
-        if SECTION.match(line):
+    lines = text.splitlines()
+    sections = set(headings(lines))
+    for n, line in enumerate(lines, 1):
+        if n in sections:
             heading = VERSION.match(line)
             body = out.setdefault(heading.group(1), []) if heading else None
         elif body is not None and line.strip():

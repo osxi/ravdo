@@ -46,8 +46,14 @@ conflict, so the `changelog` step fails on:
 - an Unreleased heading that is not the first `## ` section;
 - a `## ` heading with no blank line above it.
 
-A heading is any line that starts with `##` and a space, even inside a code fence or an HTML
-comment. A missing file passes; a file that cannot be read as UTF-8 fails.
+A heading is a line that starts with `##` and a space, outside code fences (three or more
+backticks or tildes) and HTML comments. Such a line inside one is ordinary text, for these rules
+and for the release comparison below. A fence or comment hides headings only when it opens at the
+very start of a line and is closed; an indented one, or one on a list item's line, hides none. A
+`<!--` later in a line opens nothing. If a fence or comment opened at the start of a line is never
+closed, every `## ` line in the file counts as a heading.
+
+A missing file passes; a file that cannot be read as UTF-8 fails.
 `changelog = ""` removes the step and, at the next `upgrade --sync-agents` or release upgrade, the
 union rule.
 

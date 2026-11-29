@@ -102,6 +102,71 @@ class HeadingRuleTest(ChangelogJobCase):
         text = SEED.replace("\n## 0.1.0", "## 0.1.0")
         self.assert_fails(text, ":5:", "no blank line above")
 
+    def test_a_heading_in_a_code_fence_or_html_comment_does_not_count(self):
+        second = "## Unreleased\n- Example.\n"
+        for label, block in (
+            ("backtick fence", f"```\n{second}```"),
+            ("fence with an info string", f"```markdown\n\n{second}```"),
+            ("tilde fence", f"~~~\n{second}~~~~"),
+            ("shorter fence inside", f"````\n```\n{second}```\n````"),
+            ("other fence inside", f"~~~\n```\n{second}~~~"),
+            ("closer with text does not close", f"```\n```sh\n{second}```"),
+            ("indented closer", f"```\n{second}   ```"),
+            ("comment", f"<!--\n{second}-->"),
+            ("comment with text on its lines", f"<!-- Template:\n{second}end -->"),
+            ("fence marker inside a comment", f"<!--\n```\n{second}-->"),
+            ("comment marker inside a fence", f"```\n<!--\n{second}```"),
+        ):
+            with self.subTest(label):
+                self.assert_passes(f"{SEED}\n{block}\n")
+
+    def test_a_hidden_heading_above_the_unreleased_one_does_not_count(self):
+        for block in ("```\n## 0.9.0\n```", "<!--\n## 0.9.0\n-->"):
+            with self.subTest(block):
+                self.assert_passes(
+                    SEED.replace("## Unreleased", f"{block}\n\n## Unreleased"),
+                )
+
+    def test_a_heading_after_a_closed_or_unopened_block_counts(self):
+        for label, block in (
+            ("after a fence", "```\ncode\n```"),
+            ("after a comment", "<!--\nnote\n-->"),
+            ("after a one-line comment", "<!-- note -->"),
+            ("after an empty comment", "<!-->"),
+            ("comment marker inside a line", "- Mentions `<!--` markers."),
+            ("backticks inside a line", "- Wrap it in ``` marks."),
+            ("inline code at the line start", "```code``` is inline."),
+            ("fence closed inside a comment", "<!--\n```\n-->"),
+            ("list item fence left open", "- Item:\n\n  ```\n  code"),
+            ("fence on a list marker line left open", "- ```\n  code"),
+            ("list item comment left open", "- Item:\n  <!--"),
+            ("fence on a list marker line", "- ```\n  code\n  ```"),
+        ):
+            with self.subTest(label):
+                # The closing pair at the end must not turn the block into one that hides.
+                self.assert_fails(
+                    f"{SEED}\n{block}\n\n## Unreleased\n- Late.\n\n<!--\n-->\n",
+                    "2 '## Unreleased' headings",
+                )
+
+    def test_a_block_left_open_hides_no_heading(self):
+        late = "## Unreleased\n- Late."
+        for label, text in (
+            ("fence", f"{SEED}\n```\n\n{late}\n"),
+            ("comment", f"{SEED}\n<!--\n\n{late}\n"),
+            # The stray fence pairs with the next one, so the last one is left open.
+            ("stray fence before a block", f"{SEED}\n```\n\n{late}\n\n```\ncode\n```\n"),
+        ):
+            with self.subTest(label):
+                self.assert_fails(text, "2 '## Unreleased' headings")
+
+    def test_a_heading_right_after_a_block_still_needs_a_blank_line(self):
+        for block in ("```\ncode\n```", "<!--\nnote\n-->"):
+            with self.subTest(block):
+                self.assert_fails(
+                    SEED.replace("## 0.1.0", f"{block}\n## 0.1.0"), "no blank line above"
+                )
+
     def test_crlf_and_a_byte_order_mark_are_read_normally(self):
         self.log.write_bytes(b"\xef\xbb\xbf" + SEED.replace("\n", "\r\n").encode())
         proc = self.run_job()
@@ -286,6 +351,25 @@ class TaggedSectionTest(ChangelogJobCase):
     def test_a_reworded_released_line_fails(self):
         self.release(self.RELEASED, "v0.2.0")
         self.assert_job(self.RELEASED.replace("Third.", "3rd."), 1, "- 3rd.")
+
+    def test_a_heading_in_a_block_does_not_end_a_released_section(self):
+        for opener, closer in (("```", "```"), ("<!--", "-->")):
+            with self.subTest(opener):
+                self.new_root()
+                block = f"{opener}\n## Unreleased\n{closer}\n"
+                released = self.RELEASED.replace("- Third.\n", f"- Third.\n{block}")
+                self.release(released, "v0.2.0")
+                self.assert_job(released, 0, "no new lines in 1 tagged release section")
+                self.assert_job(
+                    released.replace(block, f"{block}- Late.\n"),
+                    1,
+                    ":9: 1 line in '## 0.2.0' is not in tag v0.2.0",
+                )
+
+    def test_a_line_added_inside_a_released_block_fails(self):
+        released = self.RELEASED.replace("- Third.\n", "- Third.\n```\n## x\n```\n")
+        self.release(released, "v0.2.0")
+        self.assert_job(released.replace("## x\n", "## x\n## y\n"), 1, ":8:", "## y")
 
     def test_a_repeated_released_line_fails(self):
         self.release(self.RELEASED, "v0.2.0")

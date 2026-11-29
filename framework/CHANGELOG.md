@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: the changelog guard no longer reads a `## ` line inside a code fence or an HTML comment
+  as a heading, so an example `## Unreleased` there passes, and such a line no longer ends a
+  released section in the tag comparison (lines after it are now compared). The fence or comment
+  must open at the start of a line and be closed; with one left open, every `## ` line counts as
+  before. No ravdo.toml key changed.
 - Development: this repository's `check` runs the changelog guard once, as its `[check.extra]`
   `changelog` job; its own `ravdo.toml` sets `check.changelog_guard = false`. No consuming-project
   behavior changed.

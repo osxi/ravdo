@@ -187,3 +187,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0154: RV-230: worker approve escalates a possible named redirect](cir/0154-rv-230-worker-approve-escalates-a-possible-named-redirect.md)
 - [CIR-0155: RV-224: the changelog guard ignores headings in code fences and HTML comments](cir/0155-rv-224-the-changelog-guard-ignores-headings-in-code-fences-and-html-comments.md)
 - [CIR-0156: RV-228: a reviewed correction of a released changelog section can be accepted](cir/0156-rv-228-a-reviewed-correction-of-a-released-changelog-section-can-be-accepted.md)
+- [CIR-0157: RV-231: worker approve escalates a grep pattern beside a glob that can become an option](cir/0157-rv-231-worker-approve-escalates-a-grep-pattern-beside-a-glob-that-can-become-an-option.md)
+- [CIR-0158: RV-216: a failed init leaves nothing that blocks a retry](cir/0158-rv-216-a-failed-init-leaves-nothing-that-blocks-a-retry.md)

@@ -1,14 +1,15 @@
 ---
 id: RV-216
 title: '[INS-021] A failed init leaves nothing that blocks a retry'
-status: In Progress
+status: Done
 assignee:
   - '@rv216'
 created_date: '2026-11-27 22:59'
-updated_date: '2026-11-29 00:31'
+updated_date: '2026-11-29 01:10'
 labels:
   - P3
   - size-S
+  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -29,11 +30,11 @@ Follow-up from RV-202.
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -43,3 +44,9 @@ Approved 2026-11-28 (batch of 12, wave 3): claude sonnet medium. After RV-234 (i
 
 Launched rv216: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A failed init before its install commit undoes what it wrote; a later failure keeps the commit (review-debt). CIR-0158. Follow-ups RV-246, RV-247.
+<!-- SECTION:FINAL_SUMMARY:END -->

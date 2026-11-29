@@ -87,7 +87,7 @@ When a released section has to change on purpose (a wrong fact, a typo), review 
 ```
 
 It prints the lines that differ from the tag and records a hash of the section in
-`.ravdo-changelog.json` in the project root, by changelog path and version. Commit that file with
+`.ravdo-changelog.json` in the project root, by file path and version. Commit that file with
 the changelog. `check` passes the section, and says so, while its non-blank lines match the hash in
 order (the heading, blank lines, trailing spaces and line endings do not count). After any other
 change, a new late entry included, the section is compared with the tag again, so the accepted
@@ -115,6 +115,28 @@ The tag is what makes a section released:
 
 After fixing the headings, check that each entry is in the right release section: without a tag
 the step cannot tell.
+
+### Another changelog file
+
+To guard a file besides `[project] changelog`, give the guard script its own job. Check jobs run
+in the project root, and the script reads `.ravdo-changelog.json` from the directory it runs in,
+so do not change directory in the job:
+
+```toml
+[check.extra]
+notes = "python3 .ravdo/lib/ravdo/changelog_check.py docs/NOTES.md"
+```
+
+Accept a reviewed correction in that file with `--file`, then commit it with the record:
+
+```sh
+.ravdo/ravdo changelog accept 1.2.0 --file docs/NOTES.md
+```
+
+The path is relative to the project root (an absolute path inside it works too), and `ravdo.toml`
+need not name the file for this command. The failing job prints the command with the file. The
+rules above apply to this file too. Its entries sit under its own path in the record, so they
+accept nothing in another file.
 
 ## Agent-facing document budgets
 

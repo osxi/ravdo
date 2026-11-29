@@ -110,7 +110,9 @@ To correct a released section on purpose, review the edit, run
 `.ravdo/ravdo changelog accept 1.2.0` and commit `.ravdo-changelog.json`, which records the
 section's hash. `check` passes the section while it stays that way; a later entry in it still
 fails. If the section goes back to the released text, `check` fails until you delete its entry from
-that file. Details: [checks.md](framework/docs/process/checks.md#accepting-a-reviewed-correction).
+that file. For another file, which a `[check.extra]` job guards with
+`changelog_check.py docs/NOTES.md`, add `--file docs/NOTES.md` to the command. Details:
+[checks.md](framework/docs/process/checks.md#accepting-a-reviewed-correction).
 
 To turn off only the guard and keep `merge=union`, add this to `ravdo.toml` (if the file already
 has a `[check]` table, put the line in it):

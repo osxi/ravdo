@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: `ravdo changelog accept <version> --file <path>` accepts a reviewed correction in a file
+  that a job running `changelog_check.py <path>` guards besides `[project] changelog`; before, only
+  the project changelog could be accepted. The path is relative to the project root. Run as a
+  script, the guard now prints the command with `--file`, and for a file outside the directory it
+  runs in it prints no accept command. No ravdo.toml key changed.
 - Check: the `changelog` step now fails when `.ravdo-changelog.json` still has an entry for a
   released section with no line that its tag lacks, for example after the released text came back;
   before, it passed, and the old correction could return unnoticed. Delete that version's entry and

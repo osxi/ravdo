@@ -66,6 +66,16 @@ class ChangelogJobCase(unittest.TestCase):
         if tag:
             must(self.root, "tag", *tag)
 
+    def ravdo(self, *args: str) -> subprocess.CompletedProcess:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("RAVDO_")}
+        return subprocess.run(
+            [str(support.REPO / "framework" / "ravdo"), "changelog", *args],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
     def assert_job(self, text: str, returncode: int, *parts: str) -> str:
         proc = self.judge(text)
         self.assertEqual(proc.returncode, returncode, proc.stdout + proc.stderr)
@@ -460,16 +470,6 @@ class AcceptTest(ChangelogJobCase):
             f'[project]\nname = "demo"\nchangelog = "{changelog}"\n', encoding="utf-8"
         )
 
-    def ravdo(self, *args: str) -> subprocess.CompletedProcess:
-        env = {k: v for k, v in os.environ.items() if not k.startswith("RAVDO_")}
-        return subprocess.run(
-            [str(support.REPO / "framework" / "ravdo"), "changelog", *args],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-
     def accept(self, version: str = "0.2.0") -> str:
         done = self.ravdo("accept", version)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -688,6 +688,150 @@ class AcceptTest(ChangelogJobCase):
         self.assertIn("usage: ravdo changelog accept <version>", done.stdout)
 
 
+class AcceptOtherFileTest(ChangelogJobCase):
+    """`accept <version> --file <path>` reaches a file that `changelog_check.py <path>` guards
+    besides [project] changelog (RV-242)."""
+
+    OTHER = "docs/OTHER.md"
+    RELEASED = AcceptTest.RELEASED
+    CORRECTED = AcceptTest.CORRECTED
+
+    def new_root(self) -> None:
+        super().new_root()
+        self.record = self.root / RECORD
+        self.configure(CHANGELOG)
+
+    def configure(self, changelog: str) -> None:
+        (self.root / "ravdo.toml").write_text(
+            f'[project]\nname = "demo"\nchangelog = "{changelog}"\n', encoding="utf-8"
+        )
+
+    def corrected(self, name: str = OTHER) -> None:
+        """`name` released and tagged v0.2.0, then corrected, so the script fails on it."""
+        other = self.root / name
+        other.parent.mkdir(parents=True, exist_ok=True)
+        other.write_text(self.RELEASED, encoding="utf-8")
+        must(self.root, "init", "-q", "-b", "main")
+        must(self.root, "add", name)
+        must(self.root, "commit", "-q", "-m", "release")
+        must(self.root, "tag", "v0.2.0")
+        other.write_text(self.CORRECTED, encoding="utf-8")
+        self.assertIn("1 line in '## 0.2.0' is not in tag v0.2.0", self.script(1, name))
+
+    def script(self, returncode: int, path: str = OTHER) -> str:
+        done = subprocess.run(
+            [sys.executable, str(support.REPO / SCRIPT), path],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(done.returncode, returncode, done.stdout + done.stderr)
+        return done.stdout
+
+    def accept(self, path: str = OTHER) -> str:
+        done = self.ravdo("accept", "0.2.0", "--file", path)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout
+
+    def accepted(self) -> dict:
+        return json.loads(self.record.read_text(encoding="utf-8"))
+
+    def test_a_correction_in_another_file_is_accepted_whatever_the_project_changelog_is(self):
+        for value in (CHANGELOG, "", "../NEWS.md"):
+            with self.subTest(project_changelog=value):
+                self.new_root()
+                self.configure(value)
+                self.corrected()
+                out = self.accept()
+                for part in (f"in {self.OTHER} differs", "removed  - Third.", "added    - 3rd."):
+                    self.assertIn(part, out)
+                self.assertEqual(list(self.accepted()), [self.OTHER])
+                self.assertIn(f"'## 0.2.0' matches the hash accepted in {RECORD}", self.script(0))
+
+    def test_a_late_entry_in_the_other_file_still_fails(self):
+        self.corrected()
+        self.accept()
+        late = self.CORRECTED.replace("- 3rd.\n", "- 3rd.\n- Late.\n")
+        (self.root / self.OTHER).write_text(late, encoding="utf-8")
+        self.assertIn("changed after it was accepted", self.script(1))
+
+    def test_any_spelling_of_the_path_reaches_the_same_entry(self):
+        self.corrected()
+        for path in (f"./{self.OTHER}", str(self.root / self.OTHER), f"docs/../{self.OTHER}"):
+            with self.subTest(path=path):
+                self.record.unlink(missing_ok=True)
+                self.accept(path)
+                self.assertEqual(list(self.accepted()), [self.OTHER])
+                self.script(0)
+                self.script(0, f"./{self.OTHER}")
+
+    def test_the_other_entries_stay(self):
+        self.corrected()
+        kept = {CHANGELOG: {"0.2.0": "sha256:kept"}}
+        self.record.write_text(json.dumps(kept), encoding="utf-8")
+        self.accept()
+        data = self.accepted()
+        self.assertEqual(data[CHANGELOG], kept[CHANGELOG])
+        self.assertEqual(sorted(data), sorted([CHANGELOG, self.OTHER]))
+
+    def test_the_failure_names_the_command_for_that_file(self):
+        for name, shown in (
+            (self.OTHER, self.OTHER),
+            ("release notes/NEWS.md", "'release notes/NEWS.md'"),
+        ):
+            with self.subTest(name):
+                self.new_root()
+                self.corrected(name)
+                command = f".ravdo/ravdo changelog accept <version> --file {shown}`"
+                self.assertIn(command, self.script(1, f"./{name}"))
+
+    def test_a_file_outside_the_project_gets_no_accept_command(self):
+        self.corrected()
+        inside = self.root / "sub"
+        inside.mkdir()
+        done = subprocess.run(
+            [sys.executable, str(support.REPO / SCRIPT), f"../{self.OTHER}"],
+            cwd=inside,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("A tagged release does not change", done.stdout)
+        self.assertNotIn("changelog accept", done.stdout)
+
+    def test_a_file_that_cannot_be_accepted_is_refused(self):
+        self.corrected()
+        outside = support.mkdtemp() / "NEWS.md"
+        outside.write_text(self.CORRECTED, encoding="utf-8")
+        for path, part in (
+            ("../NEWS.md", "names no file in the project"),
+            (str(outside), "names no file in the project"),
+            ("", "names no file in the project"),
+            (".", "names no file in the project"),
+            ("docs/NONE.md", "cannot read docs/NONE.md"),
+            ("docs", "cannot read docs"),
+        ):
+            with self.subTest(path=path):
+                done = self.ravdo("accept", "0.2.0", "--file", path)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn(part, done.stderr)
+                self.assertFalse(self.record.exists(), "a refusal wrote the record")
+
+    def test_bad_file_arguments_print_the_usage(self):
+        for args in (
+            ("accept", "0.2.0", "--file"),
+            ("accept", "--file"),
+            ("accept", "--file", self.OTHER),
+            ("accept", "0.2.0", self.OTHER),
+            ("accept", "0.2.0", "--other", self.OTHER),
+            ("accept", "0.2.0", "--file", self.OTHER, "0.1.0"),
+        ):
+            with self.subTest(args=args):
+                done = self.ravdo(*args)
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("[--file <path>]", done.stderr)
+
+
 class RepoCheckTest(unittest.TestCase):
     """`check` in this repository guards the changelog once (RV-222)."""
 
@@ -763,6 +907,27 @@ class InstalledProjectTest(InstallTestCase):
         self.check(0)
         self.write("CHANGELOG.md", corrected.replace("entry.\n", "entry.\n- Late.\n", 1))
         self.assertIn("FAILED: changelog", self.check(1))
+
+    def test_a_correction_in_a_file_of_an_extra_job_can_be_accepted(self):
+        self.project()
+        released = SEED.replace("## Unreleased", "## 0.2.0")
+        self.write("docs/OTHER.md", released)
+        job = "python3 .ravdo/lib/ravdo/changelog_check.py docs/OTHER.md"
+        toml = self.target / "ravdo.toml"
+        text = toml.read_text(encoding="utf-8")
+        self.assertNotIn("[check", text)
+        toml.write_text(text + f'\n[check.extra]\nnotes = "{job}"\n', encoding="utf-8")
+        self.box.git(self.target, "add", "docs/OTHER.md", "ravdo.toml")
+        self.box.git(self.target, "commit", "-q", "-m", "Release")
+        self.box.git(self.target, "tag", "v0.2.0")
+        self.check(0)
+        self.write("docs/OTHER.md", released.replace("Existing entry.", "Corrected entry."))
+        self.assertIn("changelog accept <version> --file docs/OTHER.md", self.check(1))
+        done = self.box.ravdo(
+            self.target, "changelog", "accept", "0.2.0", "--file", "docs/OTHER.md"
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.check(0)
 
     def test_a_new_project_without_a_changelog_passes(self):
         self.project()

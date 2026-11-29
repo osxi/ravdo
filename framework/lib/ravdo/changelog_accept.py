@@ -1,11 +1,15 @@
-"""`ravdo changelog accept <version>`: record a reviewed correction of a released section (RV-228).
+"""`ravdo changelog accept <version> [--file <path>]`: record a reviewed correction of a released
+section (RV-228).
 
 The `changelog` check refuses a line that a release tag does not have. This command pins the
 section as it stands by its hash in .ravdo-changelog.json, which the project commits; the check
 passes the section while it matches, and compares it with the tag again after any other change.
+The file is [project] changelog, or with --file one that `changelog_check.py <path>` guards
+(RV-242).
 """
 
 import json
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -13,7 +17,7 @@ from pathlib import Path
 from . import changelog_check, gitattributes
 from .config import Config
 
-USAGE = "usage: ravdo changelog accept <version>"
+USAGE = "usage: ravdo changelog accept <version> [--file <path>]"
 
 
 class Refused(Exception):
@@ -23,22 +27,39 @@ class Refused(Exception):
 def main(cfg: Config, args: list[str]) -> int:
     if "--help" in args or "-h" in args:
         print(USAGE)
-        print("\nRecord a reviewed correction of a released [project] changelog section, so that")
-        print(f"check passes it while it stays as it is. Commit {changelog_check.RECORD}.")
+        print("\nRecord a reviewed correction of a released changelog section, so that check")
+        print(f"passes it while it stays as it is. Commit {changelog_check.RECORD}.")
+        print("The file is [project] changelog. --file <path> names another one, from the project")
+        print("root, that a job running changelog_check.py <path> guards.")
         return 0
-    if len(args) != 2 or args[0] != "accept":
-        print(USAGE, file=sys.stderr)
-        return 2
-    changelog = cfg.get("project", "changelog", default=gitattributes.DEFAULT)
-    name = gitattributes.normalize(changelog)
+    match args:
+        case ["accept", version] if not version.startswith("-"):
+            source, value = "[project] changelog", None
+        case ["accept", version, "--file", value]:
+            source = "--file"
+        case _:
+            print(USAGE, file=sys.stderr)
+            return 2
+    if value is None:
+        value = cfg.get("project", "changelog", default=gitattributes.DEFAULT)
+        name = gitattributes.normalize(value)
+    else:
+        name = project_path(cfg.root, value)
     try:
         if name is None:
-            raise Refused(f"[project] changelog {changelog!r} names no file in the project")
-        accept(cfg.root, name, args[1].removeprefix("v"))
+            raise Refused(f"{source} {value!r} names no file in the project")
+        accept(cfg.root, name, version.removeprefix("v"))
     except Refused as err:
         print(f"changelog accept: {err}; nothing written", file=sys.stderr)
         return 1
     return 0
+
+
+def project_path(root: Path, value: str) -> str | None:
+    """`value`, relative to `root` or absolute, as the name the record uses (the way
+    changelog_check.py names its argument when run in `root`); None when it is not under `root`."""
+    relative = os.path.relpath(os.path.abspath(root / value), root)
+    return gitattributes.normalize(Path(relative).as_posix())
 
 
 def accept(root: Path, name: str, version: str) -> None:

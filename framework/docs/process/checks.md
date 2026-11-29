@@ -109,7 +109,8 @@ conflict markers: resolve it, or restore it and accept again.
 A delegated worker does not decide this alone: `worker approve` escalates the command, and the
 shipped Claude worker settings prompt for it ([worker approvals](worker-approvals.md)). Review
 the section before answering yes, and review any change to `.ravdo-changelog.json` before
-merging a branch.
+merging a branch: `worker finish` stops on such a branch until it gets `--changelog-reviewed`
+([delegation](delegation.md#integration)).
 
 The tag is what makes a section released:
 

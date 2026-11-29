@@ -46,7 +46,7 @@ WATCH_USAGE = (
 )
 USAGE = (
     f"{LAUNCH_USAGE}\n{WATCH_USAGE}\n{approvals.USAGE}\n"
-    "usage: ravdo worker finish <ID> [--delete-branch]\n"
+    "usage: ravdo worker finish <ID> [--delete-branch] [--changelog-reviewed]\n"
     "usage: ravdo worker close <ID> [--delete-branch]\n"
     "usage: ravdo worker commit <ID>\n"
     "usage: ravdo worker refresh <ID>\n"

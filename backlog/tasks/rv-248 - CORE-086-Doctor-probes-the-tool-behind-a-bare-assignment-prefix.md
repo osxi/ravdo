@@ -1,10 +1,11 @@
 ---
 id: RV-248
 title: '[CORE-086] Doctor probes the tool behind a bare assignment prefix'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv248'
 created_date: '2026-11-29 01:22'
-updated_date: '2026-11-29 02:13'
+updated_date: '2026-11-29 03:45'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-235: command_tool unwraps only an env prefix.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved 2026-11-28 (batch 7 of 12, wave 4): codex gpt-6.1-sol medium. doctor_checks.py; independent of the changelog lane.
+
+Launched rv248: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

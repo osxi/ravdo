@@ -147,6 +147,12 @@ If updating the git index fails after the upgrade or `--sync-agents` commit, the
 Upgrade names a command that repairs the index for the committed paths and keeps other staged
 changes. If git reports an `index.lock`, resolve it as git directs before running the command.
 
+An upgrade or `--sync-agents` ended by Ctrl-C, SIGTERM or SIGHUP before its commit does not
+restore the tracked files itself. It prints the `git` command that puts the tree back (it also
+removes files created since the upgrade began); run it, then upgrade again. A local price override
+keeps its earlier contents. After the commit, the commit stays and the index repair above is named.
+A closed terminal cannot show either command.
+
 After editing `[project] agents` in `ravdo.toml`, commit it and run `upgrade --sync-agents` (with
 `--from` when the install came from a local checkout). At the installed version it adds the selected
 agents' files, removes the others' worker files and `CLAUDE.md`'s ravdo block (the file too when

@@ -532,6 +532,75 @@ class NotUtf8UpgradeTest(UpgradeTestCase):
         self.assertTrue((target / ".ravdo" / "worker" / "claude-settings.json").is_file())
 
 
+class NoBlockClaudeMdTest(UpgradeTestCase):
+    """Without claude, a CLAUDE.md with no ravdo block is the project's own (CORE-084)."""
+
+    OWN = b"# Notes\r\n\r\n" + NOT_UTF8
+
+    def install(self, agents):
+        old = self.source("0.1.0")
+        target = self.box.base / "noblock"
+        done = self.box.run(
+            [str(old / "framework" / "ravdo"), "init", str(target), "--agents", agents],
+            self.box.base,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return target, old
+
+    def commit_all(self, target):
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Project change")
+
+    def test_a_release_upgrade_leaves_a_non_utf8_claude_md_byte_identical(self):
+        target, _ = self.install("codex")
+        (target / "CLAUDE.md").write_bytes(self.OWN)
+        self.commit_all(target)
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        self.assertEqual((target / "CLAUDE.md").read_bytes(), self.OWN)
+        self.assertEqual(self.lock(target)["version"], "0.1.1")
+        self.assertEqual(self.commits(target)[0], "Upgrade ravdo v0.1.0 -> v0.1.1")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_sync_agents_drops_claude_beside_a_non_utf8_claude_md_without_a_block(self):
+        target, old = self.install("claude,codex")
+        (target / "CLAUDE.md").write_bytes(self.OWN)
+        toml = target / "ravdo.toml"
+        text, count = re.subn(r"(?m)^agents = .*$", 'agents = ["codex"]', toml.read_text())
+        self.assertEqual(count, 1)
+        toml.write_text(text)
+        self.commit_all(target)
+        self.upgrade(target, "--sync-agents", "--from", str(old))
+        self.assertEqual((target / "CLAUDE.md").read_bytes(), self.OWN)
+        self.assertFalse((target / ".ravdo" / "worker" / "claude-settings.json").exists())
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_a_claude_md_that_may_hold_a_block_or_cannot_be_read_still_stops_upgrade(self):
+        target, _ = self.install("codex")
+        new = str(self.source("0.1.1"))
+        path = target / "CLAUDE.md"
+        managed = "<!-- ravdo:begin -->\nold\n<!-- ravdo:end -->\n"
+        cases = {
+            "Latin-1 with a block": (managed.encode() + NOT_UTF8, "not UTF-8: CLAUDE.md;"),
+            "UTF-16 with a block": (managed.encode("utf-16"), "not UTF-8: CLAUDE.md;"),
+            "directory": (None, "cannot read: CLAUDE.md;"),
+        }
+        for label, (data, message) in cases.items():
+            with self.subTest(label):
+                if data is None:
+                    path.unlink()
+                    path.mkdir()
+                    (path / "keep.txt").write_text("keep\n")
+                else:
+                    path.write_bytes(data)
+                self.commit_all(target)
+                head = self.box.git(target, "rev-parse", "HEAD")
+                done = self.upgrade(target, "--from", new, ok=False)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn(message, done.stderr)
+                self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
+                self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+
 class SelfModeTest(unittest.TestCase):
     def test_self_hosted_has_nothing_to_upgrade(self):
         out = io.StringIO()

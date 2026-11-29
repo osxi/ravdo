@@ -46,13 +46,23 @@ def upsert(path: Path, markers: tuple[str, str], body: str, header: str = "") ->
     return True
 
 
+def mentions(data: bytes, markers: tuple[str, str]) -> bool:
+    """Whether the bytes hold the begin marker, whatever the file's encoding. NUL bytes are
+    skipped, so the marker is also found in UTF-16 and UTF-32 text."""
+    return markers[0].encode("ascii") in data.replace(b"\0", b"")
+
+
 def remove(path: Path, markers: tuple[str, str], header: str = "") -> bool:
     """Drop the block from the file; delete the file when only `header` (and blank lines) is left.
-    Bytes outside the removed block stay as they are.
+    Bytes outside the removed block stay as they are. A file without the begin marker is not
+    decoded, so it need not be UTF-8.
     Returns True when the file changed or went away."""
     if not path.exists():
         return False
-    old = path.read_bytes().decode("utf-8")  # no newline translation
+    data = path.read_bytes()
+    if not mentions(data, markers):
+        return False
+    old = data.decode("utf-8")  # no newline translation
     pattern = re.compile(
         re.escape(markers[0]) + r".*?" + re.escape(markers[1]) + r"(?:\r?\n)?", re.S
     )

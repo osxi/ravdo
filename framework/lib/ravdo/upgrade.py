@@ -227,7 +227,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         raise Refused(message)
     if edited and not args.force:
         raise Refused(managed_message(listing))
-    problem = init.block_problem(root)  # CLAUDE.md too: a dropped claude's block is removed
+    problem = init.block_problem(root, block_files(root, cfg))
     if problem:
         raise Refused(problem)
     shutil.rmtree(root / ".ravdo")
@@ -262,6 +262,20 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         print("ravdo: the previous contents are in the commit before the upgrade commit")
     print(f"ravdo: upgraded v{old} -> v{new} ({len(paths)} files, commit '{message}')")
     return 0
+
+
+def block_files(root: Path, cfg: config.Config) -> list[str]:
+    """The block files upgrade must be able to read. Without claude, CLAUDE.md is read only to
+    drop a block, so one that has none is the project's own, in any encoding."""
+    names = init.init_block_files(cfg.get("project", "agents"))
+    if "CLAUDE.md" in names:
+        return names
+    try:
+        if not blocks.mentions((root / "CLAUDE.md").read_bytes(), blocks.MD):
+            return names
+    except OSError:
+        pass  # block_problem skips a missing file and names an unreadable one
+    return list(init.TEXT_BLOCK_FILES)
 
 
 def drop_claude_block(root: Path, cfg: config.Config) -> None:

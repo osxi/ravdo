@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 import re
 import shlex
 import shutil
@@ -10,7 +11,7 @@ import sys
 import unittest
 
 import support
-from ravdo import cli, config, upgrade
+from ravdo import blocks, cli, config, upgrade
 from test_install import NOT_UTF8, InstallTestCase, denied_read, tree_bytes
 from test_telemetry_prices import fake_fetch
 
@@ -599,6 +600,78 @@ class NoBlockClaudeMdTest(UpgradeTestCase):
                 self.assertIn(message, done.stderr)
                 self.assertEqual(self.box.git(target, "rev-parse", "HEAD"), head)
                 self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+
+class LinkedClaudeMdTest(UpgradeTestCase):
+    """Without claude, a CLAUDE.md that is AGENTS.md itself keeps the AGENTS.md block (INS-028)."""
+
+    def install(self, agents):
+        old = self.source("0.1.0")
+        target = self.box.base / "linked"
+        done = self.box.run(
+            [str(old / "framework" / "ravdo"), "init", str(target), "--agents", agents],
+            self.box.base,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        (target / "CLAUDE.md").unlink(missing_ok=True)
+        (target / "CLAUDE.md").symlink_to("AGENTS.md")
+        return target, old
+
+    def commit_all(self, target):
+        self.box.git(target, "add", "-A")
+        self.box.git(target, "commit", "-q", "-m", "Link CLAUDE.md to AGENTS.md")
+
+    def assert_linked(self, target):
+        claude = target / "CLAUDE.md"
+        self.assertTrue(claude.is_symlink())
+        self.assertEqual(os.readlink(claude), "AGENTS.md")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_a_release_upgrade_refreshes_the_agents_block_and_keeps_the_link(self):
+        target, _ = self.install("codex")
+        self.commit_all(target)
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        text = (target / "AGENTS.md").read_text()
+        for part in (*blocks.MD, "ravdo 0.1.1"):
+            self.assertIn(part, text)
+        self.assert_linked(target)
+
+    def test_an_agents_md_that_is_only_the_block_keeps_the_link(self):
+        target, _ = self.install("codex")
+        path = target / "AGENTS.md"
+        text = path.read_text()
+        start, end = text.index(blocks.MD[0]), text.index(blocks.MD[1]) + len(blocks.MD[1])
+        path.write_text(text[start:end] + "\n")
+        self.commit_all(target)
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        self.assertIn("ravdo 0.1.1", path.read_text())
+        self.assert_linked(target)
+
+    def test_an_agents_md_that_links_to_claude_md_keeps_its_block(self):
+        target, _ = self.install("codex")
+        agents, claude = target / "AGENTS.md", target / "CLAUDE.md"
+        claude.unlink()
+        agents.rename(claude)
+        agents.symlink_to("CLAUDE.md")
+        self.commit_all(target)
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        self.assertIn("ravdo 0.1.1", claude.read_text())
+        self.assertEqual(os.readlink(agents), "CLAUDE.md")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_sync_agents_dropping_claude_keeps_the_agents_block_and_the_link(self):
+        target, old = self.install("claude,codex")
+        toml = target / "ravdo.toml"
+        text, count = re.subn(r"(?m)^agents = .*$", 'agents = ["codex"]', toml.read_text())
+        self.assertEqual(count, 1)
+        toml.write_text(text)
+        self.commit_all(target)
+        before = (target / "AGENTS.md").read_bytes()
+        self.upgrade(target, "--sync-agents", "--from", str(old))
+        self.assertEqual((target / "AGENTS.md").read_bytes(), before)
+        self.assertIn(blocks.MD[0].encode(), before)
+        self.assertFalse((target / ".ravdo" / "worker" / "claude-settings.json").exists())
+        self.assert_linked(target)
 
 
 class SelfModeTest(unittest.TestCase):

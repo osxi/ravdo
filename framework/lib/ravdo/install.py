@@ -5,13 +5,15 @@ overwrites a file: AGENTS.md, CLAUDE.md and .gitignore get a managed block appen
 .gitattributes one at its top; everything else is written only when missing (an existing backlog/
 stays as it is). The commit is built in a temporary index from HEAD plus ravdo's files, so the
 user's staged and unstaged changes stay out of it (--allow-dirty). An install that fails, or is
-ended by Ctrl-C, SIGTERM or SIGHUP, before its commit is undone, so it can run again.
+ended by Ctrl-C, SIGTERM or SIGHUP, before its commit is undone, so it can run again. After the
+commit it is kept, and init names the command that brings the git index up to date.
 `init --self` sets up the ravdo repo itself (init.py).
 """
 
 import argparse
 import contextlib
 import os
+import shlex
 import shutil
 import signal
 import subprocess
@@ -252,6 +254,17 @@ def head_commit(root: Path) -> str:
     return git(root, "rev-parse", "-q", "--verify", "HEAD", check=False).stdout.strip()
 
 
+def index_repair(root: Path, paths: list[str]) -> str:
+    """Save `paths` in the git directory and return the shell command that gives the real index
+    HEAD's version of them: commit's last step, for the user to run when it did not happen. A list
+    that is missing makes git fail; a list piped from a failing command would reset every path."""
+    gitdir = Path(git(root, "rev-parse", "--absolute-git-dir").stdout.strip())
+    listing = gitdir / "ravdo-install-paths"
+    listing.write_bytes(os.fsencode("\0".join(paths)))
+    reset = ["git", "-C", str(root), "--literal-pathspecs", "reset", "-q"]
+    return shlex.join([*reset, f"--pathspec-from-file={listing}", "--pathspec-file-nul"])
+
+
 # --- undoing a failed install ---
 
 
@@ -289,6 +302,7 @@ class Undo:
         self.head = ""
         self.before: dict[str, str] | None = None  # changed_paths before the first file
         self.created: set[str] | None = None  # the new paths, once the commit is about to run
+        self.paths: list[str] = []  # what the commit holds, set with `created`
         self.problems: list[str] = []
 
     def attempt(self, what: str, action, *args) -> None:
@@ -303,6 +317,8 @@ class Undo:
         if self.before is not None and head_commit(self.target) != self.head:
             # Removing files now would leave the tree disagreeing with the commit.
             print("ravdo: the install commit was made and is kept", file=sys.stderr)
+            if self.paths:
+                self.name_index_repair()
             return
         ravdo = self.target / ".ravdo"
         if ravdo.exists():
@@ -328,6 +344,20 @@ class Undo:
                 if self.problems
                 else "removed what this init wrote, so it can run again"
             ),
+            file=sys.stderr,
+        )
+
+    def name_index_repair(self) -> None:
+        """The index may still lack the commit: name the command that updates it. Not run here,
+        since what ended the install (a held index.lock) may stop it too."""
+        try:
+            command = index_repair(self.target, self.paths)
+        except Exception as err:  # the install's own error stays the one that is raised
+            print(f"ravdo: warning: could not name the command: {err}", file=sys.stderr)
+            return
+        print(
+            "ravdo: if `git status` shows staged changes to the install's files (deletions, for "
+            f"example), run:\n  {command}",
             file=sys.stderr,
         )
 
@@ -625,6 +655,6 @@ def write_and_commit(
     )
 
     undo.created = set(changed_paths(target)) - set(before)
-    paths = sorted(set(written) | undo.created)
+    paths = undo.paths = sorted(set(written) | undo.created)
     commit(target, paths, commit_message())
     return paths, warnings

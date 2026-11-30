@@ -1,0 +1,1 @@
+../../docs/records/cdr/0016-worker-approve-trusts-an-environment-variable-only-through-a-short-list.md

@@ -32,6 +32,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0013: Upgrade waits for the target release and restores only the ignored price override](cdr/0013-upgrade-waits-for-the-target-release-and-restores-only-the-ignored-price-override.md) (accepted)
 - [CDR-0014: The acceptance record step runs whatever the changelog settings are](cdr/0014-the-acceptance-record-step-runs-whatever-the-changelog-settings-are.md) (accepted)
 - [CDR-0015: Worker approve judges git by a list of risky typed options](cdr/0015-worker-approve-judges-git-by-a-list-of-risky-typed-options.md) (accepted)
+- [CDR-0016: Worker approve trusts an environment variable only through a short list](cdr/0016-worker-approve-trusts-an-environment-variable-only-through-a-short-list.md) (accepted)
 
 
 ## Change implementation records
@@ -222,3 +223,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0184: RV-270: worker approve escalates a zsh glob that can become an option](cir/0184-rv-270-worker-approve-escalates-a-zsh-glob-that-can-become-an-option.md)
 - [CIR-0185: RV-260: worker approve escalates a git option that writes, rewrites history or runs a program](cir/0185-rv-260-worker-approve-escalates-a-git-option-that-writes-rewrites-history-or-runs-a-program.md)
 - [CIR-0186: RV-276: worker approve escalates a dollar form that only zsh expands](cir/0186-rv-276-worker-approve-escalates-a-dollar-form-that-only-zsh-expands.md)
+- [CIR-0187: RV-282: worker approve escalates a variable it does not trust](cir/0187-rv-282-worker-approve-escalates-a-variable-it-does-not-trust.md)

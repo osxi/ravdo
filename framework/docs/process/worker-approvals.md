@@ -131,7 +131,7 @@ Defaults, in `approvals.py`:
   `grep -r TODO */` need `--once`. Starting the word with literal text (`./*`, `src/*.py`) avoids
   this rule. The check is looser than the commands: where the word stands, even after `--`, is not
   judged, and a configured rule such as `python3 scripts/*` is narrowed too. zsh's globs count as
-  well (last rule below). A deny still denies.
+  well (the zsh glob rule below). A deny still denies.
 - **escalate, built in**: a path attached to a short option that can be outside the worktree, under
   any allow rule (`grep -f/etc/passwd`, `git commit -F../x`, in a cluster `grep -rf/x`). It concerns
   a word that starts with one `-`. The policy does not judge which options take a value, so the value
@@ -210,9 +210,8 @@ Defaults, in `approvals.py`:
 
   Quote the `=` to pass it as text (`'=ls'`, `\=ls`). A lone `=`, `--src-prefix=ls` and `x:=ls` stay
   allowed. The check is looser than zsh: it also escalates `grep a==b notes.txt`, which zsh keeps
-  without that option, and `=""`. Other uses of `$^`, `$=` and `$~` are judged only before a glob
-  (next rule): zsh can expand `$=HOME` to the home folder and `$=''-i` to `-i`, and such a line can
-  still be allowed. A deny still denies.
+  without that option, and `=""`. Other uses of `$^`, `$=` and `$~` fall under the two rules
+  below. A deny still denies.
 - **escalate, built in**: a line that would otherwise be allowed but that a zsh glob can turn into
   an option or an outside path, because a worker's commands are not known to run in bash, or in zsh
   without `extendedglob`. With that option `sed -n p ^x` expands to every name but `x`, so a file
@@ -237,6 +236,21 @@ Defaults, in `approvals.py`:
   such as `>^x` writes every file it matches. Parenthesized forms (`(#i)x`) and `<->` already
   escalate. The check is looser than zsh: `git log -S#x` and `git commit -m C#sharp` escalate. A
   deny still denies, and no line is newly denied.
+- **escalate, built in**: a line that would otherwise be allowed but holds a `$` form that zsh
+  expands or drops and bash keeps as text, because a worker's commands are not known to run in
+  bash:
+
+  | After the `$` | Examples | What zsh does |
+  | --- | --- | --- |
+  | `=`, `^`, `~` | `$=HOME/x`, `"$~HOME/x"`, `$=''--amend` | expands the parameter named next; with no name, drops both characters, so what follows can come first |
+  | `+` | `$+HOME` | before a name, passes `1` or `0` for set or unset |
+  | a character outside ASCII | `$` and a combining mark, then `/etc/passwd` | in a UTF-8 locale, can read it as the name of an unset parameter and drop it, leaving `/etc/passwd` |
+
+  It concerns any word (command, argument, pattern, `sed` script, assignment, redirect target),
+  unquoted or inside double quotes, also at the end of a word: zsh passes `sed -n "$="` an empty
+  script. To pass the text as it is, use single quotes (`sed -n '$=' notes.txt`) or escape the `$`
+  (`\$=`). The check is looser than zsh: a `$+` before no name and any character outside ASCII
+  escalate, although zsh keeps some of them. A deny still denies, and no line is newly denied.
 
 The guidance sent with a refusal names the command (or, when none was parsed, calls it an
 unrecognized prompt) and the reason, and tells the worker to stay in the worktree, use

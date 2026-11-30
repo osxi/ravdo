@@ -131,7 +131,7 @@ Defaults, in `approvals.py`:
   `grep -r TODO */` need `--once`. Starting the word with literal text (`./*`, `src/*.py`) avoids
   this rule. The check is looser than the commands: where the word stands, even after `--`, is not
   judged, and a configured rule such as `python3 scripts/*` is narrowed too. zsh's globs count as
-  well (last rule below). A deny still denies.
+  well (the zsh glob rule below). A deny still denies.
 - **escalate, built in**: a path attached to a short option that can be outside the worktree, under
   any allow rule (`grep -f/etc/passwd`, `git commit -F../x`, in a cluster `grep -rf/x`). It concerns
   a word that starts with one `-`. The policy does not judge which options take a value, so the value

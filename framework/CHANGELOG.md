@@ -4,6 +4,13 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a line that sets any variable but
+  `RAVDO_JOBS` (digits or empty) or `UV_CACHE_DIR` (after `env` without a glob), with or without
+  `env`: others can make an allowed command run a program (`VISUAL=./x git commit`, `XDG_CONFIG_HOME=cfg git diff`,
+  `RAVDO_ROOT=other .ravdo/ravdo test`). Harmless ones (`LC_ALL=C grep x f`) now need `--once`.
+  It also escalates a quoted or escaped assignment without `env` (`'RAVDO_JOBS=1' ls`), which the
+  shell runs as a command. This also applies under configured allow rules. No new deny. No
+  ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, a `$` form that zsh expands or
   drops and bash keeps as text: `$=`, `$^`, `$~`, `$+` and `$` before a character outside ASCII,
   unquoted or inside double quotes, in any word (`cat $=HOME/x`, `sed -n p $=''-i notes.txt`,

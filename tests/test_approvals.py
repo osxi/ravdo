@@ -1084,8 +1084,7 @@ class PolicyTest(unittest.TestCase):
             "git commit -m 'fix #12 ^ ~'",
             "grep '/etc/^x' notes.txt",
             "sed -n '1,/^$/p' notes.txt",
-            "env A=x# .ravdo/ravdo check",
-            "A=#x .ravdo/ravdo check",  # zsh does not glob a bare assignment
+            "UV_CACHE_DIR=#x .ravdo/ravdo check",  # zsh does not glob a bare assignment
         ):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
@@ -1806,6 +1805,142 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(verdict("git commit --amend", cfg)["verdict"], "escalate")
         self.assertEqual(verdict("git rebase main", cfg)["verdict"], "allow")  # not judged
         self.assertEqual(verdict("ls -f", cfg)["verdict"], "allow")
+
+    def test_a_variable_the_policy_does_not_trust_escalates(self):
+        # (line, the variable the reason names). In a scratch repository the `VISUAL`,
+        # `XDG_CONFIG_HOME`, `RAVDO_BACKLOG_CLI`, `RAVDO_ROOT` and `PYTHONUSERBASE` forms ran a
+        # program of the worktree (RV-282); the others are not known to be harmless.
+        for command, name in (
+            ("VISUAL=./x git commit", "VISUAL"),
+            ("env VISUAL=./x git commit", "VISUAL"),
+            ("XDG_CONFIG_HOME=cfg git diff", "XDG_CONFIG_HOME"),
+            ("env XDG_CONFIG_HOME=cfg git status", "XDG_CONFIG_HOME"),
+            ("GNUPGHOME=gpg git log", "GNUPGHOME"),
+            ("RAVDO_BACKLOG_CLI=./x .ravdo/ravdo backlog task list", "RAVDO_BACKLOG_CLI"),
+            ("env RAVDO_ROOT=other .ravdo/ravdo test", "RAVDO_ROOT"),
+            ("RAVDO_CONFIG=x.toml ./.ravdo/ravdo check", "RAVDO_CONFIG"),
+            ("RAVDO_UPGRADE_NEXT_COMMAND=x .ravdo/ravdo upgrade", "RAVDO_UPGRADE_NEXT_COMMAND"),
+            ("RAVDO_FULL=1 .ravdo/ravdo test", "RAVDO_FULL"),
+            ("PYTHONUSERBASE=ub .ravdo/ravdo test", "PYTHONUSERBASE"),
+            ("env PYTHONHOME=py .ravdo/ravdo check", "PYTHONHOME"),
+            ("npm_config_script_shell=./x .ravdo/ravdo backlog board", "npm_config_script_shell"),
+            ("UV_INDEX_URL=x .ravdo/ravdo format", "UV_INDEX_URL"),
+            ("ravdo_jobs=1 .ravdo/ravdo check", "ravdo_jobs"),
+            ("POSIXLY_CORRECT=1 sed -n p notes.txt", "POSIXLY_CORRECT"),
+            ("env GCONV_PATH=g grep x notes.txt", "GCONV_PATH"),
+            ("LOCPATH=l ls", "LOCPATH"),
+            ("LC_ALL=C grep x notes.txt", "LC_ALL"),
+            ("TMPDIR=t cat notes.txt", "TMPDIR"),
+            ("env FOO=1 head notes.txt", "FOO"),
+            ("FOO= tail notes.txt", "FOO"),
+            ("FOO=1 wc -l notes.txt", "FOO"),
+            ("FOO=1 pwd", "FOO"),
+            ("FOO=1 git add notes.txt", "FOO"),
+            ("FOO=1 git show HEAD", "FOO"),
+            ("RAVDO_JOBS=1 VISUAL=./x git commit", "VISUAL"),
+            ("env UV_CACHE_DIR=.uv-cache VISUAL=./x git commit", "VISUAL"),
+            ("git status && VISUAL=./x git commit", "VISUAL"),
+            (">out VISUAL=./x git commit", "VISUAL"),
+            ('"env" VISUAL=./x git commit', "VISUAL"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"variable {name} ", out["reason"])
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["python3 scripts/*"]}}})
+        self.assertEqual(verdict("FOO=1 python3 scripts/a.py", cfg)["verdict"], "escalate")
+
+    def test_a_trusted_variable_takes_only_a_trusted_value(self):
+        for command in (
+            'RAVDO_JOBS="1 SHELL=./x" .ravdo/ravdo test',  # a command may expand it unquoted
+            "RAVDO_JOBS=-f .ravdo/ravdo test",
+            "env RAVDO_JOBS=x .ravdo/ravdo check",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("value of RAVDO_JOBS", out["reason"])
+
+    def test_a_glob_in_a_value_for_env_escalates(self):
+        # The shell globs the words of `env`, so a file named `UV_CACHE_DIR=..` chooses the value.
+        for command in (
+            "env UV_CACHE_DIR=* .ravdo/ravdo format",
+            "env UV_CACHE_DIR=.? .ravdo/ravdo format",
+            "env UV_CACHE_DIR=[.]. .ravdo/ravdo format",
+            "env UV_CACHE_DIR=^x .ravdo/ravdo format",  # zsh with `extendedglob`, and the next
+            "env UV_CACHE_DIR=.# .ravdo/ravdo format",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("for `env`", out["reason"])
+        for command in (
+            "env 'UV_CACHE_DIR=a*' .ravdo/ravdo format",
+            "UV_CACHE_DIR=* .ravdo/ravdo format",  # the shell does not glob a bare assignment
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_trusted_variables_stay_allowed(self):
+        for command in (
+            "RAVDO_JOBS=4 .ravdo/ravdo check",
+            "env RAVDO_JOBS=1 .ravdo/ravdo test --full",
+            "RAVDO_JOBS= .ravdo/ravdo check",
+            'RAVDO_JOBS="4" .ravdo/ravdo check',
+            'env "RAVDO_JOBS=4" .ravdo/ravdo check',  # env reads the word without its quotes
+            r"env RAVDO_JOBS\=4 .ravdo/ravdo check",
+            "UV_CACHE_DIR=.uv-cache .ravdo/ravdo format",
+            'UV_CACHE_DIR=".uv cache" .ravdo/ravdo lint',
+            "env UV_CACHE_DIR=.uv-cache RAVDO_JOBS=2 git status",
+            ">out RAVDO_JOBS=1 .ravdo/ravdo test",
+            "git status && RAVDO_JOBS=1 .ravdo/ravdo check",
+            "env git status",
+            "ls A=1 'B=2'",  # arguments, not assignments
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_a_quoted_assignment_is_a_command_and_escalates(self):
+        # bash, dash and zsh ran the file `RAVDO_JOBS=./x` for the first of these (RV-282).
+        for command, word in (
+            ("'RAVDO_JOBS=./x' ls", "RAVDO_JOBS=./x"),
+            (r"RAVDO_JOBS\=./x ls", "RAVDO_JOBS=./x"),
+            ('"RAVDO_JOBS"=./x git status', "RAVDO_JOBS=./x"),
+            (r"RAVDO\_JOBS=1 ls", "RAVDO_JOBS=1"),
+            ('""RAVDO_JOBS=1 ls', "RAVDO_JOBS=1"),
+            ('RAVDO_JOBS"="1 ls', "RAVDO_JOBS=1"),
+            ('R"AVDO_JOB"S=1 ls', "RAVDO_JOBS=1"),
+            ("UV_CACHE_DIR=ok 'RAVDO_JOBS=1' ls", "RAVDO_JOBS=1"),
+            (">out 'UV_CACHE_DIR=x' cat notes.txt", "UV_CACHE_DIR=x"),
+            ("git status; 'RAVDO_JOBS=1' ls", "RAVDO_JOBS=1"),
+            ("'FOO=1' ls", "FOO=1"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"`{word}` as a command", out["reason"])
+
+    def test_a_variable_never_changes_a_deny_or_an_earlier_escalation(self):
+        for command in (
+            "VISUAL=./x git push",
+            "FOO=1 git commit -F ../x",
+            "'RAVDO_JOBS=1' git push",
+            "FOO=1 cat /etc/passwd",
+            "FOO=/etc/x git status",
+            "FOO=1 git status && git push",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        for command, text in (
+            ("LD_PRELOAD=x git push", "LD_PRELOAD can change what runs"),
+            ("FOO=1 git commit --amend", "--amend"),
+            ("FOO=$X git status", "expansion"),
+            ("FOO=1 python3 x.py", "no allow rule"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(text, out["reason"])
 
     def test_absolute_paths_escalate_when_the_worktree_is_unknown(self):
         self.assertEqual(verdict("cat /work/demo-wt/a", worktree="")["verdict"], "escalate")

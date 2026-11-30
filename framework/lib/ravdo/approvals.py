@@ -90,6 +90,13 @@ UNSAFE_ENV = re.compile(
     r"^(LD_\w*|DYLD_\w*|GIT_\w*|PATH|HOME|IFS|SHELL|ENV|BASH_ENV|PYTHONPATH|PYTHONSTARTUP"
     r"|NODE_OPTIONS|RUBYOPT|PERL5OPT|PAGER|EDITOR|SSH_\w*)$"
 )
+# The only variables an allowed line may set, each with the values trusted for it. Any other can
+# choose a program, a configuration file or options for an allowed command or for one it starts
+# (`VISUAL`, `XDG_CONFIG_HOME`, `RAVDO_ROOT`, ...), and no list of such names is complete.
+SAFE_ENV = {
+    "RAVDO_JOBS": re.compile(r"[0-9]*"),  # a project's command may expand it unquoted
+    "UV_CACHE_DIR": re.compile(r".*", re.S),  # a path, judged like any other
+}
 ASSIGN = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.S)
 OPTION = re.compile(r"^[❯›>▶*]?\s*(\d+)[.)]\s+(\S.*)$")
 HOTKEY = re.compile(r"\((esc|[a-z])\)\s*$", re.I)
@@ -271,7 +278,8 @@ class Word(str):
     `dotdot`: it holds an unquoted glob that can match `..`. `option`: it holds an unquoted glob
     that bash or zsh can match to a word starting with `-`. `option_path`: such a word can also
     hold a path. `zsh_glob`: it holds a glob only zsh reads (`^`, `#`). `cuts`: for a word zsh
-    reads as a glob, the text before each unquoted `~`, which zsh may pass instead of the word."""
+    reads as a glob, the text before each unquoted `~`, which zsh may pass instead of the word.
+    `assigns`: it starts with a name and a `=` that are unquoted, as a shell assignment must."""
 
     def __new__(
         cls,
@@ -284,11 +292,12 @@ class Word(str):
         option_path: bool,
         zsh_glob: bool,
         cuts: tuple[str, ...],
+        assigns: bool,
     ):
         word = super().__new__(cls, text)
         word.globs, word.operator, word.descriptor = globs, operator, descriptor
         word.dotdot, word.option, word.option_path = dotdot, option, option_path
-        word.zsh_glob, word.cuts = zsh_glob, cuts
+        word.zsh_glob, word.cuts, word.assigns = zsh_glob, cuts, assigns
         return word
 
 
@@ -761,6 +770,7 @@ def word(text: str, live: str, mark: str, unquoted: str) -> Word:
     dropped = bool(flag and ZSH_WILD.search(unquoted, flag.end()))
     wild = ZSH_WILD.search(unquoted)
     cuts = [text[: found.start()] for found in re.finditer("~", unquoted)] if wild else []
+    assigned = ASSIGN.match(text)
     return Word(
         text,
         globs=bool(EXPANDS.search(live)),
@@ -772,6 +782,8 @@ def word(text: str, live: str, mark: str, unquoted: str) -> Word:
         or bool(INTO_PATH.match(unquoted) or ZSH_INTO_PATH.match(unquoted)),
         zsh_glob=bool(ZSH_GLOB.search(unquoted)),
         cuts=tuple(cut for cut in cuts if cut),  # a `~` first in its word is a home folder
+        # `mark` holds `_` for quoted text, so it starts with `NAME=` only when that is unquoted.
+        assigns=bool(assigned) and mark.startswith(text[: assigned.start(2)]),
     )
 
 
@@ -796,8 +808,33 @@ def split(command: str) -> list[list[Word]] | None:
     return segments
 
 
-def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str, str]:
-    """(verdict, rule, reason) for one simple command."""
+def env_risk(word: Word, prefixed: bool) -> str:
+    """'' when an allowed line may hold the assignment `word`, which follows `env` if `prefixed`,
+    else why not: only the variables and values of `SAFE_ENV` are trusted."""
+    name, value = ASSIGN.match(word).groups()
+    if not (prefixed or word.assigns):  # `env` reads its words without their quotes
+        return (
+            f"the shell runs `{word}` as a command: a quoted or escaped name or `=` makes it no "
+            "assignment"
+        )
+    trusted = SAFE_ENV.get(name)
+    if trusted is None:
+        return (
+            f"environment variable {name} is not one the policy trusts: it may make an allowed "
+            "command run a program or use another file"
+        )
+    if not trusted.fullmatch(value):
+        return f"the value of {name} is not one the policy trusts"
+    if prefixed and (word.globs or word.zsh_glob):  # a file name then chooses the value
+        return f"the shell can expand `{word}` into other values for `env`"
+    return ""
+
+
+def judge(
+    settings_: dict, tokens: list[Word], worktree: str, untrusted: list[str]
+) -> tuple[str, str, str]:
+    """(verdict, rule, reason) for one simple command. For each variable it sets, adds to
+    `untrusted` why a line that is otherwise allowed must escalate ('' for a trusted one)."""
     words, paths, skip = [], [], False
     for token in tokens:
         if skip:
@@ -822,6 +859,7 @@ def judge(settings_: dict, tokens: list[Word], worktree: str) -> tuple[str, str,
         if UNSAFE_ENV.match(name):
             return "escalate", "", f"environment variable {name} can change what runs"
         env.append(value)
+        untrusted.append(env_risk(assigned, prefixed))
         # zsh globs the words of `env`, and `A=#*` also matches a file `Apt`, which `env` runs
         if prefixed and assigned.zsh_glob and value.startswith("#"):
             unset = f"zsh with `extendedglob` can expand `{assigned}` into what `env` runs"
@@ -868,7 +906,8 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
     if not any(segments):
         return {"verdict": "escalate", "rule": "", "reason": "no command"}
     empty = ("escalate", "", "empty command")
-    results = [judge(rules, seg, worktree) if seg else empty for seg in segments]
+    untrusted: list[str] = []
+    results = [judge(rules, seg, worktree, untrusted) if seg else empty for seg in segments]
     for want in ("deny", "escalate"):
         hit = next((r for r in results if r[0] == want), None)
         if hit:
@@ -905,6 +944,9 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
             f"zsh may expand or drop `{form}`, which bash keeps as text, so it may run other "
             "words or open another file"
         )
+        return {"verdict": "escalate", "rule": "", "reason": reason}
+    reason = next(filter(None, untrusted), "")  # last: every verdict and reason above stays
+    if reason:
         return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))
     return {"verdict": "allow", "rule": rule, "reason": f"matches allow rule `{rule}`"}

@@ -107,7 +107,7 @@ weigh waits for the next up-front confirmation.
 A worker parked on a tool approval prompt (BLOCKED) is the coordinator's to answer; the human is not
 sent to the pane. `.ravdo/ravdo worker approve <agent>` reads the prompt (each provider's shape),
 prints the command and reason, and applies `[worker.approvals]`: allowed local commands (`.ravdo/ravdo`
-with or without an env prefix, `git add|commit|status|diff`, read-only tools) are answered yes once;
+also after a trusted env prefix, `git add|commit|status|diff`, read-only tools) are answered yes once;
 denied ones (push, remote, fetch, pull, clone, `gh`, network installs, paths outside the worktree,
 destructive deletes) are refused with guidance for the worker; everything else, including
 `.ravdo/ravdo changelog accept`, prints the exact

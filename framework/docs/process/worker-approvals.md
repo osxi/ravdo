@@ -69,8 +69,10 @@ Defaults, in `approvals.py`:
   path). Redirects are read as bash reads them; a form another shell reads differently never leaves
   a line allowed (below).
 - **env prefix** (RV-69): leading `NAME=value` words and `env NAME=value` are stripped, so
-  `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Variables that change what runs
-  (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate.
+  `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Some variables that change what runs
+  (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate at once,
+  also on a line a deny rule would match (`GIT_DIR=x git push`). Every other name falls under the
+  trusted-variable rule below.
 - **escalate, built in**: `$(...)`, backticks, `${...}`, heredocs, subshells, background `&`,
   unbalanced quotes, `git -C ...` and other git global options, `env` options.
 - **escalate, built in**: a line that would otherwise be allowed but holds a shell expansion that
@@ -171,6 +173,27 @@ Defaults, in `approvals.py`:
   settings allow all these git commands, and the Codex rules allow `git add` and `git commit`
   (forbidding only a line that starts `git commit --amend`), so such lines may run unprompted. A
   deny still denies, and no line is newly denied.
+- **escalate, built in**: a line that would otherwise be allowed but sets a variable, or a value,
+  that is not trusted, with or without `env` and under any allow rule. Trusted are only:
+
+  | Variable | Trusted values |
+  | --- | --- |
+  | `RAVDO_JOBS` | digits, or empty: a project's command may expand it unquoted |
+  | `UV_CACHE_DIR` | any, judged as a path like every value |
+
+  After `env`, an unquoted glob in the value escalates (`env UV_CACHE_DIR=* ...`), because the
+  shell can replace the word with file names.
+
+  Another name can choose a program, a configuration file or options, for the allowed command or
+  for one it starts: `VISUAL=./x git commit` runs `./x` as the editor, `XDG_CONFIG_HOME=cfg git
+  diff` reads a git configuration that can name a diff program, `RAVDO_ROOT=other .ravdo/ravdo test`
+  runs another folder's test command and `PYTHONUSERBASE=ub .ravdo/ravdo test` runs Python code
+  under `ub`. No list of such names is complete, so harmless ones (`LC_ALL=C grep x f`,
+  `TZ=UTC git log`) need `--once` too, with no opt-out. Without `env`, a word whose name or `=` is
+  quoted or escaped (`'RAVDO_JOBS=1' ls`, `RAVDO_JOBS\=1 ls`) also escalates: the shell runs it as
+  a command. Only the line is judged: variables already set in the worker's shell are not, nor is
+  the content of the cache `UV_CACHE_DIR` names, from which uv can run code. This rule sees only
+  lines a worker prompts for. A deny still denies, and no line is newly denied.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

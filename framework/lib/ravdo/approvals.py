@@ -247,6 +247,10 @@ GIT_SHORT = {
 # A `log` or `show` format that makes git run gpg to check a signature (`%G?`, `%GS`).
 GIT_SIGNATURE = re.compile(r"%[-+ ]?G")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
+# After a live `$`, these make zsh expand or drop what bash keeps as text: the flags `=`, `^`, `~`
+# and `+`, and a character outside ASCII, which zsh may read as part of a parameter's name. Which
+# ones it does depends on its locale, so all count.
+ZSH_DOLLAR = re.compile(r"[=^~+]|[^\x00-\x7f]")
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
 GUIDANCE = (
@@ -625,13 +629,14 @@ def changelog_risk(words: list[Word]) -> str:
     )
 
 
-def scan(command: str) -> tuple[str, str]:
-    """(`command` with quoted and escaped text masked as `_`, the first live `$` expansion)."""
+def scan(command: str, expands: re.Pattern = DOLLAR) -> tuple[str, str]:
+    """(`command` with quoted and escaped text masked as `_`, the first live `$` expansion: one
+    before a character that `expands` matches, or before an unquoted quote)."""
     bare, dollar, quote, n = [], "", "", 0
     while n < len(command):
         char, after = command[n], command[n + 1 : n + 2]
         if quote != "'" and char == "$" and not dollar:
-            if DOLLAR.match(after) or (not quote and after in ("'", '"')):
+            if expands.match(after) or (not quote and after in ("'", '"')):
                 dollar = char + after
         if char == "\\" and quote != "'":
             bare.append("__")
@@ -731,6 +736,12 @@ def zsh_equals(command: str) -> str:
             if leads or bare[first + quotes - 1] == "=" or separated:
                 return command[first : word.end()]
     return ""
+
+
+def zsh_dollar(command: str) -> str:
+    """The first live `$` form that zsh expands or drops and bash keeps as text, else ''. For a
+    line in which `expansion()` found nothing."""
+    return scan(command, ZSH_DOLLAR)[1]
 
 
 def tokenize(command: str) -> list[Word]:
@@ -886,6 +897,13 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
         reason = (
             f"zsh may replace an `=name` in `{word}` with the path of a command, so it may run "
             "other words or open another file"
+        )
+        return {"verdict": "escalate", "rule": "", "reason": reason}
+    form = zsh_dollar(command)  # as above
+    if form:
+        reason = (
+            f"zsh may expand or drop `{form}`, which bash keeps as text, so it may run other "
+            "words or open another file"
         )
         return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))

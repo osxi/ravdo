@@ -1090,6 +1090,102 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_parameter_form_only_zsh_expands_escalates(self):
+        # (line, the form the reason names). bash keeps `$=`, `$^`, `$~` and `$+` as text;
+        # zsh 5.9 expands or drops them, also inside double quotes (RV-276).
+        for command, form in (
+            ("cat $=HOME/x", "$="),
+            ('cat "$~HOME/x"', "$~"),
+            ("cat $^HOME/x", "$^"),
+            ("ls $+HOME", "$+"),
+            ("sed -n p $=''-e'1e id' notes.txt", "$="),  # zsh: `-e1e id` runs `id`
+            ("sed -n p $=''-i notes.txt", "$="),
+            ("cat $=''/etc/hostname", "$="),
+            ("cat $=''../x", "$="),
+            ("git commit $=''--amend", "$="),
+            ("git add $^''-f notes.txt", "$^"),
+            ('git log "$~"--textconv', "$~"),
+            ("ls a$=", "$="),  # dropped at the end of a word too
+            ('ls "a$^"', "$^"),
+            ("ls $^^x", "$^"),
+            ("ls sub/$~x", "$~"),
+            ('ls "$+HOME"', "$+"),
+            ("grep $=HOME notes.txt", "$="),  # a pattern
+            ('grep -e "x$~" notes.txt', "$~"),
+            ('sed -n "$=" notes.txt', "$="),  # a script: zsh passes an empty one
+            ("sed -n 1,$= notes.txt", "$="),
+            ("RAVDO_JOBS=$=x .ravdo/ravdo check", "$="),  # an assignment
+            ('env A="$^x" ls', "$^"),
+            ("ls >$=x", "$="),  # a redirect target
+            ('cat notes.txt > "$~HOME"', "$~"),
+            ("cat < $^x", "$^"),
+            ("ls notes.txt && cat $=x", "$="),
+            ("grep 'a$^' notes.txt $=x", "$="),  # after a literal one
+            ('grep "/etc/*" notes.txt $=x', "$="),  # not denied: the quoted glob stays a pattern
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"`{form}`", out["reason"])
+                self.assertIn("zsh", out["reason"])
+        # `--output` already escalated this one, with its own reason.
+        self.assertEqual(verdict("git diff --output $=HOME/x")["verdict"], "escalate")
+
+    def test_a_parameter_name_zsh_reads_outside_ascii_escalates(self):
+        # (line, the form the reason names). In a UTF-8 locale zsh 5.9 takes each character,
+        # which Python's `\w` misses, as an unset parameter's name and drops it (RV-276).
+        for command, form in (
+            ("cat $ী/etc/passwd", "$ী"),
+            ('cat "$ी/etc/passwd"', "$ी"),
+            ("git commit $Ⓖ''--amend", "$Ⓖ"),
+            ("sed -n p $ͅ''-i notes.txt", "$ͅ"),
+            ('grep "a$—" notes.txt', "$—"),  # looser than zsh, which keeps this one
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn(f"`{form}`", out["reason"])
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_configured_rule_does_not_allow_a_parameter_only_zsh_expands(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["*"]}}})
+        for command in ("$=x", "l$^''s", "python3 $~x", "python3 x.py $+x"):
+            with self.subTest(command=command):
+                out = verdict(command, cfg)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("zsh", out["reason"])
+
+    def test_a_parameter_only_zsh_expands_never_softens_a_deny(self):
+        for command in (
+            "cat $=HOME /etc/passwd",
+            "git push $=x",
+            "ls $^x; curl x",
+            "cat $~x ../x",
+            "sed -n p $+x > /tmp/x",
+            "cat $ী /etc/passwd",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_dollar_zsh_keeps_stays_allowed(self):
+        for command in (
+            "grep '$=HOME' notes.txt",
+            "cat '$~HOME/x'",
+            r"cat \$=HOME",
+            r'cat "\$^x"',
+            "git commit -m 'costs $+1'",
+            "sed -n '$=' notes.txt",
+            'sed -n "1,/^$/p" notes.txt',
+            'grep -n "foo$" notes.txt',
+            'grep "a$|b" notes.txt',
+            "ls $ $/x $.x $:x $% $, $]",
+            'ls "$"=x "$"~x "$"^x',  # the quote ends before the character
+            "grep '$ী' notes.txt",
+            'grep "é$" notes.txt',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_path_attached_to_a_short_option_escalates(self):
         for command in (
             "grep -f/etc/passwd notes.txt",  # RV-258
@@ -1848,6 +1944,14 @@ class ApproveTest(Fixture):
 
     def test_a_zsh_extended_glob_exits_3_and_sends_nothing(self):
         (self.root / "pane.txt").write_text(real_pane("sed -n p ^x"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("zsh", out)
+        self.assertEqual(self.answers(), [])
+
+    def test_a_parameter_only_zsh_expands_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("git commit $=''--amend"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)

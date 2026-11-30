@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a `$` form that zsh expands or
+  drops and bash keeps as text: `$=`, `$^`, `$~`, `$+` and `$` before a character outside ASCII,
+  unquoted or inside double quotes, in any word (`cat $=HOME/x`, `sed -n p $=''-i notes.txt`,
+  `git commit $=''--amend`, `sed -n "$=" notes.txt`). To pass the text as it is, use single quotes
+  or `\$`. This also applies under configured allow rules. No new deny. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, a typed git option that writes a
   file, rewrites history or runs a program: `git add -f` (also `-e`, `-i`, `-p`),
   `git commit --amend` (also the editor, interactive, `-S` and `--trailer` options), and on

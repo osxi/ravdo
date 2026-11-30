@@ -221,3 +221,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0183: RV-258: worker approve escalates a path attached to a short option](cir/0183-rv-258-worker-approve-escalates-a-path-attached-to-a-short-option.md)
 - [CIR-0184: RV-270: worker approve escalates a zsh glob that can become an option](cir/0184-rv-270-worker-approve-escalates-a-zsh-glob-that-can-become-an-option.md)
 - [CIR-0185: RV-260: worker approve escalates a git option that writes, rewrites history or runs a program](cir/0185-rv-260-worker-approve-escalates-a-git-option-that-writes-rewrites-history-or-runs-a-program.md)
+- [CIR-0186: RV-276: worker approve escalates a dollar form that only zsh expands](cir/0186-rv-276-worker-approve-escalates-a-dollar-form-that-only-zsh-expands.md)

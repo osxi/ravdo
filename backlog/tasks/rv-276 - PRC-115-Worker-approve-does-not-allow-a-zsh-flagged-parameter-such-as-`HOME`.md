@@ -3,11 +3,11 @@ id: RV-276
 title: >-
   [PRC-115] Worker approve does not allow a zsh flagged parameter such as
   `$=HOME`
-status: In Progress
+status: Done
 assignee:
   - '@rv276'
 created_date: '2026-11-29 21:49'
-updated_date: '2026-11-29 23:59'
+updated_date: '2026-11-30 00:26'
 labels:
   - size-S
   - P0
@@ -26,18 +26,18 @@ Follow-up from RV-269.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `cat $=HOME/x`, `cat "$~HOME/x"`, `cat $^HOME/x`, `ls $+HOME` and `git diff --output $=HOME/x` are not allowed
-- [ ] #2 `sed -n p $=''-e'1e id' notes.txt`, `sed -n p $=''-i notes.txt`, `cat $=''/etc/hostname` and `cat $=''../x` are not allowed
-- [ ] #3 `git commit $=''--amend` is not allowed
+- [x] #1 `cat $=HOME/x`, `cat "$~HOME/x"`, `cat $^HOME/x`, `ls $+HOME` and `git diff --output $=HOME/x` are not allowed
+- [x] #2 `sed -n p $=''-e'1e id' notes.txt`, `sed -n p $=''-i notes.txt`, `cat $=''/etc/hostname` and `cat $=''../x` are not allowed
+- [x] #3 `git commit $=''--amend` is not allowed
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -51,3 +51,9 @@ Approved by the human 2026-11-29 (interactive) as a 13th slice of batch 8, after
 
 Launched rv276: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+worker approve escalates a live $ before =, ^, ~, + or a non-ASCII character, which zsh expands or drops and bash keeps as text. CIR-0186. No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

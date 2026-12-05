@@ -1,10 +1,11 @@
 ---
 id: RV-286
 title: '[PRC-125] An unsafe environment prefix does not soften a deny rule'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv286'
 created_date: '2026-11-30 00:52'
-updated_date: '2026-12-05 18:15'
+updated_date: '2026-12-05 18:47'
 labels:
   - P2
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-282.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 2, approvals lane after RV-283: claude sonnet high. Escalate rather than hard-deny; no line newly allowed. Cap differential runs at 4000 lines with a timeout.
+
+Launched rv286: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

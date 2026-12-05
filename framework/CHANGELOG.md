@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: `format` and `shot` in the `python` preset (with `uv.lock` and uv) now run `uv run
+  --locked`, like `test`, `lint` and `run`, so a stale `uv.lock` fails them and stays byte for byte
+  unchanged; before, uv rewrote it. Run `uv lock` and commit it. No ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset now say on stderr that
   `uv.lock` was not used when there is one but uv is not on PATH; before, they ran the tool
   without a note. What they run and their exit status are unchanged. No ravdo.toml key changed.

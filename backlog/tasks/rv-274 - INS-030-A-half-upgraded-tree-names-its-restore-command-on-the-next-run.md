@@ -1,10 +1,11 @@
 ---
 id: RV-274
 title: '[INS-030] A half-upgraded tree names its restore command on the next run'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv274'
 created_date: '2026-11-29 21:36'
-updated_date: '2026-12-05 18:15'
+updated_date: '2026-12-05 18:47'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-262.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 2, install lane: claude sonnet medium.
+
+Launched rv274: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

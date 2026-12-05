@@ -7,6 +7,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset now say on stderr that
   `uv.lock` was not used when there is one but uv is not on PATH; before, they ran the tool
   without a note. What they run and their exit status are unchanged. No ravdo.toml key changed.
+- Workers: the shipped Claude worker settings now prompt for the git options that `worker approve`
+  escalates, instead of allowing them: `git commit -m x --amend` (and `--edit`, `--gpg-sign`,
+  `--verbose` and the other long options, also their short prefixes), `git add --force|--edit|
+  --interactive|--patch`, and `--output`, `--ext-diff` and `--textconv` of `git diff|log|show`,
+  through `ask` rules, which beat the `allow` rules for these commands. Short letters and clusters
+  (`-e`, `-ae`, `-f`) are not matched, so they still run unprompted. New workers get the file at
+  `worker launch`; a running one keeps its old settings. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, a line that sets any variable but
   `RAVDO_JOBS` (digits or empty) or `UV_CACHE_DIR` (after `env` without a glob), with or without
   `env`: others can make an allowed command run a program (`VISUAL=./x git commit`, `XDG_CONFIG_HOME=cfg git diff`,

@@ -7,7 +7,18 @@
       "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(wc:*)", "Bash(sed -n:*)",
       "Read", "Edit", "Write", "Glob", "Grep"
     ],
-    "ask": ["Bash(.ravdo/ravdo changelog:*)", "Bash(./.ravdo/ravdo changelog:*)"],
+    "ask": [
+      "Bash(.ravdo/ravdo changelog:*)", "Bash(./.ravdo/ravdo changelog:*)",
+      "Bash(git commit *--am*)", "Bash(git commit *--ed*)", "Bash(git commit *--ree*)",
+      "Bash(git commit *--tem*)", "Bash(git commit *--int*)", "Bash(git commit *--pat*)",
+      "Bash(git commit *--gpg*)", "Bash(git commit *--tra*)", "Bash(git commit *--verb*)",
+      "Bash(git commit *--fixup=amend:*)", "Bash(git commit *--fixup=reword:*)",
+      "Bash(git add *--for*)", "Bash(git add *--ed*)", "Bash(git add *--int*)",
+      "Bash(git add *--pat*)",
+      "Bash(git diff *--out*)", "Bash(git log *--out*)", "Bash(git show *--out*)",
+      "Bash(git diff *--ext*)", "Bash(git log *--ext*)", "Bash(git show *--ext*)",
+      "Bash(git diff *--textc*)", "Bash(git log *--textc*)", "Bash(git show *--textc*)"
+    ],
     "deny": ["Bash(git push:*)", "Bash(git remote:*)", "Bash(git fetch:*)", "Bash(git pull:*)",
              "Bash(git clone:*)", "Bash(git config:*)", "Bash(gh:*)"]
   }

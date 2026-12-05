@@ -13,8 +13,8 @@
 #   shot    run PYTHON_CLI and capture its output to reports/shot/output.txt
 # Detection: pytest if pyproject.toml has [tool.pytest, or pytest.ini, tox.ini or conftest.py exists.
 # uv if uv.lock exists and uv is on PATH (commands run as `uv run ...`); otherwise the active
-# environment, so activate .venv first. test, lint and run add --locked, so a stale uv.lock
-# fails them and stays unchanged; format and shot do not, so uv may rewrite it there.
+# environment, so activate .venv first. test, lint, format, run and shot add --locked, so a stale
+# uv.lock fails them and stays unchanged.
 # Without uv on PATH, test, lint, format, run and shot run the tool directly and say on stderr
 # that uv.lock was not used; the exit status is the tool's.
 # The interpreter is python3 when on PATH, else python.
@@ -72,7 +72,7 @@ go() {
 
 locked=""
 case "$cmd" in
-test | lint | run) locked=--locked ;;
+test | lint | format | run | shot) locked=--locked ;;
 esac
 
 # A uv.lock with no uv: the tool runs directly, so say the lockfile was not used (stderr only).
@@ -133,7 +133,7 @@ shot)
 		exit 0
 	fi
 	# shellcheck disable=SC2086
-	if [ -n "$runner" ]; then uv run $PYTHON_CLI "$@"; else $PYTHON_CLI "$@"; fi >reports/shot/output.txt 2>&1 || rc=$?
+	if [ -n "$runner" ]; then uv run --locked $PYTHON_CLI "$@"; else $PYTHON_CLI "$@"; fi >reports/shot/output.txt 2>&1 || rc=$?
 	cat reports/shot/output.txt
 	exit "${rc:-0}"
 	;;

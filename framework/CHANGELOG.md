@@ -9,6 +9,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   worktree rule also matches it (`GIT_DIR=x git push`), so `--once` is refused for it; before, the
   name hid the deny. A line without such a match still escalates. No line becomes allowed. No
   ravdo.toml key changed.
+- Presets: `format` and `shot` in the `python` preset (with `uv.lock` and uv) now run `uv run
+  --locked`, like `test`, `lint` and `run`, so a stale `uv.lock` fails them and stays byte for byte
+  unchanged; before, uv rewrote it. Run `uv lock` and commit it. No ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset now say on stderr that
   `uv.lock` was not used when there is one but uv is not on PATH; before, they ran the tool
   without a note. What they run and their exit status are unchanged. No ravdo.toml key changed.

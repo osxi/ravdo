@@ -1,4 +1,4 @@
-"""RV-206: preset test, lint and run leave a committed lockfile unchanged, even a stale one."""
+"""RV-206, RV-219: preset commands leave a committed lockfile unchanged, even a stale one."""
 
 import shutil
 import subprocess
@@ -40,13 +40,13 @@ class PythonLockedCommandsTest(SetupCase):
         (target / "ruff.toml").write_text("")
         self.make_stale(target)
         self.box.env["PYTHON_CLI"] = "python -c pass"
-        for command in ("test", "lint", "run"):
+        for command in ("test", "lint", "format", "run", "shot"):
             with self.subTest(command):
                 (target / "uv.lock").write_bytes(lock)  # each command meets the stale one
                 done = self.box.ravdo(target, command)
                 self.assertEqual((target / "uv.lock").read_bytes(), lock)
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertIn("`--locked`", done.stderr)
+                self.assertIn("`--locked`", done.stdout + done.stderr)  # shot prints both on stdout
 
 
 class RustLockedCommandsTest(SetupCase):

@@ -852,19 +852,19 @@ def judge(
         words = words[1:]
         if words[:1] and words[0].startswith("-"):
             return "escalate", "", "env options are not judged"
-    env, unset = [], ""
+    env, unset, unsafe = [], "", ""
     while words and ASSIGN.match(words[0]):
         assigned = words.pop(0)
         name, value = ASSIGN.match(assigned).groups()
-        if UNSAFE_ENV.match(name):
-            return "escalate", "", f"environment variable {name} can change what runs"
+        if UNSAFE_ENV.match(name):  # a deny below still wins: the name never softens it
+            unsafe = unsafe or f"environment variable {name} can change what runs"
         env.append(value)
         untrusted.append(env_risk(assigned, prefixed))
         # zsh globs the words of `env`, and `A=#*` also matches a file `Apt`, which `env` runs
         if prefixed and assigned.zsh_glob and value.startswith("#"):
             unset = f"zsh with `extendedglob` can expand `{assigned}` into what `env` runs"
     if not words:
-        return "escalate", "", "no command"
+        return "escalate", "", unsafe or "no command"
     skipped = grep_patterns(words) if words[0] == "grep" else set()
     if tokens[0] != "grep":  # behind a prefix (`'X=1' grep`) bash may not run grep
         skipped = {n for n in skipped if not EXPANDS.search(words[n])}
@@ -876,6 +876,8 @@ def judge(
     for rule in settings_["deny"]:
         if matches(rule, words):
             return "deny", rule, f"matches deny rule `{rule}`"
+    if unsafe:  # after the deny rules, before every other escalation: the reason stays as it was
+        return "escalate", "", unsafe
     glob = next((word for word in words if word.option), None)
     unread = next((words[n] for n in sorted(skipped) if outside(words[n], worktree)), None)
     if glob is not None and unread is not None:  # a file named `-e` makes `unread` a file

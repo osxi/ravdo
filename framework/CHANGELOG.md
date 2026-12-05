@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now denies, instead of escalating, a line that sets one of the names it
+  escalates at once (`GIT_DIR`, `PATH`, `LD_*`, `HOME`, ...) when a deny rule or the outside-the-
+  worktree rule also matches it (`GIT_DIR=x git push`), so `--once` is refused for it; before, the
+  name hid the deny. A line without such a match still escalates. No line becomes allowed. No
+  ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset now say on stderr that
   `uv.lock` was not used when there is one but uv is not on PATH; before, they ran the tool
   without a note. What they run and their exit status are unchanged. No ravdo.toml key changed.

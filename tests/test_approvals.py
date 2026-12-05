@@ -282,7 +282,7 @@ class PolicyTest(unittest.TestCase):
             "git status; python3 x.py",
             "git commit -m $(cat msg)",
             "git commit -m `cat msg`",
-            "LD_PRELOAD=/lib/x.so git status",
+            "LD_PRELOAD=lib/x.so git status",
             "git -C other status",
             "bash -c 'git status'",
             "git status 'unclosed",
@@ -1920,6 +1920,46 @@ class PolicyTest(unittest.TestCase):
                 self.assertEqual(out["verdict"], "escalate")
                 self.assertIn(f"`{word}` as a command", out["reason"])
 
+    def test_an_unsafe_variable_does_not_soften_a_deny(self):
+        # RV-286: the early escalate for these names used to hide the deny rule behind it.
+        for command in (
+            "GIT_DIR=x git push",
+            "env GIT_DIR=x git push origin main",
+            "LD_PRELOAD=x git push",
+            "PATH=x curl example.test",
+            "HOME=x EDITOR=y git push",
+            "GIT_DIR=x git status; git push",
+            "GIT_DIR=x git status && git push",
+            "GIT_DIR=x cat /etc/passwd",
+            "GIT_DIR=/etc/x git status",
+            "LD_PRELOAD=/lib/x.so git status",
+            "FOO=1 GIT_DIR=x git push",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        out = verdict("GIT_DIR=x git push")
+        self.assertEqual(out["rule"], "git push")
+
+    def test_an_unsafe_variable_on_an_undenied_line_escalates_and_never_allows(self):
+        for command in (
+            "GIT_DIR=x git status",
+            "env PATH=x ls",
+            "GIT_DIR=x git commit --amend",
+            "GIT_DIR=x python3 x.py",
+            "GIT_DIR=x",
+            "SSH_AUTH_SOCK=x git log",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+
+    def test_once_is_refused_for_a_denied_line_with_an_unsafe_variable(self):
+        out = verdict("GIT_DIR=x git push")
+        decision, refusal = approvals.decide(
+            "once", out, approvals.Prompt(shape="claude", command="GIT_DIR=x git push"), {}
+        )
+        self.assertIsNone(decision)
+        self.assertIn("denied by policy", refusal)
+
     def test_a_variable_never_changes_a_deny_or_an_earlier_escalation(self):
         for command in (
             "VISUAL=./x git push",
@@ -1932,7 +1972,10 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")
         for command, text in (
-            ("LD_PRELOAD=x git push", "LD_PRELOAD can change what runs"),
+            ("LD_PRELOAD=x git status", "LD_PRELOAD can change what runs"),
+            ("GIT_DIR=x git status", "GIT_DIR can change what runs"),
+            ("PATH=x ls", "PATH can change what runs"),
+            ("GIT_DIR=x", "GIT_DIR can change what runs"),
             ("FOO=1 git commit --amend", "--amend"),
             ("FOO=$X git status", "expansion"),
             ("FOO=1 python3 x.py", "no allow rule"),

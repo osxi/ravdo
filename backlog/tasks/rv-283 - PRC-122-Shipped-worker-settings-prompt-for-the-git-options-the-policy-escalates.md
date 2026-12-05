@@ -3,10 +3,11 @@ id: RV-283
 title: >-
   [PRC-122] Shipped worker settings prompt for the git options the policy
   escalates
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv283'
 created_date: '2026-11-29 23:58'
-updated_date: '2026-12-05 18:14'
+updated_date: '2026-12-05 18:15'
 labels:
   - P1
   - size-S
@@ -43,4 +44,6 @@ Follow-up from RV-260.
 Human 2026-11-29: P1, first in line for the next batch, not batch 8. Needs a live worker test.
 
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 1, approvals lane: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
+
+Launched rv283: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

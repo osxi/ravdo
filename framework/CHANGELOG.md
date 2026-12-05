@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `upgrade` (also `--sync-agents`) and `doctor`: after an upgrade that stopped with no visible
+  output (closed terminal, SIGKILL), the next `upgrade` or `doctor` prints the command that
+  restores the tree, not only "commit or stash". The upgrade notes its start commit in the git
+  directory (`ravdo-upgrade-started`); the restore command removes it. No ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset now say on stderr that
   `uv.lock` was not used when there is one but uv is not on PATH; before, they ran the tool
   without a note. What they run and their exit status are unchanged. No ravdo.toml key changed.

@@ -191,6 +191,38 @@ class DirectoryCasesTest(InstallTestCase):
         self.assertIn("/.records.lock/", gitignore)
 
 
+def link_entry_files(target, kind):
+    agents, claude = target / "AGENTS.md", target / "CLAUDE.md"
+    claude.unlink(missing_ok=True)
+    if kind == "reverse":
+        agents.rename(claude)
+        agents.symlink_to("CLAUDE.md")
+    elif kind == "hard":
+        claude.hardlink_to(agents)
+    else:
+        claude.symlink_to("AGENTS.md")
+
+
+class LinkedClaudeInstallTest(InstallTestCase):
+    def test_init_keeps_the_agents_block_when_claude_is_the_same_file(self):
+        for kind in ("forward", "reverse", "hard"):
+            with self.subTest(link=kind):
+                target = self.box.existing_repo(kind)
+                link_entry_files(target, kind)
+                self.box.git(target, "add", "-A")
+                self.box.git(target, "commit", "-q", "-m", "Link entry files")
+                self.install_ok(target, "--agents", "claude,codex")
+                agents, claude = target / "AGENTS.md", target / "CLAUDE.md"
+                self.assertIn("## Working agreements", agents.read_text())
+                self.assertIn("Keep the widgets tidy.", agents.read_text())
+                self.assertEqual(agents.read_text().count("<!-- ravdo:begin -->"), 1)
+                self.assertTrue(claude.samefile(agents))
+                if kind != "hard":
+                    link = agents if kind == "reverse" else claude
+                    self.assertTrue(link.is_symlink())
+                self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+
 class SafetyTest(InstallTestCase):
     def test_existing_backlog_is_kept_byte_for_byte(self):
         target = self.box.existing_repo()

@@ -162,6 +162,8 @@ agents' files, removes the others' worker files and `CLAUDE.md`'s ravdo block (t
 nothing else is in it; your own text stays) and commits `Sync ravdo agent files`. A normal upgrade
 applies the same rule to a `CLAUDE.md` in a project without claude. One that is the same file as
 `AGENTS.md` (a link either way) is left alone, so `AGENTS.md` keeps its block.
+With claude enabled, `init`, `upgrade` and `upgrade --sync-agents` also keep the AGENTS.md
+block when these paths share a file (a symlink in either direction or a hard link).
 
 ## FAQ
 

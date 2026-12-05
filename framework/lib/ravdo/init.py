@@ -83,8 +83,8 @@ def apply_blocks(root: Path, cfg: config.Config, rules: str = "") -> list[str]:
     """Write or refresh the managed blocks. Returns the files that changed.
 
     `rules` (a preset's project rules) go into a new AGENTS.md only; an existing one is the
-    project's. CLAUDE.md is written only when [project] agents includes claude; an existing one
-    for a project that dropped claude is left as it is."""
+    project's. CLAUDE.md is written only when [project] agents includes claude and it is not the
+    same file as AGENTS.md; an existing one for a project that dropped claude is left as it is."""
     values = {
         "version": version(),
         "prefix": cfg.prefix,
@@ -104,11 +104,16 @@ def apply_blocks(root: Path, cfg: config.Config, rules: str = "") -> list[str]:
             fh.write(scaffold("AGENTS.project.md"))
             if rules.strip():
                 fh.write(f"\n{rules.strip()}\n")
-    if "CLAUDE.md" in agent_files(cfg.get("project", "agents")) and blocks.upsert(
-        root / "CLAUDE.md",
-        blocks.MD,
-        blocks.render(template("claude.md"), **values),
-        "# CLAUDE.md\n\n",
+    claude = root / "CLAUDE.md"
+    if (
+        "CLAUDE.md" in agent_files(cfg.get("project", "agents"))
+        and not (claude.exists() and claude.samefile(agents))
+        and blocks.upsert(
+            claude,
+            blocks.MD,
+            blocks.render(template("claude.md"), **values),
+            "# CLAUDE.md\n\n",
+        )
     ):
         changed.append("CLAUDE.md")
     if blocks.upsert(root / ".gitignore", blocks.HASH, template("gitignore.txt")):

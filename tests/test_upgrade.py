@@ -871,6 +871,41 @@ class LinkedClaudeMdTest(UpgradeTestCase):
         self.assertEqual(os.readlink(claude), "AGENTS.md")
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
+    def check_with_claude(self, sync):
+        old = self.source("0.1.0")
+        source = old if sync else self.source("0.1.1")
+        for kind in ("forward", "reverse", "hard"):
+            with self.subTest(link=kind):
+                target = self.box.existing_repo(kind)
+                done = self.box.run(
+                    [str(old / "framework" / "ravdo"), "init", str(target), "--agents", "claude"],
+                    self.box.base,
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                test_install.link_entry_files(target, kind)
+                # Repair the block that older versions wrote through the link, too.
+                (target / "AGENTS.md").write_text("# mine\n\n" + blocks.block(blocks.MD, "stale"))
+                self.commit_all(target)
+                flags = ["--sync-agents"] if sync else []
+                self.upgrade(target, *flags, "--from", str(source))
+                agents, claude = target / "AGENTS.md", target / "CLAUDE.md"
+                text = agents.read_text()
+                self.assertIn("## Working agreements", text)
+                self.assertIn("ravdo 0.1.0" if sync else "ravdo 0.1.1", text)
+                self.assertTrue(text.startswith("# mine\n\n"))
+                self.assertEqual(text.count(blocks.MD[0]), 1)
+                self.assertTrue(claude.samefile(agents))
+                if kind != "hard":
+                    link = agents if kind == "reverse" else claude
+                    self.assertTrue(link.is_symlink())
+                self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_release_with_claude_keeps_the_agents_block(self):
+        self.check_with_claude(sync=False)
+
+    def test_sync_with_claude_keeps_the_agents_block(self):
+        self.check_with_claude(sync=True)
+
     def test_a_release_upgrade_refreshes_the_agents_block_and_keeps_the_link(self):
         target, _ = self.install("codex")
         self.commit_all(target)

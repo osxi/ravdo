@@ -224,3 +224,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0185: RV-260: worker approve escalates a git option that writes, rewrites history or runs a program](cir/0185-rv-260-worker-approve-escalates-a-git-option-that-writes-rewrites-history-or-runs-a-program.md)
 - [CIR-0186: RV-276: worker approve escalates a dollar form that only zsh expands](cir/0186-rv-276-worker-approve-escalates-a-dollar-form-that-only-zsh-expands.md)
 - [CIR-0187: RV-282: worker approve escalates a variable it does not trust](cir/0187-rv-282-worker-approve-escalates-a-variable-it-does-not-trust.md)
+- [CIR-0188: RV-215: Python commands say when uv.lock was not used](cir/0188-rv-215-python-commands-say-when-uv-lock-was-not-used.md)

@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `init` and `upgrade` (also `--sync-agents`): with claude enabled, a `CLAUDE.md` that is the
+  same file as `AGENTS.md` (a symlink in either direction or a hard link) now keeps the AGENTS.md
+  ravdo block and the link. Before, the Claude block replaced the agents block through the link.
+  A previously replaced block is repaired on the next release upgrade or `upgrade --sync-agents`.
+  No ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, a line that sets any variable but
   `RAVDO_JOBS` (digits or empty) or `UV_CACHE_DIR` (after `env` without a glob), with or without
   `env`: others can make an allowed command run a program (`VISUAL=./x git commit`, `XDG_CONFIG_HOME=cfg git diff`,

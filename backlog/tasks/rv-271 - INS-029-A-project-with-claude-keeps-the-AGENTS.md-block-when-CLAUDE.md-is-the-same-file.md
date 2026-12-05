@@ -3,10 +3,11 @@ id: RV-271
 title: >-
   [INS-029] A project with claude keeps the AGENTS.md block when CLAUDE.md is
   the same file
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv271'
 created_date: '2026-11-29 20:18'
-updated_date: '2026-12-05 18:14'
+updated_date: '2026-12-05 18:15'
 labels:
   - P2
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-267.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 1, install lane: codex gpt-6.1-sol medium.
+
+Launched rv271: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

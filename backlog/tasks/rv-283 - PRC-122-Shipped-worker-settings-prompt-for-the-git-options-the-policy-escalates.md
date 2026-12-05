@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 23:58'
-updated_date: '2026-11-29 23:59'
+updated_date: '2026-12-05 18:14'
 labels:
   - P1
   - size-S
@@ -41,4 +41,6 @@ Follow-up from RV-260.
 
 <!-- SECTION:NOTES:BEGIN -->
 Human 2026-11-29: P1, first in line for the next batch, not batch 8. Needs a live worker test.
+
+Approved by the human 2026-12-05 (interactive) as batch 9, wave 1, approvals lane: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
 <!-- SECTION:NOTES:END -->

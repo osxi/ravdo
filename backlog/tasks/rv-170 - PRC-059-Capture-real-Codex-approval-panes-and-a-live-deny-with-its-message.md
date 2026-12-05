@@ -4,7 +4,7 @@ title: '[PRC-059] Capture real Codex approval panes and a live deny with its mes
 status: To Do
 assignee: []
 created_date: '2026-11-26 00:39'
-updated_date: '2026-11-26 00:43'
+updated_date: '2026-12-05 18:15'
 labels:
   - P2
   - size-S
@@ -41,4 +41,6 @@ Follow-up from RV-116: only one Claude fixture is real; Codex fixtures are still
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-25 coordinator: herdr agent wait --until X returns at once when the agent is already in state X (seen live), so the worker's worry that an already-idle worker times out does not apply; idle is a valid --until value.
+
+Approved by the human 2026-12-05 (interactive) as batch 9, wave 4, install-lane slot (live Codex panes, uses Codex quota): claude sonnet medium. Runs in a wave with no Codex worker.
 <!-- SECTION:NOTES:END -->

@@ -4,6 +4,7 @@ title: '[PRE-029] Python test, lint, format, run and shot say when uv.lock is no
 status: To Do
 assignee: []
 created_date: '2026-11-27 22:42'
+updated_date: '2026-12-05 18:14'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-207.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-05 (interactive) as batch 9, wave 1, presets lane: claude sonnet medium.
+<!-- SECTION:NOTES:END -->

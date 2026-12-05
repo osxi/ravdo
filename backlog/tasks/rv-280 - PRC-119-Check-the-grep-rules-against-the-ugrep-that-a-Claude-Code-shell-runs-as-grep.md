@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 22:17'
+updated_date: '2026-12-05 18:15'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-258.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-05 (interactive) as batch 9, wave 4, approvals lane: claude sonnet medium. ugrep 7.4.2 is at /usr/bin/ugrep, but first confirm from inside a Claude worker shell which grep actually runs.
+<!-- SECTION:NOTES:END -->

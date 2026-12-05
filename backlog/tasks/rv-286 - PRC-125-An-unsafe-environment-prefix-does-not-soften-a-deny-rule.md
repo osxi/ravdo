@@ -4,6 +4,7 @@ title: '[PRC-125] An unsafe environment prefix does not soften a deny rule'
 status: To Do
 assignee: []
 created_date: '2026-11-30 00:52'
+updated_date: '2026-12-05 18:15'
 labels:
   - P2
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-282.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-05 (interactive) as batch 9, wave 2, approvals lane after RV-283: claude sonnet high. Escalate rather than hard-deny; no line newly allowed. Cap differential runs at 4000 lines with a timeout.
+<!-- SECTION:NOTES:END -->

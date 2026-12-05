@@ -70,9 +70,9 @@ Defaults, in `approvals.py`:
   a line allowed (below).
 - **env prefix** (RV-69): leading `NAME=value` words and `env NAME=value` are stripped, so
   `RAVDO_JOBS=4 .ravdo/ravdo check` matches `.ravdo/ravdo`. Some variables that change what runs
-  (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate at once,
-  also on a line a deny rule would match (`GIT_DIR=x git push`). Every other name falls under the
-  trusted-variable rule below.
+  (`PATH`, `LD_*`, `GIT_*`, `HOME`, `SHELL`, `PYTHONPATH`, `NODE_OPTIONS`, ...) escalate on a line
+  no deny rule matches, and never soften one that does: `GIT_DIR=x git push` is denied, so `--once`
+  is refused for it (RV-286). Every other name falls under the trusted-variable rule below.
 - **escalate, built in**: `$(...)`, backticks, `${...}`, heredocs, subshells, background `&`,
   unbalanced quotes, `git -C ...` and other git global options, `env` options.
 - **escalate, built in**: a line that would otherwise be allowed but holds a shell expansion that

@@ -8,14 +8,16 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import config, dispatch, launcher_herdr, worker
+from ravdo import approvals, config, dispatch, launcher_herdr, worker
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -941,6 +943,88 @@ class ContractTest(unittest.TestCase):
     def test_worker_files_ship_with_the_framework(self):
         for name in ("claude-settings.json", "codex-worker.rules"):
             self.assertTrue((worker.FILES / name).is_file(), name)
+
+
+def claude_rule_matches(rule: str, command: str) -> bool:
+    """Claude Code's `Bash(<pattern>)`: `*` matches any text, so one can stand mid-command."""
+    body = rule.removeprefix("Bash(").removesuffix(")")
+    return re.fullmatch(".*".join(re.escape(p) for p in body.split("*")), command) is not None
+
+
+class ClaudeSettingsGitTest(unittest.TestCase):
+    """RV-283: the shipped settings allow `git commit:*`, so the options the approve policy
+    escalates only prompt where an `ask` rule says so (ask beats allow in Claude Code)."""
+
+    RISKY = (
+        "git commit -m x --amend",
+        "git commit --amend -m x",
+        "git commit --amen --no-edit",
+        "git commit --am -m x",
+        "git commit '--amend' -m x",
+        "git commit -m x --edit",
+        "git commit --reedit-message=HEAD",
+        "git commit --template=t -m x",
+        "git commit --interactive",
+        "git commit --patch",
+        "git commit --gpg-sign -m x",
+        "git commit --trailer x=y -m x",
+        "git commit --verbose",
+        "git commit --fixup=amend:HEAD",
+        "git commit --fixup=reword:HEAD",
+        "git add --force x",
+        "git add --edit",
+        "git add --interactive",
+        "git add --patch",
+        "git diff --output=x",
+        "git log --output=x",
+        "git show --output=x",
+        "git diff --ext-diff",
+        "git log --textconv",
+        "git show --textconv x",
+    )
+
+    def setUp(self):
+        text = (worker.FILES / "claude-settings.json").read_text(encoding="utf-8")
+        self.perms = json.loads(text)["permissions"]
+
+    def asks(self, command):
+        return any(claude_rule_matches(r, command) for r in self.perms["ask"])
+
+    def test_the_commands_are_allowed_so_the_ask_rules_decide(self):
+        for rule in ("Bash(git add:*)", "Bash(git commit:*)", "Bash(git diff:*)"):
+            self.assertIn(rule, self.perms["allow"])
+
+    def test_a_git_option_the_policy_escalates_prompts(self):
+        for command in self.RISKY:
+            self.assertTrue(self.asks(command), command)
+
+    def test_the_options_the_policy_allows_do_not_prompt(self):
+        for command in (
+            "git commit -m x",
+            "git commit -am 'fix the thing'",
+            "git commit --no-verify -m x",
+            "git commit --fixup=HEAD",
+            "git add x",
+            "git add -A",
+            "git status --short",
+            "git diff --stat",
+            "git diff HEAD~1",
+            "git log --oneline -5",
+            "git log -p",
+            "git show HEAD",
+        ):
+            self.assertFalse(self.asks(command), command)
+
+    def test_every_listed_line_also_escalates_under_the_approve_policy(self):
+        cfg = config.Config(Path("/x"), {})
+        for command in self.RISKY:
+            got = approvals.classify(cfg, command, "/x/wt")
+            self.assertEqual(got["verdict"], "escalate", command)
+
+    def test_the_ask_rules_keep_the_changelog_ones_and_deny_nothing_new(self):
+        for cli in (".ravdo/ravdo", "./.ravdo/ravdo"):
+            self.assertIn(f"Bash({cli} changelog:*)", self.perms["ask"])
+        self.assertEqual(len(self.perms["deny"]), 7)
 
 
 @unittest.skipUnless(shutil.which("codex"), "Codex execpolicy is not installed")

@@ -169,10 +169,14 @@ Defaults, in `approvals.py`:
   Only typed options are judged: configuration, attributes and hooks can still run programs on an
   allowed line (`git diff` runs a configured diff or text conversion program by default, and
   `git commit` without a message opens the editor), and `--no-verify` (`-n`), which skips hooks,
-  stays allowed. This rule sees only lines a worker prompts for: the shipped Claude worker
-  settings allow all these git commands, and the Codex rules allow `git add` and `git commit`
-  (forbidding only a line that starts `git commit --amend`), so such lines may run unprompted. A
-  deny still denies, and no line is newly denied.
+  stays allowed. This rule sees only lines a worker prompts for. The shipped Claude worker
+  settings allow these git commands but list the long options above (and their short prefixes, as
+  `--am`) under `ask`, which beats `allow`, so `git commit -m x --amend` prompts. Not listed, so
+  such a line may run unprompted: a short letter or cluster (`-e`, `-ae`, `-f`, `-p`), an option
+  whose name the shell builds (`--a""mend`, `$=''--amend`), a `%G` format and `--submodule=diff`.
+  A worker launched before this change keeps its old settings. The Codex rules allow `git add`
+  and `git commit`, forbidding only a line that starts `git commit --amend`, so other such lines
+  may run unprompted there. A deny still denies, and no line is newly denied.
 - **escalate, built in**: a line that would otherwise be allowed but sets a variable, or a value,
   that is not trusted, with or without `env` and under any allow rule. Trusted are only:
 

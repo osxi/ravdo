@@ -1,10 +1,11 @@
 ---
 id: RV-215
 title: '[PRE-029] Python test, lint, format, run and shot say when uv.lock is not used'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv215'
 created_date: '2026-11-27 22:42'
-updated_date: '2026-12-05 18:14'
+updated_date: '2026-12-05 18:15'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-207.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 1, presets lane: claude sonnet medium.
+
+Launched rv215: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

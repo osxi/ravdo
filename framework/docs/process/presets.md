@@ -66,7 +66,9 @@ setting in a project's own `.bundle/config` outranks `BUNDLE_FROZEN`.
 The `python` preset's `test`, `lint` and `run` (with `uv.lock` and uv) and the `rust` preset's
 `test` and `lint` (with `Cargo.lock`) are locked the same way. The `python` preset's `format`
 and `shot` are not: uv may rewrite `uv.lock` there. Only `setup` looks for the lockfile at a
-workspace root; in a member, `test`, `lint` and `run` do not add the locked mode.
+workspace root; in a member, `test`, `lint` and `run` do not add the locked mode. With a
+`uv.lock` but no uv, the `python` preset's `test`, `lint`, `format`, `run` and `shot` run the tool
+directly and say on stderr that `uv.lock` was not used; the exit status is the tool's.
 
 Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
 An existing Rust project keeps plain `cargo test` and `cargo clippy` until it sets

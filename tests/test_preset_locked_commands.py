@@ -1,6 +1,7 @@
 """RV-206: preset test, lint and run leave a committed lockfile unchanged, even a stale one."""
 
 import shutil
+import subprocess
 import unittest
 
 from test_preset_setup import SetupCase
@@ -85,3 +86,50 @@ class RustLockedCommandsTest(SetupCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PythonLockNoticeTest(SetupCase):
+    """RV-215: without uv, commands run the tool directly and say uv.lock was not used."""
+
+    COMMANDS = ("test", "lint", "format", "run", "shot")
+
+    def run_without_uv(self, target, command):
+        tools = self.box.base / "only-bin"
+        tools.mkdir(exist_ok=True)
+        for tool, script in (
+            ("python3", 'echo "stub-python3 $*"; exit 7'),
+            ("ruff", 'echo "stub-ruff $*"; exit 7'),
+            ("mycli", 'echo "stub-mycli $*"; exit 7'),
+        ):
+            (tools / tool).write_text(f"#!/bin/sh\n{script}\n")
+            (tools / tool).chmod(0o755)
+        for tool in ("grep", "mkdir", "cat"):
+            if not (tools / tool).exists():
+                (tools / tool).symlink_to(shutil.which(tool))
+        env = {"PATH": str(tools), "PYTHON_CLI": "mycli"}
+        return subprocess.run(
+            [shutil.which("sh"), ".ravdo/presets/python/python-tool", command],
+            cwd=target,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_each_command_says_uv_lock_was_not_used_and_keeps_the_tool_status(self):
+        target = self.project("nolock-uv", "--preset", "python", files={"uv.lock": ""})
+        (target / "ruff.toml").write_text("")
+        for command in self.COMMANDS:
+            with self.subTest(command):
+                done = self.run_without_uv(target, command)
+                self.assertEqual(done.returncode, 7, done.stdout + done.stderr)
+                self.assertIn("uv.lock was not used", done.stderr)
+                self.assertIn("stub-", done.stdout)
+
+    def test_without_a_lockfile_nothing_is_said(self):
+        target = self.project("nolock", "--preset", "python")
+        (target / "ruff.toml").write_text("")
+        for command in self.COMMANDS:
+            with self.subTest(command):
+                done = self.run_without_uv(target, command)
+                self.assertEqual(done.returncode, 7, done.stdout + done.stderr)
+                self.assertNotIn("uv.lock", done.stderr)

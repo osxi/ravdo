@@ -15,6 +15,8 @@
 # uv if uv.lock exists and uv is on PATH (commands run as `uv run ...`); otherwise the active
 # environment, so activate .venv first. test, lint and run add --locked, so a stale uv.lock
 # fails them and stays unchanged; format and shot do not, so uv may rewrite it there.
+# Without uv on PATH, test, lint, format, run and shot run the tool directly and say on stderr
+# that uv.lock was not used; the exit status is the tool's.
 # The interpreter is python3 when on PATH, else python.
 # PYTHON_TOOL_DRY=1 prints the command instead of running it.
 # Extra arguments after the command go to the tool.
@@ -71,6 +73,15 @@ go() {
 locked=""
 case "$cmd" in
 test | lint | run) locked=--locked ;;
+esac
+
+# A uv.lock with no uv: the tool runs directly, so say the lockfile was not used (stderr only).
+case "$cmd" in
+test | lint | format | run | shot)
+	if [ -z "$runner" ] && [ -f uv.lock ]; then
+		echo "python-tool: uv is not on PATH, so uv.lock was not used; running $cmd without uv" >&2
+	fi
+	;;
 esac
 
 # Run the tool through uv when the project uses it, else directly.

@@ -1,10 +1,11 @@
 ---
 id: RV-219
 title: '[PRE-030] Python format and shot keep a committed uv.lock unchanged'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv219'
 created_date: '2026-11-27 23:06'
-updated_date: '2026-12-05 18:15'
+updated_date: '2026-12-05 18:47'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-206.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 2, presets lane after RV-215: claude sonnet medium.
+
+Launched rv219: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

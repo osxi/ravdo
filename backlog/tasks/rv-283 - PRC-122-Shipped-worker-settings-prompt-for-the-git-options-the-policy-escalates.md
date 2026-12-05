@@ -3,11 +3,11 @@ id: RV-283
 title: >-
   [PRC-122] Shipped worker settings prompt for the git options the policy
   escalates
-status: In Progress
+status: Done
 assignee:
   - '@rv283'
 created_date: '2026-11-29 23:58'
-updated_date: '2026-12-05 18:15'
+updated_date: '2026-12-05 18:46'
 labels:
   - P1
   - size-S
@@ -26,16 +26,16 @@ Follow-up from RV-260.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a live Claude worker with the shipped settings prompts before `git commit -m x --amend`, or the docs state that it cannot be made to
+- [x] #1 a live Claude worker with the shipped settings prompts before `git commit -m x --amend`, or the docs state that it cannot be made to
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -47,3 +47,9 @@ Approved by the human 2026-12-05 (interactive) as batch 9, wave 1, approvals lan
 
 Launched rv283: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped Claude worker settings ask before the long git options worker approve escalates; live headless run confirmed --amend is held and a plain commit runs. CIR-0189. Follow-up RV-288 (P3).
+<!-- SECTION:FINAL_SUMMARY:END -->

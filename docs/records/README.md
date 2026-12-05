@@ -227,3 +227,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0188: RV-215: Python commands say when uv.lock was not used](cir/0188-rv-215-python-commands-say-when-uv-lock-was-not-used.md)
 - [CIR-0189: RV-283: shipped Claude worker settings ask before risky git options](cir/0189-rv-283-shipped-claude-worker-settings-ask-before-risky-git-options.md)
 - [CIR-0190: RV-271: Claude projects keep the agents block when CLAUDE.md is AGENTS.md](cir/0190-rv-271-claude-projects-keep-the-agents-block-when-claude-md-is-agents-md.md)
+- [CIR-0191: RV-286: an unsafe environment prefix does not soften a deny rule](cir/0191-rv-286-an-unsafe-environment-prefix-does-not-soften-a-deny-rule.md)

@@ -144,6 +144,14 @@ Defaults, in `approvals.py`:
   `git commit -madd/remove` and `git log -S/api` need `--once`. A relative value can be a separate
   word instead (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a
   configured rule) is not judged. A deny still denies.
+- **grep is ugrep in a Claude Code shell**: there `grep` is a function that runs the ugrep inside
+  Claude Code (`-G --ignore-files --hidden -I`, GNU grep for any `-z`/`-Z`/`--null`/`--config`
+  option). Every grep option the policy reads was probed against it
+  (`tests/test_approvals_ugrep.py`, skipped without ugrep): none takes a word the policy leaves as
+  a pattern or file. Differences that only lose or reorder output are not judged: `-r` on one file
+  prints its name, `.gitignore` and binary files are skipped, results are in another order, and
+  ugrep rejects the abbreviations (`--coun`) that GNU grep accepts (escalated anyway). Not probed:
+  zsh and other ugrep versions than 7.4.2 and 7.8.4.
 - **escalate, built in**: a typed option of `git add`, `commit`, `status`, `diff`, `log` or
   `show`, under any allow rule, that lets the command write a file, rewrite history or run a
   program:

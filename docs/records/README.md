@@ -228,3 +228,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0189: RV-283: shipped Claude worker settings ask before risky git options](cir/0189-rv-283-shipped-claude-worker-settings-ask-before-risky-git-options.md)
 - [CIR-0190: RV-271: Claude projects keep the agents block when CLAUDE.md is AGENTS.md](cir/0190-rv-271-claude-projects-keep-the-agents-block-when-claude-md-is-agents-md.md)
 - [CIR-0191: RV-286: an unsafe environment prefix does not soften a deny rule](cir/0191-rv-286-an-unsafe-environment-prefix-does-not-soften-a-deny-rule.md)
+- [CIR-0192: RV-219: Python format and shot keep a committed uv.lock unchanged](cir/0192-rv-219-python-format-and-shot-keep-a-committed-uv-lock-unchanged.md)
+- [CIR-0193: RV-274: a stopped upgrade names its restore command on the next run](cir/0193-rv-274-a-stopped-upgrade-names-its-restore-command-on-the-next-run.md)

@@ -1,0 +1,1 @@
+../../docs/records/cir/0192-rv-219-python-format-and-shot-keep-a-committed-uv-lock-unchanged.md

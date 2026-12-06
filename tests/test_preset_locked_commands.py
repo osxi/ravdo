@@ -119,6 +119,41 @@ class RustLockedCommandsTest(SetupCase):
                 self.assertIn(f"stub-cargo {call}\n", done.stdout)
 
 
+@unittest.skipUnless(shutil.which("cargo"), "cargo is not available")
+class RustRealCargoTest(SetupCase):
+    """RV-220: the same commands against real Cargo (offline), not a stub."""
+
+    STALE_LOCK = b'version = 4\n\n[[package]]\nname = "demo"\nversion = "0.0.1"\n'
+
+    def real_cargo(self):
+        self.box.env["CARGO_NET_OFFLINE"] = "true"
+        self.box.env["CARGO_TARGET_DIR"] = str(self.box.base / "cargo-target")
+
+    def check_commands(self, folder, lock):
+        for command in ("test", "lint", "format"):
+            with self.subTest(command):
+                lock.write_bytes(self.STALE_LOCK)  # each command meets the stale one
+                done = self.box.ravdo(folder, command)
+                self.assertEqual(lock.read_bytes(), self.STALE_LOCK)
+                if command == "format":  # rustfmt never reads the lockfile
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                else:
+                    self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertIn("--locked", done.stdout + done.stderr)
+
+    def test_a_stale_cargo_lock_stays_byte_for_byte_unchanged(self):
+        target = self.project("real-stale", fixture="rust")
+        self.real_cargo()
+        self.check_commands(target, target / "Cargo.lock")
+
+    def test_a_stale_workspace_root_lock_stays_unchanged_from_a_member(self):
+        member = self.project("real-ws/member", fixture="rust")
+        (member.parent / "Cargo.toml").write_text('[workspace]\nmembers = ["member"]\n')
+        self.real_cargo()
+        self.check_commands(member, member.parent / "Cargo.lock")
+        self.assertFalse((member / "Cargo.lock").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
 

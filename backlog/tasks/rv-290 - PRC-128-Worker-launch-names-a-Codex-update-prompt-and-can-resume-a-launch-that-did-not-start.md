@@ -1,0 +1,38 @@
+---
+id: RV-290
+title: >-
+  [PRC-128] Worker launch names a Codex update prompt and can resume a launch
+  that did not start
+status: To Do
+assignee: []
+created_date: '2026-12-06 15:54'
+labels:
+  - P2
+  - size-S
+milestone: m-4
+dependencies: []
+priority: medium
+type: bug
+ordinal: 287000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-275. Codex 0.172 opens with a blocking update prompt (to 0.174); worker launch reported it as a possible folder-trust prompt, and resuming the launch needed render_contract, claim and record_codex_start by hand.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 worker launch names a startup update prompt as an update prompt (not folder trust) and still sends no keys
+- [ ] #2 a documented command sends the rendered contract to a running agent in the retained worktree and claims the task, with no hand-run internals
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->

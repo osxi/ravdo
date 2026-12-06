@@ -4,6 +4,7 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: documented that the grep options `worker approve` reads behave the same under the ugrep that a Claude Code shell runs as `grep`; a test probes them when ugrep is installed. No behavior or ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset, and `test` and `lint` in
   the `rust` preset, now cover a uv or Cargo workspace member whose lockfile is at the workspace
   root: they run locked, so a stale lockfile fails them and stays unchanged. A member whose root has

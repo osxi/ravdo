@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset, and `test` and `lint` in
+  the `rust` preset, now cover a uv or Cargo workspace member whose lockfile is at the workspace
+  root: they run locked, so a stale lockfile fails them and stays unchanged. A member whose root has
+  no lockfile runs as before. No ravdo.toml key changed.
 - Workers: `worker approve` now denies, instead of escalating, a line that sets one of the names it
   escalates at once (`GIT_DIR`, `PATH`, `LD_*`, `HOME`, ...) when a deny rule or the outside-the-
   worktree rule also matches it (`GIT_DIR=x git push`), so `--once` is refused for it; before, the

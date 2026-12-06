@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import unittest
 
-from test_preset_setup import SetupCase
+from test_preset_setup import MEMBER_CARGO, SetupCase
 
 STALE = b"# synthetic stale lockfile\n"
 # Stands in for cargo with a stale Cargo.lock: --locked fails, anything else rewrites it.
@@ -48,6 +48,20 @@ class PythonLockedCommandsTest(SetupCase):
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn("`--locked`", done.stdout + done.stderr)  # shot prints both on stdout
 
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_member_commands_fail_on_a_stale_root_lockfile_and_leave_it_unchanged(self):
+        member, root, lock = self.uv_workspace()
+        (member / "ruff.toml").write_text("")
+        self.make_stale(member)  # the member's manifest now asks for a dependency the root lacks
+        self.box.env["PYTHON_CLI"] = "python -c pass"
+        for command in ("test", "lint", "format", "run", "shot"):
+            with self.subTest(command):
+                done = self.box.ravdo(member, command)
+                self.assertEqual((root / "uv.lock").read_bytes(), lock)
+                self.assertFalse((member / "uv.lock").exists())
+                self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("`--locked`", done.stdout + done.stderr)
+
 
 class RustLockedCommandsTest(SetupCase):
     def test_with_a_stale_cargo_lock_test_and_lint_are_locked_and_leave_it_unchanged(self):
@@ -70,6 +84,27 @@ class RustLockedCommandsTest(SetupCase):
                 done = self.box.ravdo(target, command)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn(f"stub-cargo {call}\n", done.stdout)
+
+    def test_a_member_is_locked_and_leaves_a_stale_root_lock_unchanged(self):
+        member = self.project("cargo-ws/member", fixture="rust")
+        self.stub("cargo")
+        (self.box.base / "stub-bin" / "cargo").write_text(MEMBER_CARGO)
+        lock = member.parent / "Cargo.lock"
+        for command, call in (("test", "test --locked"), ("lint", f"clippy --locked {CLIPPY}")):
+            with self.subTest(command):
+                lock.write_bytes(STALE)
+                done = self.box.ravdo(member, command)
+                self.assertEqual(lock.read_bytes(), STALE)
+                self.assertEqual(done.returncode, 101, done.stdout + done.stderr)
+                self.assertIn(f"stub-cargo {call}\n", done.stdout)
+
+    def test_a_member_of_a_workspace_without_a_lockfile_runs_as_before(self):
+        member = self.project("cargo-ws2/member", fixture="rust")
+        self.stub("cargo")
+        (self.box.base / "stub-bin" / "cargo").write_text(MEMBER_CARGO)
+        done = self.box.ravdo(member, "test")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("stub-cargo test\n", done.stdout)
 
     def test_extra_arguments_stay_after_the_preset_ones(self):
         target = self.project("args-cargo", fixture="rust", files={"Cargo.lock": ""})

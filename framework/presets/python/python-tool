@@ -4,7 +4,8 @@
 #           else pip install -r requirements-dev.txt into the active virtual environment (pip
 #           refuses outside one), with a note when that leaves a uv.lock unused (no uv); with
 #           neither file, a note and exit 0. In a uv workspace member without a uv.lock of its
-#           own, the workspace root's lockfile counts (setup only; needs uv and a pyproject.toml)
+#           own, the workspace root's lockfile counts (needs uv and a pyproject.toml; likewise
+#           for the commands below)
 #   test    pytest when the project configures it, else python -m unittest discover
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
 #           or on PATH; otherwise a note on stderr and exit 0
@@ -12,7 +13,8 @@
 #   run     run the project's command, given by PYTHON_CLI (for example "mycli --help")
 #   shot    run PYTHON_CLI and capture its output to reports/shot/output.txt
 # Detection: pytest if pyproject.toml has [tool.pytest, or pytest.ini, tox.ini or conftest.py exists.
-# uv if uv.lock exists and uv is on PATH (commands run as `uv run ...`); otherwise the active
+# uv if uv.lock exists (here or at the uv workspace root) and uv is on PATH (commands run as
+# `uv run ...`); otherwise the active
 # environment, so activate .venv first. test, lint, format, run and shot add --locked, so a stale
 # uv.lock fails them and stays unchanged.
 # Without uv on PATH, test, lint, format, run and shot run the tool directly and say on stderr
@@ -31,8 +33,18 @@ has_pytest() {
 		{ [ -f tox.ini ] && grep -q '^\[pytest\]' tox.ini; }
 }
 
+# A workspace member keeps no uv.lock of its own, so ask uv for the workspace root. Without a
+# pyproject.toml here uv would answer for a project above, so it is not asked then. When uv cannot
+# answer (a pyproject.toml without [project], for one), the command goes on without the root lockfile.
+in_locked_workspace() {
+	[ -f pyproject.toml ] && command -v uv >/dev/null 2>&1 &&
+		root=$(uv workspace dir 2>/dev/null) && [ -f "$root/uv.lock" ]
+}
+
 runner=""
 if [ -f uv.lock ] && command -v uv >/dev/null 2>&1; then
+	runner="uv run "
+elif [ "$cmd" != setup ] && in_locked_workspace; then
 	runner="uv run "
 elif [ -f uv.lock ] && [ -n "${PYTHON_TOOL_DRY:-}" ]; then
 	runner="uv run "
@@ -52,14 +64,6 @@ has_ruff() {
 	[ -f ruff.toml ] || [ -f .ruff.toml ] ||
 		{ [ -f pyproject.toml ] && grep -q '^\[tool\.ruff' pyproject.toml; } ||
 		command -v ruff >/dev/null 2>&1
-}
-
-# A workspace member keeps no uv.lock of its own, so ask uv for the workspace root. Without a
-# pyproject.toml here uv would answer for a project above, so it is not asked then. When uv cannot
-# answer (a pyproject.toml without [project], for one), setup goes on without the root lockfile.
-in_locked_workspace() {
-	[ -f pyproject.toml ] && command -v uv >/dev/null 2>&1 &&
-		root=$(uv workspace dir 2>/dev/null) && [ -f "$root/uv.lock" ]
 }
 
 go() {

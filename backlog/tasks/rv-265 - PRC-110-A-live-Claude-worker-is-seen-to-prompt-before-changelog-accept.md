@@ -1,10 +1,11 @@
 ---
 id: RV-265
 title: '[PRC-110] A live Claude worker is seen to prompt before changelog accept'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv265'
 created_date: '2026-11-29 04:11'
-updated_date: '2026-12-05 18:15'
+updated_date: '2026-12-06 03:21'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-241.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 3, approvals lane after RV-283 (live Claude worker pane): claude sonnet medium. Never in the same wave as RV-170.
+
+Launched rv265: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

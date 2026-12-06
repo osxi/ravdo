@@ -3,10 +3,9 @@
 #   setup   cargo fetch
 #   test    cargo test
 #   lint    cargo clippy (the preset's [commands] lint passes its flags)
-# With Cargo.lock in the project root each adds --locked, so a stale lockfile fails the command
-# and stays unchanged. setup also does so in a workspace member, for the workspace root's
-# Cargo.lock; test and lint look in the project root only. Extra arguments after the command go to
-# cargo.
+# With Cargo.lock in the project root, or in a workspace member the workspace root's, each adds
+# --locked, so a stale lockfile fails the command and stays unchanged. Extra arguments after the
+# command go to cargo.
 set -eu
 
 cmd="${1:-}"
@@ -25,9 +24,9 @@ esac
 locked=""
 if [ -f Cargo.lock ]; then
 	locked=--locked
-elif [ "$cmd" = setup ]; then
+else
 	# A workspace member keeps no Cargo.lock of its own, so ask cargo for the root manifest. When
-	# it cannot answer (no Cargo.toml here, for one), fetch runs unlocked and reports its own errors.
+	# it cannot answer (no Cargo.toml here, for one), cargo runs unlocked and reports its own errors.
 	if root=$(cargo locate-project --workspace --message-format plain 2>/dev/null) &&
 		[ -f "${root%/*}/Cargo.lock" ]; then
 		locked=--locked

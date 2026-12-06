@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- `upgrade` (also `--sync-agents`): a failed migration, file write or rejected commit before the
+  upgrade commit now prints the same restore command as an interrupted upgrade. It works from
+  any directory and removes the start marker; the ignored local price override keeps its earlier
+  contents. No ravdo.toml key changed.
 - Workers: `worker approve` now denies, instead of escalating, a line that sets one of the names it
   escalates at once (`GIT_DIR`, `PATH`, `LD_*`, `HOME`, ...) when a deny rule or the outside-the-
   worktree rule also matches it (`GIT_DIR=x git push`), so `--once` is refused for it; before, the

@@ -150,10 +150,11 @@ If updating the git index fails after the upgrade or `--sync-agents` commit, the
 Upgrade names a command that repairs the index for the committed paths and keeps other staged
 changes. If git reports an `index.lock`, resolve it as git directs before running the command.
 
-An upgrade or `--sync-agents` ended by Ctrl-C, SIGTERM or SIGHUP before its commit does not
-restore the tracked files itself. It prints the `git` command that puts the tree back (it also
-removes files created since the upgrade began); run it, then upgrade again. A local price override
-keeps its earlier contents. After the commit, the commit stays and the index repair above is named.
+An upgrade or `--sync-agents` that fails (migration, file write or rejected commit), or is
+ended by Ctrl-C, SIGTERM or SIGHUP before its commit, does not restore the tracked files itself.
+It prints the `git` command that puts the tree back (it also removes files created since the
+upgrade began); run it from any directory, then upgrade again. A local price override keeps its
+earlier contents. After the commit, the commit stays and the index repair above is named.
 A closed terminal cannot show either command, and SIGKILL shows nothing: the upgrade leaves a note
 in the git directory, so the next `upgrade` and `doctor` print the restore command while the tree
 is still changed and HEAD is where the upgrade began (the command removes the note).

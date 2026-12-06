@@ -154,6 +154,8 @@ class UpgradeIndexRepairTest(UpgradeTestCase):
         self.assertIn("git --literal-pathspecs reset failed", done.stderr)
         self.assertIn("commit was made and is kept", done.stderr)
         self.assertIn("git status", done.stderr)
+        self.assertNotIn("nothing was committed", done.stderr)
+        self.assertNotIn("clean -fd", done.stderr)
         self.assertEqual(self.commits(target)[0], subject)
         (target / ".git" / "index.lock").unlink()
         self.repair_index(target, done)
@@ -186,7 +188,7 @@ class UpgradeIndexRepairTest(UpgradeTestCase):
         done = self.upgrade(target, *flags, ok=False)
         self.assertIn("git commit", done.stderr)
         self.assertNotIn("commit was made and is kept", done.stderr)
-        self.assertNotIn("  git ", done.stderr)
+        self.assertNotIn("git --literal-pathspecs reset", done.stderr)
         self.assertEqual(self.commits(target), before)
 
 
@@ -338,6 +340,59 @@ class InterruptedUpgradeTest(SignalingProjectCase):
         self.assertFalse((target / PRICES).exists())
         self.restore(target, done)
         self.assertEqual(files(target), before)
+
+
+class FailedUpgradeTest(SignalingProjectCase):
+    """Failures before the commit print the same usable restore as interruptions (INS-031)."""
+
+    hook = test_install.FailedInitTest.hook
+    restore = InterruptedUpgradeTest.restore
+
+    def check_failure(self, kind):
+        target, new = self.project()
+        before, commits = files(target), self.commits(target)
+        migration = new / "framework/migrations/0001_fixture.py"
+        if kind == "malformed":
+            migration.write_text('VERSION = "0.1.1"\n')
+        elif kind == "migration":
+            migration.write_text(
+                SIGNALING_MIGRATION + '\n    raise RuntimeError("fixture failure")\n'
+            )
+        elif kind == "commit":
+            self.hook(target, "pre-commit", "exit 1")
+        if kind == "write":
+            err = io.StringIO()
+            with (
+                patch.object(
+                    install, "copy_framework", side_effect=OSError("fixture write failed")
+                ),
+                contextlib.redirect_stderr(err),
+            ):
+                rc = upgrade.main(config.load(target), [])
+            done = SimpleNamespace(returncode=rc, stderr=err.getvalue())
+        else:
+            done = self.upgrade(target, "--from", str(new), ok=False)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertTrue(upgrade.marker_path(target).is_file())
+        self.assertNotEqual(files(target), before)
+        self.restore(target, done)
+        self.assertEqual(files(target), before)
+        self.assertEqual(self.commits(target), commits)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertFalse(upgrade.marker_path(target).exists())
+
+    def test_malformed_migration_prints_restore(self):
+        self.check_failure("malformed")
+
+    def test_migration_exception_prints_restore(self):
+        self.check_failure("migration")
+
+    def test_file_write_failure_prints_restore_and_keeps_prices(self):
+        self.check_failure("write")
+
+    def test_rejected_commit_prints_restore(self):
+        self.check_failure("commit")
 
 
 class UpgradeTest(UpgradeTestCase):

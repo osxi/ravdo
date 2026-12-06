@@ -6,8 +6,8 @@ shallow-cloned from a git url) and hands over to that release's `framework/ravdo
 the project. So the templates, VERSION, migrations and changelog all come from one tree, the way
 `init` runs from a checkout. The target compares the managed files with the lock hashes, replaces
 `.ravdo/`, refreshes the managed blocks, runs the migrations, rewrites the lock and commits. An
-upgrade ended by Ctrl-C, SIGTERM or SIGHUP restores no tracked file: before the commit it prints
-the command that does, after it the commit is kept and the index repair is named.
+upgrade that fails or ends by Ctrl-C, SIGTERM or SIGHUP restores no tracked file: before the commit
+it prints the command that does, after it the commit is kept and the index repair is named.
 """
 
 import argparse
@@ -291,11 +291,8 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
             drop_claude_block(root, cfg)
             try:
                 applied = migrations.run(root, old, new)
-            except ValueError as err:  # a malformed migration; the tree was clean: git undoes it
-                raise Refused(
-                    f"migration failed: {err}; nothing was committed. "
-                    "Undo with `git restore . && git clean -fd`"
-                ) from None
+            except Exception as err:
+                raise Refused(f"migration failed: {err}") from None
             lock.write(root, new, label, lock.source_commit(init.REPO))
             paths += sorted(install.changed_paths(root))
             commit_with_repair(root, paths, message)
@@ -303,6 +300,10 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         except (KeyboardInterrupt, install.Terminated) as err:
             ignore_termination()
             return report_stop(root, err, head, paths, local_before)
+        except Exception as err:
+            if install.head_commit(root) == head:
+                report_restore(root, local_before)
+            raise Refused(str(err)) from None
     if args.sync_agents:
         print(f"ravdo: synced agent files for {', '.join(cfg.get('project', 'agents'))}")
         print(f"ravdo: {len(paths)} files changed, commit '{message}'")
@@ -328,25 +329,32 @@ def report_stop(
     previous = signal.signal(signal.SIGINT, signal.SIG_IGN)  # a second Ctrl-C; git inherits this
     try:
         committed = install.head_commit(root) != head
-        problem = "" if committed else put_back_prices(root, prices)
         with contextlib.suppress(OSError):  # after SIGHUP the terminal may be gone
             print(f"ravdo: upgrade stopped by {name}", file=sys.stderr)
-            if committed:
+        if committed:
+            with contextlib.suppress(OSError):
                 print("ravdo: the commit was made and is kept", file=sys.stderr)
                 if paths:  # an empty list would make the repair reset every path
                     install.name_index_repair(root, paths, "upgrade")
-            else:
-                if problem:
-                    print(f"ravdo: warning: {problem}", file=sys.stderr)
-                print(
-                    "ravdo: nothing was committed, and the tree may be partly upgraded. It was "
-                    "clean before; restore it (this removes files created since) with:\n"
-                    f"  {restore_command(root)}",
-                    file=sys.stderr,
-                )
+        else:
+            report_restore(root, prices)
     finally:
         signal.signal(signal.SIGINT, previous)
     return 128 + signum
+
+
+def report_restore(root: Path, prices: bytes | None) -> None:
+    """Put back only the ignored override and name the restore for an uncommitted upgrade."""
+    problem = put_back_prices(root, prices)
+    with contextlib.suppress(OSError):  # a closed terminal must not prevent the put-back
+        if problem:
+            print(f"ravdo: warning: {problem}", file=sys.stderr)
+        print(
+            "ravdo: nothing was committed, and the tree may be partly upgraded. It was "
+            "clean before; restore it (this removes files created since) with:\n"
+            f"  {restore_command(root)}",
+            file=sys.stderr,
+        )
 
 
 def marker_path(root: Path) -> Path:

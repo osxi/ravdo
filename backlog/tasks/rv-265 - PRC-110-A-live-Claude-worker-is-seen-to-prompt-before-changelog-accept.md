@@ -1,11 +1,11 @@
 ---
 id: RV-265
 title: '[PRC-110] A live Claude worker is seen to prompt before changelog accept'
-status: In Progress
+status: Done
 assignee:
   - '@rv265'
 created_date: '2026-11-29 04:11'
-updated_date: '2026-12-06 03:21'
+updated_date: '2026-12-06 15:19'
 labels:
   - P3
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-241.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a captured pane from a worker launched with the shipped settings shows a prompt for `.ravdo/ravdo changelog accept`
+- [x] #1 a captured pane from a worker launched with the shipped settings shows a prompt for `.ravdo/ravdo changelog accept`
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -43,3 +43,9 @@ Approved by the human 2026-12-05 (interactive) as batch 9, wave 3, approvals lan
 
 Launched rv265: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Live pane captured: in auto mode the shipped ask rule prompts for .ravdo/ravdo changelog accept, and worker approve escalates it. CIR-0196. No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

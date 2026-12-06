@@ -231,3 +231,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0192: RV-219: Python format and shot keep a committed uv.lock unchanged](cir/0192-rv-219-python-format-and-shot-keep-a-committed-uv-lock-unchanged.md)
 - [CIR-0193: RV-274: a stopped upgrade names its restore command on the next run](cir/0193-rv-274-a-stopped-upgrade-names-its-restore-command-on-the-next-run.md)
 - [CIR-0194: RV-221: locked test, lint and run cover uv and Cargo workspace members](cir/0194-rv-221-locked-test-lint-and-run-cover-uv-and-cargo-workspace-members.md)
+- [CIR-0195: RV-275: a failed upgrade prints the same restore command as an interrupted one](cir/0195-rv-275-a-failed-upgrade-prints-the-same-restore-command-as-an-interrupted-one.md)
+- [CIR-0196: RV-265: a live Claude worker prompts before changelog accept](cir/0196-rv-265-a-live-claude-worker-prompts-before-changelog-accept.md)

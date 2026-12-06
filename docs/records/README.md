@@ -233,3 +233,6 @@ when to write one: `docs/process/records.md`.
 - [CIR-0194: RV-221: locked test, lint and run cover uv and Cargo workspace members](cir/0194-rv-221-locked-test-lint-and-run-cover-uv-and-cargo-workspace-members.md)
 - [CIR-0195: RV-275: a failed upgrade prints the same restore command as an interrupted one](cir/0195-rv-275-a-failed-upgrade-prints-the-same-restore-command-as-an-interrupted-one.md)
 - [CIR-0196: RV-265: a live Claude worker prompts before changelog accept](cir/0196-rv-265-a-live-claude-worker-prompts-before-changelog-accept.md)
+- [CIR-0197: RV-170: a real Codex approval pane is a fixture and a live deny delivers its message](cir/0197-rv-170-a-real-codex-approval-pane-is-a-fixture-and-a-live-deny-delivers-its-message.md)
+- [CIR-0198: RV-280: the grep rules are checked against the ugrep a Claude Code shell runs](cir/0198-rv-280-the-grep-rules-are-checked-against-the-ugrep-a-claude-code-shell-runs.md)
+- [CIR-0199: RV-220: Rust test, lint and format are checked against real Cargo](cir/0199-rv-220-rust-test-lint-and-format-are-checked-against-real-cargo.md)

@@ -3,11 +3,11 @@ id: RV-280
 title: >-
   [PRC-119] Check the grep rules against the ugrep that a Claude Code shell runs
   as grep
-status: In Progress
+status: Done
 assignee:
   - '@rv280'
 created_date: '2026-11-29 22:17'
-updated_date: '2026-12-06 15:19'
+updated_date: '2026-12-06 15:53'
 labels:
   - P2
   - size-S
@@ -26,16 +26,16 @@ Follow-up from RV-258.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 each option the policy reads as a grep flag or pattern is probed against that ugrep and any difference is escalated or recorded
+- [x] #1 each option the policy reads as a grep flag or pattern is probed against that ugrep and any difference is escalated or recorded
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Approved by the human 2026-12-05 (interactive) as batch 9, wave 4, approvals lan
 
 Launched rv280: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Every grep option worker approve reads was probed against the ugrep a Claude Code shell runs as grep; all differences are safe, no policy change. CIR-0198. No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

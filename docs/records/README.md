@@ -230,3 +230,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0191: RV-286: an unsafe environment prefix does not soften a deny rule](cir/0191-rv-286-an-unsafe-environment-prefix-does-not-soften-a-deny-rule.md)
 - [CIR-0192: RV-219: Python format and shot keep a committed uv.lock unchanged](cir/0192-rv-219-python-format-and-shot-keep-a-committed-uv-lock-unchanged.md)
 - [CIR-0193: RV-274: a stopped upgrade names its restore command on the next run](cir/0193-rv-274-a-stopped-upgrade-names-its-restore-command-on-the-next-run.md)
+- [CIR-0194: RV-221: locked test, lint and run cover uv and Cargo workspace members](cir/0194-rv-221-locked-test-lint-and-run-cover-uv-and-cargo-workspace-members.md)

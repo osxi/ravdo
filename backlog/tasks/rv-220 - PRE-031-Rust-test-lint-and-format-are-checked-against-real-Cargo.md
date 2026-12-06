@@ -1,10 +1,11 @@
 ---
 id: RV-220
 title: '[PRE-031] Rust test, lint and format are checked against real Cargo'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv220'
 created_date: '2026-11-27 23:06'
-updated_date: '2026-12-05 18:15'
+updated_date: '2026-12-06 15:19'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-206.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 4, presets lane after RV-221: claude sonnet medium. Real Cargo: asdf global rust 1.100.1.
+
+Launched rv220: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

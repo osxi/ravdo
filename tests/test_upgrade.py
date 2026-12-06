@@ -190,11 +190,8 @@ class UpgradeIndexRepairTest(UpgradeTestCase):
         self.assertEqual(self.commits(target), before)
 
 
-class InterruptedUpgradeTest(UpgradeTestCase):
-    """An upgrade ended by a signal before its commit says how to restore the tree (INS-026)."""
-
-    hook = test_install.FailedInitTest.hook
-    repair_index = test_install.FailedInitTest.repair_index
+class SignalingProjectCase(UpgradeTestCase):
+    """A project and a release whose migration can signal the upgrade."""
 
     def setUp(self):
         super().setUp()
@@ -214,6 +211,13 @@ class InterruptedUpgradeTest(UpgradeTestCase):
         new = self.source("0.1.1", migration=True)
         (new / "framework" / "migrations" / "0001_fixture.py").write_text(SIGNALING_MIGRATION)
         return target, new
+
+
+class InterruptedUpgradeTest(SignalingProjectCase):
+    """An upgrade ended by a signal before its commit says how to restore the tree (INS-026)."""
+
+    hook = test_install.FailedInitTest.hook
+    repair_index = test_install.FailedInitTest.repair_index
 
     def interrupted(self, target, name, *args):
         """upgrade through the installed ravdo, with `name` at its default disposition."""
@@ -960,6 +964,62 @@ class SelfModeTest(unittest.TestCase):
             rc = cli.main(["upgrade", "--check"])
         self.assertEqual(rc, 0)
         self.assertIn("self-hosted: nothing to upgrade", out.getvalue())
+
+
+class UnfinishedUpgradeTest(SignalingProjectCase):
+    """An upgrade that stopped with no visible output is named by the next upgrade and doctor
+    (INS-030)."""
+
+    def killed(self):
+        """A project whose upgrade the target release's SIGKILL ended before its commit."""
+        target, new = self.project()
+        (target / ".git" / "signal").write_text("SIGKILL target")
+        done = self.box.ravdo(target, "upgrade", "--from", str(new))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("upgrade stopped by", done.stderr)  # nothing was said
+        (target / ".git" / "signal").unlink()
+        return target, new
+
+    def hint(self, text):
+        lines = [x.strip().removeprefix("fix:").strip() for x in text.splitlines()]
+        commands = [x for x in lines if x.startswith("git ")]
+        self.assertEqual(len(commands), 1, text)
+        self.assertIn("earlier upgrade stopped", text)
+        return commands[0]
+
+    def test_the_next_upgrade_names_the_restore_command(self):
+        target, new = self.killed()
+        before = self.box.git(target, "status", "--porcelain")
+        self.assertNotEqual(before, "")
+        done = self.box.run(
+            [str(new / "framework" / "ravdo"), "upgrade", "--from", str(new)], target
+        )
+        self.assertNotEqual(done.returncode, 0)
+        command = self.hint(done.stderr + done.stdout)
+        self.assertEqual(self.box.run(["sh", "-c", command], self.box.base).returncode, 0)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_doctor_names_the_restore_command(self):
+        target, new = self.killed()
+        done = self.box.run([str(new / "framework" / "ravdo"), "doctor", "--offline"], target)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        command = self.hint(done.stdout)
+        self.assertEqual(self.box.run(["sh", "-c", command], self.box.base).returncode, 0)
+
+    def test_a_restored_or_committed_tree_has_no_hint(self):
+        target, new = self.killed()
+        self.assertNotEqual(upgrade.unfinished_upgrade(target), "")
+        done = self.box.run(["sh", "-c", upgrade.unfinished_upgrade(target)], self.box.base)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertEqual(upgrade.unfinished_upgrade(target), "")
+        (target / "stray.txt").write_text("x\n")  # dirty again, but not by an upgrade
+        self.assertEqual(upgrade.unfinished_upgrade(target), "")
+
+    def test_a_finished_upgrade_leaves_no_marker(self):
+        target, new = self.project()
+        self.upgrade(target, "--from", str(new))
+        self.assertFalse(upgrade.marker_path(target).exists())
 
 
 if __name__ == "__main__":

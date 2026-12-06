@@ -25,6 +25,11 @@ from pathlib import Path
 from . import blocks, changelog, config, init, install, lock, migrations, versions
 
 Refused = install.Refused
+STOPPED = (
+    "An earlier upgrade stopped before its commit and the tree may be partly upgraded. It was "
+    "clean before"
+)
+STARTED = "ravdo-upgrade-started"  # in the git directory; see note_started
 
 
 def parse(argv: list[str]) -> argparse.Namespace:
@@ -75,7 +80,7 @@ def read_lock(root: Path) -> dict:
     try:
         data = json.loads((root / lock.PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
-        raise Refused(f"cannot read {lock.PATH}: {err}") from None
+        raise Refused(f"cannot read {lock.PATH}: {err}{stopped_note(root)}") from None
     if not isinstance(data, dict) or not is_release(str(data.get("version", ""))):
         raise Refused(f"{lock.PATH} has no valid version")
     return data
@@ -259,7 +264,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         next_step(args, label)
         return 0
     if install.changed_paths(root):
-        message = f"{root} has uncommitted changes; commit or stash them first"
+        message = f"{root} has uncommitted changes; commit or stash them first{stopped_note(root)}"
         if edited:
             message += "\n" + managed_message(listing)
         raise Refused(message)
@@ -276,6 +281,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     paths: list[str] = []  # what the commit holds, filled just before it
     with install.termination_raises() as ignore_termination:
         try:
+            note_started(root, head)
             shutil.rmtree(root / ".ravdo")
             install.copy_framework(root, cfg.get("project", "agents"))
             if price_data is not None:
@@ -293,6 +299,7 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
             lock.write(root, new, label, lock.source_commit(init.REPO))
             paths += sorted(install.changed_paths(root))
             commit_with_repair(root, paths, message)
+            marker_path(root).unlink(missing_ok=True)
         except (KeyboardInterrupt, install.Terminated) as err:
             ignore_termination()
             return report_stop(root, err, head, paths, local_before)
@@ -342,6 +349,36 @@ def report_stop(
     return 128 + signum
 
 
+def marker_path(root: Path) -> Path:
+    gitdir = install.git(root, "rev-parse", "--absolute-git-dir").stdout.strip()
+    return Path(gitdir) / STARTED
+
+
+def note_started(root: Path, head: str) -> None:
+    """Remember the commit an upgrade began from, in the git directory. A stop that shows nothing
+    (closed terminal, SIGKILL) leaves it, so the next upgrade or doctor can name the restore."""
+    marker_path(root).write_text(head + "\n")
+
+
+def unfinished_upgrade(root: Path) -> str:
+    """The restore command when an earlier upgrade stopped before its commit and left the tree
+    changed, else "". No marker, a new commit since, or a clean tree means nothing to restore."""
+    try:
+        started = marker_path(root).read_text().strip()
+    except (OSError, subprocess.SubprocessError, Refused):  # no marker, or not a git tree
+        return ""
+    if started != install.head_commit(root) or not install.changed_paths(root):
+        marker_path(root).unlink(missing_ok=True)  # restored or committed since: nothing to name
+        return ""
+    return restore_command(root)
+
+
+def stopped_note(root: Path) -> str:
+    """A line for a refusal: how to restore a tree an earlier upgrade left partly upgraded."""
+    restore = unfinished_upgrade(root)
+    return f"\n{STOPPED}; restore it with:\n  {restore}" if restore else ""
+
+
 def put_back_prices(root: Path, data: bytes | None) -> str:
     """Give the local price override its old state; returns why that failed, or ""."""
     path = root / lock.LOCAL_PRICES
@@ -357,12 +394,13 @@ def put_back_prices(root: Path, data: bytes | None) -> str:
 def restore_command(root: Path) -> str:
     """The shell command that gives a tree that was clean before upgrade HEAD's state again. The
     last step removes new framework files that the project's ignore rules hide from the one before;
-    it keeps local files (*.local.*)."""
+    it keeps local files (*.local.*). The marker an upgrade leaves is removed last."""
     git = ["git", "-C", str(root)]
     steps = (
         [*git, "restore", "--staged", "--worktree", "."],
         [*git, "clean", "-fdq"],
         [*git, "clean", "-fdqx", "-e", "*.local.*", "--", ".ravdo"],
+        ["rm", "-f", "--", str(marker_path(root))],  # the hint ends once the tree is restored
     )
     return " && ".join(shlex.join(step) for step in steps)
 

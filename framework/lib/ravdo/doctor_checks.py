@@ -40,6 +40,10 @@ def integrity_lines(cfg: config.Config, line) -> None:
     """Managed files (everything under .ravdo/) against the hashes in .ravdo/lock.json."""
     if cfg.is_self:
         return
+    restore = upgrade.unfinished_upgrade(cfg.root)
+    if restore:
+        line(False, f"{upgrade.STOPPED}; restore it (this removes files created since) with:")
+        print(f"fix:    {restore}")
     if not (cfg.root / lock.PATH).is_file():
         print(f"info    no {lock.PATH}; managed files not verified")
         return

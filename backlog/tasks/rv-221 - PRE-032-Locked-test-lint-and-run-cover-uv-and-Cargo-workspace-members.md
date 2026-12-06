@@ -1,10 +1,11 @@
 ---
 id: RV-221
 title: '[PRE-032] Locked test, lint and run cover uv and Cargo workspace members'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv221'
 created_date: '2026-11-27 23:06'
-updated_date: '2026-12-05 18:15'
+updated_date: '2026-12-06 03:21'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-206.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-05 (interactive) as batch 9, wave 3, presets lane after RV-219: claude sonnet medium. Real uv and Cargo: asdf global rust 1.100.1 resolves from the worktree root.
+
+Launched rv221: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

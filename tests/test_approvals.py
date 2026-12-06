@@ -119,6 +119,13 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(p.reason, "Stage the new module")
         self.assertEqual([p.choice(k).key for k in ("once", "always", "deny")], ["y", "p", "esc"])
 
+    def test_the_real_codex_pane_has_command_reason_and_hotkeys(self):
+        """Captured from Codex 0.172 (an `Environment:` line above the reason)."""
+        p = approvals.parse(pane("codex-real-git-add.txt"))
+        self.assertEqual((p.shape, p.command), ("codex", "git add README.md"))
+        self.assertTrue(p.reason.startswith("Allow git add README.md"))
+        self.assertEqual([p.choice(k).key for k in ("once", "always", "deny")], ["y", "p", "esc"])
+
     def test_env_prefixed_commands_keep_the_prefix_in_both_shapes(self):
         self.assertEqual(
             approvals.parse(pane("claude-env-ravdo.txt")).command, "RAVDO_JOBS=4 .ravdo/ravdo check"

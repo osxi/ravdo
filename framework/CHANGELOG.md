@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker launch` names a startup update prompt (Codex) as an update prompt, not a
+  possible folder-trust prompt; it sends no keys and leaves that pane open. The new
+  `worker resume <N> <kind> <model> <effort> "<refs>" "<notes>"` sends the rendered contract to
+  the agent already running in the retained worktree and claims the task (Herdr launcher only).
+  No ravdo.toml key changed.
 - Workers: documented that the grep options `worker approve` reads behave the same under the ugrep that a Claude Code shell runs as `grep`; a test probes them when ugrep is installed. No behavior or ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset, and `test` and `lint` in
   the `rust` preset, now cover a uv or Cargo workspace member whose lockfile is at the workspace

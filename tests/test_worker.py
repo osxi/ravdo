@@ -72,6 +72,15 @@ elif argv[:2] == ["pane", "close"]:
         print("close failed", file=sys.stderr)
         sys.exit(1)
     out({})
+elif argv[:2] == ["pane", "read"]:
+    prompted = any(json.loads(x)[:2] == ["agent", "prompt"]
+                   for x in open(os.path.join(state, "calls.jsonl")))
+    late = os.environ.get("FAKE_LATE_SCREEN")
+    print((late if prompted and late else os.environ.get("FAKE_SCREEN")) or "$ ")
+elif argv[:2] == ["agent", "list"]:
+    out({"agents": json.loads(os.environ.get("FAKE_AGENTS") or "[]")})
+elif argv[:2] == ["agent", "rename"]:
+    out({})
 elif argv[:2] == ["agent", "send-keys"]:
     open(os.path.join(state, "trusted"), "w").close()
     out({})
@@ -185,6 +194,9 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_CLI_FAILS",
             "FAKE_READS_STDIN",
             "FAKE_TASK_PATH",
+            "FAKE_SCREEN",
+            "FAKE_LATE_SCREEN",
+            "FAKE_AGENTS",
         ):
             os.environ.pop(var, None)
 
@@ -796,6 +808,171 @@ class LaunchTest(WorkerTestBase):
             rc = dispatch.dispatch("worker", ["launch"], cfg)
         self.assertEqual(rc, 0)
         self.assertEqual(self.calls(), [])  # the built-in never ran
+
+
+# Synthetic screen; the option texts are the ones Codex's blocking start dialog uses.
+UPDATE_SCREEN = """  Update available! 1.0.0 -> 1.1.0
+
+> 1. Update now (runs `synthetic install`)
+  2. Skip
+  3. Skip until next version
+
+  Press enter to continue
+"""
+BANNER_SCREEN = "Update available! 1.0.0 -> 1.1.0\nSee full release notes:\n> "
+
+
+class UpdatePromptTest(WorkerTestBase):
+    def launch_codex(self):
+        return self.run_worker(
+            "launch", "8", "s", "codex", "gpt-x", "high", "ADR-0005", "Two words"
+        )
+
+    def test_update_prompt_is_named_and_gets_no_input(self):
+        for trigger, prompts in (
+            ("FAKE_START_TRUST", 0),  # herdr reports agent_not_ready at start
+            ("FAKE_TRUST_PROMPT", 1),  # or when the contract is submitted
+            (None, 0),  # or calls the agent ready
+        ):
+            with self.subTest(trigger=trigger):
+                (self.state / "calls.jsonl").unlink(missing_ok=True)
+                env = {"FAKE_SCREEN": UPDATE_SCREEN}
+                if trigger == "FAKE_START_TRUST":
+                    env[trigger] = "1"
+                if trigger == "FAKE_TRUST_PROMPT":  # the screen appears with the submission
+                    env = {"FAKE_LATE_SCREEN": UPDATE_SCREEN, trigger: "1"}
+                with patch.dict(os.environ, env):
+                    rc, out, err = self.launch_codex()
+                self.assertEqual(rc, 1)
+                self.assertNotIn("launched", out)
+                self.assertIn("startup update prompt", err)
+                self.assertNotIn("folder-trust", err)
+                self.assertIn("worker resume 8 codex gpt-x high ADR-0005 'Two words'", err)
+                calls = self.calls()
+                self.assertEqual(sum(c[:2] == ["agent", "prompt"] for c in calls), prompts)
+                self.assertFalse(any(c[:2] == ["agent", "send-keys"] for c in calls))
+                self.assertNotIn(["pane", "close", "p1"], calls)  # the human answers there
+
+    def test_update_prompt_that_appears_late_never_gets_enter(self):
+        os.environ.update(FAKE_WAIT="never", FAKE_LATE_SCREEN=UPDATE_SCREEN)
+        rc, out, err = self.launch_codex()
+        self.assertEqual(rc, 1)
+        self.assertIn("startup update prompt", err)
+        self.assertFalse(any(c[:2] == ["agent", "send-keys"] for c in self.calls()))
+
+    def test_passive_update_banner_is_not_a_prompt(self):
+        os.environ["FAKE_SCREEN"] = BANNER_SCREEN
+        rc, out, err = self.launch_codex()
+        self.assertEqual(rc, 0, err)
+        os.environ["FAKE_START_TRUST"] = "1"
+        rc, out, err = self.launch_codex()
+        self.assertEqual(rc, 1)
+        self.assertIn("folder-trust prompt", err)
+        self.assertIn("worker resume", err)
+
+
+class ResumeTest(WorkerTestBase):
+    """`worker resume`: the contract to a running agent in the retained worktree, then the claim."""
+
+    def setUp(self):
+        super().setUp()
+        git(self.root, "config", "user.name", "t")
+        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
+        (self.root / ".gitignore").write_text("reports/\n")
+        (self.root / "task.md").write_text("synthetic task\n")
+        os.environ["FAKE_TASK_PATH"] = "task.md"
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "base")
+        git(self.root, "worktree", "add", "-qb", "feat/rv-8-slice", str(self.wt))
+        for item in worker.permission_files("codex"):
+            (self.wt / item["path"]).parent.mkdir(parents=True, exist_ok=True)
+            (self.wt / item["path"]).write_text(item["content"])
+
+    def agent(self, **over):
+        agent = {"agent": "codex", "agent_status": "idle", "pane_id": "p9"}
+        return agent | {"cwd": str(self.wt), "foreground_cwd": str(self.wt)} | over
+
+    def resume(self, *agents, num="8"):
+        os.environ["FAKE_AGENTS"] = json.dumps(list(agents))
+        return self.run_worker("resume", num, "codex", "gpt-x", "high", "ADR-0005", "Note.")
+
+    def sent(self):
+        return [c for c in self.calls() if c[:2] == ["agent", "prompt"]]
+
+    def test_resume_names_the_agent_sends_the_contract_and_claims(self):
+        elsewhere = self.agent(cwd=str(self.root), foreground_cwd=str(self.root), pane_id="p2")
+        rc, out, err = self.resume(elsewhere, self.agent())
+        self.assertEqual(rc, 0, err)
+        calls = self.calls()
+        self.assertIn(["agent", "rename", "p9", "rv8"], calls)
+        contract = worker.render_contract(
+            self.cfg,
+            "RV-8",
+            "feat/rv-8-slice",
+            self.wt / "reports/rv-8-handoff.md",
+            "Worker launch and watch",
+            "ADR-0005",
+            "Note.",
+            "codex",
+        )
+        self.assertEqual(self.sent(), [["agent", "prompt", "rv8", contract]])
+        self.assertIn("edit RV-8 -s In Progress -a @rv8", (self.state / "claims.log").read_text())
+        self.assertIn("claimed RV-8 on main for @rv8", out)
+        self.assertEqual(len(worker.recent_codex_starts(self.cfg)), 1)
+        self.assertIn(f"worker watch rv8 {self.wt}", out)
+        for verb in (["worktree", "create"], ["agent", "start"], ["agent", "send-keys"]):
+            self.assertFalse(any(c[:2] == verb for c in calls), verb)
+
+    def test_resume_refuses_without_sending_or_closing_anything(self):
+        for agents, message in (
+            ((), "codex -m gpt-x"),  # no agent: the start command, with the launch flags
+            ((self.agent(agent="claude"),), "no running codex agent"),
+            ((self.agent(), self.agent(pane_id="p10")), "2 codex agents"),
+            ((self.agent(agent_status="working"),), "working"),
+            ((self.agent(agent_status="blocked"),), "blocked"),
+        ):
+            with self.subTest(message=message):
+                rc, out, err = self.resume(*agents)
+                self.assertEqual(rc, 1)
+                self.assertIn(message, err)
+        rc, out, err = self.resume(self.agent(), num="10")
+        self.assertIn("no worktree", err)
+        os.environ["FAKE_SCREEN"] = UPDATE_SCREEN
+        rc, out, err = self.resume(self.agent(agent_status="blocked"))
+        self.assertIn("startup update prompt", err)
+        del os.environ["FAKE_SCREEN"]
+        (self.wt / ".codex/rules/worker.local.rules").unlink()
+        rc, out, err = self.resume(self.agent())
+        self.assertIn("worker.local.rules", err)
+        self.assertEqual(self.sent(), [])
+        calls = self.calls()
+        for verb in (["pane", "close"], ["agent", "send-keys"], ["agent", "rename"]):
+            self.assertFalse(any(c[:2] == verb for c in calls), verb)
+        self.assertFalse((self.state / "claims.log").exists())
+
+    def test_resume_refuses_a_claimed_task(self):
+        claimed = {"title": "Worker launch and watch", "status": "In Progress"}
+        with patch.object(worker, "fetch_task", return_value=claimed):
+            rc, out, err = self.resume(self.agent())
+        self.assertEqual(rc, 1)
+        self.assertIn("In Progress", err)
+        self.assertEqual(self.calls(), [])
+
+    def test_resume_reports_a_refused_prompt_and_leaves_the_pane(self):
+        os.environ["FAKE_TRUST_PROMPT"] = "1"
+        rc, out, err = self.resume(self.agent(name="rv8"))
+        self.assertEqual(rc, 1)
+        self.assertIn("agent_not_ready", err)
+        self.assertFalse(any(c[:2] == ["pane", "close"] for c in self.calls()))
+        self.assertFalse((self.state / "claims.log").exists())
+
+    def test_resume_needs_the_herdr_launcher(self):
+        (self.root / "ravdo.toml").write_text(TOML + '[worker]\nlauncher = "git-tmux"\n')
+        self.cfg = config.load(self.root)
+        rc, out, err = self.resume(self.agent())
+        self.assertEqual(rc, 1)
+        self.assertIn("git-tmux", err)
+        self.assertEqual(self.calls(), [])
 
 
 class WatchTest(WorkerTestBase):

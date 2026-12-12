@@ -50,7 +50,7 @@ Failures exit 1 with `{error: "actionable explanation", code?: "..."}`. Invalid 
 `invalid-input` before mutation; unknown verbs fail with `unsupported-verb` before mutation.
 Capabilities are read-only. There is no automatic launch retry: a failure can leave a branch and
 checkout. Describe retained resources and recovery in the error. Herdr retains the checkout and
-closes an unready pane, without sending keys. Its existing `HERDR_WS`, `AGENT_NAME`, repository
+closes an unready pane, without sending keys (a startup update prompt leaves its pane open). Its existing `HERDR_WS`, `AGENT_NAME`, repository
 identity check, `--allow-repo-mismatch`, model rejection and claim reminder behavior are preserved.
 
 Executable calls have a 120-second host timeout with adapter process-group cleanup. The bundled

@@ -18,6 +18,8 @@ REJECTED = re.compile(
     r"|unexpected argument|unrecognized (?:option|arguments?)|^\s*usage:",
     re.I,
 )
+# The numbered choices of Codex's blocking start dialog; its passive update banner has none.
+UPDATE_CHOICES = re.compile(r"\d\.\s*(?:Update now \(runs|Skip until next version)")
 
 
 def herdr(*args: str) -> subprocess.CompletedProcess:
@@ -48,13 +50,36 @@ def herdr_json(*args: str) -> dict:
     return json.loads(done.stdout)["result"]
 
 
-def stop_not_ready(name: str, pane: str, wt: Path, kind: str) -> None:
+def update_prompt(pane: str) -> bool:
+    """True when the pane shows a startup update prompt; an unreadable screen is not one."""
+    try:
+        done = herdr("pane", "read", pane, "--source", "visible")
+    except (RuntimeError, OSError):
+        return False
+    shown = "" if done.returncode else done.stdout
+    return "Update available" in shown and bool(UPDATE_CHOICES.search(shown))
+
+
+def stop_update_prompt(name: str, pane: str, wt: Path, cli: str) -> None:
+    """The choice belongs to the human: send no key and leave the pane for the answer."""
+    raise RuntimeError(
+        f"{name} not ready (startup update prompt, not folder trust); no keys sent. "
+        f"Answer it yourself in the worker pane {pane}, which is left open (retained worktree "
+        f"{wt}). Once the agent waits for input, run `{cli} worker resume` with this launch's "
+        "arguments without the slug. Do not repeat launch with the same slug."
+    )
+
+
+def stop_not_ready(name: str, pane: str, wt: Path, kind: str, cli: str) -> None:
     """Trust belongs to the human; an unready agent must receive no keyboard input."""
+    if update_prompt(pane):
+        stop_update_prompt(name, pane, wt, cli)
     closed = herdr("pane", "close", pane)
     message = (
         f"{name} not ready (possible folder-trust prompt); no keys sent. "
         f"Open the retained worktree {wt}, run {kind} there yourself, review and "
-        "approve its folder-trust prompt if appropriate, then continue the task manually. "
+        f"approve its folder-trust prompt if appropriate, then run `{cli} worker resume` "
+        "with this launch's arguments without the slug. "
         "The branch and checkout remain; do not repeat launch with the same slug."
     )
     if closed.returncode:
@@ -71,11 +96,11 @@ def not_ready(done: subprocess.CompletedProcess) -> bool:
     return done.returncode != 0 and "agent_not_ready" in done.stdout + done.stderr
 
 
-def send_contract(name: str, contract: str, pane: str, wt: Path, kind: str) -> None:
+def send_contract(name: str, contract: str, pane: str, wt: Path, kind: str, cli: str) -> None:
     """Send once; stop without answering any prompt that blocks submission."""
     done = herdr("agent", "prompt", name, contract)
     if not_ready(done):
-        stop_not_ready(name, pane, wt, kind)
+        stop_not_ready(name, pane, wt, kind, cli)
     if done.returncode:
         raise RuntimeError(f"agent prompt failed: {(done.stderr or done.stdout).strip()}")
 
@@ -110,13 +135,15 @@ def left_idle(name: str) -> bool:
     return done.returncode == 0
 
 
-def confirm_submitted(name: str, pane: str, wt: Path) -> None:
+def confirm_submitted(name: str, pane: str, wt: Path, cli: str) -> None:
     """The contract can sit unsent in the input box; press Enter once if the agent stays idle.
 
     A blocked agent is never sent a key: its dialog (trust, permission) belongs to the human.
     """
     if left_idle(name):
         return
+    if update_prompt(pane):  # Enter would accept the update
+        stop_update_prompt(name, pane, wt, cli)
     sent = herdr("agent", "send-keys", name, "enter")
     if sent.returncode:
         raise RuntimeError(f"agent send-keys failed: {(sent.stderr or sent.stdout).strip()}")
@@ -231,8 +258,11 @@ def launch(cfg, req):
         *req["agent_args"],
     )
     if not_ready(started):
-        stop_not_ready(name, pane, wt, kind)
-    elif started.returncode:
+        stop_not_ready(name, pane, wt, kind, cfg.cli)
+    # Checked on success too: submitting the contract presses Enter, which would accept an update.
+    if update_prompt(pane):
+        stop_update_prompt(name, pane, wt, cfg.cli)
+    if started.returncode:
         raise RuntimeError(f"agent start failed: {(started.stderr or started.stdout).strip()}")
     handoff = wt / req["handoff"]
     send_contract(
@@ -241,11 +271,12 @@ def launch(cfg, req):
         pane,
         wt,
         kind,
+        cfg.cli,
     )
     rejected = rejection(name)
     if rejected:
         raise RuntimeError(f"{name} rejected its launch (check the model and flags): {rejected}")
-    confirm_submitted(name, pane, wt)
+    confirm_submitted(name, pane, wt, cfg.cli)
     return {"worker": name, "worktree": str(wt), "handoff": str(handoff), "base": base}
 
 

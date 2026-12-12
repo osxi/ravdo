@@ -1,10 +1,11 @@
 ---
 id: RV-126
 title: '[PRE-010] Run the Godot preset against a real Godot 4 toolchain'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv126'
 created_date: '2026-11-09 04:01'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-12 17:14'
 labels:
   - P2
   - size-S
@@ -44,4 +45,6 @@ Follow-up from RV-17: the godot-tool wrapper was tested only with fake godot, gd
 2026-12-12: the only machine prerequisite beyond Godot 4 is gdtoolkit 4.x (uv tool install "gdtoolkit==4.*"). GdUnit4 goes into the scratch Godot project's addons/gdUnit4/, not the system. Packaging of both is RV-291.
 
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 1, presets lane: claude sonnet high. Worker may use the network to fetch GdUnit4 into a scratch Godot project only (human 2026-12-12); godot and gdtoolkit are installed.
+
+Launched rv126: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates a line it would otherwise allow when an output redirect
+  target is a glob (`cat notes.txt >*`, `>^x`): zsh writes to every file that matches. Input
+  redirects are unaffected, and no line is newly allowed or denied. No ravdo.toml key changed.
 - Workers: documented that the grep options `worker approve` reads behave the same under the ugrep that a Claude Code shell runs as `grep`; a test probes them when ugrep is installed. No behavior or ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset, and `test` and `lint` in
   the `rust` preset, now cover a uv or Cargo workspace member whose lockfile is at the workspace

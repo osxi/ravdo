@@ -1096,6 +1096,55 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_glob_redirect_target_zsh_writes_to_every_match_escalates(self):
+        # (line, the target the reason names); zsh, unlike bash, writes to every file that matches
+        for command, target in (
+            ("cat notes.txt >*", "*"),
+            ("cat notes.txt >^x", "^x"),  # zsh with `extendedglob`: every file but `x`
+            ("cat notes.txt > *", "*"),
+            ("cat notes.txt >a?", "a?"),
+            ("cat notes.txt >a#", "a#"),
+            ("cat notes.txt >>[ab]*", "[ab]*"),
+            ("ls 2>a*", "a*"),
+            ("ls >&a*", "a*"),
+            ("ls &>>a*", "a*"),
+            ("grep x notes.txt >sub/*.txt", "sub/*.txt"),
+            (">* cat notes.txt", "*"),
+            ("cat notes.txt >o >*", "*"),
+            ("git status && git log >^x", "^x"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                if "&>" not in command:  # the other-shell reason for `&>>` comes first
+                    self.assertIn(f"`{target}`", out["reason"])
+                    self.assertIn("zsh", out["reason"])
+
+    def test_a_configured_rule_does_not_allow_a_glob_redirect_target(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["echo"]}}})
+        self.assertEqual(verdict("echo x >o", cfg)["verdict"], "allow")
+        self.assertEqual(verdict("echo x >*", cfg)["verdict"], "escalate")
+
+    def test_a_glob_redirect_target_never_softens_a_deny(self):
+        for command in ("git push >*", "cat notes.txt >*; curl x", "cat /etc/passwd >^x"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_redirect_target_zsh_does_not_write_as_a_glob_stays_allowed(self):
+        for command in (
+            "cat notes.txt >o",
+            "cat notes.txt >'*'",
+            r"cat notes.txt >\^x",
+            'cat notes.txt >>"a?"',
+            "cat notes.txt >x~y",  # `~` alone is no glob
+            "cat notes.txt >#x",  # a first `#` repeats nothing
+            "ls 2>/dev/null",
+            "cat <a*",  # only reads, as `cat a*` does
+            "grep x <*.txt >o",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_parameter_form_only_zsh_expands_escalates(self):
         # (line, the form the reason names). bash keeps `$=`, `$^`, `$~` and `$+` as text;
         # zsh 5.9 expands or drops them, also inside double quotes (RV-276).

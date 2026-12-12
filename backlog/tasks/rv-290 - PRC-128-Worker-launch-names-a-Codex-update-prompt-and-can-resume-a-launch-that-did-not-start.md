@@ -3,8 +3,9 @@ id: RV-290
 title: >-
   [PRC-128] Worker launch names a Codex update prompt and can resume a launch
   that did not start
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv290'
 created_date: '2026-12-06 15:54'
 updated_date: '2026-12-12 17:13'
 labels:
@@ -42,4 +43,6 @@ Follow-up from RV-275. Codex 0.172 opens with a blocking update prompt (to 0.174
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 1, worker lane: claude sonnet medium.
+
+Launched rv290: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

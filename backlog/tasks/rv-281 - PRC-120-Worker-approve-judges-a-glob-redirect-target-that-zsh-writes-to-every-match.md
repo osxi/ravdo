@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29 22:49'
+updated_date: '2026-12-12 17:13'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-270.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-12 (interactive) as batch 10, wave 1, approvals lane: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
+<!-- SECTION:NOTES:END -->

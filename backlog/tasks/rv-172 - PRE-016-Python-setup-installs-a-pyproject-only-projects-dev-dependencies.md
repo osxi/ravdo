@@ -4,7 +4,7 @@ title: '[PRE-016] Python setup installs a pyproject-only project''s dev dependen
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:47'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-12-12 17:13'
 labels:
   - P3
   - size-S
@@ -28,3 +28,9 @@ ordinal: 169000
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-12 (interactive) as batch 10, wave 4, presets lane: claude sonnet medium.
+<!-- SECTION:NOTES:END -->

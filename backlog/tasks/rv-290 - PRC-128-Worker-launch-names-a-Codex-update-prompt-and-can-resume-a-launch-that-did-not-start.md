@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-06 15:54'
+updated_date: '2026-12-12 17:13'
 labels:
   - P2
   - size-S
@@ -36,3 +37,9 @@ Follow-up from RV-275. Codex 0.172 opens with a blocking update prompt (to 0.174
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-12 (interactive) as batch 10, wave 1, worker lane: claude sonnet medium.
+<!-- SECTION:NOTES:END -->

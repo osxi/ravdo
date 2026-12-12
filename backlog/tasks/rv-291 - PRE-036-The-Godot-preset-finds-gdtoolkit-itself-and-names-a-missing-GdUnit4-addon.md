@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12 16:34'
+updated_date: '2026-12-12 17:13'
 labels:
   - P2
   - size-S
@@ -40,3 +41,9 @@ Follow-up from the RV-126 toolchain discussion (2026-12-12). Godot stays a prere
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-12 (interactive) as batch 10, wave 2, presets lane: claude sonnet medium. Network allowed for the opt-in GdUnit4 download test only.
+<!-- SECTION:NOTES:END -->

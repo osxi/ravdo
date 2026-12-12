@@ -267,10 +267,18 @@ Defaults, in `approvals.py`:
   Quote the word (`'^main'`) or, for a path, start it with literal text (`./^x`, `src/^x`). A `~`
   alone is no glob, and a literal first character that stays cannot start an option, so `HEAD~1`,
   `HEAD^`, `HEAD~2..HEAD^`, `HEAD^:x`, `x#`, `--grep=^fix` and `grep ^foo notes.txt` stay allowed.
-  zsh can still replace `HEAD^` with names in the worktree that start with `HEAD`, and a redirect
-  such as `>^x` writes every file it matches. Parenthesized forms (`(#i)x`) and `<->` already
-  escalate. The check is looser than zsh: `git log -S#x` and `git commit -m C#sharp` escalate. A
-  deny still denies, and no line is newly denied.
+  zsh can still replace `HEAD^` with names in the worktree that start with `HEAD` (a redirect
+  target falls under the next rule). Parenthesized forms (`(#i)x`) and `<->` already escalate. The
+  check is looser than zsh: `git log -S#x` and `git commit -m C#sharp` escalate. A deny still
+  denies, and no line is newly denied.
+- **escalate, built in**: a line that would otherwise be allowed but redirects output (`>`, `>>`,
+  `>&`, `&>`, `&>>`, also after a descriptor) to a glob, under any allow rule: zsh, unlike bash,
+  writes to every file that matches, so `cat notes.txt >*` overwrites each file the `*` matches. It
+  concerns a target with an unquoted `*`, `?`, `[`, `{` or `^`, or a `#` after its first character
+  (`^` and `#` are globs with `extendedglob`). Name one file instead or, after `>` and `>>`, quote
+  the character (`>'*'`). Not affected: input redirects, which only read (`cat <*`), and a `~`
+  alone (`>a~b`). The check is looser than zsh: a lone match and `>x{y}` escalate too. A deny still
+  denies, and no line is newly denied.
 - **escalate, built in**: a line that would otherwise be allowed but holds a `$` form that zsh
   expands or drops and bash keeps as text, because a worker's commands are not known to run in
   bash:

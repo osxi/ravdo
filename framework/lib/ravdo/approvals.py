@@ -579,6 +579,18 @@ def zsh_path_risk(command: str, words: list[Word], patterns: list[Word], worktre
     return ""
 
 
+def redirect_risk(targets: list[Word]) -> str:
+    """'' when no target of an output redirect is a glob, else why that is unsure: zsh, unlike
+    bash, writes to every file that matches."""
+    for word in targets:
+        if word.globs or word.zsh_glob:
+            return (
+                f"the redirect target `{word}` is a glob: zsh can write to every file that "
+                "matches it"
+            )
+    return ""
+
+
 def git_option(command: str, word: str, after: str) -> str | None:
     """What the word `word` of `git <command>`, followed by `after`, can do as an option; '' for
     nothing the policy knows of, None for a short option it does not know."""
@@ -833,19 +845,22 @@ def env_risk(word: Word, prefixed: bool) -> str:
 def judge(
     settings_: dict, tokens: list[Word], worktree: str, untrusted: list[str]
 ) -> tuple[str, str, str]:
-    """(verdict, rule, reason) for one simple command. For each variable it sets, adds to
-    `untrusted` why a line that is otherwise allowed must escalate ('' for a trusted one)."""
-    words, paths, skip = [], [], False
+    """(verdict, rule, reason) for one simple command. For each variable it sets, and for its
+    output redirects, adds to `untrusted` why a line that is otherwise allowed must escalate
+    ('' for none)."""
+    words, paths, written, redirect = [], [], [], ""
     for token in tokens:
-        if skip:
-            skip, paths = False, [*paths, token]
+        if redirect:
+            if ">" in redirect:
+                written.append(token)
+            redirect, paths = "", [*paths, token]
         elif token.operator and token in REDIRECTS:
-            skip = True
+            redirect = token
             if words and words[-1].descriptor:
                 words.pop()
         else:
             words.append(token)
-    if skip:
+    if redirect:
         return "escalate", "", "a redirect has no target"
     prefixed = words[:1] == ["env"]
     if prefixed:
@@ -863,6 +878,7 @@ def judge(
         # zsh globs the words of `env`, and `A=#*` also matches a file `Apt`, which `env` runs
         if prefixed and assigned.zsh_glob and value.startswith("#"):
             unset = f"zsh with `extendedglob` can expand `{assigned}` into what `env` runs"
+    untrusted.append(redirect_risk(written))  # under any allow rule
     if not words:
         return "escalate", "", unsafe or "no command"
     skipped = grep_patterns(words) if words[0] == "grep" else set()

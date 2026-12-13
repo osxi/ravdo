@@ -236,3 +236,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0197: RV-170: a real Codex approval pane is a fixture and a live deny delivers its message](cir/0197-rv-170-a-real-codex-approval-pane-is-a-fixture-and-a-live-deny-delivers-its-message.md)
 - [CIR-0198: RV-280: the grep rules are checked against the ugrep a Claude Code shell runs](cir/0198-rv-280-the-grep-rules-are-checked-against-the-ugrep-a-claude-code-shell-runs.md)
 - [CIR-0199: RV-220: Rust test, lint and format are checked against real Cargo](cir/0199-rv-220-rust-test-lint-and-format-are-checked-against-real-cargo.md)
+- [CIR-0200: RV-281: worker approve escalates a glob redirect target](cir/0200-rv-281-worker-approve-escalates-a-glob-redirect-target.md)

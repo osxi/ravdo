@@ -3,10 +3,11 @@ id: RV-291
 title: >-
   [PRE-036] The Godot preset finds gdtoolkit itself and names a missing GdUnit4
   addon
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv291'
 created_date: '2026-12-12 16:34'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-13 23:43'
 labels:
   - P2
   - size-S
@@ -46,4 +47,6 @@ Follow-up from the RV-126 toolchain discussion (2026-12-12). Godot stays a prere
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 2, presets lane: claude sonnet medium. Network allowed for the opt-in GdUnit4 download test only.
+
+Launched rv291: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

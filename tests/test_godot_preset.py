@@ -89,3 +89,26 @@ class GodotPresetTest(InstallTestCase):
         failing.write_text("#!/bin/sh\nexit 100\n")
         done = self.box.ravdo(self.target, "test")
         self.assertEqual(done.returncode, 100, done.stdout + done.stderr)
+
+    def test_gdunit_warnings_exit_101_passes_and_says_so(self):
+        warning = self.box.base / "fakebin" / "godot"
+        warning.write_text('#!/bin/sh\ncase "$*" in *GdUnitCmdTool*) exit 101 ;; esac\n')
+        done = self.box.ravdo(self.target, "test")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("exit 101", done.stderr)
+
+    def test_every_godot_command_imports_first_even_with_a_cache(self):
+        (self.target / ".godot").mkdir()  # stale: a class_name script added since is not in it
+        for command in ("test", "smoke", "shot", "run"):
+            self.log.unlink(missing_ok=True)
+            done = self.box.ravdo(self.target, command)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            calls = self.calls()
+            self.assertEqual(len(calls), 2, (command, calls))
+            self.assertIn("--import", calls[0], command)
+            self.assertNotIn("--import", calls[1], command)
+
+    def test_import_skips_the_reports_folder(self):
+        done = self.box.ravdo(self.target, "test")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.target / "reports" / ".gdignore").is_file())

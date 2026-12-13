@@ -7,6 +7,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: `worker approve` now escalates a line it would otherwise allow when an output redirect
   target is a glob (`cat notes.txt >*`, `>^x`): zsh writes to every file that matches. Input
   redirects are unaffected, and no line is newly allowed or denied. No ravdo.toml key changed.
+- Presets: the `godot` preset was run against Godot 4.7.2, GdUnit4 6.2.3 and gdtoolkit 4.5.0. `test`,
+  `smoke`, `shot` and `run` now import the project first every time, not only when `.godot/` is
+  missing, so a new `class_name` script no longer breaks them (`test` failed, and `smoke` exited 0
+  with the script error). `test` now passes on GdUnit4's exit 101 (warnings only, such as orphan nodes) and
+  says so on stderr. The import writes `reports/.gdignore` so Godot leaves reports and frames out.
+  No ravdo.toml key changed.
 - Workers: documented that the grep options `worker approve` reads behave the same under the ugrep that a Claude Code shell runs as `grep`; a test probes them when ugrep is installed. No behavior or ravdo.toml key changed.
 - Presets: `test`, `lint`, `format`, `run` and `shot` in the `python` preset, and `test` and `lint` in
   the `rust` preset, now cover a uv or Cargo workspace member whose lockfile is at the workspace

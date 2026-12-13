@@ -3,10 +3,11 @@ id: RV-292
 title: >-
   [PRC-129] Worker approve does not allow a `>&` target that bash expands a
   second time
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv292'
 created_date: '2026-12-13 23:35'
-updated_date: '2026-12-13 23:37'
+updated_date: '2026-12-13 23:43'
 labels:
   - P0
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-281.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-13 (interactive) as batch 10 slice 13, wave 2 approvals lane before RV-284: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
+
+Launched rv292: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

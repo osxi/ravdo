@@ -33,6 +33,8 @@ when to write one: `docs/process/records.md`.
 - [CDR-0014: The acceptance record step runs whatever the changelog settings are](cdr/0014-the-acceptance-record-step-runs-whatever-the-changelog-settings-are.md) (accepted)
 - [CDR-0015: Worker approve judges git by a list of risky typed options](cdr/0015-worker-approve-judges-git-by-a-list-of-risky-typed-options.md) (accepted)
 - [CDR-0016: Worker approve trusts an environment variable only through a short list](cdr/0016-worker-approve-trusts-an-environment-variable-only-through-a-short-list.md) (accepted)
+- [CDR-0017: Godot test passes on GdUnit4 exit 101](cdr/0017-godot-test-passes-on-gdunit4-exit-101.md) (accepted)
+- [CDR-0018: Godot commands import the project before every run](cdr/0018-godot-commands-import-the-project-before-every-run.md) (accepted)
 
 
 ## Change implementation records
@@ -237,3 +239,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0198: RV-280: the grep rules are checked against the ugrep a Claude Code shell runs](cir/0198-rv-280-the-grep-rules-are-checked-against-the-ugrep-a-claude-code-shell-runs.md)
 - [CIR-0199: RV-220: Rust test, lint and format are checked against real Cargo](cir/0199-rv-220-rust-test-lint-and-format-are-checked-against-real-cargo.md)
 - [CIR-0200: RV-281: worker approve escalates a glob redirect target](cir/0200-rv-281-worker-approve-escalates-a-glob-redirect-target.md)
+- [CIR-0201: RV-126: Godot preset on a real Godot 4 toolchain](cir/0201-rv-126-godot-preset-on-a-real-godot-4-toolchain.md)

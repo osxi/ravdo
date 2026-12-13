@@ -1,0 +1,1 @@
+../../docs/records/cdr/0018-godot-commands-import-the-project-before-every-run.md

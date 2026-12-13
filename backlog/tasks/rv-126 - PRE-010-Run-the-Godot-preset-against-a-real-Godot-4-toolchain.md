@@ -1,11 +1,11 @@
 ---
 id: RV-126
 title: '[PRE-010] Run the Godot preset against a real Godot 4 toolchain'
-status: In Progress
+status: Done
 assignee:
   - '@rv126'
 created_date: '2026-11-09 04:01'
-updated_date: '2026-12-12 17:14'
+updated_date: '2026-12-13 23:39'
 labels:
   - P2
   - size-S
@@ -26,17 +26,17 @@ Follow-up from RV-17: the godot-tool wrapper was tested only with fake godot, gd
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 test, lint and shot succeed on a real Godot 4 project with GdUnit4 and gdtoolkit, with at least one test and a frame written under reports/shot/
-- [ ] #2 Flags that differ from the wrapper are corrected in godot-tool
+- [x] #1 test, lint and shot succeed on a real Godot 4 project with GdUnit4 and gdtoolkit, with at least one test and a frame written under reports/shot/
+- [x] #2 Flags that differ from the wrapper are corrected in godot-tool
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -48,3 +48,9 @@ Approved by the human 2026-12-12 (interactive) as batch 10, wave 1, presets lane
 
 Launched rv126: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Godot preset ran on a real Godot 4.7.2 + GdUnit4 6.2.3 + gdtoolkit toolchain; wrapper fixed (import every command, exit 101 passes). shot unverified without a display: RV-293 (HU-004), accepted by the human. CIR-0201, CDR-0017, CDR-0018. Follow-ups RV-293..RV-296.
+<!-- SECTION:FINAL_SUMMARY:END -->

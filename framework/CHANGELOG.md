@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates a line it would otherwise allow when it quotes or escapes
+  part of a `>&` target (`cat a >&'$''(cmd)'`): bash expands that word a second time, so it could run
+  a command or write outside the worktree. No line is newly allowed or denied. No ravdo.toml key
+  changed.
 - Workers: `worker approve` now escalates a line it would otherwise allow when an output redirect
   target is a glob (`cat notes.txt >*`, `>^x`): zsh writes to every file that matches. Input
   redirects are unaffected, and no line is newly allowed or denied. No ravdo.toml key changed.

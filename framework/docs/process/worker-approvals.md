@@ -279,6 +279,15 @@ Defaults, in `approvals.py`:
   the character (`>'*'`). Not affected: input redirects, which only read (`cat <*`), and a `~`
   alone (`>a~b`). The check is looser than zsh: a lone match and `>x{y}` escalate too. A deny still
   denies, and no line is newly denied.
+- **escalate, built in**: a line that would otherwise be allowed but quotes or escapes any part of
+  a `>&` target, under any allow rule: bash takes `>&word` as `&>word` and expands the already
+  unquoted word a second time. So `cat a >&'$''(cmd)'` runs `cmd`, as `<(...)` or backticks there
+  do, and `$HOME`, `~`, a glob or a backslash in it can name another file. An unquoted target reads
+  the same both times, so the other rules judge it (`>&2`, `2>&1`, `>&-`, `>&out.txt`). The check
+  is looser than bash: the text is not judged (`>&'out.txt'` escalates; write `>'out.txt' 2>&1`),
+  nor the descriptor, although bash 5.2 expands twice only for `>&` and `1>&`, not `2>&`, `<&`,
+  `&>` or `>`. Deny rules do not read inside the target, so `>&'$''(git push)'` escalates rather
+  than denies: read it before answering `--once`. A deny still denies, and no line is newly denied.
 - **escalate, built in**: a line that would otherwise be allowed but holds a `$` form that zsh
   expands or drops and bash keeps as text, because a worker's commands are not known to run in
   bash:

@@ -7,6 +7,7 @@ framework/worker/. Launch adapters implement the profile in docs/process/worker-
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -39,13 +40,18 @@ LAUNCH_USAGE = (
     "  repo   worktrees use that workspace's repo; it must match the current project's repo\n"
     "         --allow-repo-mismatch explicitly permits a different workspace repo"
 )
+RESUME_USAGE = (
+    'usage: ravdo worker resume <N> <claude|codex> <model> <effort> "<refs>" "<notes>"\n'
+    "  sends the contract to the agent already running in the retained worktree and claims the\n"
+    "  task, after a launch that did not start; same arguments as that launch, without the slug"
+)
 WATCH_USAGE = (
     "usage: ravdo worker watch <agent> <worktree> <handoff-file> [min-commits] [must-contain]\n"
     "  Speaks only on BLOCKED, READY, a finished handoff over a dirty worktree, "
     "~10 min idle, and gone."
 )
 USAGE = (
-    f"{LAUNCH_USAGE}\n{WATCH_USAGE}\n{approvals.USAGE}\n"
+    f"{LAUNCH_USAGE}\n{RESUME_USAGE}\n{WATCH_USAGE}\n{approvals.USAGE}\n"
     "usage: ravdo worker finish <ID> [--delete-branch] [--changelog-reviewed]\n"
     "usage: ravdo worker close <ID> [--delete-branch]\n"
     "usage: ravdo worker commit <ID>\n"
@@ -244,6 +250,53 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
     return None
 
 
+def check_request(cfg: config.Config, num: str, kind: str, model: str, effort: str) -> str | None:
+    """Why launch and resume must not go on with these arguments, or None."""
+    if not num.isdigit():
+        return f"task number must be digits, got {num!r}"
+    if kind not in ("claude", "codex"):
+        return "kind must be claude or codex"
+    agents = cfg.get("project", "agents")
+    if kind not in agents:
+        return f"{kind} is not in [project] agents ({', '.join(agents)})"
+    allowed = cfg.get("models", "allowed")
+    if model not in allowed:
+        return f"model {model!r} is not in models.allowed ({', '.join(allowed)})"
+    if not effort:
+        return "an explicit effort is required; never rely on the tool's default"
+    return None
+
+
+def task_title(task: dict | None) -> str:
+    title = (task or {}).get("title")
+    return title.strip() if isinstance(title, str) else ""
+
+
+def launched(
+    cfg: config.Config,
+    task_id: str,
+    name: str,
+    provider: tuple[str, str, str],
+    where: tuple[str, str, str, str],
+    verb: str,
+) -> None:
+    """After the contract is accepted: count a Codex start, claim the task, name the watch."""
+    kind, model, effort = provider
+    branch, wt, handoff, base = where
+    if kind == "codex":
+        record_codex_start(cfg)
+    label = f"{cfg.prefix.lower()}-{task_id.rsplit('-', 1)[1]}"
+    print(f"{verb} {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
+    record = f"Launched {name}: provider {kind}, model {model}, effort {effort}."
+    problem = claim(cfg, task_id, name, base, record)
+    if problem is None:
+        print(f"claimed {task_id} on {base} for @{name}")
+    else:
+        print(f"ravdo: worker: could not claim {task_id}: {problem}", file=sys.stderr)
+        print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
+    print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
+
+
 def launch(cfg: config.Config, args: list[str]) -> int:
     allow_mismatch = args[:1] == ["--allow-repo-mismatch"]
     if allow_mismatch:
@@ -251,23 +304,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     if len(args) != 7:
         return fail(LAUNCH_USAGE)
     num, slug, kind, model, effort, refs, notes = args
-    if not num.isdigit():
-        return fail(f"task number must be digits, got {num!r}")
-    if kind not in ("claude", "codex"):
-        return fail("kind must be claude or codex")
-    agents = cfg.get("project", "agents")
-    if kind not in agents:
-        return fail(f"{kind} is not in [project] agents ({', '.join(agents)})")
-    allowed = cfg.get("models", "allowed")
-    if model not in allowed:
-        return fail(f"model {model!r} is not in models.allowed ({', '.join(allowed)})")
-    if not effort:
-        return fail("an explicit effort is required; never rely on the tool's default")
+    refusal = check_request(cfg, num, kind, model, effort)
+    if refusal:
+        return fail(refusal)
     prefix = cfg.prefix
     task_id = f"{prefix}-{num}"
     task = fetch_task(cfg, task_id)
-    title = (task or {}).get("title")
-    title = title.strip() if isinstance(title, str) else ""
+    title = task_title(task)
     if not title:
         return fail(f"task {task_id} not found on the board", 1)
     refusal = open_question_refusal(task_id, task)
@@ -300,18 +343,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         result = launcher.resolve(cfg).call("launch", payload=req)
         wt, handoff, base = (result[k] for k in ("worktree", "handoff", "base"))
     except (adapter.AdapterError, OSError, RuntimeError) as err:
-        return fail(str(err), 1)
-    if kind == "codex":
-        record_codex_start(cfg)
-    print(f"launched {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
-    record = f"Launched {name}: provider {kind}, model {model}, effort {effort}."
-    problem = claim(cfg, task_id, name, base, record)
-    if problem is None:
-        print(f"claimed {task_id} on {base} for @{name}")
-    else:
-        print(f"ravdo: worker: could not claim {task_id}: {problem}", file=sys.stderr)
-        print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
-    print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
+        rc = fail(str(err), 1)
+        if "worker resume" in str(err):
+            again = shlex.join([num, kind, model, effort, refs, notes])
+            print(f"resume with: {cfg.cli} worker resume {again}", file=sys.stderr)
+        return rc
+    provider, where = (kind, model, effort), (branch, wt, handoff, base)
+    launched(cfg, task_id, name, provider, where, "launched")
     return 0
 
 
@@ -439,6 +477,10 @@ def main(cfg: config.Config, args: list[str]) -> int:
         return worker_refresh.main(cfg, args[1:])
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
+    if args[:1] == ["resume"]:
+        from . import worker_resume
+
+        return worker_resume.main(cfg, args[1:])
     if args[:1] == ["approve"]:
         return approvals.main(cfg, args[1:])
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:

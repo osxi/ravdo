@@ -82,7 +82,9 @@ branch. Set the policy
 explicitly for other local defaults before launching from a feature branch. No fetch is needed.
 If an agent needs folder trust, launch
 stops and closes its worker pane; the human grants trust manually in that checkout. See
-[worker folder trust](framework/worker/README.md) for recovery steps. Workers test first, run
+[worker folder trust](framework/worker/README.md) for recovery steps. A startup update prompt is
+left open for the human. After either, `.ravdo/ravdo worker resume` sends the contract to the
+running agent and claims the task. Workers test first, run
 `.ravdo/ravdo check --jobs 4`, commit and write a handoff. You read it with
 `.ravdo/ravdo handoff reports/<file>.md`. The coordinator reviews, runs `check --full`, merges
 one slice at a time and records what was learned. See `.ravdo/docs/process/wave.md`.

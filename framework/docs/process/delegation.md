@@ -138,11 +138,29 @@ the agent (the kinds are in the command's usage) with an explicit model and effo
 focused one, or the main checkout's workspace when focus is on a worker workspace; a closed
 workspace moves focus to another project and breaks `--base main`) and `AGENT_NAME` (two parts of
 one task at once). On `agent_not_ready` at startup or when the prompt is refused, launch sends no keys and closes its new
-worker pane. After the contract is accepted, launch waits for the agent to leave idle; if the contract
+worker pane (except at an update prompt, below). After the contract is accepted, launch waits for the agent to leave idle; if the contract
 sat unsent, it presses Enter once, then reports `agent_not_ready` and leaves the pane open. A blocked
 agent is never sent a key.
 The human must review and grant folder trust manually in the retained worktree; installing ravdo
 does not grant trust. See [worker folder trust](../../worker/README.md) for recovery steps.
+
+A startup update prompt (Codex) is named as such, not as folder trust. Launch sends no keys and
+leaves the pane open: the human chooses there.
+
+### Resuming a launch that did not start
+
+Once the prompt is answered and the agent waits for input in the retained worktree, run from the
+main checkout:
+
+`.ravdo/ravdo worker resume <N> <kind> <model> <effort> "<refs>" "<notes>"`
+
+These are the launch's arguments without the slug (a failed launch prints the line to copy). It
+finds the one agent of that kind running in the task's worktree, gives it the launch's agent name,
+sends the rendered contract, records a Codex start and claims the task. It sends nothing and says
+why when the agent is missing, busy or blocked, an update prompt is still shown, the worker
+permission files are gone or the task is already In Progress. If the agent is gone, the refusal
+prints the start command with the launch's flags. If the contract already sits unsent in the input
+box, submit it there and claim by hand instead of resuming. Resume needs the Herdr launcher.
 
 ### Claiming after launch
 

@@ -1,8 +1,13 @@
 """PRE-002: the bundled Godot preset installs into a project.godot fixture and check runs it."""
 
+import os
 import shutil
 import stat
+import subprocess
+import sys
+import tarfile
 import tomllib
+import unittest
 
 import support
 from test_install import InstallTestCase
@@ -27,6 +32,8 @@ class GodotPresetTest(InstallTestCase):
         vendored = self.target / "addons" / "gdUnit4"
         vendored.mkdir(parents=True)
         (vendored / "vendored.gd").write_text("extends Node\n")
+        (vendored / "bin").mkdir()
+        (vendored / "bin" / "GdUnitCmdTool.gd").write_text("extends SceneTree\n")
         self.done = self.install_ok(self.target, "--yes", "--allow-dirty")
         self.data = tomllib.loads((self.target / "ravdo.toml").read_text())
 
@@ -112,3 +119,145 @@ class GodotPresetTest(InstallTestCase):
         done = self.box.ravdo(self.target, "test")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue((self.target / "reports" / ".gdignore").is_file())
+
+    # RV-291: gdtoolkit lookup, the missing addon and `godot-tool setup`.
+
+    def tool(self, *args, without=(), **env):
+        """Run the installed godot-tool with only the fakes and the basics it needs on PATH, so
+        this machine's own uvx, gdtoolkit and curl stay out of reach."""
+        basics = self.box.base / "basics"
+        if not basics.exists():
+            basics.mkdir()
+            for name in ("basename", "find", "gzip", "mkdir", "mktemp", "mv", "rm", "tar", "tr"):
+                (basics / name).symlink_to(shutil.which(name))
+            (basics / "xargs").symlink_to(shutil.which("xargs"))
+        for name in without:
+            (self.box.base / "fakebin" / name).unlink()
+        return subprocess.run(
+            [shutil.which("sh"), ".ravdo/presets/godot/godot-tool", *args],
+            cwd=self.target,
+            env={**self.box.env, "PATH": f"{self.box.base / 'fakebin'}:{basics}", **env},
+            capture_output=True,
+            text=True,
+        )
+
+    def fake(self, name, body=FAKE):
+        path = self.box.base / "fakebin" / name
+        path.write_text(body)
+        path.chmod(stat.S_IRWXU)
+
+    def test_gdtoolkit_comes_from_path_before_uvx(self):
+        self.fake("uvx")
+        for command in ("lint", "format"):
+            done = self.tool(command)
+            self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([c.split()[0] for c in self.calls()], ["gdlint", "gdformat"])
+
+    def test_without_gdtoolkit_on_path_uvx_runs_the_pinned_spec(self):
+        self.fake("uvx")
+        self.assertEqual(self.tool("lint", without=("gdlint", "gdformat")).returncode, 0)
+        self.assertEqual(self.tool("format", GDTOOLKIT_SPEC="gdtoolkit==4.3.4").returncode, 0)
+        lint, fmt = self.calls()
+        self.assertIn("uvx --from gdtoolkit==4.5.0 gdlint ", lint)
+        self.assertIn("scripts/main.gd", lint)
+        self.assertNotIn("addons", lint)
+        self.assertIn("uvx --from gdtoolkit==4.3.4 gdformat ", fmt)
+
+    def test_without_gdtoolkit_and_uvx_one_line_names_the_install_command(self):
+        for command, name in (("lint", "gdlint"), ("format", "gdformat")):
+            done = self.tool(command, without=(name,))
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(len(done.stderr.splitlines()), 1, done.stderr)
+            self.assertIn(name, done.stderr)
+            self.assertIn('uv tool install "gdtoolkit==4.5.0"', done.stderr)
+
+    def test_test_without_the_addon_fails_in_one_line_before_godot(self):
+        shutil.rmtree(self.target / "addons")
+        done = self.tool("test")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(len(done.stderr.splitlines()), 1, done.stderr)
+        self.assertIn("addons/gdUnit4", done.stderr)
+        self.assertIn("godot-tool setup", done.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_doctor_reports_the_missing_addon_in_the_same_words(self):
+        present = self.box.ravdo(self.target, "doctor", "--offline")
+        self.assertNotIn("GdUnit4", present.stdout)
+        shutil.rmtree(self.target / "addons")
+        message = self.tool("test").stderr.strip().removeprefix("godot-tool: ")
+        doctor = self.box.ravdo(self.target, "doctor", "--offline")
+        self.assertEqual(doctor.returncode, present.returncode, doctor.stdout)
+        self.assertIn(f"missing {message}\n", doctor.stdout)
+
+    def release(self, top="gdUnit4-abc123"):
+        """A stand-in release archive, and a curl that "downloads" it."""
+        source = self.box.base / "release" / top / "addons" / "gdUnit4"
+        (source / "bin").mkdir(parents=True)
+        (source / "bin" / "GdUnitCmdTool.gd").write_text("extends SceneTree\n")
+        archive = self.box.base / "release.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            tar.add(source.parents[1], arcname=top)
+        self.fake(
+            "curl",
+            FAKE + 'while [ "$1" != -o ]; do shift; done\n'
+            f'"{sys.executable}" -I -c "import shutil,sys; shutil.copy(*sys.argv[1:])" '
+            f'"{archive}" "$2"\n',
+        )
+
+    def leftovers(self):
+        return [p.name for p in (self.target / "addons").iterdir() if p.name != "gdUnit4"]
+
+    def test_setup_downloads_the_pinned_release_into_addons(self):
+        shutil.rmtree(self.target / "addons")
+        self.release()
+        done = self.tool("setup")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue((self.target / "addons/gdUnit4/bin/GdUnitCmdTool.gd").is_file())
+        self.assertEqual(self.leftovers(), [])
+        (curl,) = self.calls()
+        self.assertIn("gdUnit4/archive/", curl)
+        self.assertEqual(self.tool("test").returncode, 0)
+
+    def test_setup_never_overwrites_an_existing_addon(self):
+        self.release()
+        before = sorted((self.target / "addons").rglob("*"))
+        done = self.tool("setup")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("already", done.stderr)
+        self.assertEqual(sorted((self.target / "addons").rglob("*")), before)
+        self.assertEqual(self.calls(), [])
+
+    def test_a_failed_download_fails_setup_and_leaves_nothing(self):
+        shutil.rmtree(self.target / "addons")
+        self.fake("curl", "#!/bin/sh\nexit 22\n")
+        done = self.tool("setup")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("could not download", done.stderr)
+        self.assertEqual(list((self.target / "addons").iterdir()), [])
+
+    def test_only_setup_downloads(self):
+        shutil.rmtree(self.target / "addons")
+        self.release()
+        for command in ("test", "lint", "format", "smoke", "run"):
+            self.tool(command)
+        self.box.ravdo(self.target, "doctor", "--offline")
+        self.assertFalse((self.target / "addons").exists())
+        self.assertNotIn("curl", "\n".join(self.calls()))
+
+    @unittest.skipUnless(os.environ.get("RAVDO_NETWORK"), "downloads GdUnit4: set RAVDO_NETWORK=1")
+    def test_setup_downloads_the_real_release(self):
+        shutil.rmtree(self.target / "addons")
+        done = self.box.ravdo(self.target, "doctor", "--offline")
+        self.assertIn("GdUnit4 is missing", done.stdout)
+        done = subprocess.run(
+            ["sh", ".ravdo/presets/godot/godot-tool", "setup"],
+            cwd=self.target,
+            env=self.box.env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        addon = self.target / "addons" / "gdUnit4"
+        self.assertTrue((addon / "bin" / "GdUnitCmdTool.gd").is_file())
+        self.assertIn('version="6.2.3"', (addon / "plugin.cfg").read_text())
+        self.assertEqual(self.leftovers(), [])

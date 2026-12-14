@@ -136,6 +136,23 @@ def command_tool(command: str) -> str | None:
     return first if first == "env" else None  # Bare assignments alone have no tool.
 
 
+GODOT_TOOL = ".ravdo/presets/godot/godot-tool"
+
+
+def godot_lines(cfg: config.Config, line) -> None:
+    """Godot tests need the project's GdUnit4 addon; the preset's wrapper words the finding."""
+    tests = (cfg.get("commands", "test"), cfg.get("commands", "test_full"))
+    if not any(f"{GODOT_TOOL} test" in str(cmd) for cmd in tests):
+        return
+    if not (cfg.root / GODOT_TOOL).is_file():
+        return
+    done = subprocess.run(
+        ["sh", GODOT_TOOL, "doctor"], cwd=cfg.root, capture_output=True, text=True, check=False
+    )
+    if done.returncode == 1:
+        line(False, done.stderr.strip().removeprefix("godot-tool: "), required=False)
+
+
 def tool_lines(cfg: config.Config) -> None:
     """Optional tools and the pinned Backlog.md, as information."""
     for tool in OPTIONAL_TOOLS:

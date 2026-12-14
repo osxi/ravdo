@@ -4,6 +4,12 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: in the `godot` preset, `lint` and `format` use `gdlint` and `gdformat` from PATH, else run
+  them through `uvx` with `gdtoolkit==4.5.0` (override: the `GDTOOLKIT_SPEC` environment variable),
+  else fail with one line naming the install command. `test` without the GdUnit4 addon now fails with
+  one line before Godot runs, and `doctor` reports it. New, run only by hand:
+  `sh .ravdo/presets/godot/godot-tool setup` downloads GdUnit4 6.2.3 into `addons/` and never
+  overwrites an existing one. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates a line it would otherwise allow when an output redirect
   target is a glob (`cat notes.txt >*`, `>^x`): zsh writes to every file that matches. Input
   redirects are unaffected, and no line is newly allowed or denied. No ravdo.toml key changed.

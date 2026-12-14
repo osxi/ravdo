@@ -4,6 +4,9 @@
 #           (warnings only, such as orphan nodes) passes with a note on stderr
 #   lint    gdlint over the project's .gd files (addons/ and .godot/ left out)
 #   format  gdformat over the same files
+#   setup   download GdUnit4 6.2.3 (MIT license) into addons/gdUnit4; only when you run it, and an
+#           existing addons/gdUnit4 is never overwritten. Needs curl or wget, and tar
+#   doctor  say when the GdUnit4 addon is missing (`ravdo doctor` calls this)
 #   shot    run the project windowed and write frames under reports/shot/ (movie maker)
 #   smoke   load the project headless for a few frames
 #   run     run the project
@@ -12,10 +15,20 @@
 # test, shot, smoke and run first import the project (--import): Godot finds class_name scripts and
 # imported assets only through .godot/, which a run outside the editor never refreshes. The import
 # skips reports/ (reports/.gdignore), so shot frames and test reports do not become game assets.
-# Godot itself is not installed or versioned here; put the right binary on PATH or set GODOT.
+# Prerequisites:
+#   Godot 4      yours to install: it is not installed or versioned here. Put the right binary on
+#                PATH or set GODOT.
+#   GdUnit4      a project addon under addons/gdUnit4/, committed with the project. Copy a release
+#                there yourself or run `setup` once, then commit it.
+#   gdtoolkit    gdlint and gdformat from PATH when there (whatever their version; Godot 4 needs
+#                4.x), else run through uvx as GDTOOLKIT_SPEC (default gdtoolkit==4.5.0).
 set -eu
 
 godot_bin="${GODOT:-godot}"
+gdtoolkit_spec="${GDTOOLKIT_SPEC:-gdtoolkit==4.5.0}"
+gdunit_tool="addons/gdUnit4/bin/GdUnitCmdTool.gd"
+# GdUnit4 v6.2.3, by commit so that a moved tag cannot change what is downloaded.
+gdunit_url="https://github.com/MikeSchulze/gdUnit4/archive/f2e4f8679ebd28e27ef523a4fb7b09e8337bfce9.tar.gz"
 cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
 
@@ -32,7 +45,60 @@ each_gd_file() {
 		echo "godot-tool: no .gd files to $tool" >&2
 		return 0
 	fi
-	printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 "$tool" "$@"
+	if command -v "$tool" >/dev/null 2>&1; then
+		set -- "$tool" "$@"
+	elif command -v uvx >/dev/null 2>&1; then
+		set -- uvx --from "$gdtoolkit_spec" "$tool" "$@"
+	else
+		echo "godot-tool: $tool and uvx not found: run \`uv tool install \"$gdtoolkit_spec\"\` or \`pipx install \"$gdtoolkit_spec\"\`" >&2
+		exit 127
+	fi
+	printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 "$@"
+}
+
+require_gdunit() {
+	[ -f "$gdunit_tool" ] && return 0
+	echo "godot-tool: GdUnit4 is missing (no $gdunit_tool): run \`sh .ravdo/presets/godot/godot-tool setup\` or copy a release to addons/gdUnit4, then commit it" >&2
+	return 1
+}
+
+download() {
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL -o "$2" "$1"
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q -O "$2" "$1"
+	else
+		echo "godot-tool: curl or wget is needed to download" >&2
+		return 1
+	fi
+}
+
+# Works in a folder under addons/, so the final mv is a rename and a failure leaves no partial addon.
+setup_gdunit() {
+	if [ -e addons/gdUnit4 ] || [ -L addons/gdUnit4 ]; then
+		if [ -f "$gdunit_tool" ]; then
+			echo "godot-tool: addons/gdUnit4 already exists; left unchanged" >&2
+			return 0
+		fi
+		echo "godot-tool: addons/gdUnit4 exists without bin/GdUnitCmdTool.gd; left unchanged (remove it, then run setup again)" >&2
+		return 1
+	fi
+	mkdir -p addons
+	tmp="$(mktemp -d addons/.gdunit4.XXXXXX)"
+	trap 'rm -rf "$tmp"' EXIT
+	trap 'exit 130' HUP INT TERM
+	if ! download "$gdunit_url" "$tmp/release.tar.gz"; then
+		echo "godot-tool: could not download $gdunit_url" >&2
+		return 1
+	fi
+	tar -xzf "$tmp/release.tar.gz" -C "$tmp"
+	set -- "$tmp"/*/addons/gdUnit4
+	if [ ! -f "$1/bin/GdUnitCmdTool.gd" ]; then
+		echo "godot-tool: the download holds no addons/gdUnit4/bin/GdUnitCmdTool.gd" >&2
+		return 1
+	fi
+	mv "$1" addons/gdUnit4
+	echo "godot-tool: GdUnit4 is in addons/gdUnit4; commit it with the project"
 }
 
 # Its own errors are not shown: the command that follows loads the same files and reports them.
@@ -44,6 +110,7 @@ import_project() {
 
 case "$cmd" in
 test)
+	require_gdunit || exit 1
 	import_project
 	status=0
 	"$godot_bin" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
@@ -53,6 +120,12 @@ test)
 		status=0
 	fi
 	exit "$status"
+	;;
+setup)
+	setup_gdunit
+	;;
+doctor)
+	require_gdunit
 	;;
 lint)
 	each_gd_file gdlint "$@"
@@ -75,7 +148,7 @@ run)
 	exec "$godot_bin" --path . "$@"
 	;;
 *)
-	echo "usage: godot-tool test|lint|format|shot|smoke|run [args]" >&2
+	echo "usage: godot-tool test|lint|format|setup|doctor|shot|smoke|run [args]" >&2
 	exit 2
 	;;
 esac

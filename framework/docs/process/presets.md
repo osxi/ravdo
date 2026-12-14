@@ -116,6 +116,14 @@ file, so it needs no executable bit. The Godot preset is the reference: `framewo
 is called as `sh .ravdo/presets/godot/godot-tool test`. The Python preset's `python-tool` is a smaller
 example: it picks pytest or unittest and uv or the active environment when the command runs.
 
+The Godot preset has three prerequisites. Godot 4 is yours to install (on PATH, or `GODOT`).
+GdUnit4 is a project addon committed under `addons/gdUnit4/`: copy a release there, or run
+`sh .ravdo/presets/godot/godot-tool setup` once, which downloads GdUnit4 6.2.3 (MIT) and never
+overwrites an existing addon; `ravdo setup` does not run it. Without the addon `test` fails before
+Godot starts, and `doctor` says the same. `lint` and `format` use `gdlint` and `gdformat` from PATH
+(Godot 4 needs gdtoolkit 4.x), else run them through `uvx` as `GDTOOLKIT_SPEC` (default
+`gdtoolkit==4.5.0`), else fail naming the install command.
+
 The Node helper prefers `package.json` scripts. Without a script, it detects tool config
 files or top-level `eslintConfig`, `prettier`, and `jest` keys in `package.json`. An empty
 config object counts as configured. It parses JSON with Python's standard library; nested

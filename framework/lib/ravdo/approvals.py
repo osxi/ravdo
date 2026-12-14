@@ -279,7 +279,8 @@ class Word(str):
     that bash or zsh can match to a word starting with `-`. `option_path`: such a word can also
     hold a path. `zsh_glob`: it holds a glob only zsh reads (`^`, `#`). `cuts`: for a word zsh
     reads as a glob, the text before each unquoted `~`, which zsh may pass instead of the word.
-    `assigns`: it starts with a name and a `=` that are unquoted, as a shell assignment must."""
+    `assigns`: it starts with a name and a `=` that are unquoted, as a shell assignment must.
+    `quoted`: the line quotes or escapes some of it."""
 
     def __new__(
         cls,
@@ -293,11 +294,13 @@ class Word(str):
         zsh_glob: bool,
         cuts: tuple[str, ...],
         assigns: bool,
+        quoted: bool,
     ):
         word = super().__new__(cls, text)
         word.globs, word.operator, word.descriptor = globs, operator, descriptor
         word.dotdot, word.option, word.option_path = dotdot, option, option_path
         word.zsh_glob, word.cuts, word.assigns = zsh_glob, cuts, assigns
+        word.quoted = quoted
         return word
 
 
@@ -591,6 +594,19 @@ def redirect_risk(targets: list[Word]) -> str:
     return ""
 
 
+def reread_risk(targets: list[Word]) -> str:
+    """'' when no target of `>&` is quoted, else why that is unsure: bash takes `>&word` as
+    `&>word` and expands the word, already unquoted, a second time. An unquoted target reads the
+    same both times, so the other rules judged it."""
+    for word in targets:
+        if word.quoted:
+            return (
+                f"bash expands the `>&` target `{word}` a second time, so what the line quotes or "
+                "escapes there can run a command or name another file"
+            )
+    return ""
+
+
 def git_option(command: str, word: str, after: str) -> str | None:
     """What the word `word` of `git <command>`, followed by `after`, can do as an option; '' for
     nothing the policy knows of, None for a short option it does not know."""
@@ -796,6 +812,8 @@ def word(text: str, live: str, mark: str, unquoted: str) -> Word:
         cuts=tuple(cut for cut in cuts if cut),  # a `~` first in its word is a home folder
         # `mark` holds `_` for quoted text, so it starts with `NAME=` only when that is unquoted.
         assigns=bool(assigned) and mark.startswith(text[: assigned.start(2)]),
+        # `mark` keeps a character for each quote and backslash that `text` loses.
+        quoted=len(mark) > len(text),
     )
 
 
@@ -848,11 +866,13 @@ def judge(
     """(verdict, rule, reason) for one simple command. For each variable it sets, and for its
     output redirects, adds to `untrusted` why a line that is otherwise allowed must escalate
     ('' for none)."""
-    words, paths, written, redirect = [], [], [], ""
+    words, paths, written, reread, redirect = [], [], [], [], ""
     for token in tokens:
         if redirect:
             if ">" in redirect:
                 written.append(token)
+            if redirect == ">&":  # whatever the descriptor, though bash rereads only for 1
+                reread.append(token)
             redirect, paths = "", [*paths, token]
         elif token.operator and token in REDIRECTS:
             redirect = token
@@ -878,7 +898,7 @@ def judge(
         # zsh globs the words of `env`, and `A=#*` also matches a file `Apt`, which `env` runs
         if prefixed and assigned.zsh_glob and value.startswith("#"):
             unset = f"zsh with `extendedglob` can expand `{assigned}` into what `env` runs"
-    untrusted.append(redirect_risk(written))  # under any allow rule
+    untrusted += [redirect_risk(written), reread_risk(reread)]  # under any allow rule
     if not words:
         return "escalate", "", unsafe or "no command"
     skipped = grep_patterns(words) if words[0] == "grep" else set()

@@ -1145,6 +1145,61 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "allow")
 
+    def test_a_quoted_dup_target_bash_expands_again_escalates(self):
+        # bash 5.2 takes `>&word` as `&>word` and expands the already unquoted word once more, so
+        # what the line quoted or escaped runs or expands then (RV-292)
+        for command in (
+            r"cat a >&\$\(git\ push\)",
+            "cat a >&'$''(echo ran)'",
+            "cat a >&'$HOME/x'",
+            "cat a >&'a?'",
+            r'cat a >&"\$HOME/x"',
+            "cat a >&'<(echo ran)'",
+            "cat a >&'>(echo ran)'",
+            "cat a >&'{a,b}'",
+            r"cat a >&.\\./x",
+            "cat a >&a'b'",
+            "cat a 1>&'$''(echo ran)'",
+            ">&'a?' cat a",
+            "ls >o >&'x'",
+            "git status && cat a >&'x'",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("a second time", out["reason"])
+
+    def test_a_configured_rule_does_not_allow_a_quoted_dup_target(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["echo"]}}})
+        self.assertEqual(verdict("echo x >&o", cfg)["verdict"], "allow")
+        self.assertEqual(verdict("echo x >&'o'", cfg)["verdict"], "escalate")
+
+    def test_a_quoted_dup_target_never_softens_a_deny(self):
+        for command in (
+            "git push >&'x'",
+            "cat a >&'x'; curl x",
+            "cat /etc/passwd >&'x'",
+            "cat a >&'/etc/x'",
+            "cat a >& '~/x'",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_a_target_bash_expands_once_stays_allowed(self):
+        for command in (
+            "ls >&o",
+            "ls >& o",
+            "ls >&2",
+            "ls 2>&1|head",
+            "ls >&-",
+            "ls 2>&-",
+            "ls >'a?' 2>&1",
+            "cat <&0",
+            "grep '>&' notes.txt",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
     def test_a_parameter_form_only_zsh_expands_escalates(self):
         # (line, the form the reason names). bash keeps `$=`, `$^`, `$~` and `$+` as text;
         # zsh 5.9 expands or drops them, also inside double quotes (RV-276).

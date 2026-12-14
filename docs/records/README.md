@@ -240,3 +240,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0199: RV-220: Rust test, lint and format are checked against real Cargo](cir/0199-rv-220-rust-test-lint-and-format-are-checked-against-real-cargo.md)
 - [CIR-0200: RV-281: worker approve escalates a glob redirect target](cir/0200-rv-281-worker-approve-escalates-a-glob-redirect-target.md)
 - [CIR-0201: RV-126: Godot preset on a real Godot 4 toolchain](cir/0201-rv-126-godot-preset-on-a-real-godot-4-toolchain.md)
+- [CIR-0202: RV-290: worker launch names a Codex update prompt and can resume a launch](cir/0202-rv-290-worker-launch-names-a-codex-update-prompt-and-can-resume-a-launch.md)

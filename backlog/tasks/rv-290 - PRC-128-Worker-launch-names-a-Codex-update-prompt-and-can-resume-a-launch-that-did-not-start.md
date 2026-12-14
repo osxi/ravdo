@@ -3,11 +3,11 @@ id: RV-290
 title: >-
   [PRC-128] Worker launch names a Codex update prompt and can resume a launch
   that did not start
-status: In Progress
+status: Done
 assignee:
   - '@rv290'
 created_date: '2026-12-06 15:54'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-14 00:03'
 labels:
   - P2
   - size-S
@@ -26,17 +26,17 @@ Follow-up from RV-275. Codex 0.172 opens with a blocking update prompt (to 0.174
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 worker launch names a startup update prompt as an update prompt (not folder trust) and still sends no keys
-- [ ] #2 a documented command sends the rendered contract to a running agent in the retained worktree and claims the task, with no hand-run internals
+- [x] #1 worker launch names a startup update prompt as an update prompt (not folder trust) and still sends no keys
+- [x] #2 a documented command sends the rendered contract to a running agent in the retained worktree and claims the task, with no hand-run internals
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -46,3 +46,9 @@ Approved by the human 2026-12-12 (interactive) as batch 10, wave 1, worker lane:
 
 Launched rv290: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+worker launch names a Codex update prompt (no keys, pane kept); new worker resume sends the contract and claims the task. CIR-0202. Follow-ups RV-297, RV-298.
+<!-- SECTION:FINAL_SUMMARY:END -->

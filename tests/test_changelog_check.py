@@ -767,6 +767,23 @@ class AcceptTest(ChangelogJobCase):
         self.log.write_text(self.CORRECTED.replace("\n## 0.1.0", "## 0.1.0"), encoding="utf-8")
         self.refused("0.2.0", "no blank line above")
 
+    def test_a_hidden_tagged_heading_below_the_section_is_refused(self):
+        for opener, closer in (("```", "```"), ("~~~", "~~~"), ("<!--", "-->")):
+            for existing in (False, True):
+                with self.subTest(opener=opener, existing=existing):
+                    self.new_root()
+                    self.release(self.RELEASED, "v0.2.0")
+                    must(self.root, "tag", "v0.1.0")
+                    self.log.write_text(self.CORRECTED, encoding="utf-8")
+                    if existing:
+                        self.accept()
+                    hidden = self.CORRECTED.replace("## 0.1.0\n", f"{opener}\n## 0.1.0\n{closer}\n")
+                    self.log.write_text(hidden, encoding="utf-8")
+                    self.refused(
+                        "0.2.0",
+                        f"{CHANGELOG}:8: '## 0.1.0' is only inside a code fence or HTML comment",
+                    )
+
     def test_a_missing_or_unset_changelog_is_refused(self):
         self.refused("0.2.0", f"cannot read {CHANGELOG}")
         for value in ("", "../NEWS.md"):

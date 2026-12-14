@@ -1,10 +1,11 @@
 ---
 id: RV-250
 title: '[PRC-097] Changelog accept refuses while a release heading is hidden'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv250'
 created_date: '2026-11-29 02:32'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-14 00:04'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-240.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 2, changelog lane: codex gpt-6.1-sol medium.
+
+Launched rv250: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

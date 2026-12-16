@@ -1742,6 +1742,16 @@ class PolicyTest(unittest.TestCase):
         for command, option in (
             ("git add -f x", "-f"),  # RV-260: adds ignored files
             ("git commit --amend -m x", "--amend"),
+            ("git commit -n -m x", "-n"),  # skips the pre-commit and commit-msg hooks
+            ("git commit --no-verify -m x", "--no-verify"),
+            ("git commit -m x --no-verify", "--no-verify"),
+            ("git commit --no-verif -m x", "--no-verif"),
+            ("git commit --no-veri -m x", "--no-veri"),
+            ("git commit --no-v -m x", "--no-v"),  # looser than git, which rejects it
+            ("git commit -an -m x", "-an"),
+            ("git commit -qnm x", "-qnm"),
+            ("git commit -asniozq -m x", "-asniozq"),
+            ("git commit -m x '-n'", "-n"),
             ("git diff --output=x", "--output=x"),
             ("git add --force x", "--force"),
             ("git add --forc x", "--forc"),  # git takes an unambiguous abbreviation
@@ -1838,6 +1848,8 @@ class PolicyTest(unittest.TestCase):
                 self.assertIn("`git ", out["reason"])
         reason = verdict("git commit --amen -m x")["reason"]
         self.assertIn("`--amen` can make `git commit` rewrite the last commit", reason)
+        reason = verdict("git commit -n -m x")["reason"]
+        self.assertIn("`-n` can make `git commit` skip its pre-commit and commit-msg hooks", reason)
 
     def test_other_git_options_stay_allowed(self):
         for command in (
@@ -1859,12 +1871,19 @@ class PolicyTest(unittest.TestCase):
             "git commit -C HEAD",
             "git commit -CHEAD",
             "git commit -uno -m x",
-            "git commit -asniozq -m x",
+            "git commit -asiozq -m x",
             "git commit --verify -m x",
             "git commit -mv",
             "git commit --all --message=x",
             "git commit --no-edit",
-            "git commit --no-verify -m x",
+            "git commit --no-verbose -m x",
+            "git commit --no-no-verify -m x",
+            "git commit --no-post-rewrite -m x",
+            "git commit -un -m x",  # `n` is the value of `-u`
+            "git commit -Cn",
+            "git commit -m 'run -n first'",
+            "git add -n x",  # a dry run here
+            "git log -n 3",
             "git commit --no-gpg-sign -m x",
             "git commit --allow-empty -m x",
             "git commit --fixup=HEAD",

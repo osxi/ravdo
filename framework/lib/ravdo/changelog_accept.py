@@ -87,7 +87,17 @@ def accept(root: Path, name: str, version: str) -> None:
     tag, released = baseline
     added = changelog_check.new_lines(body, released)
     if not added:
-        raise Refused(f"'## {version}' has no line that tag {tag} lacks: nothing to accept")
+        refusal = f"'## {version}' has no line that tag {tag} lacks: nothing to accept"
+        try:
+            old = version in changelog_check.records(root).get(name, {})
+        except ValueError:
+            old = False  # `check` reports a record it cannot use
+        if old:
+            refusal += (
+                f", and {changelog_check.RECORD} still accepts a correction of it, which could "
+                f'return unnoticed; delete "{version}" under "{name}" there and commit the file'
+            )
+        raise Refused(refusal)
     record = root / changelog_check.RECORD
     if record.is_symlink() or (record.exists() and not record.is_file()):
         raise Refused(f"{changelog_check.RECORD} is not a regular file")

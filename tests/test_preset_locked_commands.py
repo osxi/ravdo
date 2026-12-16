@@ -121,7 +121,7 @@ class RustLockedCommandsTest(SetupCase):
 
 @unittest.skipUnless(shutil.which("cargo"), "cargo is not available")
 class RustRealCargoTest(SetupCase):
-    """RV-220: the same commands against real Cargo (offline), not a stub."""
+    """RV-220, RV-209: setup and the commands against real Cargo (offline), not a stub."""
 
     STALE_LOCK = b'version = 4\n\n[[package]]\nname = "demo"\nversion = "0.0.1"\n'
 
@@ -130,7 +130,7 @@ class RustRealCargoTest(SetupCase):
         self.box.env["CARGO_TARGET_DIR"] = str(self.box.base / "cargo-target")
 
     def check_commands(self, folder, lock):
-        for command in ("test", "lint", "format"):
+        for command in ("setup", "test", "lint", "format"):
             with self.subTest(command):
                 lock.write_bytes(self.STALE_LOCK)  # each command meets the stale one
                 done = self.box.ravdo(folder, command)

@@ -1,10 +1,11 @@
 ---
 id: RV-284
 title: '[PRC-123] Worker approve judges git commit hook skipping'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv284'
 created_date: '2026-11-29 23:59'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-16 18:03'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-260.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 2, approvals lane: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
+
+Launched rv284: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

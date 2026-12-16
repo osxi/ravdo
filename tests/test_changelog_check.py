@@ -775,9 +775,14 @@ class AcceptTest(ChangelogJobCase):
                 self.refused("0.2.0", advice)
         data = json.loads(self.record.read_text(encoding="utf-8"))
         self.record.write_text(json.dumps({"OTHER.md": data[CHANGELOG]}), encoding="utf-8")
-        done = self.ravdo("accept", "0.2.0")
-        self.assertIn("nothing to accept", done.stderr)
-        self.assertNotIn("delete", done.stderr)
+        for label, content in (
+            ("another path", self.record.read_text(encoding="utf-8")),
+            ("unusable record", "[]\n"),
+        ):
+            with self.subTest(label):
+                self.record.write_text(content, encoding="utf-8")
+                self.refused("0.2.0", "nothing to accept")
+                self.assertNotIn("delete", self.ravdo("accept", "0.2.0").stderr)
 
     def test_bad_headings_are_refused(self):
         self.release(self.RELEASED, "v0.2.0")

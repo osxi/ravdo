@@ -1,10 +1,11 @@
 ---
 id: RV-209
 title: '[PRE-028] Rust locked setup is verified against real Cargo'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv209'
 created_date: '2026-11-27 03:53'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-16 18:03'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-190.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 3, presets lane: claude sonnet medium. Real Cargo is installed (asdf rust).
+
+Launched rv209: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

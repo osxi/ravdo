@@ -253,6 +253,9 @@ GIT_SHORT = {
     ),
     "status": ({"v": "verbose"}, "sbzh", "uM"),
 }
+# A `git commit` word whose `-m` takes the rest of it as the message: only letters without a value
+# come before the `m`.
+COMMIT_MESSAGE = re.compile(rf"-[{GIT_SHORT['commit'][1]}]*m")
 # A `log` or `show` format that makes git run gpg to check a signature (`%G?`, `%GS`).
 GIT_SIGNATURE = re.compile(r"%[-+ ]?G")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
@@ -555,7 +558,7 @@ def attached_risk(command: str, words: list[Word], worktree: str) -> str:
 
     Which options take a value is not judged, so it may start after the option character or any
     letter or digit that follows. A `sed` script attached to `-e` names no file: `sed_risk()`
-    judges it.
+    judges it. Nor does a `git commit` message attached to `-m`, which `judge()` leaves out.
     """
     for word in words:
         cluster = SHORT_CLUSTER.match(word)
@@ -925,7 +928,10 @@ def judge(
         return "escalate", "", "git global options are not judged"
     risk = sed_risk(words) if words[0] == "sed" else ""
     risk = risk or changelog_risk(words) or glob_risk(words)
-    risk = risk or attached_risk(words[0], arguments, worktree)  # all under any allow rule
+    attached = arguments
+    if words[:2] == ["git", "commit"]:  # a message is text, not a path
+        attached = [word for word in arguments if not COMMIT_MESSAGE.match(word)]
+    risk = risk or attached_risk(words[0], attached, worktree)  # all under any allow rule
     patterns = [words[n] for n in sorted(skipped)]
     risk = risk or unset or zsh_path_risk(words[0], [*words, *paths], patterns, worktree)
     risk = risk or git_risk(words)

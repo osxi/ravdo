@@ -35,6 +35,8 @@ when to write one: `docs/process/records.md`.
 - [CDR-0016: Worker approve trusts an environment variable only through a short list](cdr/0016-worker-approve-trusts-an-environment-variable-only-through-a-short-list.md) (accepted)
 - [CDR-0017: Godot test passes on GdUnit4 exit 101](cdr/0017-godot-test-passes-on-gdunit4-exit-101.md) (accepted)
 - [CDR-0018: Godot commands import the project before every run](cdr/0018-godot-commands-import-the-project-before-every-run.md) (accepted)
+- [CDR-0019: Godot lint pins gdtoolkit 4.5.0 behind PATH](cdr/0019-godot-lint-pins-gdtoolkit-4-5-0-behind-path.md) (accepted)
+- [CDR-0020: GdUnit4 is fetched by commit only by godot-tool setup](cdr/0020-gdunit4-is-fetched-by-commit-only-by-godot-tool-setup.md) (accepted)
 
 
 ## Change implementation records
@@ -241,3 +243,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0200: RV-281: worker approve escalates a glob redirect target](cir/0200-rv-281-worker-approve-escalates-a-glob-redirect-target.md)
 - [CIR-0201: RV-126: Godot preset on a real Godot 4 toolchain](cir/0201-rv-126-godot-preset-on-a-real-godot-4-toolchain.md)
 - [CIR-0202: RV-290: worker launch names a Codex update prompt and can resume a launch](cir/0202-rv-290-worker-launch-names-a-codex-update-prompt-and-can-resume-a-launch.md)
+- [CIR-0203: RV-292: worker approve escalates a quoted `>&` target](cir/0203-rv-292-worker-approve-escalates-a-quoted-target.md)
+- [CIR-0204: RV-291: Godot preset finds gdtoolkit and names a missing GdUnit4 addon](cir/0204-rv-291-godot-preset-finds-gdtoolkit-and-names-a-missing-gdunit4-addon.md)

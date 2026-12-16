@@ -1,0 +1,1 @@
+../../docs/records/cdr/0020-gdunit4-is-fetched-by-commit-only-by-godot-tool-setup.md

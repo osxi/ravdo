@@ -70,7 +70,9 @@ def accept(root: Path, name: str, version: str) -> None:
     except (OSError, UnicodeError) as err:
         raise Refused(f"cannot read {name} ({type(err).__name__})") from None
     # Bad headings can move a section's end, so the lines under review would not be the section.
-    headings = changelog_check.problems(text)
+    headings = changelog_check.problems(text) + changelog_check.hidden_releases(
+        file.resolve(), text
+    )
     if headings:
         found = "; ".join(f"{name}:{n}: {message}" for n, message in headings)
         raise Refused(f"fix the headings first ({found})")

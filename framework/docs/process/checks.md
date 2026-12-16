@@ -94,6 +94,10 @@ order (the heading, blank lines, trailing spaces and line endings do not count).
 change, a new late entry included, the section is compared with the tag again, so the accepted
 lines fail along with the new ones. Review again and rerun the command, or restore the section.
 
+Before recording, the command refuses malformed headings or a tagged release heading hidden in
+a code fence or HTML comment. It names the heading and leaves the record unchanged: repair the
+heading first so the section under review ends at the right place.
+
 An entry does not outlive its correction. When the section has no line the tag lacks (the released
 text is back, lines were only removed, or the tag now holds the correction), `check` fails and
 names the section: delete that version's entry from `.ravdo-changelog.json` and commit the file.

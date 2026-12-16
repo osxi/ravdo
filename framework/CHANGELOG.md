@@ -14,6 +14,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   one line before Godot runs, and `doctor` reports it. New, run only by hand:
   `sh .ravdo/presets/godot/godot-tool setup` downloads GdUnit4 6.2.3 into `addons/` and never
   overwrites an existing one. No ravdo.toml key changed.
+- Check: `changelog accept` refuses when a tagged release heading is hidden in a code fence or
+  HTML comment, names the hidden heading, and leaves the acceptance record unchanged. Repair the
+  heading before accepting the section above it. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates a line it would otherwise allow when an output redirect
   target is a glob (`cat notes.txt >*`, `>^x`): zsh writes to every file that matches. Input
   redirects are unaffected, and no line is newly allowed or denied. No ravdo.toml key changed.

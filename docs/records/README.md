@@ -37,6 +37,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0018: Godot commands import the project before every run](cdr/0018-godot-commands-import-the-project-before-every-run.md) (accepted)
 - [CDR-0019: Godot lint pins gdtoolkit 4.5.0 behind PATH](cdr/0019-godot-lint-pins-gdtoolkit-4-5-0-behind-path.md) (accepted)
 - [CDR-0020: GdUnit4 is fetched by commit only by godot-tool setup](cdr/0020-gdunit4-is-fetched-by-commit-only-by-godot-tool-setup.md) (accepted)
+- [CDR-0021: Skipping git commit hooks is a risky effect](cdr/0021-skipping-git-commit-hooks-is-a-risky-effect.md) (accepted)
 
 
 ## Change implementation records
@@ -245,3 +246,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0202: RV-290: worker launch names a Codex update prompt and can resume a launch](cir/0202-rv-290-worker-launch-names-a-codex-update-prompt-and-can-resume-a-launch.md)
 - [CIR-0203: RV-292: worker approve escalates a quoted `>&` target](cir/0203-rv-292-worker-approve-escalates-a-quoted-target.md)
 - [CIR-0204: RV-291: Godot preset finds gdtoolkit and names a missing GdUnit4 addon](cir/0204-rv-291-godot-preset-finds-gdtoolkit-and-names-a-missing-gdunit4-addon.md)
+- [CIR-0205: RV-250: changelog accept refuses while a release heading is hidden](cir/0205-rv-250-changelog-accept-refuses-while-a-release-heading-is-hidden.md)
+- [CIR-0206: RV-284: worker approve escalates git commit hook skipping](cir/0206-rv-284-worker-approve-escalates-git-commit-hook-skipping.md)

@@ -3,10 +3,11 @@ id: RV-253
 title: >-
   [PRC-100] Changelog accept on a section with an old record entry says to
   delete it
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv253'
 created_date: '2026-11-29 02:53'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-16 18:29'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-243.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 3, changelog lane: claude sonnet medium.
+
+Launched rv253: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

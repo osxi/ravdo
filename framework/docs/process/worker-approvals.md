@@ -153,19 +153,22 @@ Defaults, in `approvals.py`:
   ugrep rejects the abbreviations (`--coun`) that GNU grep accepts (escalated anyway). Not probed:
   zsh and other ugrep versions than 7.4.2 and 7.8.4.
 - **escalate, built in**: a typed option of `git add`, `commit`, `status`, `diff`, `log` or
-  `show`, under any allow rule, that lets the command write a file, rewrite history or run a
-  program:
+  `show`, under any allow rule, that lets the command write a file, rewrite history, run a
+  program or skip hooks:
 
   | Command | Long options | Short letters, also in a cluster |
   | --- | --- | --- |
   | `add` | `--force` (adds ignored files), `--edit`, `--interactive`, `--patch` | `f`, `e`, `i`, `p` (`-fv`, `-Ae`) |
-  | `commit` | `--amend`, `--edit`, `--reedit-message`, `--template`, `--fixup` with an `amend:` or `reword:` value, `--interactive`, `--patch`, `--gpg-sign`, `--trailer`, `--verbose` | `e`, `c`, `t`, `p`, `S`, `v` (`-aS`) |
+  | `commit` | `--amend`, `--edit`, `--reedit-message`, `--template`, `--fixup` with an `amend:` or `reword:` value, `--interactive`, `--patch`, `--gpg-sign`, `--trailer`, `--verbose`, `--no-verify` (skips the `pre-commit` and `commit-msg` hooks) | `e`, `c`, `t`, `p`, `S`, `v`, `n` (`-aS`, `-an`) |
   | `status` | `--verbose` (shows a diff through a configured text conversion program, as `commit --verbose` can) | `v` (`-sv`) |
   | `diff`, `log`, `show` | `--output`, `--ext-diff`, `--textconv`, `--submodule=diff`, `--show-signature`, `--remerge-diff`, `--diff-merges=remerge` (also `r`), `--alternate-refs`; for `log` and `show` also a `%G` format (`--format=%G?`) | none |
 
   Any start of a long name counts (`--amen`, `--outpu=x`, `--f`), because git takes an unambiguous
   one for `add`, `commit` and `status` (git 2.47 rejected each one tried for the three others);
-  `--text` is its own option and stays allowed, as do `--no-...` forms. In a short word of `add`,
+  `--text` is its own option and stays allowed, as do `--no-...` forms other than `--no-verify`.
+  For that one, git 2.47 takes `--no-veri` and `--no-verif` too; the shorter starts (`--no-v`,
+  `--no`, `--n`), which git rejects as ambiguous, escalate as well. `-n` is `--no-verify` only for
+  `commit`: `git add -n` (a dry run) and `git log -n 3` stay allowed. In a short word of `add`,
   `commit` or `status`, the letters are read until one takes the rest of the word as its value
   (`-m`, `-F`, `-C`, `-u`, and `-M` of `status`: `-mfix` and `-am x` stay allowed) or is no letter
   or digit; a letter the policy does not know escalates too. The check is looser than git: it also
@@ -176,15 +179,16 @@ Defaults, in `approvals.py`:
   they run a configured text conversion program, as plain `git diff` does.
   Only typed options are judged: configuration, attributes and hooks can still run programs on an
   allowed line (`git diff` runs a configured diff or text conversion program by default, and
-  `git commit` without a message opens the editor), and `--no-verify` (`-n`), which skips hooks,
-  stays allowed. This rule sees only lines a worker prompts for. The shipped Claude worker
-  settings allow these git commands but list the long options above (and their short prefixes, as
-  `--am`) under `ask`, which beats `allow`, so `git commit -m x --amend` prompts. Not listed, so
-  such a line may run unprompted: a short letter or cluster (`-e`, `-ae`, `-f`, `-p`), an option
-  whose name the shell builds (`--a""mend`, `$=''--amend`), a `%G` format and `--submodule=diff`.
+  `git commit` without a message opens the editor). This rule sees only lines a worker prompts
+  for. The shipped Claude worker settings allow these git commands but list the long options above
+  (and their short prefixes, as `--am`) under `ask`, which beats `allow`, so
+  `git commit -m x --amend` prompts. Not listed, so such a line may run unprompted: a short letter
+  or cluster (`-e`, `-ae`, `-f`, `-p`, `-n`), an option whose name the shell builds (`--a""mend`,
+  `$=''--amend`), a `%G` format and `--submodule=diff`.
   A worker launched before this change keeps its old settings. The Codex rules allow `git add`
-  and `git commit`, forbidding only a line that starts `git commit --amend`, so other such lines
-  may run unprompted there. A deny still denies, and no line is newly denied.
+  and `git commit`, forbidding only a line that starts `git commit --amend`, so other such lines,
+  `git commit --no-verify` among them, may run unprompted there. A deny still denies, and no line
+  is newly denied.
 - **escalate, built in**: a line that would otherwise be allowed but sets a variable, or a value,
   that is not trusted, with or without `env` and under any allow rule. Trusted are only:
 

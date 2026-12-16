@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, `git commit --no-verify` and `-n`
+  (also abbreviated or in a cluster, such as `-an`), which skip the `pre-commit` and `commit-msg`
+  hooks. The shipped Claude worker settings now prompt for `--no-verify`; the short `-n` and the
+  Codex rules still do not prompt. No line is newly denied. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates a line it would otherwise allow when it quotes or escapes
   part of a `>&` target (`cat a >&'$''(cmd)'`): bash expands that word a second time, so it could run
   a command or write outside the worktree. No line is newly allowed or denied. No ravdo.toml key

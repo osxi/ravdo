@@ -190,9 +190,9 @@ ZSH_INTO_PATH = re.compile(rf"(?:{_ZSH_FIRST}|-[^*?\[^#/]*[*?\[^#])[^/]*/")  # a
 SHORT_CLUSTER = re.compile(r"-[^-][^\W_]*")
 # The commands none of whose options opens, writes or runs a file.
 PLAIN = {"cat", "head", "ls", "pwd", "tail"}
-# The typed options that let an allowed git command write a file, rewrite history or run a program:
-# `name: (values, effect)`. git can take an unambiguous start of a name, so any start counts. With
-# `values`, only such a value does it.
+# The typed options that let an allowed git command write a file, rewrite history, run a program or
+# skip hooks: `name: (values, effect)`. git can take an unambiguous start of a name, so any start
+# counts. With `values`, only such a value does it.
 _GIT_ADD_PICKS = (None, "run an editor or another program from an interactive session")
 # `status` and `commit` show a diff, through a configured textconv driver, only when asked to.
 _GIT_VERBOSE = (None, "run a configured text conversion program")
@@ -216,6 +216,7 @@ GIT_LONG = {
     },
     "commit": {
         "amend": (None, "rewrite the last commit"),
+        "no-verify": (None, "skip its pre-commit and commit-msg hooks"),
         "edit": (None, "run the editor"),
         "reedit-message": (None, "run the editor"),
         "template": (None, "run the editor"),
@@ -245,8 +246,9 @@ GIT_SHORT = {
             "p": "patch",
             "S": "gpg-sign",
             "v": "verbose",
+            "n": "no-verify",
         },
-        "qsnaiozh",
+        "qsaiozh",
         "mFCu",
     ),
     "status": ({"v": "verbose"}, "sbzh", "uM"),
@@ -633,8 +635,8 @@ def git_option(command: str, word: str, after: str) -> str | None:
 
 
 def git_risk(words: list[Word]) -> str:
-    """'' when no typed option lets this git command write a file, rewrite history or run a
-    program, else why one can.
+    """'' when no typed option lets this git command write a file, rewrite history, run a
+    program or skip hooks, else why one can.
 
     Looser than git: every later word that looks like an option counts, also after `--` and where
     it is another option's value. Configuration, hooks and attributes are not judged.

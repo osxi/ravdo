@@ -124,7 +124,8 @@ reads no changelog: it does not compare sections, and it also fails on a record 
 The command accepts the whole section as it stands: read every line it prints, so that no late
 entry goes in with the correction. It is meant to run after the review, not to quiet a failing
 check. It writes nothing when the section has no line the tag lacks, when no tag holds the section,
-or while the headings fail. `check` fails on a record file it cannot use, such as one with merge
+or while the headings fail. In the first case, if the record still has an entry for the section, it
+names that entry to delete. `check` fails on a record file it cannot use, such as one with merge
 conflict markers: resolve it, or restore it and accept again.
 
 A delegated worker does not decide this alone: `worker approve` escalates the command, and the

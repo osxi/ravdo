@@ -762,6 +762,23 @@ class AcceptTest(ChangelogJobCase):
         must(self.root, "tag", "-d", "v0.2.0")
         self.refused("0.1.0", "no tag v0.1.0 or 0.1.0 holds '## 0.1.0'")
 
+    def test_a_section_with_no_new_line_and_an_old_entry_says_to_delete_it(self):
+        self.corrected()
+        self.accept()
+        advice = f'delete "0.2.0" under "{CHANGELOG}" there and commit the file'
+        for label, text in (
+            ("restored", self.RELEASED),
+            ("line removed", self.CORRECTED.replace("- 3rd.\n", "")),
+        ):
+            with self.subTest(label):
+                self.log.write_text(text, encoding="utf-8")
+                self.refused("0.2.0", advice)
+        data = json.loads(self.record.read_text(encoding="utf-8"))
+        self.record.write_text(json.dumps({"OTHER.md": data[CHANGELOG]}), encoding="utf-8")
+        done = self.ravdo("accept", "0.2.0")
+        self.assertIn("nothing to accept", done.stderr)
+        self.assertNotIn("delete", done.stderr)
+
     def test_bad_headings_are_refused(self):
         self.release(self.RELEASED, "v0.2.0")
         self.log.write_text(self.CORRECTED.replace("\n## 0.1.0", "## 0.1.0"), encoding="utf-8")

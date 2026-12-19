@@ -108,7 +108,8 @@ setup)
 		go "$py" -m pip --require-virtualenv install -r requirements-dev.txt "$@"
 	fi
 	[ ! -f uv.lock ] || { echo "python-tool: uv.lock found but uv is not on PATH; install uv" >&2; exit 2; }
-	if [ -f pyproject.toml ] && grep -qE 'optional-dependencies|dependency-groups' pyproject.toml; then
+	if [ -f pyproject.toml ] && grep -qE 'optional-dependencies|dependency-groups' pyproject.toml &&
+		grep -qiE "^[[:space:]]*[\"']?dev[\"']?[[:space:]]*=" pyproject.toml; then
 		rc=0
 		"$py" "${0%/*}/dev_deps.py" "$py" "$@" || rc=$?
 		[ "$rc" = 100 ] || exit "$rc"

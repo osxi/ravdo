@@ -292,6 +292,20 @@ unused = ["other"]
                 self.assertIn(message, done.stderr)
                 self.assertNotIn("Traceback", done.stderr)
 
+    def test_pyproject_with_only_other_extras_does_not_start_the_helper(self):
+        manifest = '[project.optional-dependencies]\ndocs = ["pages"]\n'
+        target = self.project("docsonly", "--preset", "python", files={"pyproject.toml": manifest})
+        done = self.setup_without_uv(target, python3="exit 99")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("setup skipped", done.stderr)
+
+    def test_a_malformed_pyproject_fails_without_a_traceback(self):
+        target = self.pyproject_only("broken", "[dependency-groups]\ndev = [\n")
+        done = self.box.ravdo(target, "setup")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("pyproject.toml", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
     def wheel(self, folder, name):
         """A synthetic empty wheel, so a real pip installs without a network."""
         info = f"{name}-1.0.dist-info"

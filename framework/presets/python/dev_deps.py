@@ -74,8 +74,11 @@ def main(interpreter, args):
         import tomllib
     except ImportError:
         fail("reading dev dependencies from pyproject.toml needs Python 3.11 or newer")
-    with open("pyproject.toml", "rb") as handle:
-        data = tomllib.load(handle)
+    try:
+        with open("pyproject.toml", "rb") as handle:
+            data = tomllib.load(handle)
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as err:
+        fail(f"pyproject.toml cannot be read: {err}")
     wanted = requirements(data)
     if not wanted:
         sys.exit(NOTHING_DECLARED)

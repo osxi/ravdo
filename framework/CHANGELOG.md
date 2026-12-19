@@ -8,6 +8,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `-m` that holds a `/` (`git commit -madd/remove`, `-am/x`). Only flags without a value may come
   before the `m`; `git commit -F/etc/x` still escalates. No line is newly denied. No ravdo.toml key
   changed.
+- Check: a tagged release heading changed to `##<version>` without its space now fails and names
+  the line even without an acceptance-record entry. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, `git commit --no-verify` and `-n`
   (also abbreviated or in a cluster, such as `-an`), which skip the `pre-commit` and `commit-msg`
   hooks. The shipped Claude worker settings now prompt for `--no-verify`; the short `-n` and the

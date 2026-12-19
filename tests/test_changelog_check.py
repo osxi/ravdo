@@ -391,6 +391,25 @@ class TaggedSectionTest(ChangelogJobCase):
     UNRELEASED = RELEASED.replace("## 0.2.0", "## Unreleased\n- New.\n\n## 0.2.0")
     HIDDEN = "'## 0.2.0' is only inside a code fence or HTML comment"
 
+    def test_a_tagged_heading_without_a_space_fails_without_an_acceptance_record(self):
+        for tag in ("v0.2.0", "0.2.0"):
+            with self.subTest(tag=tag):
+                self.new_root()
+                self.release(self.UNRELEASED, tag)
+                text = self.UNRELEASED.replace("## 0.2.0", "##0.2.0")
+                self.assertFalse((self.root / RECORD).exists())
+                self.assert_job(text, 1, f"{CHANGELOG}:6:", "missing space", f"tag {tag}")
+                self.assert_job(self.UNRELEASED, 0, "no new lines in 1 tagged release section")
+
+    def test_a_missing_space_without_a_tagged_heading_passes(self):
+        self.release(self.UNRELEASED.replace("## 0.2.0", "## Unreleased example"), "v0.2.0")
+        self.assert_job(self.UNRELEASED.replace("## 0.2.0", "##0.2.0"), 0)
+
+    def test_a_malformed_example_of_a_visible_release_passes(self):
+        self.release(self.UNRELEASED, "v0.2.0")
+        text = self.UNRELEASED.replace("- New.", "- New.\n\n```\n##0.2.0\n```")
+        self.assert_job(text, 0)
+
     def test_a_release_heading_hidden_by_stray_markers_fails(self):
         for opener, closer in self.MARKERS:
             around = f"- New.\n\n{opener}\n## 0.2.0\n{closer}\n"

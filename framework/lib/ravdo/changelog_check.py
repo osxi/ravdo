@@ -13,7 +13,8 @@ between the sections. All three fail here. A changelog with no Unreleased headin
 part when each `## ` heading has a blank line above it. A `## ` line inside a code fence or an
 HTML comment is not a heading, here and below (RV-224). Two stray markers can hide a release
 heading that way, so a version with no visible heading whose hidden `## <version>` line is also
-in its tag's file fails (RV-240).
+in its tag's file fails (RV-240). A missing space in `##<version>` also fails when that version
+has no readable section and its tag's file has the heading (RV-273), even without a record entry.
 
 A union merge can also leave normal headings and put an entry in the release section: when the
 release added a new Unreleased heading above the version, or the entry went at the section end.
@@ -189,6 +190,31 @@ def hidden_releases(file: Path, text: str) -> list[tuple[int, str]]:
                 f"is not compared with tag {tag}"
             )
             out.append((n, message))
+    return out
+
+
+def malformed_releases(file: Path, text: str) -> list[tuple[int, str]]:
+    """Tagged versions with no readable section because `##<version>` lacks its space."""
+    shown = releases(text)
+    first: dict[str, int] = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.startswith("##") or SECTION.match(line):
+            continue
+        heading = VERSION.match("## " + line[2:])
+        if heading and heading[1] not in shown:
+            first.setdefault(heading[1], n)
+    out = []
+    for version, n in first.items():
+        tag = tag_with_heading(file, version)
+        if tag:
+            out.append(
+                (
+                    n,
+                    f"missing space after '##' in '##{version}', so its section is not "
+                    f"compared with tag {tag}; restore '## {version}' outside code fences "
+                    "and comments",
+                )
+            )
     return out
 
 
@@ -393,9 +419,10 @@ def report(root: Path, file: Path, path: str, name: str, command: str | None) ->
     if headings:
         stale = []  # a stray heading can cut a section short, so it only seems to match
     hidden = hidden_releases(file.resolve(), text)
+    malformed = malformed_releases(file.resolve(), text)
     # As for stale entries, the headings come first.
     leftover = [] if headings else leftover_entries(text, accepted, hidden, path, name)
-    for n, message in sorted(headings + added + hidden):
+    for n, message in sorted(headings + added + hidden + malformed):
         print(f"changelog check: {path}:{n}: {message}")
     if headings:
         print("After fixing the headings, check that each entry is in the right section.")
@@ -432,7 +459,7 @@ def report(root: Path, file: Path, path: str, name: str, command: str | None) ->
             f"changelog check: note: no tag v{unguarded} or {unguarded} holds '## {unguarded}', "
             "so entries added to it are not detected; tag the release"
         )
-    if headings or added or hidden or unusable or stale or leftover:
+    if headings or added or hidden or malformed or unusable or stale or leftover:
         return 1
     if compared:
         noun = "section" if compared == 1 else "sections"

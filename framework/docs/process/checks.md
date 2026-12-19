@@ -59,6 +59,10 @@ such a block and the changelog file in tag `v<version>` or `<version>` has that 
 or not: remove the stray marker. An example inside a block passes when it names a version with no
 tag, or one that also has a visible heading.
 
+The step also fails and names the line when `##<version>` lacks the space after `##`, that
+version has no readable section, and its tag's file has the release heading. Restore the space
+and keep the heading outside code fences and comments. This requires no acceptance-record entry.
+
 A missing file passes this step (an accepted correction in it fails `acceptance record`, below); a
 file that cannot be read as UTF-8 fails.
 `changelog = ""` removes the step and, at the next `upgrade --sync-agents` or release upgrade, the

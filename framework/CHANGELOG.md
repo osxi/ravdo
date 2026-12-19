@@ -4,6 +4,8 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: a tagged release heading changed to `##<version>` without its space now fails and names
+  the line even without an acceptance-record entry. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, `git commit --no-verify` and `-n`
   (also abbreviated or in a cluster, such as `-an`), which skip the `pre-commit` and `commit-msg`
   hooks. The shipped Claude worker settings now prompt for `--no-verify`; the short `-n` and the

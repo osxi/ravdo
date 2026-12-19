@@ -1,10 +1,11 @@
 ---
 id: RV-172
 title: '[PRE-016] Python setup installs a pyproject-only project''s dev dependencies'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv172'
 created_date: '2026-11-26 03:47'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-19 22:45'
 labels:
   - P3
   - size-S
@@ -33,4 +34,6 @@ ordinal: 169000
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 4, presets lane: claude sonnet medium.
+
+Launched rv172: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

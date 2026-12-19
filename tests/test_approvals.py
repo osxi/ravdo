@@ -1360,10 +1360,72 @@ class PolicyTest(unittest.TestCase):
         # Looser than the commands: which letters take a value is not judged.
         for command in (
             "grep -fsub/patterns notes.txt",
-            "git commit -madd/remove",
             "git log -S/api",
             "git log -L/x/,+2:a.py",
         ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+
+    def test_a_message_attached_to_a_commit_m_is_not_read_as_a_path(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["git"]}}})
+        for command in (
+            "git commit -madd/remove",  # RV-279
+            "git commit -am/etc/x",
+            "git commit -qsaiozm/x",
+            "git commit -qm../x",
+            "git commit -m~/x",
+            "git commit -m'add/remove the /etc/x case'",
+            'git commit "-madd/remove"',
+            "env git commit -madd/remove",
+            "RAVDO_JOBS=1 git commit -madd/remove",
+            "git status && git commit -madd/remove",
+        ):
+            for worktree in (WT, ""):
+                for rules in (None, cfg):
+                    with self.subTest(command=command, worktree=worktree, rules=rules):
+                        out = verdict(command, rules, worktree=worktree)
+                        self.assertEqual(out["verdict"], "allow")
+
+    def test_only_a_commit_message_is_exempt_from_the_attached_path_rule(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["git"]}}})
+        for command in (
+            "git commit -F/etc/x",
+            "git commit -aF/etc/x",
+            "git commit -Fm/../../x/..",
+            "git commit -um/x",  # `m` belongs to the value of the letter before it
+            "git commit -Cm/x",
+            "git commit -cm/x",
+            "git commit -tm/x",
+            "git commit -Sm/x",
+            "git commit -Xm/x",  # an unknown letter may take the `m`
+            "git commit -1m/x",
+            "git commit -nmadd/remove",  # CDR-0021
+            "git commit -vm/x",
+            "git commit -madd/remove -F/etc/x",
+            "git commit -m -F/etc/x",
+            "git status -m/x",
+            "git add -m/x",
+            "git log -m/x",
+            "git stash -m/x",
+            "git -m/x commit",
+            "ls -m/x",
+        ):
+            with self.subTest(command=command):
+                self.assertNotEqual(verdict(command, cfg)["verdict"], "allow")
+        for command in ("git commit -F/etc/x", "git commit -um/x", "git commit -tm/x"):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("attach a path to a short option", out["reason"])
+        for command in (
+            "git commit -madd/remove ../y",
+            "git commit -madd/../../x",  # the whole word climbs out
+            "git commit -madd/remove; git push",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+        # A glob or an expansion can still turn the word into something else.
+        for command in ("git commit -madd/*", "git commit -m{a,-F/etc/x}", "git commit -m$X/y"):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "escalate")
 

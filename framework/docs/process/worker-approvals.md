@@ -136,14 +136,17 @@ Defaults, in `approvals.py`:
   well (the zsh glob rule below). A deny still denies.
 - **escalate, built in**: a path attached to a short option that can be outside the worktree, under
   any allow rule (`grep -f/etc/passwd`, `git commit -F../x`, in a cluster `grep -rf/x`). It concerns
-  a word that starts with one `-`. The policy does not judge which options take a value, so the value
-  may start after the option character or after any letter or digit that follows, and is checked like
-  any path (inside the worktree and `/dev/null` pass). A `grep -e` pattern that the policy reads as
-  a pattern (above) and a `sed -e` script are not affected. The check is looser than the commands: a
-  `/` after letters or digits reads as an absolute path, so `grep -fsub/patterns`,
-  `git commit -madd/remove` and `git log -S/api` need `--once`. A relative value can be a separate
-  word instead (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a
-  configured rule) is not judged. A deny still denies.
+  a word that starts with one `-`. Apart from the commit message below, the policy does not judge
+  which options take a value, so the value may start after the option character or after any letter
+  or digit that follows, and is checked like any path (inside the worktree and `/dev/null` pass). A
+  `grep -e` pattern that the policy reads as a pattern (above), a `sed -e` script and a
+  `git commit` message attached to `-m` are not affected: only the letters without a value (`q`,
+  `s`, `a`, `i`, `o`, `z`, `h`) may come before that `m`, so `-madd/remove` and `-am/x` stay
+  allowed, while `-F/etc/x`, `-um/x` and `-tm/x` do not. The check is looser than the commands: a
+  `/` after letters or digits reads as an absolute path, so `grep -fsub/patterns` and
+  `git log -S/api` need `--once`. A relative value can be a separate word instead
+  (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a configured
+  rule) is not judged. A deny still denies.
 - **grep is ugrep in a Claude Code shell**: there `grep` is a function that runs the ugrep inside
   Claude Code (`-G --ignore-files --hidden -I`, GNU grep for any `-z`/`-Z`/`--null`/`--config`
   option). Every grep option the policy reads was probed against it

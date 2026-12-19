@@ -252,3 +252,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0207: RV-209: Rust locked setup is verified against real Cargo](cir/0207-rv-209-rust-locked-setup-is-verified-against-real-cargo.md)
 - [CIR-0208: RV-253: changelog accept names the old record entry to delete](cir/0208-rv-253-changelog-accept-names-the-old-record-entry-to-delete.md)
 - [CIR-0209: RV-279: worker approve reads a git commit -m message as text](cir/0209-rv-279-worker-approve-reads-a-git-commit-m-message-as-text.md)
+- [CIR-0210: RV-273: a malformed heading of a tagged release is reported without a record entry](cir/0210-rv-273-a-malformed-heading-of-a-tagged-release-is-reported-without-a-record-entry.md)

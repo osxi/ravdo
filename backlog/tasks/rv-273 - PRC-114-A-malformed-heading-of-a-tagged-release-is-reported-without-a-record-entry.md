@@ -3,11 +3,11 @@ id: RV-273
 title: >-
   [PRC-114] A malformed heading of a tagged release is reported without a record
   entry
-status: In Progress
+status: Done
 assignee:
   - '@rv273'
 created_date: '2026-11-29 21:28'
-updated_date: '2026-12-19 22:45'
+updated_date: '2026-12-19 23:08'
 labels:
   - P3
   - size-S
@@ -26,16 +26,16 @@ Follow-up from RV-252.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 with a tagged `## 0.2.0` under `## Unreleased` changed to `##0.2.0` and no record entry, check fails and names the line
+- [x] #1 with a tagged `## 0.2.0` under `## Unreleased` changed to `##0.2.0` and no record entry, check fails and names the line
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +45,9 @@ Approved by the human 2026-12-12 (interactive) as batch 10, wave 4, changelog la
 
 Launched rv273: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The changelog guard names a tagged release heading missing its space (##0.2.0) with no record entry. CIR-0210. No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

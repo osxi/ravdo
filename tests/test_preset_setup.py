@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tomllib
 import unittest
+import zipfile
 
 import support
 from test_install import InstallTestCase
@@ -230,6 +231,100 @@ class PythonSetupTest(SetupCase):
         subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
         self.box.env["PATH"] = f"{venv / 'bin'}:{self.box.env['PATH']}"
         self.setup_output(target)
+
+    def pyproject_only(self, name, manifest):
+        target = self.project(name, "--preset", "python", files={"pyproject.toml": manifest})
+        self.box.env["PYTHON_TOOL_DRY"] = "1"
+        return target
+
+    def test_pyproject_dev_group_and_dev_extra_are_installed_with_the_runtime_dependencies(self):
+        manifest = """\
+[project]
+name = "demo"
+version = "0.1.0"
+dependencies = ["runtime"]
+[project.optional-dependencies]
+dev = ["Demo[docs]", "extra"]
+docs = ["pages"]
+[dependency-groups]
+dev = ["group", {include-group = "Lint.Tools"}]
+lint-tools = ["linter>=1; python_version >= '3'"]
+unused = ["other"]
+"""
+        target = self.pyproject_only("declared", manifest)
+        self.assertEqual(
+            self.setup_output(target, "--quiet"),
+            "python3 -m pip --require-virtualenv install runtime pages extra group "
+            "linter>=1; python_version >= '3' --quiet",
+        )
+
+    def test_pyproject_without_dev_dependencies_is_skipped(self):
+        for name, manifest in (
+            ("none", '[project]\nname = "demo"\ndependencies = ["runtime"]\n'),
+            ("others", '[dependency-groups]\ndocs = ["pages"]\n'),
+            ("empty", "[dependency-groups]\ndev = []\n"),
+        ):
+            with self.subTest(name):
+                done = self.box.ravdo(self.pyproject_only(name, manifest), "setup")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertIn("setup skipped", done.stderr)
+
+    def test_requirements_dev_outranks_pyproject(self):
+        target = self.pyproject_only("both", '[dependency-groups]\ndev = ["group"]\n')
+        (target / "requirements-dev.txt").write_text(NOTHING)
+        self.assertEqual(self.setup_output(target), f"python3 {PIP_INSTALL}")
+
+    def test_dependencies_pip_would_resolve_wrongly_fail_clearly(self):
+        for name, manifest, message in (
+            (
+                "source",
+                '[dependency-groups]\ndev = ["local-tool"]\n'
+                '[tool.uv.sources]\nlocal_tool = { path = "tool" }\n',
+                "local_tool",
+            ),
+            ("missing", '[dependency-groups]\ndev = [{include-group = "gone"}]\n', "gone"),
+            ("cycle", '[dependency-groups]\ndev = [{include-group = "dev"}]\n', "includes itself"),
+        ):
+            with self.subTest(name):
+                done = self.box.ravdo(self.pyproject_only(name, manifest), "setup")
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn(message, done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
+
+    def wheel(self, folder, name):
+        """A synthetic empty wheel, so a real pip installs without a network."""
+        info = f"{name}-1.0.dist-info"
+        with zipfile.ZipFile(folder / f"{name}-1.0-py3-none-any.whl", "w") as out:
+            out.writestr(f"{info}/METADATA", f"Metadata-Version: 2.1\nName: {name}\nVersion: 1.0\n")
+            out.writestr(f"{info}/WHEEL", "Wheel-Version: 1.0\nTag: py3-none-any\n")
+            out.writestr(f"{info}/RECORD", "")
+
+    @support.slow
+    @unittest.skipUnless(importlib.util.find_spec("ensurepip"), "venv cannot install pip")
+    def test_real_pip_installs_pyproject_dev_dependencies_in_a_virtual_environment(self):
+        manifest = (
+            '[project.optional-dependencies]\ndev = ["fromextra"]\n'
+            '[dependency-groups]\ndev = ["fromgroup"]\n'
+        )
+        target = self.project("real", "--preset", "python", files={"pyproject.toml": manifest})
+        wheels = self.box.base / "wheels"
+        wheels.mkdir()
+        for name in ("fromextra", "fromgroup"):
+            self.wheel(wheels, name)
+        venv = self.box.base / "venv-env"
+        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+        self.box.env.update(
+            PATH=f"{venv / 'bin'}:{self.box.env['PATH']}",
+            PIP_NO_INDEX="1",
+            PIP_FIND_LINKS=str(wheels),
+        )
+        self.setup_output(target)
+        listed = subprocess.run(
+            [venv / "bin" / "python", "-m", "pip", "freeze"], capture_output=True, text=True
+        ).stdout
+        self.assertIn("fromextra==1.0", listed)
+        self.assertIn("fromgroup==1.0", listed)
 
 
 class NodeSetupTest(SetupCase):

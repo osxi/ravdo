@@ -1998,6 +1998,113 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(verdict("git rebase main", cfg)["verdict"], "allow")  # not judged
         self.assertEqual(verdict("ls -f", cfg)["verdict"], "allow")
 
+    def test_a_git_commit_that_opens_the_editor_escalates(self):
+        # RV-285. In a scratch repository each of these with a stub editor started it, or is
+        # looser than git, which rejects the line or reads a form the policy does not take.
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["git"]}}})
+        for command in (
+            "git commit",
+            "git commit -a",
+            "git commit -q -s",
+            "git commit -i x",
+            "git commit x",
+            "git commit --allow-empty",
+            "git commit --allow-empty-message",
+            "git commit --author='b <b>'",
+            "git commit -uno",
+            "git commit --squash=HEAD",
+            "git commit --squash HEAD",
+            "git commit -m x --no-message",
+            "git commit -m x --no-mes",
+            "git commit -F notes.txt --no-file",
+            "git commit -C HEAD --no-reuse-message",
+            "git commit --fixup=HEAD --no-fixup",
+            "git commit --short --no-short",
+            "git commit --dry-run --no-dry-run",
+            "git commit --porcelain --no-porcelain",
+            "git commit --long --no-long",
+            "git commit -z --no-null",
+            "git commit --null --no-null",
+            "git commit -- -m x",  # a path after `--`
+            "git commit --end-of-options -m x",
+            "git commit --author -m",  # the value of `--author`
+            "git commit --date -mx",
+            "git commit --cleanup -F",
+            "git commit --pathspec-from-file -C",
+            "git commit --squash -mx",
+            "git commit --author --no-edit",
+            "git commit -m -- --no-message",  # `--` is the message, so the last word cancels
+            "git commit --message -- --no-message",
+            "git commit --mes=x",  # git takes it; the policy wants the full name
+            "git commit -ah",
+            "env git commit",
+            "RAVDO_JOBS=1 git commit -a",
+            "git commit 2>/dev/null",
+            "git commit -a | git status",
+            "git add x && git commit",
+        ):
+            for rules in (None, cfg):
+                with self.subTest(command=command, rules=rules):
+                    out = verdict(command, rules)
+                    self.assertEqual(out["verdict"], "escalate")
+                    self.assertIn("opens the editor", out["reason"])
+
+    def test_a_git_commit_that_starts_no_editor_stays_allowed(self):
+        for command in (
+            "git commit -m x",
+            "git commit -mx",
+            "git commit -am x",
+            "git commit -qm x",
+            "git commit --message=x",
+            "git commit --message x",
+            "git commit -F notes.txt",
+            "git commit -Fnotes.txt",
+            "git commit --file=notes.txt",
+            "git commit --file notes.txt",
+            "git commit -C HEAD",
+            "git commit -CHEAD",
+            "git commit --reuse-message=HEAD",
+            "git commit --reuse-message HEAD",
+            "git commit --fixup=HEAD",
+            "git commit --fixup HEAD~1",
+            "git commit --squash=HEAD -m x",
+            "git commit --no-edit",
+            "git commit -a --no-edit",
+            "git commit --dry-run",
+            "git commit --short",
+            "git commit --porcelain",
+            "git commit --long",
+            "git commit -z",
+            "git commit -az",
+            "git commit --null",
+            "git commit -h",
+            "git commit --help",
+            "git commit -u -mx",
+            "git commit --author 'b <b>' -m x",
+            "git commit --date=2026-01-01 -m x",
+            "git commit -m x -- notes.txt",
+            "git commit -m -- -a",
+            "git commit --no-status --no-signoff --no-post-rewrite -m x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_the_editor_rule_changes_no_other_verdict_or_reason(self):
+        for command, want, part in (
+            ("git commit --amend", "escalate", "`--amend`"),
+            ("git commit -e", "escalate", "`-e`"),
+            ("VISUAL=./x git commit", "escalate", "variable VISUAL "),
+            ("git commit >*", "escalate", "redirect target"),
+            ("git commit; git push", "deny", "deny rule"),
+            ("git commit -a ../x", "deny", "outside"),
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], want)
+                self.assertIn(part, out["reason"])
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["ls"]}}})
+        self.assertEqual(verdict("git commit", cfg)["reason"], "no allow rule matches")
+
     def test_a_variable_the_policy_does_not_trust_escalates(self):
         # (line, the variable the reason names). In a scratch repository the `VISUAL`,
         # `XDG_CONFIG_HOME`, `RAVDO_BACKLOG_CLI`, `RAVDO_ROOT` and `PYTHONUSERBASE` forms ran a

@@ -256,6 +256,16 @@ GIT_SHORT = {
 # A `git commit` word whose `-m` takes the rest of it as the message: only letters without a value
 # come before the `m`.
 COMMIT_MESSAGE = re.compile(rf"-[{GIT_SHORT['commit'][1]}]*m")
+# `git commit` starts the editor unless these long options, or the short letters `mFC`, give it a
+# message; `--no-edit`, the dry-run forms and the help start none either.
+COMMIT_SOURCES = {"--message", "--file", "--reuse-message", "--fixup"}
+COMMIT_NO_EDITOR = {"--no-edit", "--dry-run", "--short", "--porcelain", "--long", "--null"}
+COMMIT_NO_EDITOR |= {"--help"}
+# What a `--no-` form, or a start of one, can take back (`-z --no-null` is no dry run).
+COMMIT_CANCELS = ("message", "file", "reuse-message", "fixup", "dry-run", "short", "porcelain")
+COMMIT_CANCELS += ("long", "null")
+# The other options whose value can be the next word, which is then no option.
+COMMIT_VALUED = ("author", "date", "cleanup", "pathspec-from-file", "squash")
 # A `log` or `show` format that makes git run gpg to check a signature (`%G?`, `%GS`).
 GIT_SIGNATURE = re.compile(r"%[-+ ]?G")
 DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash expand it
@@ -658,6 +668,42 @@ def git_risk(words: list[Word]) -> str:
     return ""
 
 
+def editor_risk(words: list[Word]) -> str:
+    """'' unless `words` are a `git commit` that can start the editor.
+
+    Stricter than git about what stops it, unlike `git_risk()`: a long name counts only in full,
+    nothing after `--` counts, nor does the value of another option, and any `--no-` form that
+    can take a source back escalates wherever it stands.
+    """
+    if words[:2] != ["git", "commit"]:
+        return ""
+    reason = "`git commit` without a message (`-m`, `-F`) or `--no-edit` opens the editor"
+    quiet, value = False, False
+    for word in words[2:]:
+        if value:
+            value = False
+        elif word in ("--", "--end-of-options"):
+            break
+        elif word.startswith("--"):
+            name, equals, _ = word[2:].partition("=")
+            if name.startswith("no-") and any(c.startswith(name[3:]) for c in COMMIT_CANCELS):
+                return reason
+            source = f"--{name}" in COMMIT_SOURCES
+            quiet = quiet or source or word in COMMIT_NO_EDITOR
+            value = not equals and (source or any(v.startswith(name) for v in COMMIT_VALUED))
+        elif word == "-h":
+            quiet = True
+        elif word.startswith("-"):
+            for end, letter in enumerate(word[1:], 2):
+                if letter in "mFC":  # the rest of the word, or the next one, is its value
+                    quiet, value = True, end == len(word)
+                    break
+                quiet = quiet or letter == "z"  # implies a dry run
+                if letter not in GIT_SHORT["commit"][1]:
+                    break
+    return "" if quiet else reason
+
+
 def changelog_risk(words: list[Word]) -> str:
     """'' unless this is a `ravdo changelog` command, or a glob can make it one: its `accept`
     pins a released section as it stands, which takes a review (RV-241)."""
@@ -868,9 +914,9 @@ def env_risk(word: Word, prefixed: bool) -> str:
 def judge(
     settings_: dict, tokens: list[Word], worktree: str, untrusted: list[str]
 ) -> tuple[str, str, str]:
-    """(verdict, rule, reason) for one simple command. For each variable it sets, and for its
-    output redirects, adds to `untrusted` why a line that is otherwise allowed must escalate
-    ('' for none)."""
+    """(verdict, rule, reason) for one simple command. For each variable it sets, for its
+    output redirects and for an editor it starts, adds to `untrusted` why a line that is
+    otherwise allowed must escalate ('' for none)."""
     words, paths, written, reread, redirect = [], [], [], [], ""
     for token in tokens:
         if redirect:
@@ -937,6 +983,7 @@ def judge(
     risk = risk or git_risk(words)
     if risk:
         return "escalate", "", risk
+    untrusted.append(editor_risk(words))  # like the variables, it keeps every earlier reason
     for rule in settings_["allow"]:
         if matches(rule, words):
             return "allow", rule, f"matches allow rule `{rule}`"

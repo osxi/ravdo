@@ -38,6 +38,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0019: Godot lint pins gdtoolkit 4.5.0 behind PATH](cdr/0019-godot-lint-pins-gdtoolkit-4-5-0-behind-path.md) (accepted)
 - [CDR-0020: GdUnit4 is fetched by commit only by godot-tool setup](cdr/0020-gdunit4-is-fetched-by-commit-only-by-godot-tool-setup.md) (accepted)
 - [CDR-0021: Skipping git commit hooks is a risky effect](cdr/0021-skipping-git-commit-hooks-is-a-risky-effect.md) (accepted)
+- [CDR-0022: A git commit -m value is message text for the attached-path rule](cdr/0022-a-git-commit-m-value-is-message-text-for-the-attached-path-rule.md) (accepted)
 
 
 ## Change implementation records
@@ -248,3 +249,6 @@ when to write one: `docs/process/records.md`.
 - [CIR-0204: RV-291: Godot preset finds gdtoolkit and names a missing GdUnit4 addon](cir/0204-rv-291-godot-preset-finds-gdtoolkit-and-names-a-missing-gdunit4-addon.md)
 - [CIR-0205: RV-250: changelog accept refuses while a release heading is hidden](cir/0205-rv-250-changelog-accept-refuses-while-a-release-heading-is-hidden.md)
 - [CIR-0206: RV-284: worker approve escalates git commit hook skipping](cir/0206-rv-284-worker-approve-escalates-git-commit-hook-skipping.md)
+- [CIR-0207: RV-209: Rust locked setup is verified against real Cargo](cir/0207-rv-209-rust-locked-setup-is-verified-against-real-cargo.md)
+- [CIR-0208: RV-253: changelog accept names the old record entry to delete](cir/0208-rv-253-changelog-accept-names-the-old-record-entry-to-delete.md)
+- [CIR-0209: RV-279: worker approve reads a git commit -m message as text](cir/0209-rv-279-worker-approve-reads-a-git-commit-m-message-as-text.md)

@@ -1,0 +1,1 @@
+../../docs/records/cir/0208-rv-253-changelog-accept-names-the-old-record-entry-to-delete.md

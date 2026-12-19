@@ -3,10 +3,11 @@ id: RV-273
 title: >-
   [PRC-114] A malformed heading of a tagged release is reported without a record
   entry
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv273'
 created_date: '2026-11-29 21:28'
-updated_date: '2026-12-12 17:13'
+updated_date: '2026-12-19 22:45'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-252.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-12 (interactive) as batch 10, wave 4, changelog lane: codex gpt-6.1-sol medium.
+
+Launched rv273: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

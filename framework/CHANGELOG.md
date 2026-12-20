@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: the shipped Claude worker settings now also prompt for the short letters of
+  `git add` (`-f`, `-e`, `-i`, `-p`) and `git commit` (`-e`, `-c`, `-t`, `-p`, `-S`, `-v`, `-n`),
+  alone or after one flag letter (`git commit -ae -m x`, `git commit -n -m x`); `git add
+  src/a-f.py` does not prompt. Clusters with two or more leading flag letters and `git status -v`
+  stay unlisted. No `>&` rule is needed (Claude Code holds it). No ravdo.toml key changed.
 - Docs: `worker-approvals.md` records a live probe of a quoted `>&` target (`git log >&'$''(echo ran)'`):
   the shipped Claude settings hold it, the shipped Codex rules let it run unprompted in a
   `workspace-write` sandbox. No behavior or ravdo.toml key changed.

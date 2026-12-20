@@ -1161,6 +1161,21 @@ class ClaudeSettingsGitTest(unittest.TestCase):
         "git diff --ext-diff",
         "git log --textconv",
         "git show --textconv x",
+        "git commit -ae -m x",
+        "git commit -e -m x",
+        "git commit -m x -n",
+        "git commit -n -m x",
+        "git commit -an -m x",
+        "git commit -am x -p",
+        "git commit -S -m x",
+        "git commit -ac HEAD",
+        "git add -f x",
+        "git add x -f",
+        "git add -Af x",
+        "git add -fv x",
+        "git add -e",
+        "git add -p",
+        "git add -i",
     )
 
     def setUp(self):
@@ -1193,8 +1208,21 @@ class ClaudeSettingsGitTest(unittest.TestCase):
             "git log --oneline -5",
             "git log -p",
             "git show HEAD",
+            "git add src/a-f.py",
+            "git add src/a-e.py src/b-p.py",
+            "git add -n x",
+            "git add -nv x",
+            "git commit -am x",
+            "git commit -mfix",
+            "git commit -m x --no-edit",
+            "git commit -qm x",
         ):
             self.assertFalse(self.asks(command), command)
+
+    def test_no_ask_rule_for_a_redirect_target(self):
+        # RV-299: Claude Code itself holds a `>&` target with a `$`.
+        for rule in self.perms["ask"]:
+            self.assertNotIn(">&", rule)
 
     def test_every_listed_line_also_escalates_under_the_approve_policy(self):
         cfg = config.Config(Path("/x"), {})

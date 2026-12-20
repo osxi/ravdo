@@ -3,7 +3,8 @@
 #   setup   uv sync --locked with uv.lock and uv (a stale lockfile fails and stays unchanged),
 #           else pip install -r requirements-dev.txt into the active virtual environment (pip
 #           refuses outside one), with a note when that leaves a uv.lock unused (no uv); with
-#           neither file, a note and exit 0. In a uv workspace member without a uv.lock of its
+#           neither file, pip installs the dev extra and dev dependency group of pyproject.toml
+#           with the runtime dependencies (see dev_deps.py); with none, a note and exit 0. In a uv workspace member without a uv.lock of its
 #           own, the workspace root's lockfile counts (needs uv and a pyproject.toml; likewise
 #           for the commands below)
 #   test    pytest when the project configures it, else python -m unittest discover
@@ -107,6 +108,12 @@ setup)
 		go "$py" -m pip --require-virtualenv install -r requirements-dev.txt "$@"
 	fi
 	[ ! -f uv.lock ] || { echo "python-tool: uv.lock found but uv is not on PATH; install uv" >&2; exit 2; }
+	if [ -f pyproject.toml ] && grep -qE 'optional-dependencies|dependency-groups' pyproject.toml &&
+		grep -qiE "^[[:space:]]*[\"']?dev[\"']?[[:space:]]*=" pyproject.toml; then
+		rc=0
+		"$py" "${0%/*}/dev_deps.py" "$py" "$@" || rc=$?
+		[ "$rc" = 100 ] || exit "$rc"
+	fi
 	echo "python-tool: no uv.lock or requirements-dev.txt; setup skipped" >&2
 	;;
 test)

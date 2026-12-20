@@ -10,6 +10,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   changed.
 - Check: a tagged release heading changed to `##<version>` without its space now fails and names
   the line even without an acceptance-record entry. No ravdo.toml key changed.
+- Presets: in the `python` preset, `setup` in a project with neither `uv.lock` nor
+  `requirements-dev.txt` now installs the `dev` extra and `dev` dependency group of
+  `pyproject.toml`, with the runtime dependencies, into the active virtual environment (pip
+  refuses outside one). The project itself is not installed. No ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, `git commit --no-verify` and `-n`
   (also abbreviated or in a cluster, such as `-an`), which skip the `pre-commit` and `commit-msg`
   hooks. The shipped Claude worker settings now prompt for `--no-verify`; the short `-n` and the

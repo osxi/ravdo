@@ -1,10 +1,11 @@
 ---
 id: RV-294
 title: '[PRE-037] A vendored GdUnit4 does not fail the privacy scan'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv294'
 created_date: '2026-12-13 23:39'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-20 22:44'
 labels:
   - P2
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-126.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 1, Godot/tests lane: claude sonnet medium. No network: use a synthetic vendored fixture.
+
+Launched rv294: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -948,6 +948,38 @@ def env_risk(word: Word, prefixed: bool) -> str:
     return ""
 
 
+# The long `git commit` options known to take no value, so that the word after one is not theirs.
+COMMIT_FLAGS = COMMIT_NO_EDITOR | {"--all", "--quiet", "--signoff", "--allow-empty"}
+
+
+def commit_messages(words: list[Word]) -> set[int]:
+    """Indexes of the words that are the separate message of a `git commit -m` (`-m "/api"`).
+
+    Only options that are known to take no value may come before the `-m`, so an earlier option
+    cannot take that word, nor the `-m` itself, as its value (`-F -m /x`, `--author -m /x`).
+    The scan stops at `--`, at any other option and at a message that is not plain text: a glob or
+    a word that starts with `-` may be more than one word, or an option.
+    """
+    found, n = set(), 2
+    while n < len(words):
+        word = words[n]
+        if word == "--" or (word.startswith("--") and word not in COMMIT_FLAGS):
+            break
+        if word.startswith("-") and not word.startswith("--") and word != "-":
+            rest = word[1:].lstrip(GIT_SHORT["commit"][1])  # the flags without a value
+            if rest == "m" and n + 1 < len(words):  # the next word is the message
+                n += 1
+                message = words[n]
+                plain = not (message.startswith("-") or message.globs or message.zsh_glob)
+                if not plain or message.option or message.option_path:
+                    break
+                found.add(n)
+            elif rest and not rest.startswith("m"):  # may take the next word as its value
+                break
+        n += 1
+    return found
+
+
 def judge(
     settings_: dict, tokens: list[Word], worktree: str, untrusted: list[str]
 ) -> tuple[str, str, str]:
@@ -995,7 +1027,8 @@ def judge(
     skipped = grep_patterns(words) if words[0] == "grep" else set()
     if tokens[0] != "grep":  # behind a prefix (`'X=1' grep`) bash may not run grep
         skipped = {n for n in skipped if not EXPANDS.search(words[n])}
-    arguments = [word for n, word in enumerate(words) if n and n not in skipped]
+    message = commit_messages(words) if words[:2] == ["git", "commit"] else set()
+    arguments = [word for n, word in enumerate(words) if n and n not in skipped | message]
     for value in [*env, *arguments, *paths]:
         why = outside(value, worktree)
         if why:

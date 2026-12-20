@@ -142,8 +142,13 @@ Defaults, in `approvals.py`:
   `grep -e` pattern that the policy reads as a pattern (above), a `sed -e` script and a
   `git commit` message attached to `-m` are not affected: only the letters without a value (`q`,
   `s`, `a`, `i`, `o`, `z`, `h`) may come before that `m`, so `-madd/remove` and `-am/x` stay
-  allowed, while `-F/etc/x`, `-um/x` and `-tm/x` do not. The check is looser than the commands: a
-  `/` after letters or digits reads as an absolute path, so `grep -fsub/patterns` and
+  allowed, while `-F/etc/x`, `-um/x` and `-tm/x` do not. The message in the next word (`-m "/api
+  returns 404"`, `-am /x`) is text too, and the outside-worktree rule does not read it as a path.
+  That holds only while every option before the `-m` is a letter without a value or a long option
+  known to take none (`--all`, `--quiet`, `--signoff`, `--allow-empty`, `--no-edit`, the dry-run
+  forms): `-F -m /x` and `--author -m /x` keep the `/x` a path, and a message that starts with `-`
+  or holds a glob is judged as before. `--message /x` is not covered. The check is looser than the
+  commands: a `/` after letters or digits reads as an absolute path, so `grep -fsub/patterns` and
   `git log -S/api` need `--once`. A relative value can be a separate word instead
   (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a configured
   rule) is not judged. A deny still denies.

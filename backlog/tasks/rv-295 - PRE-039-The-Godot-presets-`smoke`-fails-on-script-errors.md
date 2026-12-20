@@ -1,10 +1,11 @@
 ---
 id: RV-295
 title: '[PRE-039] The Godot preset''s `smoke` fails on script errors'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv295'
 created_date: '2026-12-13 23:39'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-20 23:24'
 labels:
   - P2
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-126.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 2, Godot/tests lane: claude sonnet medium. Real Godot 4.7.2 is installed.
+
+Launched rv295: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

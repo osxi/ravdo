@@ -622,6 +622,43 @@ def reread_risk(targets: list[Word]) -> str:
     return ""
 
 
+def substitutions(text: str) -> list[str]:
+    """The text inside each `$(...)` and pair of backticks in `text`, nested ones included.
+
+    Looser than bash: a `)` or backtick that bash would read as quoted still ends one, and an
+    unclosed one runs to the end. It is read as shell text again, so the policy judges it alone.
+    """
+    found = text.split("`")[1::2]
+    for start in (m.end() for m in re.finditer(r"\$\(", text)):
+        depth, end = 1, start
+        while end < len(text) and depth:
+            depth += {"(": 1, ")": -1}.get(text[end], 0)
+            end += 1
+        found.append(text[start : end - 1 if depth == 0 else end])
+    return found
+
+
+def substitution_risk(settings_: dict, targets: list[Word], worktree: str) -> tuple[str, str]:
+    """(rule, why) when a target of `>&` hides a command substitution that the policy denies,
+    else ('', '').
+
+    The target is the word as the first reading left it, so `'$''(git push)'` is `$(git push)`
+    here, which `split()` never saw in the line. bash expands it a second time and runs what it
+    holds. Each such command is judged like a line of its own, but only a deny counts: one the
+    policy cannot read, or does not deny, stays with `reread_risk()`, which escalates it.
+    """
+    for word in targets:
+        for body in substitutions(word):
+            for segment in filter(None, split(body) or []):
+                verdict, rule, why = judge(settings_, segment, worktree, [])
+                if verdict == "deny":
+                    return rule, (
+                        f"the `>&` target `{word}` hides a command substitution that bash expands "
+                        f"a second time and runs, and it {why}"
+                    )
+    return "", ""
+
+
 def git_option(command: str, word: str, after: str) -> str | None:
     """What the word `word` of `git <command>`, followed by `after`, can do as an option; '' for
     nothing the policy knows of, None for a short option it does not know."""
@@ -933,6 +970,9 @@ def judge(
             words.append(token)
     if redirect:
         return "escalate", "", "a redirect has no target"
+    rule, hidden = substitution_risk(settings_, reread, worktree)
+    if hidden:  # a denied command: whatever else the line holds, an allow never softens it
+        return "deny", rule, hidden
     prefixed = words[:1] == ["env"]
     if prefixed:
         words = words[1:]

@@ -3,10 +3,11 @@ id: RV-299
 title: >-
   [PRC-132] Check whether worker settings run a quoted `>&` target without a
   prompt
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv299'
 created_date: '2026-12-16 18:03'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-20 22:44'
 labels:
   - P1
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-292.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 1, settings lane: claude sonnet high. Spike: live-check with claude -p in a detached git worktree of ravdo under ~/.herdr/worktrees/ravdo (no standalone scratch repo; never answer a folder-trust dialog). Findings may reshape RV-288/RV-306.
+
+Launched rv299: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

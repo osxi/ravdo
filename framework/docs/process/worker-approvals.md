@@ -308,6 +308,15 @@ Defaults, in `approvals.py`:
   nor the descriptor, although bash 5.2 expands twice only for `>&` and `1>&`, not `2>&`, `<&`,
   `&>` or `>`. Deny rules do not read inside the target, so `>&'$''(git push)'` escalates rather
   than denies: read it before answering `--once`. A deny still denies, and no line is newly denied.
+  Live probe (RV-299, 2026-12-20, Claude Code 2.1.353, Codex 0.177.3, bash 5.2): with the shipped
+  Claude settings, `git log >&'$''(echo ran)'` (also `1>&`, and the backslash form) is held and
+  never runs, under `--permission-mode default` and `acceptEdits`, because Claude Code refuses a
+  redirect target with a `$`; no `ask` rule is needed. With the shipped Codex rules in a
+  `workspace-write` sandbox (`on-request`) the same line runs unprompted and `echo ran` executes:
+  no rule matched (there is no `git log` rule, and a redirect seems to keep Codex from splitting
+  the script, inferred). So a forbidden command inside the target also runs there
+  (`git log >&'$''(git merge --help; echo x)'`, bounded by the sandbox): `worker approve` never
+  sees it (RV-300).
 - **escalate, built in**: a line that would otherwise be allowed but holds a `$` form that zsh
   expands or drops and bash keeps as text, because a worker's commands are not known to run in
   bash:

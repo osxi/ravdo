@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Docs: `worker-approvals.md` records a live probe of a quoted `>&` target (`git log >&'$''(echo ran)'`):
+  the shipped Claude settings hold it, the shipped Codex rules let it run unprompted in a
+  `workspace-write` sandbox. No behavior or ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, a `git commit` that can open the
   editor: one with no message (`-m`, `-F`, `-C`, `--message`, `--file`, `--reuse-message`,
   `--fixup`) and no `--no-edit`, dry run or help, such as `git commit` or `git commit -a`. The

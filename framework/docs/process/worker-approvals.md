@@ -185,9 +185,13 @@ Defaults, in `approvals.py`:
   conversion program by default). This rule sees only lines a worker prompts
   for. The shipped Claude worker settings allow these git commands but list the long options above
   (and their short prefixes, as `--am`) under `ask`, which beats `allow`, so
-  `git commit -m x --amend` prompts. Not listed, so such a line may run unprompted: a short letter
-  or cluster (`-e`, `-ae`, `-f`, `-p`, `-n`), an option whose name the shell builds (`--a""mend`,
-  `$=''--amend`), a `%G` format and `--submodule=diff`.
+  `git commit -m x --amend` prompts. The short letters of `add` and `commit` prompt too, as the
+  first word after the command or a later one, alone or after at most one flag letter (`-e`, `-n`,
+  `-ae`, `-an`, `-Af`), so `git commit -ae -m x` and `git add -f x` prompt while `git add src/a-f.py`
+  does not; a word with the letter after a space and dash inside a message (`-m "a -e b"`) prompts
+  too. Not listed, so such a line may run unprompted: a cluster with two or more flag letters before
+  the risky one (`-aie`), the short letters of `status` (`-v`), an option whose name the shell
+  builds (`--a""mend`, `$=''--amend`), a `%G` format and `--submodule=diff`.
   A worker launched before this change keeps its old settings. The Codex rules allow `git add`
   and `git commit`, forbidding only a line that starts `git commit --amend`, so other such lines,
   `git commit --no-verify` among them, may run unprompted there. A deny still denies, and no line

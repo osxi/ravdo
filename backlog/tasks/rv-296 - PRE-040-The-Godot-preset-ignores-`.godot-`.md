@@ -4,6 +4,7 @@ title: '[PRE-040] The Godot preset ignores `.godot/`'
 status: To Do
 assignee: []
 created_date: '2026-12-13 23:39'
+updated_date: '2026-12-20 22:43'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-126.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-20 (interactive) as batch 11, wave 3, Godot/tests lane: codex gpt-6.1-sol medium. Skip the Codex update prompt (Esc), never update.
+<!-- SECTION:NOTES:END -->

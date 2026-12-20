@@ -4,6 +4,7 @@ title: '[PRC-089] Worker approve reads a bash comment as bash does'
 status: To Do
 assignee: []
 created_date: '2026-11-29 00:30'
+updated_date: '2026-12-20 22:43'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-230.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-20 (interactive) as batch 11, wave 4, approvals lane: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
+<!-- SECTION:NOTES:END -->

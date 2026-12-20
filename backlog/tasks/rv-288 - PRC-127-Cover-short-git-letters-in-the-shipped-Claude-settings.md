@@ -4,7 +4,7 @@ title: '[PRC-127] Cover short git letters in the shipped Claude settings'
 status: To Do
 assignee: []
 created_date: '2026-12-05 18:46'
-updated_date: '2026-12-16 18:55'
+updated_date: '2026-12-20 22:43'
 labels:
   - P3
   - size-S
@@ -35,3 +35,9 @@ Follow-up from RV-283.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-20 (interactive) as batch 11, wave 2, settings lane: claude sonnet medium. Scope now includes -n (per RV-285 follow-up); read RV-299's result first.
+<!-- SECTION:NOTES:END -->

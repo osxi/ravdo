@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16 18:03'
+updated_date: '2026-12-20 22:43'
 labels:
   - P1
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-292.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-20 (interactive) as batch 11, wave 1, settings lane: claude sonnet high. Spike: live-check with claude -p in a detached git worktree of ravdo under ~/.herdr/worktrees/ravdo (no standalone scratch repo; never answer a folder-trust dialog). Findings may reshape RV-288/RV-306.
+<!-- SECTION:NOTES:END -->

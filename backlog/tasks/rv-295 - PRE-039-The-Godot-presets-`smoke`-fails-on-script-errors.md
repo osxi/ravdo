@@ -4,6 +4,7 @@ title: '[PRE-039] The Godot preset''s `smoke` fails on script errors'
 status: To Do
 assignee: []
 created_date: '2026-12-13 23:39'
+updated_date: '2026-12-20 22:43'
 labels:
   - P2
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-126.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human 2026-12-20 (interactive) as batch 11, wave 2, Godot/tests lane: claude sonnet medium. Real Godot 4.7.2 is installed.
+<!-- SECTION:NOTES:END -->

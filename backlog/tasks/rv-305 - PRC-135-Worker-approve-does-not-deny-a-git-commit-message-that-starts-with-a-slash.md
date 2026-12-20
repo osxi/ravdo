@@ -3,10 +3,11 @@ id: RV-305
 title: >-
   [PRC-135] Worker approve does not deny a git commit message that starts with a
   slash
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv305'
 created_date: '2026-12-19 22:55'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-20 23:23'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-279.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 2, approvals lane: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
+
+Launched rv305: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

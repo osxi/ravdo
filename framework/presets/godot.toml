@@ -23,6 +23,10 @@ run = "sh .ravdo/presets/godot/godot-tool run"
 shot = "sh .ravdo/presets/godot/godot-tool shot"
 smoke = "sh .ravdo/presets/godot/godot-tool smoke"
 
+[privacy]
+# The vendored GdUnit4 carries its authors' addresses and paths; it is third-party code (RV-294).
+skip_prefixes = ["addons/gdUnit4/"]
+
 [gates]
 debt_label = "playtest-debt"
 

@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a `git commit` that can open the
+  editor: one with no message (`-m`, `-F`, `-C`, `--message`, `--file`, `--reuse-message`,
+  `--fixup`) and no `--no-edit`, dry run or help, such as `git commit` or `git commit -a`. The
+  shipped worker settings are unchanged, so such a line may still run unprompted. No line is newly
+  denied. No ravdo.toml key changed.
 - Workers: `worker approve` now allows, instead of escalating, a `git commit` message attached to
   `-m` that holds a `/` (`git commit -madd/remove`, `-am/x`). Only flags without a value may come
   before the `m`; `git commit -F/etc/x` still escalates. No line is newly denied. No ravdo.toml key

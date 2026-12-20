@@ -180,9 +180,9 @@ Defaults, in `approvals.py`:
   `--output-indicator-new=x`, `--submodule=log`, `--fixup=HEAD`, `-C HEAD` and `--verify` stay
   allowed. So do options that only ask `log` to show or search a diff (`-p`, `-S`, `-G`), although
   they run a configured text conversion program, as plain `git diff` does.
-  Only typed options are judged: configuration, attributes and hooks can still run programs on an
-  allowed line (`git diff` runs a configured diff or text conversion program by default, and
-  `git commit` without a message opens the editor). This rule sees only lines a worker prompts
+  Only typed options are judged, besides the editor rule below: configuration, attributes and
+  hooks can still run programs on an allowed line (`git diff` runs a configured diff or text
+  conversion program by default). This rule sees only lines a worker prompts
   for. The shipped Claude worker settings allow these git commands but list the long options above
   (and their short prefixes, as `--am`) under `ask`, which beats `allow`, so
   `git commit -m x --amend` prompts. Not listed, so such a line may run unprompted: a short letter
@@ -192,6 +192,19 @@ Defaults, in `approvals.py`:
   and `git commit`, forbidding only a line that starts `git commit --amend`, so other such lines,
   `git commit --no-verify` among them, may run unprompted there. A deny still denies, and no line
   is newly denied.
+- **escalate, built in**: a `git commit` that can open the editor, under any allow rule
+  (`git commit`, `-a`, `--squash=HEAD`, `-m x --no-message`, `-z --no-null`), also to conclude a
+  merge: it runs the configured editor, or `vi`, where a worker can hang. Allowed are the forms
+  that give a message or start no editor: `-m`, `-F`, `-C` (also attached, or after flags without
+  a value, as `-am x`), `--message`, `--file`, `--reuse-message`, `--fixup`, `--no-edit`,
+  `--dry-run`, `--short`, `--porcelain`, `--long`, `--null`, `-z`, `--help` and `-h`. The check is
+  stricter than git about them: a long name counts only in full (`--mes=x` escalates), nothing
+  after `--` counts, nor does the value of `--author`, `--date`, `--cleanup`,
+  `--pathspec-from-file` or `--squash`, and a `--no-` form that can take one back, or any start of
+  it (`--no-mes`), escalates wherever it stands. A line that was not allowed keeps its verdict and
+  reason. As above, only lines a worker prompts for are seen, and both the shipped Claude settings
+  and the Codex rules allow `git commit` without a message. (The one Claude Code shell checked had
+  `GIT_EDITOR=true`, so no editor opened there; the policy does not rely on that.)
 - **escalate, built in**: a line that would otherwise be allowed but sets a variable, or a value,
   that is not trusted, with or without `env` and under any allow rule. Trusted are only:
 

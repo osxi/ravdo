@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: the `godot` preset now sets `[privacy] skip_prefixes = ["addons/gdUnit4/"]`, so a
+  vendored GdUnit4 no longer fails the privacy scan on a new Godot project. An existing Godot
+  project adds that entry itself; upgrade rewrites no `ravdo.toml`. Changed key: `privacy.skip_prefixes`.
 - Workers: `worker approve` now escalates, instead of allowing, a `git commit` that can open the
   editor: one with no message (`-m`, `-F`, `-C`, `--message`, `--file`, `--reuse-message`,
   `--fixup`) and no `--no-edit`, dry run or help, such as `git commit` or `git commit -a`. The

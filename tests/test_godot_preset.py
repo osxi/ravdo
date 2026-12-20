@@ -31,7 +31,10 @@ class GodotPresetTest(InstallTestCase):
         shutil.copytree(support.REPO / "tests" / "fixtures" / "presets" / "godot", self.target)
         vendored = self.target / "addons" / "gdUnit4"
         vendored.mkdir(parents=True)
-        (vendored / "vendored.gd").write_text("extends Node\n")
+        # What a real GdUnit4 carries: an author address and a path in a comment (RV-294).
+        (vendored / "vendored.gd").write_text(
+            "extends Node\n# maintainer: dev" + "@vendor.test\n# see /home/" + "builder/src/x.gd\n"
+        )
         (vendored / "bin").mkdir()
         (vendored / "bin" / "GdUnitCmdTool.gd").write_text("extends SceneTree\n")
         self.done = self.install_ok(self.target, "--yes", "--allow-dirty")
@@ -49,6 +52,11 @@ class GodotPresetTest(InstallTestCase):
         self.assertEqual(self.data["gates"]["debt_label"], "playtest-debt")
         for name in ("format", "lint", "test", "shot", "smoke", "run"):
             self.assertTrue(self.data["commands"][name], name)
+
+    def test_a_vendored_gdunit4_does_not_fail_the_privacy_scan(self):
+        self.assertEqual(self.data["privacy"]["skip_prefixes"], ["addons/gdUnit4/"])
+        scan = self.box.ravdo(self.target, "scan")
+        self.assertEqual(scan.returncode, 0, scan.stdout + scan.stderr)
 
     def test_rules_reach_agents_md(self):
         agents = (self.target / "AGENTS.md").read_text()

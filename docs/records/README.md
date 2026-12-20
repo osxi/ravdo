@@ -258,3 +258,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0211: RV-172: Python setup installs a pyproject-only project's dev dependencies](cir/0211-rv-172-python-setup-installs-a-pyproject-only-project-s-dev-dependencies.md)
 - [CIR-0212: RV-285: worker approve escalates a git commit that opens the editor](cir/0212-rv-285-worker-approve-escalates-a-git-commit-that-opens-the-editor.md)
 - [CIR-0213: RV-299: a quoted >& target is held by Claude Code settings but runs under the Codex rules](cir/0213-rv-299-a-quoted-target-is-held-by-claude-code-settings-but-runs-under-the-codex-rules.md)
+- [CIR-0214: RV-300: worker approve denies a >& target that hides a denied command substitution](cir/0214-rv-300-worker-approve-denies-a-target-that-hides-a-denied-command-substitution.md)

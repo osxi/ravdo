@@ -39,6 +39,8 @@ when to write one: `docs/process/records.md`.
 - [CDR-0020: GdUnit4 is fetched by commit only by godot-tool setup](cdr/0020-gdunit4-is-fetched-by-commit-only-by-godot-tool-setup.md) (accepted)
 - [CDR-0021: Skipping git commit hooks is a risky effect](cdr/0021-skipping-git-commit-hooks-is-a-risky-effect.md) (accepted)
 - [CDR-0022: A git commit -m value is message text for the attached-path rule](cdr/0022-a-git-commit-m-value-is-message-text-for-the-attached-path-rule.md) (accepted)
+- [CDR-0023: Python setup expands pyproject dev dependencies itself for plain pip](cdr/0023-python-setup-expands-pyproject-dev-dependencies-itself-for-plain-pip.md) (accepted)
+- [CDR-0024: A git commit that can open the editor escalates](cdr/0024-a-git-commit-that-can-open-the-editor-escalates.md) (accepted)
 
 
 ## Change implementation records
@@ -253,3 +255,5 @@ when to write one: `docs/process/records.md`.
 - [CIR-0208: RV-253: changelog accept names the old record entry to delete](cir/0208-rv-253-changelog-accept-names-the-old-record-entry-to-delete.md)
 - [CIR-0209: RV-279: worker approve reads a git commit -m message as text](cir/0209-rv-279-worker-approve-reads-a-git-commit-m-message-as-text.md)
 - [CIR-0210: RV-273: a malformed heading of a tagged release is reported without a record entry](cir/0210-rv-273-a-malformed-heading-of-a-tagged-release-is-reported-without-a-record-entry.md)
+- [CIR-0211: RV-172: Python setup installs a pyproject-only project's dev dependencies](cir/0211-rv-172-python-setup-installs-a-pyproject-only-project-s-dev-dependencies.md)
+- [CIR-0212: RV-285: worker approve escalates a git commit that opens the editor](cir/0212-rv-285-worker-approve-escalates-a-git-commit-that-opens-the-editor.md)

@@ -31,11 +31,11 @@ Follow-up from RV-292.
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -47,3 +47,9 @@ Launched rv299: provider claude, model sonnet, effort high.
 
 Probe recorded in worker-approvals.md. Claude settings hold the line; Codex rules run it unprompted (follow-up spike PRC-137, P2). Docs-only, no behavior to reach.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Probe recorded (CIR-0213). Claude settings hold a quoted >& target; Codex rules run it unprompted. Follow-ups RV-310 (PRC-137), RV-311 (PRC-138).
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,11 +3,11 @@ id: RV-299
 title: >-
   [PRC-132] Check whether worker settings run a quoted `>&` target without a
   prompt
-status: In Progress
+status: Done
 assignee:
   - '@rv299'
 created_date: '2026-12-16 18:03'
-updated_date: '2026-12-20 22:44'
+updated_date: '2026-12-20 23:10'
 labels:
   - P1
   - size-S
@@ -26,7 +26,7 @@ Follow-up from RV-292.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a recorded probe shows, for the shipped Claude settings and Codex rules, whether `git log >&'$''(echo ran)'` runs unprompted
+- [x] #1 a recorded probe shows, for the shipped Claude settings and Codex rules, whether `git log >&'$''(echo ran)'` runs unprompted
 <!-- AC:END -->
 
 ## Definition of Done
@@ -44,4 +44,6 @@ Follow-up from RV-292.
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 1, settings lane: claude sonnet high. Spike: live-check with claude -p in a detached git worktree of ravdo under ~/.herdr/worktrees/ravdo (no standalone scratch repo; never answer a folder-trust dialog). Findings may reshape RV-288/RV-306.
 
 Launched rv299: provider claude, model sonnet, effort high.
+
+Probe recorded in worker-approvals.md. Claude settings hold the line; Codex rules run it unprompted (follow-up spike PRC-137, P2). Docs-only, no behavior to reach.
 <!-- SECTION:NOTES:END -->

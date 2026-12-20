@@ -306,8 +306,13 @@ Defaults, in `approvals.py`:
   the same both times, so the other rules judge it (`>&2`, `2>&1`, `>&-`, `>&out.txt`). The check
   is looser than bash: the text is not judged (`>&'out.txt'` escalates; write `>'out.txt' 2>&1`),
   nor the descriptor, although bash 5.2 expands twice only for `>&` and `1>&`, not `2>&`, `<&`,
-  `&>` or `>`. Deny rules do not read inside the target, so `>&'$''(git push)'` escalates rather
-  than denies: read it before answering `--once`. A deny still denies, and no line is newly denied.
+  `&>` or `>`. A `$(...)` or backtick pair inside such a target is read as a command line of its
+  own, and a deny rule or the outside-the-worktree rule that matches it denies the whole line
+  (RV-300): `>&'$''(git push)'` is denied, so `--once` is refused for it. The check is looser than
+  bash there too: any `$(` text counts, whatever the descriptor. One the policy does not deny stays
+  escalated (`>&'$''(echo ran)'`: read it before answering `--once`), as does one it cannot read
+  (nested `$(` or an unbalanced quote). A line with `$(` or backticks outside such a target is
+  never split here and escalates as above. A deny still denies.
   Live probe (RV-299, 2026-12-20, Claude Code 2.1.353, Codex 0.177.3, bash 5.2): with the shipped
   Claude settings, `git log >&'$''(echo ran)'` (also `1>&`, and the backslash form) is held and
   never runs, under `--permission-mode default` and `acceptEdits`, because Claude Code refuses a
@@ -316,7 +321,7 @@ Defaults, in `approvals.py`:
   no rule matched (there is no `git log` rule, and a redirect seems to keep Codex from splitting
   the script, inferred). So a forbidden command inside the target also runs there
   (`git log >&'$''(git merge --help; echo x)'`, bounded by the sandbox): `worker approve` never
-  sees it (RV-300).
+  sees it, because Codex never prompts (RV-310).
 - **escalate, built in**: a line that would otherwise be allowed but holds a `$` form that zsh
   expands or drops and bash keeps as text, because a worker's commands are not known to run in
   bash:

@@ -1149,7 +1149,7 @@ class PolicyTest(unittest.TestCase):
         # bash 5.2 takes `>&word` as `&>word` and expands the already unquoted word once more, so
         # what the line quoted or escaped runs or expands then (RV-292)
         for command in (
-            r"cat a >&\$\(git\ push\)",
+            r"cat a >&\$\(echo\ ran\)",
             "cat a >&'$''(echo ran)'",
             "cat a >&'$HOME/x'",
             "cat a >&'a?'",
@@ -2395,6 +2395,14 @@ class ApproveTest(Fixture):
         self.assertIn("Regenerate the generated tables", out)
         self.assertEqual(self.answers(), [])
 
+    def test_once_is_refused_for_a_gt_amp_target_that_hides_a_command_substitution(self):
+        (self.root / "pane.txt").write_text(real_pane("cat a >&'$''(git push)'"))
+        rc, out, err = self.approve("--once")
+        self.assertEqual(rc, 1)
+        self.assertIn("verdict: deny", out)
+        self.assertIn("denied by policy", err)
+        self.assertEqual(self.answers(), [])
+
     def test_a_named_redirect_exits_3_and_sends_nothing(self):
         (self.root / "pane.txt").write_text(real_pane("grep -e {v}>o -e /etc/passwd"))
         rc, out, _ = self.approve()
@@ -2804,6 +2812,65 @@ class WatchEventTest(Fixture):
         self.set_cfg({"allow": "oops"})
         self.show("claude-git-status.txt")
         self.assertEqual(self.watch(["blocked", "gone"])[0], "BLOCKED: needs approval")
+
+
+class RereadSubstitutionTest(unittest.TestCase):
+    """bash takes `>&word` as `&>word` and expands the word a second time, so a quoted `>&` target
+    can hold a command substitution that the line's first reading never showed."""
+
+    def test_a_gt_amp_target_with_a_split_quoted_substitution_is_denied(self):
+        for command in (
+            "cat a >&'$''(git push)'",
+            "cat a >&\"$\"'(git push)'",
+            "cat a 1>&'$''(git push)'",
+            "cat a >&'x$''(git push)'",
+            "cat a >&'$''(echo; git push)'",
+            "cat a >&'$''(g\"\"it push)'",  # the second reading drops the quotes again
+            "cat a >&'$''(cat /etc/passwd)'",
+            r"cat a >&\$\(git\ push\)",
+            "ls | cat a >&'$''(git push)'",
+            ">&'$''(git push)' cat a",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "deny", out)
+                self.assertIn("hides a command substitution", out["reason"])
+
+    def test_the_deny_names_the_rule_that_matches_the_hidden_command(self):
+        out = verdict("cat a >&'$''(git push)'")
+        self.assertEqual(out["rule"], "git push")
+        self.assertIn("matches deny rule `git push`", out["reason"])
+
+    def test_a_deny_beats_an_escalation_found_earlier_in_the_line(self):
+        for command in ("sed -e p >&'$''(git push)'", "python3 x >&'$''(git push)'"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny", command)
+
+    def test_a_configured_deny_rule_applies_to_the_hidden_command(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"deny": ["echo"]}}})
+        self.assertEqual(verdict("cat a >&'$''(echo ran)'", cfg)["verdict"], "deny")
+
+    def test_other_quoted_gt_amp_targets_still_escalate(self):
+        for command in (
+            "cat a >&'a b'",
+            "cat a >&'$HOME'",
+            'cat a >&"x"',
+            "cat a >&'$''(echo ran)'",  # no deny rule matches it: a human decides (RV-292)
+            "cat a >&'$''(echo ran; cat b)'",
+            "cat a >&'$''(echo $(git push))'",  # the policy cannot read it
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate", command)
+
+    def test_a_denied_substitution_in_a_target_that_is_not_reread_is_not_this_rule(self):
+        for command in ("cat a >'$''(git push)'", "cat a &>'$''(git push)'", "cat '$''(git push)'"):
+            with self.subTest(command=command):
+                self.assertNotIn("hides a command substitution", verdict(command)["reason"])
+
+    def test_a_substitution_in_a_target_that_is_not_reread_is_not_this_rule(self):
+        for command in ("cat a >'$''(git push)'", "cat a &>'$''(git push)'", "cat '$''(x)'"):
+            with self.subTest(command=command):
+                self.assertNotIn("command substitution", verdict(command)["reason"])
 
 
 class ProfileTest(unittest.TestCase):

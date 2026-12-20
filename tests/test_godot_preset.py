@@ -112,6 +112,25 @@ class GodotPresetTest(InstallTestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("exit 101", done.stderr)
 
+    def test_smoke_fails_when_godot_prints_a_script_error(self):
+        # Godot exits 0 after a parse error; only its output says so (RV-295).
+        noisy = self.box.base / "fakebin" / "godot"
+        noisy.write_text(
+            '#!/bin/sh\ncase "$*" in *--import*) exit 0 ;; esac\n'
+            'echo "SCRIPT ERROR: Parse Error: Expected closing \\")\\"."\n'
+            'echo "          at: GDScript::reload (res://main.gd:3)"\n'
+        )
+        done = self.box.ravdo(self.target, "smoke")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("SCRIPT ERROR", done.stdout + done.stderr)
+        self.assertIn("script error", done.stderr)
+
+    def test_smoke_keeps_a_failing_godot_exit_code(self):
+        failing = self.box.base / "fakebin" / "godot"
+        failing.write_text('#!/bin/sh\ncase "$*" in *--import*) exit 0 ;; esac\nexit 7\n')
+        done = self.box.ravdo(self.target, "smoke")
+        self.assertEqual(done.returncode, 7, done.stdout + done.stderr)
+
     def test_every_godot_command_imports_first_even_with_a_cache(self):
         (self.target / ".godot").mkdir()  # stale: a class_name script added since is not in it
         for command in ("test", "smoke", "shot", "run"):

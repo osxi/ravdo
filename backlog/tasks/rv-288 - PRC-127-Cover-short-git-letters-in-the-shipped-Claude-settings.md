@@ -1,10 +1,11 @@
 ---
 id: RV-288
 title: '[PRC-127] Cover short git letters in the shipped Claude settings'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv288'
 created_date: '2026-12-05 18:46'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-20 23:24'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-283.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 2, settings lane: claude sonnet medium. Scope now includes -n (per RV-285 follow-up); read RV-299's result first.
+
+Launched rv288: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -261,3 +261,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0214: RV-300: worker approve denies a >& target that hides a denied command substitution](cir/0214-rv-300-worker-approve-denies-a-target-that-hides-a-denied-command-substitution.md)
 - [CIR-0215: RV-294: the Godot preset skips the vendored GdUnit4 in the privacy scan](cir/0215-rv-294-the-godot-preset-skips-the-vendored-gdunit4-in-the-privacy-scan.md)
 - [CIR-0216: RV-288: shipped Claude worker settings ask before short git letters](cir/0216-rv-288-shipped-claude-worker-settings-ask-before-short-git-letters.md)
+- [CIR-0217: RV-295: the Godot preset's smoke fails on script errors](cir/0217-rv-295-the-godot-preset-s-smoke-fails-on-script-errors.md)

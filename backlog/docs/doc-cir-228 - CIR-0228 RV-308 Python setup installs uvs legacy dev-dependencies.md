@@ -1,0 +1,1 @@
+../../docs/records/cir/0228-rv-308-python-setup-installs-uv-s-legacy-dev-dependencies.md

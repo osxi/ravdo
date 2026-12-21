@@ -1,11 +1,11 @@
 ---
 id: RV-308
 title: '[PRE-044] Python setup reads uv''s legacy dev-dependencies'
-status: In Progress
+status: Done
 assignee:
   - '@rv308'
 created_date: '2026-12-20 22:40'
-updated_date: '2026-12-21 16:51'
+updated_date: '2026-12-21 17:20'
 labels:
   - P3
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-172.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 setup installs the entries of [tool.uv] dev-dependencies in a pyproject-only project
+- [x] #1 setup installs the entries of [tool.uv] dev-dependencies in a pyproject-only project
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -43,3 +43,9 @@ Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): presets lane W2
 
 Launched rv308: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0228 (docs/records/cir/0228-rv-308-python-setup-installs-uv-s-legacy-dev-dependencies.md). No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

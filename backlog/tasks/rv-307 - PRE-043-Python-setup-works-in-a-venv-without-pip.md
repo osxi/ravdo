@@ -5,11 +5,10 @@ status: Done
 assignee:
   - '@rv307'
 created_date: '2026-12-20 22:40'
-updated_date: '2026-12-21 16:50'
+updated_date: '2026-12-21 17:19'
 labels:
   - P3
   - size-S
-  - review-debt
 milestone: m-3
 dependencies: []
 priority: low

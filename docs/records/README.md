@@ -42,8 +42,8 @@ when to write one: `docs/process/records.md`.
 - [CDR-0023: Python setup expands pyproject dev dependencies itself for plain pip](cdr/0023-python-setup-expands-pyproject-dev-dependencies-itself-for-plain-pip.md) (accepted)
 - [CDR-0024: A git commit that can open the editor escalates](cdr/0024-a-git-commit-that-can-open-the-editor-escalates.md) (accepted)
 - [CDR-0025: A separate git commit -m value is message text for the outside-worktree rule](cdr/0025-a-separate-git-commit-m-value-is-message-text-for-the-outside-worktree-rule.md) (accepted)
-- [CDR-0026: Python setup installs with uv into a virtual environment that has no pip](cdr/0026-python-setup-installs-with-uv-into-a-virtual-environment-that-has-no-pip.md) (proposed; waiting on the human)
-- [CDR-0027: Keep the later-word git ask rules and accept over-prompting on lines Claude Code matches whole](cdr/0027-keep-the-later-word-git-ask-rules-and-accept-over-prompting-on-lines-claude-code-matches-whole.md) (proposed; waiting on the human)
+- [CDR-0026: Python setup installs with uv into a virtual environment that has no pip](cdr/0026-python-setup-installs-with-uv-into-a-virtual-environment-that-has-no-pip.md) (accepted)
+- [CDR-0027: Keep the later-word git ask rules and accept over-prompting on lines Claude Code matches whole](cdr/0027-keep-the-later-word-git-ask-rules-and-accept-over-prompting-on-lines-claude-code-matches-whole.md) (accepted)
 
 
 ## Change implementation records
@@ -275,3 +275,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0225: RV-307: Python setup works in a venv without pip](cir/0225-rv-307-python-setup-works-in-a-venv-without-pip.md)
 - [CIR-0226: RV-317: when later text makes the shipped Claude git ask rules prompt](cir/0226-rv-317-when-later-text-makes-the-shipped-claude-git-ask-rules-prompt.md)
 - [CIR-0227: RV-312: worker approve denies a denied command on a substitution line](cir/0227-rv-312-worker-approve-denies-a-denied-command-on-a-substitution-line.md)
+- [CIR-0228: RV-308: Python setup installs uv's legacy dev-dependencies](cir/0228-rv-308-python-setup-installs-uv-s-legacy-dev-dependencies.md)

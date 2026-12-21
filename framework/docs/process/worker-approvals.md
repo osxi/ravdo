@@ -202,9 +202,13 @@ Defaults, in `approvals.py`:
   builds (`--a""mend`, `$=''--amend`), a `%G` format and `--submodule=diff`.
   Exactly `git commit`, `git commit -a` and `git commit --all`, which open the editor, prompt too.
   A worker launched before this change keeps its old settings. The Codex rules allow `git add`
-  and `git commit`, forbidding only a line that starts `git commit --amend`, so other such lines,
-  `git commit --no-verify` among them, may run unprompted there. A deny still denies, and no line
-  is newly denied.
+  and `git commit`, forbidding a line that starts `git commit --amend` and prompting for one
+  that starts `git commit --no-verify` or `git commit -n`. Codex prefix rules match whole argument
+  words: hook skipping after another option (`git commit -m x --no-verify`, `git commit -m x -n`),
+  abbreviated long options (`git commit --no-verif -m x`) and short flag clusters
+  (`git commit -an -m x`) still match the broad allow rule and may run unprompted. These rules
+  do not search later arguments or expand option spellings. A deny still denies, and no line is
+  newly denied. Newly launched Codex workers get the rules; already launched workers keep their copy.
 - **escalate, built in**: a `git commit` that can open the editor, under any allow rule
   (`git commit`, `-a`, `--squash=HEAD`, `-m x --no-message`, `-z --no-null`), also to conclude a
   merge: it runs the configured editor, or `vi`, where a worker can hang. Allowed are the forms

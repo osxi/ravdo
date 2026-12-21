@@ -1277,6 +1277,22 @@ class CodexExecpolicyTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.decision("git", "commit", *args), "allow")
 
+    def test_commit_hook_skipping_prompts_when_it_is_the_first_option(self):
+        for option in ("--no-verify", "-n"):
+            with self.subTest(option=option):
+                self.assertEqual(self.decision("git", "commit", option, "-m", "x"), "prompt")
+
+    def test_commit_hook_skipping_prefix_rule_limits(self):
+        # Prefix rules cannot search later arguments or match part of an option word.
+        for args in (
+            ("-m", "x", "--no-verify"),
+            ("-m", "x", "-n"),
+            ("-an", "-m", "x"),
+            ("--no-verif", "-m", "x"),
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(self.decision("git", "commit", *args), "allow")
+
     def test_ordinary_ravdo_commands_stay_allowed(self):
         for args in (("test", "--full"), ("check", "--jobs", "4"), ("format",)):
             with self.subTest(args=args):

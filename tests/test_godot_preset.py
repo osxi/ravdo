@@ -10,6 +10,7 @@ import tomllib
 import unittest
 
 import support
+from ravdo import config, init
 from test_install import InstallTestCase
 
 FAKE = '#!/bin/sh\necho "$(basename "$0") $*" >> "$FAKE_LOG"\n'
@@ -76,6 +77,32 @@ class GodotPresetTest(InstallTestCase):
         self.assertIn("scripts/main.gd", lint[0])
         self.assertNotIn("addons", lint[0])
         self.assertNotIn(".ravdo", lint[0])
+
+    def test_init_without_gitignore_keeps_import_cache_out_of_git_status(self):
+        self.assertFalse((support.REPO / "tests/fixtures/presets/godot/.gitignore").exists())
+        self.fake(
+            "godot",
+            FAKE + 'case "$*" in *--import*)\n'
+            "mkdir -p .godot/imported\n"
+            "echo cache > .godot/imported/asset.cache\n"
+            "echo metadata > .godot/global_script_class_cache.cfg\n"
+            ";; esac\n",
+        )
+        check = self.box.ravdo(self.target, "check", "--jobs", "2")
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        self.assertTrue((self.target / ".godot/imported/asset.cache").is_file())
+        status = self.box.git(self.target, "status", "--porcelain", "--untracked-files=all")
+        self.assertNotIn(".godot/", status)
+        self.assertNotIn(".godot/", self.box.git(self.target, "ls-files"))
+
+    def test_refresh_restores_cache_ignore_and_preserves_project_rules(self):
+        path = self.target / ".gitignore"
+        path.write_text("local-cache/\n" + path.read_text().replace("/.godot/\n", ""))
+        cfg = config.load(self.target)
+        self.assertIn(".gitignore", init.apply_blocks(self.target, cfg))
+        self.assertTrue(path.read_text().startswith("local-cache/\n"))
+        self.assertEqual(path.read_text().count("/.godot/\n"), 1)
+        self.assertNotIn(".gitignore", init.apply_blocks(self.target, cfg))
 
     def test_format_shot_and_smoke_use_the_wrapper(self):
         for command in ("format", "shot", "smoke"):

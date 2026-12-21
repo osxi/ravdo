@@ -569,6 +569,7 @@ class FailedInitTest(InstallTestCase):
         for message in messages:
             self.assertIn(message, done.stderr)
 
+    @support.slow
     def test_refused_commit_leaves_an_existing_repo_as_it_was_and_a_retry_succeeds(self):
         target = self.box.existing_repo()
         before = self.snapshot(target)
@@ -597,6 +598,7 @@ class FailedInitTest(InstallTestCase):
         self.assertEqual(self.box.git(target, "status", "--porcelain", "--ignored"), "")
         self.install_ok(target)
 
+    @support.slow
     def test_missing_directory_is_removed_again_and_a_retry_treats_it_as_new(self):
         target = self.box.base / "brand" / "new"
         give_back = self.no_identity()
@@ -722,6 +724,7 @@ class FailedInitTest(InstallTestCase):
         self.assertNotIn("Traceback", done.stderr)
 
 
+@support.slow
 class TerminatedInitTest(InstallTestCase):
     """An init ended by SIGTERM or SIGHUP leaves nothing that blocks a retry (INS-023)."""
 

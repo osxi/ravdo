@@ -5,21 +5,90 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
-import sys
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 import support
-from ravdo import changelog_check, check, config
+from ravdo import changelog_accept, changelog_check, check, config
 from test_changelog_merge import CHANGELOG, ENTRY_A, SEED, must
-from test_install import InstallTestCase
+from test_install import InstallTestCase, Sandbox
 
 SCRIPT = "framework/lib/ravdo/changelog_check.py"
 RECORD = ".ravdo-changelog.json"
 
 
 class ChangelogJobCase(unittest.TestCase):
+    """The `changelog` job and `changelog accept`, run in this process (RV-337).
+
+    A release tag is a text in `self.tags`, standing in for what `changelog_check.tagged()` reads
+    from git: TaggedFileTest covers that function against a real repository, and GitJobCase runs
+    the job as a subprocess in real repositories.
+    """
+
+    def setUp(self):
+        patcher = mock.patch.object(changelog_check, "tagged", lambda file, tag: self.tags.get(tag))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.new_root()
+
+    def new_root(self) -> None:
+        self.root = support.mkdtemp()
+        self.log = self.root / CHANGELOG
+        self.log.parent.mkdir(parents=True)
+        self.tags: dict[str, str] = {}
+        self.released = ""  # the file as the latest release commit holds it
+
+    def run_job(self, path: str = CHANGELOG, cwd=None) -> SimpleNamespace:
+        """`changelog_check.py <path>` as the job runs it, from the project root."""
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            contextlib.chdir(cwd or self.root),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            rc = changelog_check.main([path])
+        return SimpleNamespace(returncode=rc, stdout=out.getvalue(), stderr=err.getvalue())
+
+    def judge(self, text: str):
+        self.log.write_text(text, encoding="utf-8")
+        return self.run_job()
+
+    def release(self, text: str, *tags: str) -> None:
+        """The changelog released as `text` and tagged `tags`."""
+        self.log.write_text(text, encoding="utf-8")
+        self.released = text
+        self.tag(*tags)
+
+    def tag(self, *names: str) -> None:
+        """Tag the latest release commit."""
+        for name in names:
+            self.tags[name] = self.released
+
+    def untag(self, *names: str) -> None:
+        for name in names:
+            del self.tags[name]
+
+    def ravdo(self, *args: str) -> SimpleNamespace:
+        """`ravdo changelog <args>`: what the dispatcher hands to changelog_accept."""
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = changelog_accept.main(config.load(self.root), list(args))
+        return SimpleNamespace(returncode=rc, stdout=out.getvalue(), stderr=err.getvalue())
+
+    def assert_job(self, text: str, returncode: int, *parts: str) -> str:
+        proc = self.judge(text)
+        self.assertEqual(proc.returncode, returncode, proc.stdout + proc.stderr)
+        for part in parts:
+            self.assertIn(part, proc.stdout)
+        return proc.stdout
+
+
+class GitJobCase(ChangelogJobCase):
+    """The job as this repo's ravdo.toml runs it, in real git repositories."""
+
     def setUp(self):
         self.new_root()
 
@@ -35,10 +104,6 @@ class ChangelogJobCase(unittest.TestCase):
         if (support.REPO / SCRIPT).is_file():
             (self.root / SCRIPT).write_bytes((support.REPO / SCRIPT).read_bytes())
         return subprocess.run(command, shell=True, cwd=self.root, capture_output=True, text=True)
-
-    def judge(self, text: str) -> subprocess.CompletedProcess:
-        self.log.write_text(text, encoding="utf-8")
-        return self.run_job()
 
     def branches(self, release: str, slice_text: str) -> None:
         """A new repo with the shipped merge rule: SEED on main, then one commit on each of the
@@ -66,43 +131,30 @@ class ChangelogJobCase(unittest.TestCase):
         if tag:
             must(self.root, "tag", *tag)
 
-    def ravdo(self, *args: str) -> subprocess.CompletedProcess:
-        env = {k: v for k, v in os.environ.items() if not k.startswith("RAVDO_")}
-        return subprocess.run(
-            [str(support.REPO / "framework" / "ravdo"), "changelog", *args],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
+    def tag(self, *names: str) -> None:
+        must(self.root, "tag", *names)
 
-    def assert_job(self, text: str, returncode: int, *parts: str) -> str:
-        proc = self.judge(text)
-        self.assertEqual(proc.returncode, returncode, proc.stdout + proc.stderr)
-        for part in parts:
-            self.assertIn(part, proc.stdout)
-        return proc.stdout
+    def untag(self, *names: str) -> None:
+        must(self.root, "tag", "-d", *names)
 
 
-class HeadingRuleTest(ChangelogJobCase):
+class HeadingRuleTest(unittest.TestCase):
+    """The heading rules, through `changelog_check.problems()` on the text alone (RV-337)."""
+
     def assert_fails(self, text: str, *parts: str) -> None:
-        proc = self.judge(text)
-        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        found = "\n".join(f":{n}: {message}" for n, message in changelog_check.problems(text))
+        self.assertTrue(found, "no heading problem found")
         for part in parts:
-            self.assertIn(part, proc.stdout)
+            self.assertIn(part, found)
 
     def assert_passes(self, text: str) -> None:
-        proc = self.judge(text)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(changelog_check.problems(text), [])
 
     def test_one_unreleased_heading_passes(self):
         self.assert_passes(SEED)
 
     def test_a_released_changelog_without_unreleased_passes(self):
         self.assert_passes(SEED.replace("## Unreleased", "## 0.2.0"))
-
-    def test_the_real_changelog_passes(self):
-        self.assert_passes((support.REPO / CHANGELOG).read_text(encoding="utf-8"))
 
     def test_two_unreleased_headings_fail_and_name_both_lines(self):
         text = SEED + "\n## Unreleased\n- Late entry.\n"
@@ -198,6 +250,14 @@ class HeadingRuleTest(ChangelogJobCase):
                     SEED.replace("## 0.1.0", f"{block}\n## 0.1.0"), "no blank line above"
                 )
 
+
+class FileJobTest(ChangelogJobCase):
+    """The job reads the file: the real changelog, line endings, and a file that is not there."""
+
+    def test_the_real_changelog_passes(self):
+        proc = self.judge((support.REPO / CHANGELOG).read_text(encoding="utf-8"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
     def test_crlf_and_a_byte_order_mark_are_read_normally(self):
         self.log.write_bytes(b"\xef\xbb\xbf" + SEED.replace("\n", "\r\n").encode())
         proc = self.run_job()
@@ -215,7 +275,7 @@ class HeadingRuleTest(ChangelogJobCase):
         self.assertIn(f"cannot read {CHANGELOG}", proc.stdout)
 
 
-class ReleaseMergeTest(ChangelogJobCase):
+class ReleaseMergeTest(GitJobCase):
     """Real union merges of a release branch and a slice branch, in both merge orders."""
 
     RELEASES = {
@@ -256,7 +316,8 @@ def section_of(text: str, line: str) -> str:
     return [h for h in above if h.startswith("## ")][-1]
 
 
-class ReleasedSectionMergeTest(ChangelogJobCase):
+@support.slow
+class ReleasedSectionMergeTest(GitJobCase):
     """A release merges first, then a slice whose entry union merge puts in the released
     section while the headings stay normal (RV-212). The release tag shows the difference."""
 
@@ -351,7 +412,7 @@ class TaggedSectionTest(ChangelogJobCase):
 
     def test_an_annotated_tag_without_v_and_a_linked_heading_are_matched(self):
         released = self.RELEASED.replace("## 0.2.0", "## [0.2.0](#x) - 2026-01-02")
-        self.release(released, "-a", "-m", "release", "0.2.0")
+        self.release(released, "0.2.0")
         self.assert_job(released.replace("- Third.\n", "- Third.\n- Late.\n"), 1, "tag 0.2.0")
 
     def test_a_pre_release_and_a_v_heading_are_matched(self):
@@ -472,6 +533,84 @@ class TaggedSectionTest(ChangelogJobCase):
         self.assert_job(self.RELEASED, 0, "note: no tag v0.2.0", "headings are ok")
 
 
+class ParserTest(unittest.TestCase):
+    """The parser functions on text alone (RV-337)."""
+
+    TEXT = (
+        "# Changelog\n\n## Unreleased\n- New.\n\n```\n## 0.9.0\n```\n\n"
+        "## [0.2.0] - 2026-01-02\n- Second.\n\n\n## 0.1.0\n- First.\n- First again.\n"
+    )
+
+    def test_headings_are_the_numbers_of_the_lines_outside_blocks(self):
+        self.assertEqual(changelog_check.headings(self.TEXT.splitlines()), [3, 10, 14])
+
+    def test_releases_map_each_version_to_its_non_blank_lines(self):
+        found = changelog_check.releases(self.TEXT)
+        self.assertEqual(list(found), ["0.2.0", "0.1.0"])
+        self.assertEqual(found["0.2.0"], [(11, "- Second.")])
+        self.assertEqual([line for _, line in found["0.1.0"]], ["- First.", "- First again."])
+
+    def test_new_lines_count_each_released_line_once(self):
+        body = [(1, "- a"), (2, "- a"), (3, "- b")]
+        self.assertEqual(changelog_check.new_lines(body, ["- a", "- b"]), [(2, "- a")])
+        self.assertEqual(changelog_check.new_lines(body, ["- a", "- a", "- b"]), [])
+
+    def test_a_section_hash_ignores_numbers_and_trailing_space_and_keeps_order(self):
+        one = changelog_check.section_hash([(1, "- a"), (2, "- b")])
+        self.assertRegex(one, r"^sha256:[0-9a-f]{64}$")
+        self.assertEqual(one, changelog_check.section_hash([(7, "- a"), (9, "- b")]))
+        self.assertNotEqual(one, changelog_check.section_hash([(1, "- b"), (2, "- a")]))
+
+    def test_a_line_names_a_version_as_a_heading_would_not_as_a_mention(self):
+        lines = ["# Changelog", "", "- Fixed a fault from 0.2.0.", "##0.2.0", "## 0.2.0.1"]
+        self.assertEqual(changelog_check.unread_heading(lines, "0.2.0"), 4)
+        self.assertIsNone(changelog_check.unread_heading(lines[:3], "0.2.0"))
+
+
+class TaggedFileTest(unittest.TestCase):
+    """`changelog_check.tagged()` against a real repository: what the other tests fake."""
+
+    def setUp(self):
+        self.root = support.mkdtemp()
+        (self.root / "docs").mkdir()
+        self.file = self.root / "docs" / "NEWS.md"
+        self.file.write_text("# Changelog\n\n## 0.2.0\n- Second.\n", encoding="utf-8")
+        must(self.root, "init", "-q", "-b", "main")
+        must(self.root, "add", "docs/NEWS.md")
+        must(self.root, "commit", "-q", "-m", "release")
+        must(self.root, "tag", "v0.2.0")
+        must(self.root, "tag", "-a", "-m", "release", "0.2.0")
+        self.file.write_text("# Changelog\n\n## 0.2.0\n- Second.\n- Late.\n", encoding="utf-8")
+
+    def test_a_tag_gives_the_file_as_it_was_released(self):
+        for tag in ("v0.2.0", "0.2.0"):
+            with self.subTest(tag):
+                self.assertEqual(
+                    changelog_check.tagged(self.file, tag),
+                    "# Changelog\n\n## 0.2.0\n- Second.\n",
+                )
+
+    def test_a_missing_tag_or_file_or_repository_gives_none(self):
+        self.assertIsNone(changelog_check.tagged(self.file, "v9.9.9"))
+        self.assertIsNone(changelog_check.tagged(self.root / "docs" / "OTHER.md", "v0.2.0"))
+        outside = support.mkdtemp() / "NEWS.md"
+        outside.write_text("x\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"GIT_CEILING_DIRECTORIES": str(outside.parent.parent)}):
+            self.assertIsNone(changelog_check.tagged(outside, "v0.2.0"))
+
+    def test_a_git_dir_in_the_environment_does_not_hide_the_tag(self):
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(self.root / ".git")}):
+            self.assertIn("- Second.", changelog_check.tagged(self.file, "v0.2.0"))
+
+    def test_the_section_is_compared_with_the_heading_of_its_annotated_tag(self):
+        text = self.file.read_text(encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = changelog_check.report(self.root, self.file, "docs/NEWS.md", "docs/NEWS.md", None)
+        self.assertEqual(rc, 1, text + out.getvalue())
+        self.assertIn("1 line in '## 0.2.0' is not in tag v0.2.0", out.getvalue())
+
+
 class AcceptTest(ChangelogJobCase):
     """`ravdo changelog accept <version>` records the hash of a reviewed correction (RV-228)."""
 
@@ -580,7 +719,7 @@ class AcceptTest(ChangelogJobCase):
 
     def test_an_old_entry_leaves_the_other_sections_acceptance_alone(self):
         self.release(self.RELEASED, "v0.2.0")
-        must(self.root, "tag", "v0.1.0")
+        self.tag("v0.1.0")
         both = self.CORRECTED.replace("First.", "1st.")
         self.log.write_text(both, encoding="utf-8")
         self.accept()
@@ -602,7 +741,7 @@ class AcceptTest(ChangelogJobCase):
     def test_an_entry_for_a_section_that_cannot_be_compared_is_not_reported(self):
         self.corrected()
         self.accept()
-        must(self.root, "tag", "-d", "v0.2.0")  # as in a clone without tags
+        self.untag("v0.2.0")  # as in a clone without tags
         out = self.assert_job(self.RELEASED, 0, "headings are ok")
         self.assertNotIn("still accepts", out)
 
@@ -626,7 +765,7 @@ class AcceptTest(ChangelogJobCase):
 
     def test_a_leftover_entry_needs_no_tag_and_leaves_other_entries_alone(self):
         self.release(self.RELEASED, "v0.2.0")
-        must(self.root, "tag", "v0.1.0")
+        self.tag("v0.1.0")
         both = self.CORRECTED.replace("First.", "1st.")
         self.log.write_text(both, encoding="utf-8")
         self.accept()
@@ -636,7 +775,7 @@ class AcceptTest(ChangelogJobCase):
             kept, 1, self.leftover(), f"'## 0.1.0' matches the hash accepted in {RECORD}"
         )
         self.assertNotIn(self.leftover("0.1.0"), out)
-        must(self.root, "tag", "-d", "v0.2.0")  # as in a clone without tags
+        self.untag("v0.2.0")  # as in a clone without tags
         self.assert_job(kept, 1, self.leftover())
 
     def test_a_key_that_is_no_version_number_is_a_leftover_entry(self):
@@ -704,7 +843,7 @@ class AcceptTest(ChangelogJobCase):
                 out = self.assert_job(text, 1, f":4: {TaggedSectionTest.HIDDEN}")
                 self.assertNotIn("delete", out)
                 self.assertNotIn("this line names", out)  # reported once
-        must(self.root, "tag", "-d", "v0.2.0")
+        self.untag("v0.2.0")
         for opener, closer in TaggedSectionTest.MARKERS:
             text = self.RELEASED.replace("## 0.2.0", f"{opener}\n## 0.2.0\n{closer}")
             with self.subTest(opener, tag=False):
@@ -725,7 +864,7 @@ class AcceptTest(ChangelogJobCase):
 
     def test_the_acceptance_covers_only_the_named_section(self):
         self.release(self.RELEASED, "v0.2.0")
-        must(self.root, "tag", "v0.1.0")
+        self.tag("v0.1.0")
         both = self.CORRECTED.replace("First.", "1st.")
         self.log.write_text(both, encoding="utf-8")
         self.accept()
@@ -750,12 +889,7 @@ class AcceptTest(ChangelogJobCase):
         self.accept()
         for path in (f"./{CHANGELOG}", str(self.log)):
             with self.subTest(path=path):
-                done = subprocess.run(
-                    [sys.executable, str(support.REPO / SCRIPT), path],
-                    cwd=self.root,
-                    capture_output=True,
-                    text=True,
-                )
+                done = self.run_job(path)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_a_second_run_writes_nothing_and_a_new_correction_replaces_the_hash(self):
@@ -778,7 +912,7 @@ class AcceptTest(ChangelogJobCase):
         self.refused("0.9.0", "no '## 0.9.0' section")
         self.refused("0.1.0.1", "no '## 0.1.0.1' section")
         self.log.write_text(self.RELEASED.replace("First.", "1st."), encoding="utf-8")
-        must(self.root, "tag", "-d", "v0.2.0")
+        self.untag("v0.2.0")
         self.refused("0.1.0", "no tag v0.1.0 or 0.1.0 holds '## 0.1.0'")
 
     def test_a_section_with_no_new_line_and_an_old_entry_says_to_delete_it(self):
@@ -814,7 +948,7 @@ class AcceptTest(ChangelogJobCase):
                 with self.subTest(opener=opener, existing=existing):
                     self.new_root()
                     self.release(self.RELEASED, "v0.2.0")
-                    must(self.root, "tag", "v0.1.0")
+                    self.tag("v0.1.0")
                     self.log.write_text(self.CORRECTED, encoding="utf-8")
                     if existing:
                         self.accept()
@@ -886,20 +1020,13 @@ class AcceptOtherFileTest(ChangelogJobCase):
         other = self.root / name
         other.parent.mkdir(parents=True, exist_ok=True)
         other.write_text(self.RELEASED, encoding="utf-8")
-        must(self.root, "init", "-q", "-b", "main")
-        must(self.root, "add", name)
-        must(self.root, "commit", "-q", "-m", "release")
-        must(self.root, "tag", "v0.2.0")
+        self.released = self.RELEASED
+        self.tag("v0.2.0")
         other.write_text(self.CORRECTED, encoding="utf-8")
         self.assertIn("1 line in '## 0.2.0' is not in tag v0.2.0", self.script(1, name))
 
     def script(self, returncode: int, path: str = OTHER) -> str:
-        done = subprocess.run(
-            [sys.executable, str(support.REPO / SCRIPT), path],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-        )
+        done = self.run_job(path)
         self.assertEqual(done.returncode, returncode, done.stdout + done.stderr)
         return done.stdout
 
@@ -972,12 +1099,7 @@ class AcceptOtherFileTest(ChangelogJobCase):
         self.corrected()
         inside = self.root / "sub"
         inside.mkdir()
-        done = subprocess.run(
-            [sys.executable, str(support.REPO / SCRIPT), f"../{self.OTHER}"],
-            cwd=inside,
-            capture_output=True,
-            text=True,
-        )
+        done = self.run_job(f"../{self.OTHER}", cwd=inside)
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("A tagged release does not change", done.stdout)
         self.assertNotIn("changelog accept", done.stdout)
@@ -1025,18 +1147,70 @@ class RepoCheckTest(unittest.TestCase):
         self.assertEqual(names.count("changelog"), 1, names)
 
 
+TEMPLATES: dict[tuple, Sandbox] = {}
+
+
+def project_template(*flags: str):
+    """A project made by `ravdo init --yes <flags>`, built once per module and copied per test."""
+    if flags not in TEMPLATES:
+        box = Sandbox()
+        done = box.install(box.base / "fresh", "--yes", *flags)
+        assert done.returncode == 0, done.stdout + done.stderr
+        TEMPLATES[flags] = box
+    return TEMPLATES[flags].base / "fresh"
+
+
 class InstalledProjectTest(InstallTestCase):
-    """`.ravdo/ravdo check` in a project made by `ravdo init` guards [project] changelog."""
+    """`check` in a project made by `ravdo init` guards [project] changelog.
+
+    The project is copied from a template. Most tests run the guard steps of `check` and its
+    [check.extra] jobs as `check` runs them; the two marked "e2e" run `.ravdo/ravdo check`.
+    """
+
+    GUARDS = ("changelog", "acceptance record")
 
     def project(self, *flags):
         self.target = self.box.base / "fresh"
-        self.install_ok(self.target, "--yes", *flags)
+        shutil.copytree(project_template(*flags), self.target, symlinks=True)
 
     def write(self, name: str, text: str) -> None:
         (self.target / name).parent.mkdir(parents=True, exist_ok=True)
         (self.target / name).write_text(text, encoding="utf-8")
 
     def check(self, returncode: int) -> str:
+        """The changelog steps of `check`, then its extra jobs, with `check`'s own lines."""
+        cfg = config.load(self.target)
+        out = io.StringIO()
+        rc = 0
+        with contextlib.redirect_stdout(out):
+            for name, step in check.quick_steps(cfg):
+                if name in self.GUARDS:
+                    print(f"== {name}")
+                    if step() != 0:
+                        print(f"FAILED: {name}")
+                        rc = 1
+                        break
+            extra = [] if rc else list(cfg.get("check", "extra", default={}))
+            for name in extra:
+                command = check.command_for(cfg, name, False)
+                done = subprocess.run(
+                    command, shell=True, cwd=self.target, capture_output=True, text=True
+                )
+                if done.returncode:
+                    print(f"== {name}: exit {done.returncode}\n{done.stdout}{done.stderr}")
+                    print(f"FAILED: {name}")
+                    rc = 1
+        self.assertEqual(rc, returncode, out.getvalue())
+        return out.getvalue()
+
+    def accept(self, *args: str) -> None:
+        """`ravdo changelog accept <args>`, in this process."""
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = changelog_accept.main(config.load(self.target), ["accept", *args])
+        self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
+
+    def check_e2e(self, returncode: int) -> str:
         done = self.box.ravdo(self.target, "check", "--jobs", "2")
         self.assertEqual(done.returncode, returncode, done.stdout + done.stderr)
         return done.stdout
@@ -1058,20 +1232,20 @@ class InstalledProjectTest(InstallTestCase):
         self.write("release notes/NEWS.md", TWICE)
         self.assertIn("release notes/NEWS.md:9: 2 '## Unreleased' headings", self.check(1))
 
-    def test_an_entry_added_to_a_tagged_release_fails_check(self):
+    def test_an_entry_added_to_a_tagged_release_fails_check(self):  # e2e
         self.project("--changelog", "./release notes/NEWS.md")
         released = SEED.replace("## Unreleased", "## 0.2.0")
         self.write("release notes/NEWS.md", released)
         self.box.git(self.target, "add", "release notes/NEWS.md")
         self.box.git(self.target, "commit", "-q", "-m", "Release")
         self.box.git(self.target, "tag", "v0.2.0")
-        self.check(0)
+        self.check_e2e(0)
         self.write("release notes/NEWS.md", released.replace("entry.\n", "entry.\n- Late.\n"))
-        out = self.check(1)
+        out = self.check_e2e(1)
         self.assertIn("release notes/NEWS.md:5: 1 line in '## 0.2.0' is not in tag v0.2.0", out)
         self.assertIn("FAILED: changelog", out)
 
-    def test_a_reviewed_correction_is_accepted_and_a_late_entry_still_fails(self):
+    def test_a_reviewed_correction_is_accepted_and_a_late_entry_still_fails(self):  # e2e
         self.project()
         released = SEED.replace("## Unreleased", "## 0.2.0")
         self.write("CHANGELOG.md", released)
@@ -1080,16 +1254,16 @@ class InstalledProjectTest(InstallTestCase):
         self.box.git(self.target, "tag", "v0.2.0")
         corrected = released.replace("Existing entry.", "Corrected entry.")
         self.write("CHANGELOG.md", corrected)
-        self.assertIn("ravdo changelog accept <version>", self.check(1))
+        self.assertIn("ravdo changelog accept <version>", self.check_e2e(1))
         done = self.box.ravdo(self.target, "changelog", "accept", "0.2.0")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         untracked = self.box.git(self.target, "status", "--porcelain", "--untracked-files=all")
         self.assertIn(f"?? {RECORD}", untracked, "the record must be a file git can track")
         self.box.git(self.target, "add", "CHANGELOG.md", RECORD)
         self.box.git(self.target, "commit", "-q", "-m", "Correct a released entry")
-        self.check(0)
+        self.check_e2e(0)
         self.write("CHANGELOG.md", corrected.replace("entry.\n", "entry.\n- Late.\n", 1))
-        self.assertIn("FAILED: changelog", self.check(1))
+        self.assertIn("FAILED: changelog", self.check_e2e(1))
 
     def test_a_correction_in_a_file_of_an_extra_job_can_be_accepted(self):
         self.project()
@@ -1106,10 +1280,7 @@ class InstalledProjectTest(InstallTestCase):
         self.check(0)
         self.write("docs/OTHER.md", released.replace("Existing entry.", "Corrected entry."))
         self.assertIn("changelog accept <version> --file docs/OTHER.md", self.check(1))
-        done = self.box.ravdo(
-            self.target, "changelog", "accept", "0.2.0", "--file", "docs/OTHER.md"
-        )
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.accept("0.2.0", "--file", "docs/OTHER.md")
         self.check(0)
 
     def test_an_entry_for_a_deleted_file_fails_check_with_or_without_the_guard(self):
@@ -1120,10 +1291,7 @@ class InstalledProjectTest(InstallTestCase):
         self.box.git(self.target, "commit", "-q", "-m", "Release")
         self.box.git(self.target, "tag", "v0.2.0")
         self.write("docs/OTHER.md", released.replace("Existing entry.", "Corrected entry."))
-        done = self.box.ravdo(
-            self.target, "changelog", "accept", "0.2.0", "--file", "docs/OTHER.md"
-        )
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.accept("0.2.0", "--file", "docs/OTHER.md")
         self.check(0)
         (self.target / "docs" / "OTHER.md").unlink()
         toml = self.target / "ravdo.toml"

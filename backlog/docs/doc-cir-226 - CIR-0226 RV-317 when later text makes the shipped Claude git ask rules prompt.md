@@ -1,0 +1,1 @@
+../../docs/records/cir/0226-rv-317-when-later-text-makes-the-shipped-claude-git-ask-rules-prompt.md

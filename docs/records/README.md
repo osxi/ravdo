@@ -43,6 +43,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0024: A git commit that can open the editor escalates](cdr/0024-a-git-commit-that-can-open-the-editor-escalates.md) (accepted)
 - [CDR-0025: A separate git commit -m value is message text for the outside-worktree rule](cdr/0025-a-separate-git-commit-m-value-is-message-text-for-the-outside-worktree-rule.md) (accepted)
 - [CDR-0026: Python setup installs with uv into a virtual environment that has no pip](cdr/0026-python-setup-installs-with-uv-into-a-virtual-environment-that-has-no-pip.md) (proposed; waiting on the human)
+- [CDR-0027: Keep the later-word git ask rules and accept over-prompting on lines Claude Code matches whole](cdr/0027-keep-the-later-word-git-ask-rules-and-accept-over-prompting-on-lines-claude-code-matches-whole.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -272,3 +273,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0223: RV-239: worker approve reads a bash comment as bash does](cir/0223-rv-239-worker-approve-reads-a-bash-comment-as-bash-does.md)
 - [CIR-0224: RV-304: stop a git that was still starting when the signal arrived](cir/0224-rv-304-stop-a-git-that-was-still-starting-when-the-signal-arrived.md)
 - [CIR-0225: RV-307: Python setup works in a venv without pip](cir/0225-rv-307-python-setup-works-in-a-venv-without-pip.md)
+- [CIR-0226: RV-317: when later text makes the shipped Claude git ask rules prompt](cir/0226-rv-317-when-later-text-makes-the-shipped-claude-git-ask-rules-prompt.md)

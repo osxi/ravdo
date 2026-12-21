@@ -3,14 +3,15 @@ id: RV-317
 title: >-
   [PRC-144] Shipped Claude ask rules for git short letters do not fire on text
   after a heredoc or a later command
-status: In Progress
+status: Done
 assignee:
   - '@rv317'
 created_date: '2026-12-21 00:40'
-updated_date: '2026-12-21 16:26'
+updated_date: '2026-12-21 17:01'
 labels:
   - P3
   - size-S
+  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -26,16 +27,16 @@ Follow-up from RV-306.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a Bash call `git commit -m x; cat > reports/h.md <<'EOF'` whose heredoc holds ` -p` does not prompt in a live worker, while `git commit -p` still does
+- [x] #1 a Bash call `git commit -m x; cat > reports/h.md <<'EOF'` whose heredoc holds ` -p` does not prompt in a live worker, while `git commit -p` still does
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -47,3 +48,9 @@ Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W
 
 Launched rv317: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0226 (docs/records/cir/0226-rv-317-when-later-text-makes-the-shipped-claude-git-ask-rules-prompt.md). No settings change; limit documented. Proposed CDR-0027 (review-debt). Follow-up RV-323.
+<!-- SECTION:FINAL_SUMMARY:END -->

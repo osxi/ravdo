@@ -4,6 +4,7 @@ title: '[PRE-046] The Godot preset''s `smoke` fails when a scene''s script fails
 status: To Do
 assignee: []
 created_date: '2026-12-21 00:02'
+updated_date: '2026-12-21 16:10'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-295.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): presets lane W4, claude sonnet medium. No network.
+<!-- SECTION:NOTES:END -->

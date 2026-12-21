@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 02:10'
+updated_date: '2026-12-21 16:10'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-304.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W4, codex gpt-6.1-sol medium.
+<!-- SECTION:NOTES:END -->

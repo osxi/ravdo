@@ -4,6 +4,7 @@ title: '[PRE-045] Python setup makes a src-layout project importable'
 status: To Do
 assignee: []
 created_date: '2026-12-20 22:40'
+updated_date: '2026-12-21 16:10'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-172.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): presets lane W3, claude sonnet medium. No network: synthetic local stub packages only.
+<!-- SECTION:NOTES:END -->

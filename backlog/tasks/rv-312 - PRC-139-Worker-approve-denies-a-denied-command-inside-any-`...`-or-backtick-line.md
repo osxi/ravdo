@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20 23:17'
+updated_date: '2026-12-21 16:10'
 labels:
   - P2
   - size-M
@@ -35,3 +36,9 @@ Follow-up from RV-300.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane W1, claude sonnet high. Cap differential runs (4000 lines, with a timeout).
+<!-- SECTION:NOTES:END -->

@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20 23:55'
+updated_date: '2026-12-21 16:10'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-288.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W2 (after RV-317, same settings file), claude sonnet high. Live check: run probes in a detached git worktree of ravdo under ~/.herdr/worktrees/ravdo (a standalone scratch repo there hits a folder-trust dialog that must not be answered); use `claude -p ... --permission-mode default --model haiku --output-format json`; an ask rule shows as permission_denials. Commit as a separate Bash call and write the handoff with Write (RV-317 over-prompting).
+<!-- SECTION:NOTES:END -->

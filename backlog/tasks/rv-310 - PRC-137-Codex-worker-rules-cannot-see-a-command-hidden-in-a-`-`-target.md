@@ -4,6 +4,7 @@ title: '[PRC-137] Codex worker rules cannot see a command hidden in a `>&` targe
 status: To Do
 assignee: []
 created_date: '2026-12-20 23:10'
+updated_date: '2026-12-21 16:10'
 labels:
   - P2
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-299.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W3, claude sonnet high. Human's answer: try a Codex rule that prompts on the quoted >& target; if no rule can see inside a redirect target, record it as an accepted risk in worker-approvals.md with the workspace-write sandbox as the remaining guard. No proposed CDR, no review-debt.
+<!-- SECTION:NOTES:END -->

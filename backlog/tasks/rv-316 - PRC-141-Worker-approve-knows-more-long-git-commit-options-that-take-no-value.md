@@ -4,6 +4,7 @@ title: '[PRC-141] Worker approve knows more long git commit options that take no
 status: To Do
 assignee: []
 created_date: '2026-12-21 00:08'
+updated_date: '2026-12-21 16:10'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-305.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane W2, bundled with RV-315 on one branch (launched under RV-315), claude sonnet high.
+<!-- SECTION:NOTES:END -->

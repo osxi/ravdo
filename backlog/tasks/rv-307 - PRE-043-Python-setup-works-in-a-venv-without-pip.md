@@ -4,6 +4,7 @@ title: '[PRE-043] Python setup works in a venv without pip'
 status: To Do
 assignee: []
 created_date: '2026-12-20 22:40'
+updated_date: '2026-12-21 16:10'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-172.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): presets lane W1, claude sonnet medium. No network: tests use synthetic local stub packages built in tmp (no PyPI); uv venv creation is local.
+<!-- SECTION:NOTES:END -->

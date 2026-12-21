@@ -204,18 +204,24 @@ Defaults, in `approvals.py`:
   conversion program by default). This rule sees only lines a worker prompts
   for. The shipped Claude worker settings allow these git commands but list the long options above
   (and their short prefixes, as `--am`) under `ask`, which beats `allow`, so
-  `git commit -m x --amend` prompts. The short letters of `add` and `commit` prompt too, as the
-  first word after the command or a later one, alone or after at most one flag letter (`-e`, `-n`,
-  `-ae`, `-an`, `-Af`), so `git commit -ae -m x` and `git add -f x` prompt while `git add src/a-f.py`
-  does not; a word with the letter after a space and dash inside a message (`-m "a -e b"`) prompts
-  too. Claude Code applies these rules to each command of a line, without a quoted heredoc body,
+  `git commit -m x --amend` prompts, as does `git status --verbose`. The short letters of `add`,
+  `commit` and `status` prompt too, as the first word after the command or a later one, alone or
+  after one flag letter (`-e`, `-n`, `-v`, `-ae`, `-an`, `-Af`, `-sv`), so `git commit -ae -m x`,
+  `git add -f x` and `git status -v` prompt while `git add src/a-f.py` and `git status -sb` do not.
+  After two flag letters, `add` and `status` still prompt (`-nvf`, `-sbv`), and `commit` prompts
+  on any word that starts with two of `-q`, `-s`, `-a`, `-i`, `-o`, `-z`, whatever follows: that
+  holds `-aie`, and also `git commit -qam x` and `-asm x`, which `worker approve` allows. `-h`
+  is not counted among the two letters, since git then only prints the usage. A word with such a
+  letter after a space and dash inside a message (`-m "a -e b"`) prompts too. Claude Code applies
+  these rules to each command of a line, without a quoted heredoc body,
   so `git commit -m x; cat <<'EOF'` with `-p` in the body does not prompt. On some lines it matches
   the whole string instead, and `*` then runs on into later commands: with `${HOME}`, `$'a'` or a
   `{ true; }` group, `git commit -m x; echo ${HOME}; echo -p` prompts. A rule cannot prevent that;
   run git as its own call. In `default` mode a redirect to a file (`cat > f <<'EOF'`) prompts by
-  itself, whatever the rules. Seen headless in Claude Code 2.1.353 on Linux. Not listed, so such a line may run unprompted: a cluster with two or more flag letters before
-  the risky one (`-aie`), the short letters of `status` (`-v`), an option whose name the shell
-  builds (`--a""mend`, `$=''--amend`), a `%G` format and `--submodule=diff`.
+  itself, whatever the rules. Seen headless in Claude Code 2.1.353 on Linux. Not listed, so such
+  a line may run unprompted: an `add` or `status` cluster with three or more flag letters before
+  the risky one (`-nvAf`, `-sbzv`), an option whose name the shell builds (`--a""mend`,
+  `$=''--amend`), a `%G` format and `--submodule=diff`.
   Exactly `git commit`, `git commit -a` and `git commit --all`, which open the editor, prompt too.
   A worker launched before this change keeps its old settings. The Codex rules allow `git add`
   and `git commit`, forbidding a line that starts `git commit --amend` and prompting for one

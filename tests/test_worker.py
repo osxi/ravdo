@@ -6,6 +6,7 @@ Herdr's CLI output is not a stable API: the fields the module reads are pinned h
 
 import contextlib
 import io
+import itertools
 import json
 import os
 import re
@@ -1177,6 +1178,15 @@ class ClaudeSettingsGitTest(unittest.TestCase):
         "git commit -am x -p",
         "git commit -S -m x",
         "git commit -ac HEAD",
+        "git commit -aie -m x",
+        "git commit -m x -qsan",
+        "git add -nvf x",
+        "git add x -Avp",
+        "git status -v",
+        "git status --verbose",
+        "git status --short -v",
+        "git status -sv",
+        "git status -sbv",
         "git add -f x",
         "git add x -f",
         "git add -Af x",
@@ -1214,6 +1224,13 @@ class ClaudeSettingsGitTest(unittest.TestCase):
             "git add x",
             "git add -A",
             "git status --short",
+            "git status",
+            "git status -sb",
+            "git status -sbz",
+            "git status -uno",
+            "git status --no-verbose",
+            "git add -Av x",
+            "git add -nvA x",
             "git diff --stat",
             "git diff HEAD~1",
             "git log --oneline -5",
@@ -1231,6 +1248,23 @@ class ClaudeSettingsGitTest(unittest.TestCase):
             "git commit --all -m x",
         ):
             self.assertFalse(self.asks(command), command)
+
+    def test_a_risky_letter_after_two_flag_letters_prompts(self):
+        # `h` only prints the usage, so clusters with it are not listed.
+        for command, (risky, flags, _) in approvals.GIT_SHORT.items():
+            for head in itertools.product(flags.replace("h", ""), repeat=2):
+                for letter in risky:
+                    word = f"-{''.join(head)}{letter}"
+                    for line in (f"git {command} {word}", f"git {command} x {word}"):
+                        self.assertTrue(self.asks(line), line)
+
+    def test_two_commit_flag_letters_prompt_even_before_a_message(self):
+        # The price of holding any longer cluster: `worker approve` allows these.
+        cfg = config.Config(Path("/x"), {})
+        for command in ("git commit -qam x", "git commit -asm x"):
+            self.assertTrue(self.asks(command), command)
+            got = approvals.classify(cfg, command, "/x/wt")
+            self.assertNotEqual(got["verdict"], "escalate", command)
 
     def test_heredoc_text_after_a_commit_is_not_read_as_a_commit_option(self):
         heredoc = "cat > reports/h.md <<'EOF'\nuse -p and --force here\nEOF"

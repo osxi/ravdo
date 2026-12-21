@@ -3,14 +3,15 @@ id: RV-305
 title: >-
   [PRC-135] Worker approve does not deny a git commit message that starts with a
   slash
-status: In Progress
+status: Done
 assignee:
   - '@rv305'
 created_date: '2026-12-19 22:55'
-updated_date: '2026-12-20 23:23'
+updated_date: '2026-12-21 00:08'
 labels:
   - P3
   - size-S
+  - review-debt
 milestone: m-4
 dependencies: []
 priority: low
@@ -26,16 +27,16 @@ Follow-up from RV-279.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `git commit -m "/api returns 404"` is not denied while `git commit -F /etc/x` is still not allowed
+- [x] #1 `git commit -m "/api returns 404"` is not denied while `git commit -F /etc/x` is still not allowed
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -45,3 +46,9 @@ Approved by the human 2026-12-20 (interactive) as batch 11, wave 2, approvals la
 
 Launched rv305: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+git commit -m "/api returns 404" allowed; -F /etc/x still denies (CIR-0218). Loosens the outside-worktree deny: CDR-0025 proposed, review-debt for the human. Follow-ups RV-315 (PRC-140), RV-316 (PRC-141). Reachable: worker approve in normal use.
+<!-- SECTION:FINAL_SUMMARY:END -->

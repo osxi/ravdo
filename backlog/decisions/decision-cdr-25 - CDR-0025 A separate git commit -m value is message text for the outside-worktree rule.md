@@ -1,0 +1,1 @@
+../../docs/records/cdr/0025-a-separate-git-commit-m-value-is-message-text-for-the-outside-worktree-rule.md

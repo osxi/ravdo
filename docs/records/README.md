@@ -41,6 +41,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0022: A git commit -m value is message text for the attached-path rule](cdr/0022-a-git-commit-m-value-is-message-text-for-the-attached-path-rule.md) (accepted)
 - [CDR-0023: Python setup expands pyproject dev dependencies itself for plain pip](cdr/0023-python-setup-expands-pyproject-dev-dependencies-itself-for-plain-pip.md) (accepted)
 - [CDR-0024: A git commit that can open the editor escalates](cdr/0024-a-git-commit-that-can-open-the-editor-escalates.md) (accepted)
+- [CDR-0025: A separate git commit -m value is message text for the outside-worktree rule](cdr/0025-a-separate-git-commit-m-value-is-message-text-for-the-outside-worktree-rule.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -262,3 +263,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0215: RV-294: the Godot preset skips the vendored GdUnit4 in the privacy scan](cir/0215-rv-294-the-godot-preset-skips-the-vendored-gdunit4-in-the-privacy-scan.md)
 - [CIR-0216: RV-288: shipped Claude worker settings ask before short git letters](cir/0216-rv-288-shipped-claude-worker-settings-ask-before-short-git-letters.md)
 - [CIR-0217: RV-295: the Godot preset's smoke fails on script errors](cir/0217-rv-295-the-godot-preset-s-smoke-fails-on-script-errors.md)
+- [CIR-0218: RV-305: worker approve reads a separate git commit -m message as text](cir/0218-rv-305-worker-approve-reads-a-separate-git-commit-m-message-as-text.md)

@@ -7,6 +7,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: Python `setup` also installs legacy `[tool.uv] dev-dependencies` in a project
   with only `pyproject.toml`, alongside the runtime dependencies, `dev` extra and `dev` group.
   No ravdo.toml key changed.
+- Workers: the shipped Claude worker settings now also prompt for `git status -v` and
+  `--verbose`, and for short git letters after two flag letters (`git add -nvf x`,
+  `git status -sbv`). `git commit` prompts for any cluster that starts with two flag letters
+  (`-aie`), which includes the harmless `git commit -qam x` and `-asm x`; `-am x` and
+  `git status -sb` do not prompt. No ravdo.toml key changed.
 - Presets: Python `setup` for a project with only `pyproject.toml` now works in a virtual
   environment without pip, such as one made by `uv venv`: it installs with `uv pip install`,
   which reads uv's settings, not pip's (`pip.conf`, `PIP_*`). No ravdo.toml key changed.

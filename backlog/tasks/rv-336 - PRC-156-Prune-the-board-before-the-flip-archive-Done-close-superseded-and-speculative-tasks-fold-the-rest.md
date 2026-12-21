@@ -31,7 +31,7 @@ Board as of commit 3a1983d. Re-list the board and branches first so ids filed la
 - [ ] #3 Folded with a pointer: RV-330 into RV-340, RV-329 into RV-322, RV-229 into RV-342, RV-115 and RV-298 into RV-346
 - [ ] #4 Closed won't-fix, each with a Known limitations line in the owning doc: RV-217, 225, 226, 227, 251, 256, 261, 272, 277, 289, 332, 333; RV-289's line says a SIGKILLed upgrade loses the local price override
 - [ ] #5 Closed as speculative: RV-48, 79, 83, 85, 93, 151, 153, 162, 178
-- [ ] #6 RV-88, 92, 133, 171, 301 each labeled good-first-issue or closed
+- [ ] #6 RV-88, 92, 133, 171, 301 each labeled good-first-issue or closed, the human choosing each one (AskUserQuestion) when this runs
 - [ ] #7 RV-183, 194, 293 moved to lane-human; RV-150 closes when CI gains macOS
 - [ ] #8 Kept: RV-27, 55, 56, 81, 84, 179, 191, 195, 302, 309, 321, 322 (RV-309 is Done: archive it with the rest)
 - [ ] #9 Merged branches deleted; drained milestones closed

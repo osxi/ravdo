@@ -6,13 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 16:33'
-updated_date: '2026-12-21 16:33'
+updated_date: '2026-12-21 19:37'
 labels:
   - P2
   - size-M
   - lane-docs
 milestone: m-3
-dependencies: []
+dependencies:
+  - RV-336
 priority: medium
 type: docs
 ordinal: 318000

@@ -1,10 +1,11 @@
 ---
 id: RV-314
 title: '[PRE-046] The Godot preset''s `smoke` fails when a scene''s script fails to load'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv314'
 created_date: '2026-12-21 00:02'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 18:01'
 labels:
   - P3
   - size-S
@@ -40,4 +41,6 @@ Follow-up from RV-295.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): presets lane W4, claude sonnet medium. No network.
+
+Launched rv314: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

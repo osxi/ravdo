@@ -1,0 +1,49 @@
+---
+id: RV-341
+title: >-
+  [DOC-004] Contributor-facing docs for the flip: CONTRIBUTING, CREDITS, vision,
+  README note
+status: To Do
+assignee: []
+created_date: '2026-12-21 19:23'
+labels:
+  - P2
+  - size-S
+  - lane-docs
+milestone: m-10
+dependencies:
+  - RV-336
+  - RV-302
+priority: medium
+type: docs
+ordinal: 338000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+README itself is RV-321 and runs after the pruning; this story covers the rest.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 CONTRIBUTING: fork flow; Herdr and asdf are not needed to contribute
+- [ ] #2 CREDITS lists Backlog.md, GdUnit4 and gdtoolkit (RV-302)
+- [ ] #3 docs/product/vision.md matches doctor's network release check
+- [ ] #4 RV-321 notes say the README states "Herdr required for now; a headless launcher follows after the flip"
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+<!-- SECTION:NOTES:END -->

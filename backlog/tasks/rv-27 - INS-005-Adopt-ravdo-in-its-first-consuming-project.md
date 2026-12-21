@@ -4,19 +4,14 @@ title: '[INS-005] Adopt ravdo in its first consuming project'
 status: To Do
 assignee: []
 created_date: '2026-10-30 03:22'
-updated_date: '2026-11-26 01:48'
+updated_date: '2026-12-21 19:23'
 labels:
   - P1
   - size-L
   - lane-install
 milestone: m-1
 dependencies:
-  - RV-2
-  - RV-6
-  - RV-7
-  - RV-9
-  - RV-16
-  - RV-17
+  - RV-342
 priority: high
 type: chore
 ordinal: 27000

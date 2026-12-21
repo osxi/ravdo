@@ -1,0 +1,47 @@
+---
+id: RV-346
+title: '[CORE-090] Headless launcher: run workers without Herdr'
+status: To Do
+assignee: []
+created_date: '2026-12-21 19:23'
+labels:
+  - P2
+  - size-L
+  - lane-core
+milestone: m-11
+dependencies:
+  - RV-342
+priority: medium
+type: feature
+ordinal: 343000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Herdr becomes optional. RV-115 and RV-298 fold in here.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 worker launch can start a detached `claude -p --permission-mode dontAsk` or `codex exec` in a worktree
+- [ ] #2 finish, resume and corrections stop calling Herdr directly
+- [ ] #3 Pilot target met and recorded: at most one escalation per worker-hour
+- [ ] #4 RV-115 and RV-298 criteria are met or closed with a pointer
+- [ ] #5 README drops "Herdr required for now"
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+<!-- SECTION:NOTES:END -->

@@ -1,0 +1,48 @@
+---
+id: RV-337
+title: >-
+  [EN-011] Fast suite under 60s: test pure logic without rebuilding a full
+  install per test
+status: To Do
+assignee: []
+created_date: '2026-12-21 19:23'
+labels:
+  - P1
+  - size-L
+  - lane-core
+milestone: m-10
+dependencies: []
+priority: high
+type: feature
+ordinal: 334000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Measured 2026-12-21: the fast suite is 1,166s of module time; test_upgrade (243s) and test_changelog_check (224s) are 40% of it. Cause: pure logic is tested through a full `ravdo init` plus a real `check` or `upgrade` in subprocesses, rebuilt for every test. Contributors feel this first.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Changelog guard: the parser is unit-tested directly; two or three end-to-end tests remain
+- [ ] #2 Upgrade: source trees and an installed template are built once per class and copied per test
+- [ ] #3 The remaining install and upgrade end-to-end tests are marked slow (full only)
+- [ ] #4 Coverage of the moved cases is not reduced (every old assertion maps to a new test)
+- [ ] #5 Fast suite module time is reported before and after in the CIR
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks
+<!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+<!-- SECTION:NOTES:END -->

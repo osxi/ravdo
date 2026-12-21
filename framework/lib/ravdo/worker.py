@@ -64,7 +64,9 @@ USAGE = (
 CODEX_EXTRAS = (
     " You do not read CLAUDE.md: use only .ravdo/ravdo, never pipe its output, "
     "and if a headless run hangs run suites one at a time. "
-    "Git status, diff, add and commit are allowed and required; do not ask."
+    "Git status and diff are allowed. Leave your changes uncommitted: this replaces the rule above "
+    "to commit, and add and commit are forbidden for you; the coordinator reads the diff and "
+    "commits. Append HANDOFF COMPLETE after the final check, with no commit."
 )
 CODEX_GIT = (
     " The git directory is read-only in your sandbox: never rebase, merge or amend. "

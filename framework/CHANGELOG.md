@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: the shipped Codex rules now prompt before `git commit --no-verify` and `git commit -n`
+  when the hook-skipping option comes first. Later options, abbreviated long options and short
+  flag clusters can still run unprompted; `worker-approvals.md` documents these limits. No
+  ravdo.toml key changed.
 - Presets: init and upgrade add `/.godot/` to the managed `.gitignore` block for projects with
   the recorded `godot` preset, keeping generated import caches out of Git status even when
   the project starts without a `.gitignore`. No ravdo.toml key changed.

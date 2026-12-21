@@ -266,3 +266,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0218: RV-305: worker approve reads a separate git commit -m message as text](cir/0218-rv-305-worker-approve-reads-a-separate-git-commit-m-message-as-text.md)
 - [CIR-0219: RV-296: the Godot preset ignores its generated cache](cir/0219-rv-296-the-godot-preset-ignores-its-generated-cache.md)
 - [CIR-0220: RV-306: shipped Claude worker settings prompt before a bare git commit](cir/0220-rv-306-shipped-claude-worker-settings-prompt-before-a-bare-git-commit.md)
+- [CIR-0221: RV-278: worker approve judges a path after punctuation in a short option](cir/0221-rv-278-worker-approve-judges-a-path-after-punctuation-in-a-short-option.md)

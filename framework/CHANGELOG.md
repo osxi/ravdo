@@ -4,6 +4,15 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Security: `SECURITY.md` states the threat model, what is and is not a boundary until the OS
+  sandbox lands, and private vulnerability reporting. The shipped Codex worker rules now hold only
+  `forbidden` rules (push, remote, fetch, pull, clone, config, `gh`, and `git add`, `commit`,
+  `rebase`, `merge`) and allow or prompt for nothing, so `.ravdo/ravdo` and git hooks no longer run
+  outside the Codex sandbox. A Codex worker leaves its changes uncommitted; the coordinator reads
+  the diff and commits (`delegation.md`, "Outside diffs", which also gates pushing contributed
+  work on a human yes). `git push 2>&1` and `changelog accept 2>&1` under Codex run in the sandbox
+  by design (RV-330). Already launched Codex workers keep their old rules. No ravdo.toml key
+  changed.
 - Presets: the Godot preset's `smoke` now also exits 1 when a scene or script fails to load without
   a `SCRIPT ERROR:` line (a missing script or child scene, also through a `load()` that runs during
   smoke), which Godot itself reports with exit 0. No ravdo.toml key changed.

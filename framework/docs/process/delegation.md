@@ -44,6 +44,27 @@ whose `check --full` is green, with no force-push and no extra branches. It hold
 why, for anything a human should see first: a failing check, a history rewrite, or anything that
 looks private. Workers never push in either mode.
 
+### Outside diffs
+
+A diff that did not come from your own workers (a contributed branch or pull request, a Codex
+worker's uncommitted changes) is untrusted input until a person has read it. Running it executes
+it: `check`, `test`, `worker finish`, a git hook or a `.ravdo/ravdo` job all run code and
+commands the diff can change (`ravdo.toml`, the `[commands]` and job lists, hooks, build files,
+the `.ravdo/` copy, the agents' settings and rules files, test files). The gate:
+
+1. **Read the diff before anything runs its code.** Before `worker finish`, before
+   `.ravdo/ravdo check` or `test` on it, before a commit that triggers hooks. Read at least:
+   `git diff <base>...<branch> --stat`, then every changed file under `ravdo.toml`, `.githooks/`
+   or `hooks`, `.github/`, `.ravdo/`, the agents' settings directories, build and package files, and
+   scripts. A change you do not understand is a stop: ask the human.
+2. **Run it only inside the boundary you have.** Until the OS sandbox lands (RV-343) nothing
+   enforces one on a worker or on your own check; see `SECURITY.md`. Prefer a throwaway
+   checkout or machine for a contributor's code you have not fully read.
+3. **A human gate before pushing contributed work.** Never push, or merge to the pushed branch,
+   a contributor's or a Codex worker's changes on your own judgment: show the human the diff
+   summary and your reading of it, and wait for a yes. This holds even when
+   `policy.push_after_integrate` is true.
+
 ## Approval table
 
 When `policy.approval_table` is true, show the human a table before spawning and wait for a go:
@@ -95,10 +116,22 @@ weigh waits for the next up-front confirmation.
 - A usage limit is a wait: when `policy.wait_on_limits` is true, wait for the reset and re-prompt
   "continue" on the same model.
 - Never accept a downgrade offer. When Codex offers a cheaper model, answer keep current model.
-- A rules file for the worker allows `git add` and `git commit` and the `.ravdo/ravdo` wrapper, and
-  forbids push, remote, fetch, pull, clone, config and `gh`.
-- Codex does not read the other tool-specific agent file. Restate the essentials in the first message, including a
-  standing yes for `git status`, `git diff`, `git add` and `git commit`.
+- The rules file for the worker holds only `forbidden` rules: push, remote, fetch, pull, clone,
+  config, `gh`, and `git add`, `commit`, `rebase`, `merge`. It allows nothing (RV-340): a Codex
+  `allow` or `prompt` rule runs the command outside the sandbox, and `.ravdo/ravdo` and
+  `git commit` (hooks) run code the worktree holds. A command that matches no rule runs inside
+  the `workspace-write` sandbox, which refuses the network and writes to the git directory. This
+  also answers a script Codex does not split, such as `git push 2>&1` or
+  `.ravdo/ravdo changelog accept 1.0.0 2>&1` (RV-330): no rule sees it, so it runs in the sandbox,
+  where the push cannot reach the network and `worker finish` stops on a changed changelog
+  record until you review it.
+- **A Codex worker leaves its changes uncommitted.** It writes the handoff and ends. You read its
+  diff (see [Outside diffs](#outside-diffs)), then commit in the worktree yourself
+  (`git -C <worktree> add -A`, `git -C <worktree> commit -m ...`), run the check outside the
+  worker, and only then `worker finish`. The worktree is dirty until you commit, so it is not
+  the done-signal another provider's worker's clean one is.
+- Codex does not read the other tool-specific agent file. Restate the essentials in the first
+  message, including that `git status` and `git diff` are allowed and that it does not commit.
 - A command with an environment-variable prefix may miss the rules file and ask for approval;
   the approval policy below strips the prefix and answers it, so approve it once or let it.
 
@@ -122,7 +155,8 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 2. Render the contract from `worker-contract.md` with the task's values and send it as the first
    message to the worker in its pane.
 3. Watch the panes. Answer questions; do not edit a worker's worktree while it runs.
-4. When a worker reports done, read its handoff, run the full check yourself, then integrate (merge
+4. When a worker reports done, read its handoff (and, for Codex, its uncommitted diff: [Outside
+   diffs](#outside-diffs)), run the full check yourself, then integrate (merge
    to the main branch, mark the task Done, commit the CIR draft from the handoff).
 5. Close the pane and remove the worktree.
 
@@ -130,7 +164,7 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 
 `.ravdo/ravdo worker launch <N> <slug> <kind> <model> <effort> "<refs>" "<notes>"` creates the
 worktree and branch (`feat/<prefix>-N-slug`, label `<prefix>-N`), installs the worker permissions
-(a local settings file, or for Codex `.codex/rules/worker.local.rules`; push, remote and `gh` denied;
+(a local settings file, or for Codex `.codex/rules/worker.local.rules`, which only forbids; push, remote and `gh` denied;
 the settings file also asks before `.ravdo/ravdo changelog`), starts
 the agent (the kinds are in the command's usage) with an explicit model and effort, and sends the filled contract. The model must be in
 `models.allowed`. It claims the task and prints the watch line to arm a Monitor with; see

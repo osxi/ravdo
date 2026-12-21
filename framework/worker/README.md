@@ -29,12 +29,16 @@ keys and leaves that pane open: answer it there, then run `ravdo worker resume`.
 Ravdo has no install-time human-trust record, so it does not infer permission to
 select Yes from project configuration, repository identity, or permission files.
 
-## Codex changelog approval
+## Codex worker rules
 
-The shipped Codex worker rules prompt before `.ravdo/ravdo changelog` and
-`./.ravdo/ravdo changelog`, including `accept <version>` with or without `--file`.
-This prompt overrides the broad `.ravdo/ravdo` allow rule because accepting a
-released changelog correction requires review. Ordinary ravdo commands remain
-allowed. `worker launch` copies these rules into each new Codex worktree; existing
-workers keep their copied rules. Installed projects receive the rules through
-`upgrade` after a release.
+The shipped Codex worker rules hold only `forbidden` rules: `git push`, `remote`, `fetch`,
+`pull`, `clone`, `config`, `gh`, and `git add`, `commit`, `rebase`, `merge`. They allow nothing
+and prompt for nothing, because a Codex `allow` or `prompt` rule runs the command outside the
+sandbox, and `.ravdo/ravdo` and `git commit` hooks run code the worktree holds. A command that
+matches no rule runs inside the `workspace-write` sandbox, so `.ravdo/ravdo` commands, including
+`changelog accept`, and a script Codex does not split (`git push 2>&1`) run there too. The rules
+cover a command Codex splits into words; they do not look inside a script. A Codex worker
+leaves its changes uncommitted, and the coordinator reads the diff and commits. See
+`SECURITY.md` for what is and is not a boundary. `worker launch` copies these rules into each
+new Codex worktree; existing workers keep their copied rules. Installed projects receive the
+rules through `upgrade` after a release.

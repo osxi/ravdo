@@ -480,22 +480,20 @@ class LaunchTest(WorkerTestBase):
             ],
         )
         rules = (self.wt / ".codex" / "rules" / "worker.local.rules").read_text()
-        self.assertIn('pattern=["git", "add"], decision="allow"', rules)
         self.assertIn('pattern=["gh"], decision="forbidden"', rules)
-        self.assertIn('".ravdo/ravdo"', rules)
         contract = next(c for c in calls if c[:2] == ["agent", "prompt"])[3]
         self.assertIn("You do not read CLAUDE.md", contract)
-        self.assertIn(
-            "Git status, diff, add and commit are allowed and required; do not ask", contract
-        )
+        self.assertIn("Leave your changes uncommitted", contract)
+        self.assertIn("the coordinator reads the diff and commits", contract)
+        self.assertNotIn("add and commit are allowed", contract)
         self.assertFalse((self.wt / ".claude").exists())
 
     def test_codex_rules_forbid_history_rewrites_and_extras_route_them_to_the_coordinator(self):
         rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
         self.assertEqual(rc, 0, err)
         rules = (self.wt / ".codex" / "rules" / "worker.local.rules").read_text()
-        self.assertIn('pattern=["git", ["rebase", "merge"]], decision="forbidden"', rules)
-        self.assertIn('pattern=["git", "commit", "--amend"], decision="forbidden"', rules)
+        self.assertIn('["add", "commit", "rebase", "merge"]], decision="forbidden"', rules)
+        self.assertIn('"commit"', rules)
         contract = next(c for c in self.calls() if c[:2] == ["agent", "prompt"])[3]
         self.assertIn("coordinator rebases, merges and amends", contract)
 
@@ -1118,6 +1116,14 @@ class ContractTest(unittest.TestCase):
         self.assertIn("HANDOFF COMPLETE", body)
         self.assertNotIn("```", body)
 
+    def test_the_shipped_codex_rules_hold_no_allow_or_prompt_rule(self):
+        # RV-340: only `forbidden` rules; an allow or prompt rule runs outside the sandbox.
+        rules = (worker.FILES / "codex-worker.rules").read_text()
+        code = [ln for ln in rules.splitlines() if not ln.lstrip().startswith("#")]
+        self.assertTrue(any("forbidden" in ln for ln in code))
+        for decision in ("allow", "prompt"):
+            self.assertFalse(any(f'decision="{decision}"' in ln for ln in code), decision)
+
     def test_worker_files_ship_with_the_framework(self):
         for name in ("claude-settings.json", "codex-worker.rules"):
             self.assertTrue((worker.FILES / name).is_file(), name)
@@ -1309,42 +1315,38 @@ class CodexExecpolicyTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return json.loads(done.stdout).get("decision")  # Absent when no rule matches.
 
-    def test_changelog_prompts_with_both_relative_command_spellings(self):
-        for command in (".ravdo/ravdo", "./.ravdo/ravdo"):
-            for args in (
-                ("changelog",),
-                ("changelog", "accept", "1.2.0"),
-                ("changelog", "accept", "1.2.0", "--file", "docs/NOTES.md"),
-            ):
-                with self.subTest(command=command, args=args):
-                    self.assertEqual(self.decision(command, *args), "prompt")
+    def test_nothing_that_runs_worktree_code_is_allowed(self):
+        # RV-340: an allow rule runs the command outside the sandbox. The wrapper and the
+        # hooks of `git commit` run code the worktree holds, so no rule may allow them.
+        for command in (
+            (".ravdo/ravdo", "test", "--full"),
+            ("./.ravdo/ravdo", "check", "--jobs", "4"),
+            (".ravdo/ravdo", "changelog", "accept", "1.2.0"),
+            ("git", "commit", "-m", "x"),
+            ("git", "commit", "--no-verify", "-m", "x"),
+            ("git", "status"),
+        ):
+            with self.subTest(command=command):
+                self.assertNotEqual(self.decision(*command), "allow")
 
-    def test_prefix_rules_cannot_hold_a_bare_commit_so_it_stays_allowed(self):
-        # RV-306: a rule on `git commit` or `git commit -a` also matches the line with `-m`.
-        for args in ((), ("-a",), ("-m", "x"), ("-a", "-m", "x")):
-            with self.subTest(args=args):
-                self.assertEqual(self.decision("git", "commit", *args), "allow")
-
-    def test_commit_hook_skipping_prompts_when_it_is_the_first_option(self):
-        for option in ("--no-verify", "-n"):
-            with self.subTest(option=option):
-                self.assertEqual(self.decision("git", "commit", option, "-m", "x"), "prompt")
-
-    def test_commit_hook_skipping_prefix_rule_limits(self):
-        # Prefix rules cannot search later arguments or match part of an option word.
+    def test_the_wrapper_matches_no_rule_so_it_runs_inside_the_sandbox(self):
         for args in (
-            ("-m", "x", "--no-verify"),
-            ("-m", "x", "-n"),
-            ("-an", "-m", "x"),
-            ("--no-verif", "-m", "x"),
+            ("test", "--full"),
+            ("check", "--jobs", "4"),
+            ("changelog", "accept", "1.0.0"),
         ):
             with self.subTest(args=args):
-                self.assertEqual(self.decision("git", "commit", *args), "allow")
+                self.assertIsNone(self.decision(".ravdo/ravdo", *args))
 
-    def test_ordinary_ravdo_commands_stay_allowed(self):
-        for args in (("test", "--full"), ("check", "--jobs", "4"), ("format",)):
+    def test_commits_and_staging_are_the_coordinators(self):
+        for args in (("commit", "-m", "x"), ("commit", "--amend"), ("add", "-A"), ("rebase", "x")):
             with self.subTest(args=args):
-                self.assertEqual(self.decision(".ravdo/ravdo", *args), "allow")
+                self.assertEqual(self.decision("git", *args), "forbidden")
+
+    def test_network_and_remote_commands_stay_forbidden(self):
+        for command in (("git", "push"), ("git", "fetch"), ("gh", "pr", "list")):
+            with self.subTest(command=command):
+                self.assertEqual(self.decision(*command), "forbidden")
 
     def test_no_rule_holds_the_shell_wrapper_of_an_unsplit_script(self):
         # RV-310, accepted risk: a rule cannot look inside the script, and one on `bash -lc`

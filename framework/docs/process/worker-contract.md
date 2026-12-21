@@ -45,7 +45,9 @@ Rules:
   Put notes and criteria results in the handoff.
 - Commit on this branch with a clear message. Do not push, add remotes, merge to the main
   branch, or mark the task Done. Codex workers also never rebase, merge or amend (the git
-  directory is read-only in their sandbox): the coordinator refreshes a stale branch.
+  directory is read-only in their sandbox): the coordinator refreshes a stale branch. A Codex
+  worker does not commit either: it leaves its changes uncommitted, and the coordinator reads
+  the diff and commits.
 - Synthetic data only; no secrets, emails, names or home paths in files.
 - Stop only for a human-owned decision that blocks all progress, and say so in the handoff.
 

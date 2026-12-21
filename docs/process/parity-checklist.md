@@ -142,7 +142,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | W-03 | Worker permission file installed from a template | done: `framework/worker/` |
 | W-04 | Allow list: project command, git add, commit, status, diff, log, show, read tools | done: `claude-settings.json` |
 | W-05 | Deny list: push, remote, fetch, pull, clone, config, gh | done: `claude-settings.json`, `codex-worker.rules` |
-| W-06 | Codex rule file: allow git add and commit, forbid the rest | done: `codex-worker.rules` |
+| W-06 | Codex rule file: forbid only, allow nothing (the coordinator commits; RV-340) | done: `codex-worker.rules` |
 | W-07 | Codex start flags: model, effort, sandbox, approvals | done: `worker.py` |
 | W-08 | Codex gets the entry essentials because it reads no Claude file | done: `CODEX_EXTRAS` |
 | W-09 | Workspace and agent name overrides | done: `HERDR_WS`, `AGENT_NAME` |

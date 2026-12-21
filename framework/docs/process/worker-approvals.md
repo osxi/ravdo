@@ -236,14 +236,12 @@ Defaults, in `approvals.py`:
   the risky one (`-nvAf`, `-sbzv`), an option whose name the shell builds (`--a""mend`,
   `$=''--amend`), a `%G` format and `--submodule=diff`.
   Exactly `git commit`, `git commit -a` and `git commit --all`, which open the editor, prompt too.
-  A worker launched before this change keeps its old settings. The Codex rules allow `git add`
-  and `git commit`, forbidding a line that starts `git commit --amend` and prompting for one
-  that starts `git commit --no-verify` or `git commit -n`. Codex prefix rules match whole argument
-  words: hook skipping after another option (`git commit -m x --no-verify`, `git commit -m x -n`),
-  abbreviated long options (`git commit --no-verif -m x`) and short flag clusters
-  (`git commit -an -m x`) still match the broad allow rule and may run unprompted. These rules
-  do not search later arguments or expand option spellings. A deny still denies, and no line is
-  newly denied. Newly launched Codex workers get the rules; already launched workers keep their copy.
+  A worker launched before this change keeps its old settings. Since RV-340 the Codex rules
+  forbid `git add`, `git commit`, `rebase` and `merge` and allow nothing: a Codex worker does
+  not commit, so the hook-skipping and editor cases below do not arise for it (the earlier
+  `--no-verify` prompt rule, RV-303, and the allow rules are gone). Newly launched Codex workers
+  get the rules; already launched workers keep their copy and their allow rules, so relaunch
+  them or tighten the copy by hand.
 - **escalate, built in**: a `git commit` that can open the editor, under any allow rule
   (`git commit`, `-a`, `--squash=HEAD`, `-m x --no-message`, `-z --no-null`), also to conclude a
   merge: it runs the configured editor, or `vi`, where a worker can hang. Allowed are the forms
@@ -256,9 +254,8 @@ Defaults, in `approvals.py`:
   it (`--no-mes`), escalates wherever it stands. A line that was not allowed keeps its verdict and
   reason. As above, only lines a worker prompts for are seen. The shipped Claude settings prompt
   only for the three exact lines above: a rule cannot say "no `-m`", so other such lines (`-q`, `-s`,
-  `--squash=HEAD`, a path) may run unprompted. The Codex rules allow every form, `git commit` and
-  `-a` too: a prefix rule cannot end a line, so one that stops these also stops `git commit -m x`
-  or `git commit -a -m x`. (The one Claude Code shell checked had
+  `--squash=HEAD`, a path) may run unprompted. The Codex rules forbid `git commit` whole (RV-340), so no
+  form reaches the editor. (The one Claude Code shell checked had
   `GIT_EDITOR=true`, so no editor opened there; the policy does not rely on that.)
 - **escalate, built in**: a line that would otherwise be allowed but sets a variable, or a value,
   that is not trusted, with or without `env` and under any allow rule. Trusted are only:
@@ -396,6 +393,14 @@ Defaults, in `approvals.py`:
   `codex sandbox` (Linux), it refused network access, a write beside the worktree and a write to
   the git directory. It allowed writes in the worktree and in `/tmp`, so it does not undo damage
   there, and it is not a limit on what a script reads.
+  **Answered (RV-330, decided in RV-340, 2026-12-21).** `git push 2>&1` and
+  `.ravdo/ravdo changelog accept 1.0.0 2>&1` run unprompted under the shipped Codex rules, and
+  that is now the intended behavior, not a hole: the rules allow nothing, so a line that matches
+  none runs inside the sandbox. The push cannot reach the network or the git directory. The
+  changelog accept writes its record in the worktree, where `worker finish` stops on a changed
+  `.ravdo-changelog.json` and the coordinator reads the diff first. The `forbidden` rules cover
+  the split commands as defense in depth, not as the boundary. What the rules cover: a command
+  Codex splits into words (`git push`, `gh pr list`), nothing inside a script.
 - **escalate, built in**: a line that would otherwise be allowed but holds a `$` form that zsh
   expands or drops and bash keeps as text, because a worker's commands are not known to run in
   bash:

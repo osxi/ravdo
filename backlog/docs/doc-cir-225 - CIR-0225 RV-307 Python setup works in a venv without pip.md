@@ -1,0 +1,1 @@
+../../docs/records/cir/0225-rv-307-python-setup-works-in-a-venv-without-pip.md

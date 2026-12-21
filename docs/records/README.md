@@ -42,6 +42,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0023: Python setup expands pyproject dev dependencies itself for plain pip](cdr/0023-python-setup-expands-pyproject-dev-dependencies-itself-for-plain-pip.md) (accepted)
 - [CDR-0024: A git commit that can open the editor escalates](cdr/0024-a-git-commit-that-can-open-the-editor-escalates.md) (accepted)
 - [CDR-0025: A separate git commit -m value is message text for the outside-worktree rule](cdr/0025-a-separate-git-commit-m-value-is-message-text-for-the-outside-worktree-rule.md) (accepted)
+- [CDR-0026: Python setup installs with uv into a virtual environment that has no pip](cdr/0026-python-setup-installs-with-uv-into-a-virtual-environment-that-has-no-pip.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -270,3 +271,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0222: RV-303: Codex workers prompt for leading commit hook-skipping options](cir/0222-rv-303-codex-workers-prompt-for-leading-commit-hook-skipping-options.md)
 - [CIR-0223: RV-239: worker approve reads a bash comment as bash does](cir/0223-rv-239-worker-approve-reads-a-bash-comment-as-bash-does.md)
 - [CIR-0224: RV-304: stop a git that was still starting when the signal arrived](cir/0224-rv-304-stop-a-git-that-was-still-starting-when-the-signal-arrived.md)
+- [CIR-0225: RV-307: Python setup works in a venv without pip](cir/0225-rv-307-python-setup-works-in-a-venv-without-pip.md)

@@ -1,10 +1,11 @@
 ---
 id: RV-304
 title: '[INS-033] Stopped-git lock cleanup test does not fail intermittently'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv304'
 created_date: '2026-12-19 22:55'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-21 01:01'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-209.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 4, Godot/tests lane: claude sonnet medium.
+
+Launched rv304: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

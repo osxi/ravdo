@@ -3,10 +3,11 @@ id: RV-335
 title: >-
   [PRC-155] Stop the regrowth: review edge cases become Known limitations lines,
   and an ADR makes the OS sandbox the worker boundary
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv335'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-21 19:51'
 labels:
   - P1
   - size-M
@@ -47,4 +48,6 @@ Twelve batches turned review edge cases into ~70 approve and ask-rule tasks. Fro
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W1, sonnet high. The coordinator shows the human the ADR (AskUserQuestion) before merge; if the human is away, it waits and the batch goes on. File no approve or ask-rule tasks.
+
+Launched rv335: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

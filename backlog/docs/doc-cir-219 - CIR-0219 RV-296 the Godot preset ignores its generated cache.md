@@ -1,0 +1,1 @@
+../../docs/records/cir/0219-rv-296-the-godot-preset-ignores-its-generated-cache.md

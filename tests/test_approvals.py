@@ -2977,7 +2977,6 @@ class RereadSubstitutionTest(unittest.TestCase):
             'cat a >&"x"',
             "cat a >&'$''(echo ran)'",  # no deny rule matches it: a human decides (RV-292)
             "cat a >&'$''(echo ran; cat b)'",
-            "cat a >&'$''(echo $(git push))'",  # the policy cannot read it
         ):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "escalate", command)
@@ -2991,6 +2990,104 @@ class RereadSubstitutionTest(unittest.TestCase):
         for command in ("cat a >'$''(git push)'", "cat a &>'$''(git push)'", "cat '$''(x)'"):
             with self.subTest(command=command):
                 self.assertNotIn("command substitution", verdict(command)["reason"])
+
+
+class LineSubstitutionTest(unittest.TestCase):
+    """RV-312: bash runs what a `$(...)` or backtick pair holds, so a denied command there denies
+    the line. Only what bash runs counts: a deny cannot be answered with `--once`."""
+
+    def test_a_denied_command_in_a_substitution_is_denied(self):
+        for command in ("cat a $(git push)", "cat a `git push`"):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual(out["verdict"], "deny", out)
+                self.assertEqual(out["rule"], "git push")
+                self.assertIn("command substitution `git push`", out["reason"])
+
+    def test_every_substitution_that_bash_runs_is_judged(self):
+        for command in (
+            'cat "$(git push)"',
+            'cat "x `git push` y"',
+            "cat a $(echo $(git push))",
+            'cat a $(git push "$(git branch --show-current)")',
+            "cat a $(git push origin ${BRANCH:-main})",
+            "cat a ${X:-$(git push)}",
+            "cat a $(cd x; git push)",
+            "cat a $(ls && GIT_DIR=x git push)",
+            "cat a $(ls\ngit push)",
+            'cat "$(\ngit push\n)"',
+            "cat a $(git \\\npush)",
+            'cat a $(echo ")"; git push)',
+            'cat "it\'s $(git push)"',
+            "cat $'a\\'b' $(git push)",
+            "cat a `echo \\`git push\\``",
+            "cat a $((1 + $(git push)))",
+            "cat a\n# don't\ncat $(git push)",
+            "cat a <(ls) $(git push)",  # other syntax the policy cannot judge
+            "cat a >&'$(git push)'",  # bash expands this target a second time
+            "cat a >&'$''(echo $(git push))'",
+            "cat a >&'$''(git push $(date))'",
+            "cat a >&'`git push`'",
+            'cat <<< "$(git push)"',  # a here-string is no heredoc
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny", command)
+
+    def test_a_denied_command_beside_a_substitution_is_denied(self):
+        for command in (
+            "git push origin $(date)",
+            'git push "`date`"',
+            "git push '$(date)'",  # literal text, and the command is denied without it too
+            "ls; GIT_DIR=$(pwd) git push",
+            "echo $(date)\ngit push",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual((out["verdict"], out["rule"]), ("deny", "git push"), out)
+                self.assertIn("without its substitutions", out["reason"])
+
+    def test_the_outside_the_worktree_rule_applies_inside_a_substitution(self):
+        out = verdict("cat a $(cat /etc/passwd)")
+        self.assertEqual((out["verdict"], out["rule"]), ("deny", "outside the worktree"), out)
+
+    def test_a_configured_deny_rule_applies_inside_a_substitution(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"deny": ["echo"]}}})
+        self.assertEqual(verdict("cat a $(echo ran)", cfg)["verdict"], "deny")
+
+    def test_text_that_bash_does_not_run_still_escalates(self):
+        for command in (
+            "git commit -m 'docs: never `git push` here'",
+            "echo '$(git push)'",
+            "cat \\$(git push)",
+            "cat \\`git push\\`",
+            'cat "\\$(git push)"',
+            "cat $'`git push`'",
+            "cat $(echo $'a\ngit push\nb')",  # one quoted word over three lines
+            "cat $(echo 'a\ngit push\nb')",
+            'echo "$$(git push)"',
+            "git status # `git push`",
+            "git status;# $(git push)",
+            "cat a $(echo git push)",
+            "cat a $(ls)",
+            "cat a $(git status) 'git push'",
+            # a heredoc body can be literal text, so a line with `<<` is not read
+            "git commit -m \"$(cat <<'EOF'\nnever `git push` here\nEOF\n)\"",
+            "$(" * 5000 + "git push",  # too deep to read, and no crash
+        ):
+            with self.subTest(command=command[:80]):
+                self.assertEqual(verdict(command)["verdict"], "escalate", command[:80])
+
+    def test_the_prompt_is_read_as_one_line_and_its_description_as_prose(self):
+        options = [approvals.Option(1, "Yes", "1"), approvals.Option(2, "No", "2")]
+        for command, reason, want in (
+            ("git status", "Check state before the coordinator runs `git push`", "allow"),
+            ("git commit -m 'title\nnever `git push` here\n'", "", "escalate"),
+            ("git status\ncat $(git push)", "", "deny"),
+        ):
+            with self.subTest(command=command):
+                prompt = approvals.Prompt("claude", command=command, reason=reason, options=options)
+                out = approvals.assess(config.Config(Path("/x"), {}), prompt, WT)
+                self.assertEqual(out["verdict"], want, out)
 
 
 class CommentTest(unittest.TestCase):

@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates a long option or a word with no dash that holds a path
+  outside the worktree after punctuation (`--p=a,/etc/x`, `@/etc/x`, a URL), under any allow
+  rule; `worker-approvals.md` says which commands and words are not affected. No ravdo.toml key
+  changed.
 - Presets: Python `setup` also installs legacy `[tool.uv] dev-dependencies` in a project
   with only `pyproject.toml`, alongside the runtime dependencies, `dev` extra and `dev` group.
   No ravdo.toml key changed.

@@ -168,8 +168,17 @@ Defaults, in `approvals.py`:
   such as `--mes /x`. The check is looser than the
   commands: a `/` after letters or digits reads as an absolute path, so `grep -fsub/patterns` and
   `git log -S/api` need `--once`. A relative value can be a separate word instead
-  (`-f sub/patterns`). A path that starts after other punctuation (`-Wl,/x` under a configured
-  rule) is not judged. A deny still denies.
+  (`-f sub/patterns`). A deny still denies.
+- **escalate, built in**: a long option or a word with no dash that holds a path outside the
+  worktree after punctuation, under any allow rule (`--p=a,/etc/x`, `--rpath,../x`, `@/etc/x`,
+  `out=/etc/x`, `file:///etc/x`). The punctuation is that of the short options above, also before a
+  further short option (`--p=@-L/etc/x`), except that a space does not count and that a `/` right
+  after `)`, `]`, `}`, `*`, `?` or `_` ends a folder name (`app/[id]/page.tsx`, `__tests__/x`).
+  git's `@~1` and `^~2` are no home folder. `cat`, `head`, `ls`, `pwd`, `tail` and `sed` take
+  such words literally and are not affected; nor are a `grep` pattern and a `git commit` message
+  that are read as such (above). Some harmless words escalate too: `git show :/fix`, a URL, or a
+  quoted title with `(/api)` passed to `.ravdo/ravdo`. A path after a space (`'--cmd=rm /x'`) is
+  not judged. A deny still denies.
 - **grep is ugrep in a Claude Code shell**: there `grep` is a function that runs the ugrep inside
   Claude Code (`-G --ignore-files --hidden -I`, GNU grep for any `-z`/`-Z`/`--null`/`--config`
   option). Every grep option the policy reads was probed against it

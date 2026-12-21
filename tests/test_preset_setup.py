@@ -254,19 +254,37 @@ docs = ["pages"]
 dev = ["group", {include-group = "Lint.Tools"}]
 lint-tools = ["linter>=1; python_version >= '3'"]
 unused = ["other"]
+[tool.uv]
+dev-dependencies = ["legacy", "group", "Demo[docs]"]
 """
         target = self.pyproject_only("declared", manifest)
         self.assertEqual(
             self.setup_output(target, "--quiet"),
             "python3 -m pip --require-virtualenv install runtime pages extra group "
-            "linter>=1; python_version >= '3' --quiet",
+            "linter>=1; python_version >= '3' legacy --quiet",
         )
+
+    def test_pyproject_with_only_uv_legacy_dev_dependencies_is_installed(self):
+        for index, key in enumerate(
+            ("dev-dependencies", '"dev-dependencies"', "'dev-dependencies'")
+        ):
+            with self.subTest(key):
+                manifest = (
+                    '[project]\nname = "demo"\ndependencies = ["runtime"]\n'
+                    f'[tool.uv]\n{key} = ["legacy>=1"]\n'
+                )
+                target = self.pyproject_only(f"legacy{index}", manifest)
+                self.assertEqual(
+                    self.setup_output(target, "--quiet"),
+                    "python3 -m pip --require-virtualenv install runtime legacy>=1 --quiet",
+                )
 
     def test_pyproject_without_dev_dependencies_is_skipped(self):
         for name, manifest in (
             ("none", '[project]\nname = "demo"\ndependencies = ["runtime"]\n'),
             ("others", '[dependency-groups]\ndocs = ["pages"]\n'),
             ("empty", "[dependency-groups]\ndev = []\n"),
+            ("empty-legacy", "[tool.uv]\ndev-dependencies = []\n"),
         ):
             with self.subTest(name):
                 done = self.box.ravdo(self.pyproject_only(name, manifest), "setup")
@@ -281,6 +299,12 @@ unused = ["other"]
 
     def test_dependencies_pip_would_resolve_wrongly_fail_clearly(self):
         for name, manifest, message in (
+            (
+                "legacy-source",
+                '[tool.uv]\ndev-dependencies = ["local-tool"]\n'
+                '[tool.uv.sources]\nlocal_tool = { path = "tool" }\n',
+                "local_tool",
+            ),
             (
                 "source",
                 '[dependency-groups]\ndev = ["local-tool"]\n'
@@ -344,6 +368,34 @@ unused = ["other"]
         self.assertIn("fromextra==1.0", listed)
         self.assertIn("fromgroup==1.0", listed)
 
+    @support.slow
+    @unittest.skipUnless(importlib.util.find_spec("ensurepip"), "venv cannot install pip")
+    def test_real_pip_installs_uv_legacy_dev_dependencies_in_a_virtual_environment(self):
+        manifest = (
+            '[project]\nname = "demo"\nversion = "0.1.0"\ndependencies = ["fromruntime"]\n'
+            '[tool.uv]\ndev-dependencies = ["fromlegacy"]\n'
+        )
+        target = self.project("legacy", "--preset", "python", files={"pyproject.toml": manifest})
+        wheels = self.box.base / "wheels"
+        wheels.mkdir()
+        for name in ("fromruntime", "fromlegacy"):
+            self.wheel(wheels, name)
+        venv = self.box.base / "venv-env"
+        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+        self.box.env.update(
+            PATH=f"{venv / 'bin'}:{self.box.env['PATH']}",
+            PIP_NO_INDEX="1",
+            PIP_FIND_LINKS=str(wheels),
+        )
+        self.setup_output(target)
+        listed = subprocess.run(
+            [venv / "bin" / "python", "-m", "pip", "freeze"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+        self.assertEqual(listed, ["fromlegacy==1.0", "fromruntime==1.0"])
+
     def uv_venv(self):
         """A virtual environment made by the real uv (so without pip), first on PATH."""
         self.uv_offline()
@@ -359,11 +411,12 @@ unused = ["other"]
             '[project]\nname = "demo"\nversion = "0.1.0"\ndependencies = ["fromruntime"]\n'
             '[project.optional-dependencies]\ndev = ["fromextra"]\n'
             '[dependency-groups]\ndev = ["fromgroup"]\n'
+            '[tool.uv]\ndev-dependencies = ["fromlegacy"]\n'
         )
         target = self.project("uvpip", "--preset", "python", files={"pyproject.toml": manifest})
         wheels = self.box.base / "wheels"
         wheels.mkdir()
-        for name in ("fromruntime", "fromextra", "fromgroup"):
+        for name in ("fromruntime", "fromextra", "fromgroup", "fromlegacy"):
             self.wheel(wheels, name)
         venv = self.uv_venv()
         self.setup_output(target, "--no-index", "--find-links", str(wheels))
@@ -374,7 +427,9 @@ unused = ["other"]
             capture_output=True,
             text=True,
         ).stdout.split()
-        self.assertEqual(listed, ["fromextra==1.0", "fromgroup==1.0", "fromruntime==1.0"])
+        self.assertEqual(
+            listed, ["fromextra==1.0", "fromgroup==1.0", "fromlegacy==1.0", "fromruntime==1.0"]
+        )
 
     @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")

@@ -2,8 +2,9 @@
 
     python dev_deps.py <interpreter name> [pip install args]
 
-Installs [project].dependencies, the `dev` extra and the `dev` dependency group into the active
-virtual environment. The project itself is not built or installed. pip gets plain requirements,
+Installs [project].dependencies, the `dev` extra, the `dev` dependency group and
+[tool.uv].dev-dependencies into the active virtual environment. The project itself is not built
+or installed. pip gets plain requirements,
 so this also works with a pip that has no --group. In a virtual environment without pip (as
 `uv venv` creates it), `uv pip install` takes the same requirements and args. Exit 100 when
 nothing dev is declared.
@@ -28,7 +29,7 @@ def fail(message):
 
 
 def requirements(data):
-    """The requirement strings to install; empty when there is no dev extra or group."""
+    """The requirement strings to install; empty when no dev requirements are declared."""
     project = data.get("project", {})
     own = normal(project.get("name", ""))
     extras = {normal(k): v for k, v in project.get("optional-dependencies", {}).items()}
@@ -64,6 +65,8 @@ def requirements(data):
     extra("dev")
     if "dev" in groups:
         group("dev")
+    for requirement in data.get("tool", {}).get("uv", {}).get("dev-dependencies", []):
+        add(requirement)
     if not found:
         return []
     for requirement in project.get("dependencies", []):

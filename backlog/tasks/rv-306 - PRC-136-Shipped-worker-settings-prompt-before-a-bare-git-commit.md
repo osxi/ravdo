@@ -1,10 +1,11 @@
 ---
 id: RV-306
 title: '[PRC-136] Shipped worker settings prompt before a bare git commit'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv306'
 created_date: '2026-12-20 22:40'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-21 00:09'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-285.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 3, settings lane: claude sonnet medium.
+
+Launched rv306: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

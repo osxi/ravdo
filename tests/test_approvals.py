@@ -1137,7 +1137,6 @@ class PolicyTest(unittest.TestCase):
             r"cat notes.txt >\^x",
             'cat notes.txt >>"a?"',
             "cat notes.txt >x~y",  # `~` alone is no glob
-            "cat notes.txt >#x",  # a first `#` repeats nothing
             "ls 2>/dev/null",
             "cat <a*",  # only reads, as `cat a*` does
             "grep x <*.txt >o",
@@ -2524,6 +2523,14 @@ class ApproveTest(Fixture):
         self.assertIn("named redirect", out)
         self.assertEqual(self.answers(), [])
 
+    def test_a_comment_the_allow_rule_needs_exits_3_and_sends_nothing(self):
+        (self.root / "pane.txt").write_text(real_pane("git commit # -m x"))
+        rc, out, _ = self.approve()
+        self.assertEqual(rc, approvals.ESCALATED)
+        self.assertIn("ESCALATE", out)
+        self.assertIn("comment", out)
+        self.assertEqual(self.answers(), [])
+
     def test_a_redirect_another_shell_reads_differently_exits_3_and_sends_nothing(self):
         (self.root / "pane.txt").write_text(real_pane("ls &>o curl"))
         rc, out, _ = self.approve()
@@ -2984,6 +2991,64 @@ class RereadSubstitutionTest(unittest.TestCase):
         for command in ("cat a >'$''(git push)'", "cat a &>'$''(git push)'", "cat '$''(x)'"):
             with self.subTest(command=command):
                 self.assertNotIn("command substitution", verdict(command)["reason"])
+
+
+class CommentTest(unittest.TestCase):
+    """RV-239: bash passes no comment to the command, so an allow must hold without it."""
+
+    CFG = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["python3 *"]}}})
+
+    def test_a_comment_does_not_satisfy_an_allow_rule(self):
+        for command in (
+            "python3 #x",
+            "python3\t#x",
+            "python3 #x y",
+            "python3 # x.py",
+            "python3 >o #x",
+            "python3 #x; python3 x.py",  # the comment runs to the end of the line
+            "python3 #x && python3 x.py",
+            "python3 x.py && python3 #x",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command, self.CFG)
+                self.assertEqual((out["verdict"], out["rule"]), ("escalate", ""))
+                self.assertIn("comment", out["reason"])
+        self.assertIn("`#x`", verdict("python3 #x", self.CFG)["reason"])
+
+    def test_a_hash_bash_reads_as_text_stays_allowed(self):
+        # The rule needs the word with the `#`, so a comment found there would escalate.
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["cat *#*"]}}})
+        for command in (
+            "cat a#x",
+            "cat ''#x",
+            r"cat \#x",
+            r"cat \ #x",
+            "cat '#x'",
+            'cat "a #x"',
+            "cat {#x",
+            "cat x\r#x",  # a carriage return does not end a word
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg)["verdict"], "allow")
+
+    def test_a_comment_after_a_line_the_policy_allows_without_it_stays_allowed(self):
+        for command in ("python3 x.py #y", "python3 x.py # python3", "python3 x.py #;python3 y"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, self.CFG)["verdict"], "allow")
+
+    def test_a_comment_does_not_hide_an_editor_or_a_missing_redirect_target(self):
+        for command in (
+            "git commit # -m x",  # bash runs `git commit`, which opens the editor
+            "git commit -q # -F notes.txt",
+            "cat notes.txt >#x",  # no target: every probed shell rejects the line
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+
+    def test_a_comment_never_softens_a_deny(self):
+        for command in ("git push #x", "git status #x; curl y", "cat #x /etc/passwd"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
 
 
 class ProfileTest(unittest.TestCase):

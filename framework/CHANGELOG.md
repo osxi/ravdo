@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now escalates, instead of allowing, a line that is allowed only with
+  the words of a bash comment: with an allow rule `python3 *`, `python3 #x` runs `python3` alone.
+  A line that is also allowed without its comment (`git status # check`) stays allowed. No
+  ravdo.toml key changed.
 - Presets: init and upgrade add `/.godot/` to the managed `.gitignore` block for projects with
   the recorded `godot` preset, keeping generated import caches out of Git status even when
   the project starts without a `.gitignore`. No ravdo.toml key changed.

@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: the Godot preset's `smoke` now also exits 1 when a scene or script fails to load without
+  a `SCRIPT ERROR:` line (a missing script or child scene, also through a `load()` that runs during
+  smoke), which Godot itself reports with exit 0. No ravdo.toml key changed.
 - Presets: Python `setup` for a src-layout project with only `pyproject.toml` now makes `src/`
   importable in the active virtual environment (a `.pth` file; the project is not built), and
   installs its runtime dependencies even without dev dependencies. No ravdo.toml key changed.

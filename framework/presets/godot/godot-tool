@@ -8,7 +8,8 @@
 #           existing addons/gdUnit4 is never overwritten. Needs curl or wget, and tar
 #   doctor  say when the GdUnit4 addon is missing (`ravdo doctor` calls this)
 #   shot    run the project windowed and write frames under reports/shot/ (movie maker)
-#   smoke   load the project headless for a few frames; fails on a script error in the output
+#   smoke   load the project headless for a few frames; fails when the output shows a script error
+#           or a scene or script that failed to load
 #   run     run the project
 # Environment: GODOT picks the Godot binary (default: godot on PATH); SHOT_FRAMES sets how many
 # frames `shot` records (default 60). Extra arguments after the command go to Godot or the tool.
@@ -150,6 +151,12 @@ smoke)
 	cat "$log"
 	if [ "$status" -eq 0 ] && grep -q '^SCRIPT ERROR:' "$log"; then
 		echo "godot-tool: smoke failed: Godot printed a script error (it still exits 0)" >&2
+		status=1
+	fi
+	# A missing or broken scene or script file gets no SCRIPT ERROR line (RV-314).
+	if [ "$status" -eq 0 ] &&
+		grep -Eq '^ERROR: (Failed loading resource: .*\.(tscn|scn|gd)\.$|Failed to load script )' "$log"; then
+		echo "godot-tool: smoke failed: a scene or script failed to load (Godot still exits 0)" >&2
 		status=1
 	fi
 	exit "$status"

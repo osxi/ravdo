@@ -152,6 +152,31 @@ class GodotPresetTest(InstallTestCase):
         self.assertIn("SCRIPT ERROR", done.stdout + done.stderr)
         self.assertIn("script error", done.stderr)
 
+    def smoke_printing(self, *lines):
+        """Run smoke with a godot that prints these lines and exits 0."""
+        echoes = "".join(f'echo "{line}"\n' for line in lines)
+        self.fake("godot", '#!/bin/sh\ncase "$*" in *--import*) exit 0 ;; esac\n' + echoes)
+        return self.box.ravdo(self.target, "smoke")
+
+    def test_smoke_fails_when_a_scene_or_script_fails_to_load(self):
+        # Godot 4.7.2 exits 0 and prints no SCRIPT ERROR for these (RV-314).
+        for line in (
+            "ERROR: Failed loading resource: res://gone.gd.",
+            "ERROR: Failed loading resource: res://child.tscn.",
+            "ERROR: Failed loading resource: res://level.scn.",
+            'ERROR: Failed to load script res://main.gd with error "Parse error".',
+        ):
+            done = self.smoke_printing(line, "   at: _load (core/io/resource_loader.cpp:317)")
+            self.assertEqual(done.returncode, 1, line + done.stdout + done.stderr)
+            self.assertIn("failed to load", done.stderr)
+
+    def test_smoke_ignores_other_engine_errors(self):
+        done = self.smoke_printing(
+            "ERROR: Failed loading resource: res://icon.png.",
+            "ERROR: Something else went wrong.",
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_smoke_keeps_a_failing_godot_exit_code(self):
         failing = self.box.base / "fakebin" / "godot"
         failing.write_text('#!/bin/sh\ncase "$*" in *--import*) exit 0 ;; esac\nexit 7\n')

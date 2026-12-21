@@ -286,7 +286,11 @@ Defaults, in `approvals.py`:
   runs `python3` alone and escalates, and `git commit # -m x` opens the editor. The line is judged
   both ways and must be allowed both ways, because a shell may read the `#` as a word:
   `git status # check` stays allowed. `a#x`, `''#x`, `\#x` and `'#x'` are ordinary words. The
-  comment's words are still judged: they can still deny or escalate a line.
+  comment's words are still judged: they can still deny or escalate a line. A quote that the
+  comment leaves open (`git status # don't`) is closed for this judgment, since a shell reading
+  the `#` as a word rejects the line. It stays open, and the line escalates, when the line holds a
+  `!` (interactive zsh history expansion), ends in a backslash, or holds `$(`, `${`, `<<` or a
+  backtick.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

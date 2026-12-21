@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now allows an allowed command whose comment leaves a quote open
+  (`git status # don't`), and denies one that a deny rule matches (`git push # don't`), which it
+  escalated before. A line with a `!` still escalates (`worker-approvals.md`). No ravdo.toml key
+  changed.
 - Presets: Python `setup` for a src-layout project with only `pyproject.toml` now makes `src/`
   importable in the active virtual environment (a `.pth` file; the project is not built), and
   installs its runtime dependencies even without dev dependencies. No ravdo.toml key changed.

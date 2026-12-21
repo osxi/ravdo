@@ -989,6 +989,19 @@ def comment_start(command: str) -> int:
     return found.start() if found else -1
 
 
+def close_comment(command: str) -> str:
+    """`command` with the quote that its comment leaves open closed, else ''.
+
+    bash never reads that quote, and a shell that reads the `#` as a word rejects the line, so the
+    closed line can be judged in its place. Not with a `!`: interactive zsh can drop a quote with
+    it as history expansion, and then run what the quote held. A final backslash would escape the
+    added quote.
+    """
+    if comment_start(command) < 0 or "!" in command or command.endswith("\\"):
+        return ""
+    return next((command + quote for quote in "'\"" if split(command + quote) is not None), "")
+
+
 def zsh_equals(command: str) -> str:
     """The first word in which zsh may replace `=name` with the path of a command, else ''.
 
@@ -1234,6 +1247,11 @@ def classify(cfg: config.Config, command: str, worktree: str = "", whole: bool =
     rules = settings(cfg)
     segments = split(command)
     if segments is None:
+        closed = close_comment(command)
+        if closed:
+            out = classify(cfg, closed, worktree, whole)
+            comment = command[comment_start(command) :]  # the reason quotes it as written
+            return {**out, "reason": out["reason"].replace(closed[-len(comment) - 1 :], comment)}
         rule, why = line_risk(rules, command, worktree) if whole else ("", "")
         if why:
             return {"verdict": "deny", "rule": rule, "reason": why}

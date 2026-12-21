@@ -3033,6 +3033,19 @@ class LineSubstitutionTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny", command)
 
+    def test_a_denied_command_beside_a_substitution_is_denied(self):
+        for command in (
+            "git push origin $(date)",
+            'git push "`date`"',
+            "git push '$(date)'",  # literal text, and the command is denied without it too
+            "ls; GIT_DIR=$(pwd) git push",
+            "echo $(date)\ngit push",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command)
+                self.assertEqual((out["verdict"], out["rule"]), ("deny", "git push"), out)
+                self.assertIn("without its substitutions", out["reason"])
+
     def test_the_outside_the_worktree_rule_applies_inside_a_substitution(self):
         out = verdict("cat a $(cat /etc/passwd)")
         self.assertEqual((out["verdict"], out["rule"]), ("deny", "outside the worktree"), out)
@@ -3057,7 +3070,6 @@ class LineSubstitutionTest(unittest.TestCase):
             "cat a $(echo git push)",
             "cat a $(ls)",
             "cat a $(git status) 'git push'",
-            "git push origin $(date)",  # the command itself is outside the substitution
             # a heredoc body can be literal text, so a line with `<<` is not read
             "git commit -m \"$(cat <<'EOF'\nnever `git push` here\nEOF\n)\"",
             "$(" * 5000 + "git push",  # too deep to read, and no crash

@@ -4,11 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
-- Workers: `worker approve` now denies, instead of escalating, a command whose `$(...)` or
-  backtick substitution runs a denied command or names a path outside the worktree
-  (`cat a $(git push)`), so `--once` is refused for it. Text that bash does not run (single
-  quotes, backslash, comment) still escalates, as does a command with a heredoc. No ravdo.toml
-  key changed.
+- Workers: `worker approve` now denies, instead of escalating, a command with `$(` or a
+  backtick that runs a denied command or names a path outside the worktree, in a substitution or
+  beside it (`cat a $(git push)`, `git push origin $(date)`), so `--once` is refused for it. A
+  substitution that bash does not run (single quotes, backslash, comment) is not read, and a
+  command with a heredoc still escalates. No ravdo.toml key changed.
 - Workers: the shipped Codex rules now prompt before `git commit --no-verify` and `git commit -n`
   when the hook-skipping option comes first. Later options, abbreviated long options and short
   flag clusters can still run unprompted; `worker-approvals.md` documents these limits. No

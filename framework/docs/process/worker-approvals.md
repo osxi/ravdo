@@ -74,18 +74,18 @@ Defaults, in `approvals.py`:
   no deny rule matches, and never soften one that does: `GIT_DIR=x git push` is denied, so `--once`
   is refused for it (RV-286). Every other name falls under the trusted-variable rule below.
 - **escalate, built in**: `$(...)`, backticks, `${...}`, heredocs, subshells, background `&`,
-  unbalanced quotes, `git -C ...` and other git global options, `env` options. A substitution
-  that runs a denied command is denied instead (next).
-- **deny, built in**: a `$(...)` or backtick pair, nested ones included, holding a command that a
-  deny rule or the outside-the-worktree rule matches (RV-312): `cat a $(git push)` is denied, so
-  `--once` is refused for it. No answer overrides a deny, so only what bash runs counts: not text
-  in single quotes, after a backslash or in a comment (`git commit -m 'never `git push`'`
-  escalates). Each line inside a substitution is split like a command line of its own; one the
-  policy cannot split (a subshell, `&`) escalates. A command with `<<` other than
-  `<<<` anywhere is not read this way, because a heredoc body can be literal text: read it before
-  answering `--once`. Neither the prompt's description nor a single line of a longer command is
-  read this way. A denied command outside the substitutions of such a line still only escalates
-  (`git push origin $(date)`), as does `<(git push)`.
+  unbalanced quotes, `git -C ...` and other git global options, `env` options. A line with a
+  substitution and a denied command is denied instead (next).
+- **deny, built in**: a line with `$(` or a backtick that holds a command which a deny rule or
+  the outside-the-worktree rule matches (RV-312), in a substitution, nested ones included, or
+  outside them: `cat a $(git push)` and `git push origin $(date)` are denied, so `--once` is
+  refused for them. No answer overrides a deny, so a substitution counts only when bash runs it:
+  not in single quotes, after a backslash or in a comment (`` git commit -m 'never `git push`' ``
+  escalates). Each line is split like a command line of its own; one the policy cannot split (a
+  subshell, `&`) escalates, as does `<(git push)`. A command with `<<` other than `<<<` anywhere
+  is not read this way, because a heredoc body can be literal text: read it before answering
+  `--once`. Neither the prompt's description nor a single line of a longer command is read this
+  way.
 - **escalate, built in**: a line that would otherwise be allowed but holds a shell expansion that
   can hide a path: `$VAR`, `$1`, `$'...'` and `$"..."` (also `$VAR` inside double quotes), an
   unquoted brace list or sequence (`{a,b}`, `{a..c}`), or an unquoted `~` after `=` or `:`. Single

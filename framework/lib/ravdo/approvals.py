@@ -285,6 +285,7 @@ ZSH_DOLLAR = re.compile(r"[=^~+]|[^\x00-\x7f]")
 BACKTICKED = re.compile(r"(?:[^\\`]|\\.)*", re.S)
 ANSI_C = re.compile(r"\$'(?:[^\\']|\\.)*'?", re.S)  # `\'` does not end it
 PARAMETER = re.compile(r"\$\{[^{}]*\}")
+OPENER = re.compile(r"\$\(|`")  # what starts a substitution
 HEREDOC = re.compile(r"(?<!<)<<(?!<)")  # also `<<` as a shift or in quotes; not `<<<`
 NEST_LIMIT = 20  # substitutions nested deeper are not read
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
@@ -745,20 +746,24 @@ def substitution_risk(settings_: dict, targets: list[Word], worktree: str) -> tu
 
 
 def line_risk(settings_: dict, command: str, worktree: str) -> tuple[str, str]:
-    """(rule, why) when a line that `split()` refuses runs a denied command from a substitution,
-    else ('', '').
+    """(rule, why) when a line with `$(` or a backtick holds a denied command, in a substitution
+    that bash runs or outside them all, else ('', '').
 
     Only what bash runs counts, because no answer overrides a deny: a commit message may name a
     denied command in single quotes. A line with a heredoc is not read, as its body can be such
     text too.
     """
-    if HEREDOC.search(command):
+    if HEREDOC.search(command) or not OPENER.search(command):
         return "", ""
     bodies: list[str] = []
-    shell_text(command, 0, "", bodies, 0)
+    rest = shell_text(command, 0, "", bodies, 0)[0]
+    outer = OPENER.sub("_", rest).split("\n")  # what is left of them is literal text
     body, rule, why = denied(settings_, bodies, worktree)
     if rule:
         return rule, f"the command substitution `{body}` is denied: {why}"
+    line, rule, why = denied(settings_, outer, worktree)
+    if rule:
+        return rule, f"the line without its substitutions, `{line}`, is denied: {why}"
     try:
         tokens = tokenize(command)
     except ValueError:

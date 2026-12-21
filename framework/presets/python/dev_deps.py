@@ -1,4 +1,4 @@
-"""python-tool setup for a project with only pyproject.toml: install its dev dependencies.
+"""python-tool setup for a project with only pyproject.toml: dev dependencies and src layout.
 
     python dev_deps.py <interpreter name> [pip install args]
 
@@ -6,15 +6,20 @@ Installs [project].dependencies, the `dev` extra, the `dev` dependency group and
 [tool.uv].dev-dependencies into the active virtual environment. The project itself is not built
 or installed. pip gets plain requirements,
 so this also works with a pip that has no --group. In a virtual environment without pip (as
-`uv venv` creates it), `uv pip install` takes the same requirements and args. Exit 100 when
-nothing dev is declared.
+`uv venv` creates it), `uv pip install` takes the same requirements and args.
+
+A src-layout project (Python files in src/ or one folder below) gets src/ on the virtual
+environment's import path through a .pth file, and its runtime dependencies even when nothing
+dev is declared. Exit 100 when there is nothing to install or link.
 """
 
+import glob
 import importlib.util
 import os
 import re
 import shutil
 import sys
+import sysconfig
 
 NOTHING_DECLARED = 100
 
@@ -28,8 +33,30 @@ def fail(message):
     sys.exit(2)
 
 
-def requirements(data):
-    """The requirement strings to install; empty when no dev requirements are declared."""
+def source_folder(data):
+    """The src/ folder of a src-layout project, or None."""
+    src = os.path.abspath("src")
+    found = glob.glob("src/*.py") or glob.glob("src/*/*.py")
+    return src if "project" in data and found else None
+
+
+def link_source(data, src):
+    """Put src/ on the virtual environment's import path, without building the project."""
+    name = re.sub(r"[^a-z0-9]+", "_", normal(data["project"].get("name", "")))
+    path = os.path.join(sysconfig.get_path("purelib"), f"_ravdo_src_{name}.pth")
+    if os.environ.get("PYTHON_TOOL_DRY"):
+        print(f"python-tool: would add {src} to {path}", file=sys.stderr)
+        return
+    try:
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(f"{src}\n")
+    except OSError as err:
+        fail(f"src/ cannot be added to the virtual environment: {err}")
+    print("python-tool: src/ added to the virtual environment's import path", file=sys.stderr)
+
+
+def requirements(data, runtime_alone=False):
+    """The requirement strings to install; without dev requirements, empty unless runtime_alone."""
     project = data.get("project", {})
     own = normal(project.get("name", ""))
     extras = {normal(k): v for k, v in project.get("optional-dependencies", {}).items()}
@@ -67,7 +94,7 @@ def requirements(data):
         group("dev")
     for requirement in data.get("tool", {}).get("uv", {}).get("dev-dependencies", []):
         add(requirement)
-    if not found:
+    if not found and not runtime_alone:
         return []
     for requirement in project.get("dependencies", []):
         add(requirement)
@@ -96,8 +123,16 @@ def main(interpreter, args):
             data = tomllib.load(handle)
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as err:
         fail(f"pyproject.toml cannot be read: {err}")
-    wanted = requirements(data)
-    if not wanted:
+    src = source_folder(data)
+    # Nothing is written or installed for src/ alone outside a virtual environment (CDR-0007).
+    if src and sys.prefix == sys.base_prefix:
+        print(
+            "python-tool: src/ is not importable; activate a virtual environment and run setup",
+            file=sys.stderr,
+        )
+        src = None
+    wanted = requirements(data, runtime_alone=src is not None)
+    if not wanted and not src:
         sys.exit(NOTHING_DECLARED)
     # pip ignores [tool.uv.sources], so it would take a same-named package from the index.
     sources = {normal(k): k for k in data.get("tool", {}).get("uv", {}).get("sources", {})}
@@ -108,7 +143,11 @@ def main(interpreter, args):
                 f"'{sources[normal(name)]}' has a [tool.uv.sources] entry that pip cannot "
                 "follow; install uv, run `uv lock` and commit uv.lock"
             )
-    command = [*installer(interpreter), *wanted, *args]
+    command = [*installer(interpreter), *wanted, *args] if wanted else []
+    if src:
+        link_source(data, src)
+    if not command:
+        return
     if os.environ.get("PYTHON_TOOL_DRY"):
         print(" ".join(command))
         return

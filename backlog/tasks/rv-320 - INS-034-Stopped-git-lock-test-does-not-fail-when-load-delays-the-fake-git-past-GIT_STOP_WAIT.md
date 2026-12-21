@@ -3,10 +3,11 @@ id: RV-320
 title: >-
   [INS-034] Stopped-git lock test does not fail when load delays the fake git
   past GIT_STOP_WAIT
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv320'
 created_date: '2026-12-21 02:10'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 18:13'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-304.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W4, codex gpt-6.1-sol medium.
+
+Launched rv320: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -3,10 +3,11 @@ id: RV-318
 title: >-
   [PRC-143] Worker approve judges a path after punctuation in a long option or a
   word with no dash
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv318'
 created_date: '2026-12-21 01:00'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 17:52'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-278.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane W3, claude sonnet high.
+
+Launched rv318: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

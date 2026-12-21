@@ -3,10 +3,11 @@ id: RV-337
 title: >-
   [EN-011] Fast suite under 60s: test pure logic without rebuilding a full
   install per test
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv337'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-21 19:51'
 labels:
   - P1
   - size-L
@@ -48,4 +49,6 @@ Measured 2026-12-21: the fast suite is 1,166s of module time; test_upgrade (243s
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W1, sonnet high, size L. Report fast-suite module time before and after in the CIR.
+
+Launched rv337: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

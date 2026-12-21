@@ -7,6 +7,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: init and upgrade add `/.godot/` to the managed `.gitignore` block for projects with
   the recorded `godot` preset, keeping generated import caches out of Git status even when
   the project starts without a `.gitignore`. No ravdo.toml key changed.
+- Workers: the shipped Claude worker settings now prompt before exactly `git commit`, `git commit
+  -a` and `git commit --all`, which open the editor. Other no-message forms (`git commit -q`) and
+  the Codex rules still allow them; `worker-approvals.md` says why. No ravdo.toml key changed.
 - Workers: the shipped Claude worker settings now also prompt for the short letters of
   `git add` (`-f`, `-e`, `-i`, `-p`) and `git commit` (`-e`, `-c`, `-t`, `-p`, `-S`, `-v`, `-n`),
   alone or after one flag letter (`git commit -ae -m x`, `git commit -n -m x`); `git add

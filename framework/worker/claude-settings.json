@@ -9,6 +9,7 @@
     ],
     "ask": [
       "Bash(.ravdo/ravdo changelog:*)", "Bash(./.ravdo/ravdo changelog:*)",
+      "Bash(git commit)", "Bash(git commit -a)", "Bash(git commit --all)",
       "Bash(git commit *--am*)", "Bash(git commit *--ed*)", "Bash(git commit *--ree*)",
       "Bash(git commit *--tem*)", "Bash(git commit *--int*)", "Bash(git commit *--pat*)",
       "Bash(git commit *--gpg*)", "Bash(git commit *--tra*)", "Bash(git commit *--verb*)",

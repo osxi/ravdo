@@ -197,6 +197,7 @@ Defaults, in `approvals.py`:
   too. Not listed, so such a line may run unprompted: a cluster with two or more flag letters before
   the risky one (`-aie`), the short letters of `status` (`-v`), an option whose name the shell
   builds (`--a""mend`, `$=''--amend`), a `%G` format and `--submodule=diff`.
+  Exactly `git commit`, `git commit -a` and `git commit --all`, which open the editor, prompt too.
   A worker launched before this change keeps its old settings. The Codex rules allow `git add`
   and `git commit`, forbidding only a line that starts `git commit --amend`, so other such lines,
   `git commit --no-verify` among them, may run unprompted there. A deny still denies, and no line
@@ -211,8 +212,11 @@ Defaults, in `approvals.py`:
   after `--` counts, nor does the value of `--author`, `--date`, `--cleanup`,
   `--pathspec-from-file` or `--squash`, and a `--no-` form that can take one back, or any start of
   it (`--no-mes`), escalates wherever it stands. A line that was not allowed keeps its verdict and
-  reason. As above, only lines a worker prompts for are seen, and both the shipped Claude settings
-  and the Codex rules allow `git commit` without a message. (The one Claude Code shell checked had
+  reason. As above, only lines a worker prompts for are seen. The shipped Claude settings prompt
+  only for the three exact lines above: a rule cannot say "no `-m`", so other such lines (`-q`, `-s`,
+  `--squash=HEAD`, a path) may run unprompted. The Codex rules allow every form, `git commit` and
+  `-a` too: a prefix rule cannot end a line, so one that stops these also stops `git commit -m x`
+  or `git commit -a -m x`. (The one Claude Code shell checked had
   `GIT_EDITOR=true`, so no editor opened there; the policy does not rely on that.)
 - **escalate, built in**: a line that would otherwise be allowed but sets a variable, or a value,
   that is not trusted, with or without `env` and under any allow rule. Trusted are only:

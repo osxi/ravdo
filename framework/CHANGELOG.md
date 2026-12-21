@@ -10,6 +10,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: the shipped Claude worker settings now prompt before exactly `git commit`, `git commit
   -a` and `git commit --all`, which open the editor. Other no-message forms (`git commit -q`) and
   the Codex rules still allow them; `worker-approvals.md` says why. No ravdo.toml key changed.
+- Workers: `worker approve` now escalates, instead of allowing, a path outside the worktree that
+  follows punctuation in a short option, under any allow rule (`-Wl,/etc/x`, `-Wl,-L../x`):
+  a value may start after any punctuation except `.`, `/` and `~`, also behind the letters of an
+  option there. Some harmless words now escalate
+  too (`git diff -B50%/70%`). No ravdo.toml key changed.
 - Workers: the shipped Claude worker settings now also prompt for the short letters of
   `git add` (`-f`, `-e`, `-i`, `-p`) and `git commit` (`-e`, `-c`, `-t`, `-p`, `-S`, `-v`, `-n`),
   alone or after one flag letter (`git commit -ae -m x`, `git commit -n -m x`); `git add

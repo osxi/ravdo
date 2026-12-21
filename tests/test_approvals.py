@@ -1356,6 +1356,50 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command, cfg)["verdict"], "escalate")
 
+    def test_a_path_attached_after_punctuation_in_a_short_option_escalates(self):
+        allow = ["python3 scripts/*", "git"]
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+        for command in (
+            "python3 scripts/x.py -Wl,/etc/x",  # RV-278
+            "python3 scripts/x.py -Wl,-rpath,/etc/x",
+            "python3 scripts/x.py -Wl,-rpath,./lib,-T,/etc/x",  # after an inside path
+            "python3 scripts/x.py -Wl,../x",
+            "python3 scripts/x.py -Wl,~/x",
+            "python3 scripts/x.py -Wl,..",
+            "python3 scripts/x.py -Wl:/etc/x",
+            "python3 scripts/x.py -Wl,a:/etc/x",
+            "python3 scripts/x.py -I@/etc/x",
+            "python3 scripts/x.py -I+../x",
+            "python3 scripts/x.py -Wl_/etc/x",
+            "python3 scripts/x.py '-Wl,-T /etc/x'",
+            "python3 scripts/x.py -Wl,-o/etc/x",  # attached to an option after the punctuation
+            "python3 scripts/x.py -Wl,-L../x",
+            "python3 scripts/x.py '-Wl,-T -L/etc/x'",
+            "git commit -um,/x",
+            "git diff -B50%/70%",  # harmless: the price of judging after any punctuation
+        ):
+            with self.subTest(command=command):
+                out = verdict(command, cfg)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("attach a path to a short option", out["reason"])
+        for command in (
+            "python3 scripts/x.py -Wl,./x",
+            "python3 scripts/x.py -Wl,sub/x",
+            "python3 scripts/x.py -Wl,sub//x",
+            "python3 scripts/x.py -Wl,sub/../x",
+            "python3 scripts/x.py -Wl,dir./x",
+            "python3 scripts/x.py -Wl,/dev/null",
+            "python3 scripts/x.py -Wl,/work/demo-wt/x",
+            "python3 scripts/x.py -Wl,-O1",
+            "python3 scripts/x.py -Wl,-rpath,./lib",
+            "python3 scripts/x.py -Wl,back~/x",
+            "python3 scripts/x.py -Wl,sub/my-lib/x",  # no punctuation before the `-`
+            "git commit -madd,/x",  # CDR-0022
+            "git commit -am,/x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg)["verdict"], "allow")
+
     def test_a_slash_after_option_letters_is_read_as_a_possible_path(self):
         # Looser than the commands: which letters take a value is not judged.
         for command in (
@@ -1529,7 +1573,7 @@ class PolicyTest(unittest.TestCase):
             "git commit -mfix",
             'git commit -m"see /x and a..b"',
             "git diff -U5 main..HEAD",
-            "git diff -M50% -B50%/70%",
+            "git diff -M50% -B50%",
             "git log -L1,5:framework/lib/x.py",
             "git log -n5 --format=%h/%s",
             "git log -S 'docs/process'",

@@ -1,10 +1,11 @@
 ---
 id: RV-307
 title: '[PRE-043] Python setup works in a venv without pip'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv307'
 created_date: '2026-12-20 22:40'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 16:26'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-172.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): presets lane W1, claude sonnet medium. No network: tests use synthetic local stub packages built in tmp (no PyPI); uv venv creation is local.
+
+Launched rv307: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

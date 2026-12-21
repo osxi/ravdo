@@ -45,6 +45,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0026: Python setup installs with uv into a virtual environment that has no pip](cdr/0026-python-setup-installs-with-uv-into-a-virtual-environment-that-has-no-pip.md) (accepted)
 - [CDR-0027: Keep the later-word git ask rules and accept over-prompting on lines Claude Code matches whole](cdr/0027-keep-the-later-word-git-ask-rules-and-accept-over-prompting-on-lines-claude-code-matches-whole.md) (accepted)
 - [CDR-0028: Shipped Claude settings hold git commit clusters by their first two flag letters](cdr/0028-shipped-claude-settings-hold-git-commit-clusters-by-their-first-two-flag-letters.md) (accepted)
+- [CDR-0029: Python setup makes src importable with a .pth file in the active virtual environment](cdr/0029-python-setup-makes-src-importable-with-a-pth-file-in-the-active-virtual-environment.md) (accepted)
 
 
 ## Change implementation records
@@ -279,3 +280,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0228: RV-308: Python setup installs uv's legacy dev-dependencies](cir/0228-rv-308-python-setup-installs-uv-s-legacy-dev-dependencies.md)
 - [CIR-0229: RV-313: shipped Claude worker settings ask for git status -v and short git letters after two flag letters](cir/0229-rv-313-shipped-claude-worker-settings-ask-for-git-status-v-and-short-git-letters-after-two-flag-letters.md)
 - [CIR-0230: RV-315, RV-316: worker approve reads --message text and more valueless commit options](cir/0230-rv-315-rv-316-worker-approve-reads-message-text-and-more-valueless-commit-options.md)
+- [CIR-0231: RV-309: Python setup makes a src-layout project importable](cir/0231-rv-309-python-setup-makes-a-src-layout-project-importable.md)

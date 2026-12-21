@@ -1,0 +1,1 @@
+../../docs/records/cdr/0029-python-setup-makes-src-importable-with-a-pth-file-in-the-active-virtual-environment.md

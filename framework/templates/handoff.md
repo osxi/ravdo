@@ -22,11 +22,14 @@ say explicitly if RED was not captured. Include relevant full suites.>
 <Choices made within scope, differences from the plan and reasons.>
 
 ## Follow-ups
-<One bullet per follow-up, which `ravdo followups <handoff>` files as a task. Replace the example
-bullet with real follow-ups, or write "None.". `criterion:` may repeat; `labels:` and `type:`
-(feature by default, bug, chore, spike, docs, human) are optional. Each task's description names
-the `# <task-id>` heading.>
-- [PRC-040] Title | criterion: one observable result | milestone: m-4 | labels: P3, size-S
+<An edge case is a line under `## Known limitations` in the owning doc (add the section if
+missing), not a task. A follow-up is only for real user impact or the security boundary. If the
+owning doc is outside your scope, put the line under Deviations for the coordinator.
+One bullet per follow-up, which `ravdo followups <handoff>` files as a task. Replace the example
+bullet with real follow-ups, or write "None.". `why:` is required: `user` or `security`.
+`criterion:` may repeat; `labels:` and `type:` (feature by default, bug, chore, spike, docs,
+human) are optional. Each task's description names the `# <task-id>` heading.>
+- [PRC-040] Title | criterion: one observable result | milestone: m-4 | why: user | labels: P3
 
 ## CDR candidates
 <Each choice, rationale, alternatives, consequences, evidence and affected task; or None.

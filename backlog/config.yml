@@ -19,4 +19,4 @@ definition_of_done:
   - "Privacy scan is clean"
   - "Worker handoff read and CIR linked in Final Summary"
   - "Docs updated if behavior changed"
-  - "Follow-ups filed as tasks"
+  - "Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines"

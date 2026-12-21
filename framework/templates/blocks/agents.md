@@ -6,7 +6,9 @@ Everything runs through `.ravdo/ravdo` (project settings: `ravdo.toml`).
 ### Before you start
 - `.ravdo/ravdo doctor`. Pick work from the board: `.ravdo/ravdo ready`, then read the task
   (`.ravdo/ravdo backlog task {{prefix}}-N --plain`). **The task is the contract**: objective, scope,
-  acceptance criteria, plan. Stay inside it; create follow-up tasks for anything else.
+  acceptance criteria, plan. Stay inside it; other work waits for its own task.
+- An edge case is a line under `## Known limitations` in the owning doc (add the section if
+  missing), not a task. File a task only for real user impact or the security boundary.
 - Read the decision records the task references (`docs/records/README.md`). Never silently
   contradict an accepted ADR/CDR: propose a superseding one instead.
 - `lane-human` tasks are reserved for the human. Never claim them.

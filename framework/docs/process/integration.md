@@ -8,7 +8,9 @@ conflicts inside a worker's branch.
 ## Order
 
 1. Untrack anything a worker force-added under `reports/` (`git rm --cached`).
-2. Review the handoff, including [decision candidates](#decision-review).
+2. Review the handoff, including [decision candidates](#decision-review). A review edge case
+   becomes a line under `## Known limitations` in the owning doc (add the section if missing),
+   not a task. File a task only for real user impact or the security boundary.
 3. `git merge --no-ff feat/<branch>`.
 4. Before anything else run `git diff --name-only --diff-filter=U`; a conflict marker was once
    committed. Backlog-only conflicts keep main's side; resolve code conflicts in the
@@ -29,9 +31,10 @@ conflicts inside a worker's branch.
    (step 9), and mark the task Done.
 9. Write the CIR (`.ravdo/ravdo records new cir "Title" --from-handoff <handoff>` seeds the body
    from the handoff's `## CIR draft`), then add the integration notes, the model and effort, and what was not verified.
-10. File follow-ups, each with an acceptance criterion and a milestone (`-m m-N`):
+10. File follow-ups only for real user impact or the security boundary (step 2), each with an
+    acceptance criterion and a milestone (`-m m-N`):
     `.ravdo/ravdo followups <handoff> [--dry-run]` files the handoff's bulleted Follow-ups and
-    refuses items lacking either. Each task gets type `feature` (or the bullet's `type:`) and the
+    refuses items lacking either, or `why: user` / `why: security`. Each task gets type `feature` (or the bullet's `type:`) and the
     description "Follow-up from <task-id>.", read from the handoff's `# <task-id>: <title>`
     heading; an unknown type or a heading without a task id files nothing. Apply `gates.debt_label` when "Not verified" names something a human must judge.
 11. Exit the worker (the agent writes its cost totals only on exit), then run

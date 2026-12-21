@@ -30,6 +30,8 @@ worker prerequisites; read worker reference docs only when the task needs them.
 
 Rules:
 - The task is the contract. Stay inside its scope; write follow-ups instead of widening it.
+- An edge case is a line under `## Known limitations` in the owning doc (add the section if
+  missing), not a task. A follow-up is only for real user impact or the security boundary.
 - Decide choices inside the scope yourself and record them under Deviations in the handoff. Do
   not ask questions: the human answered them before launch. For a decision outside the scope,
   record it under Deviations, take the safest choice inside the scope and continue.
@@ -52,8 +54,8 @@ Rules:
 Handoff: write {handoff} (it lives in the gitignored reports/ directory, which is always writable
 and keeps "worktree clean" a reliable done-signal). It holds: changes (files), real verification
 results (the exact check line), not verified, deviations, follow-ups each with a one-line
-acceptance criterion, a CIR draft for the slice, and whether a user can reach the work from a
-fresh start. Include a CDR candidates section (or "None"): choice, rationale, alternatives,
+acceptance criterion and `why: user` or `why: security`, a CIR draft for the slice, and whether
+a user can reach the work from a fresh start. Include a CDR candidates section (or "None"): choice, rationale, alternatives,
 consequences, evidence and affected task. Candidates await coordinator review and human
 acceptance through .ravdo/docs/process/decisions.md.
 

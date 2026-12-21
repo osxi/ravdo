@@ -41,7 +41,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0022: A git commit -m value is message text for the attached-path rule](cdr/0022-a-git-commit-m-value-is-message-text-for-the-attached-path-rule.md) (accepted)
 - [CDR-0023: Python setup expands pyproject dev dependencies itself for plain pip](cdr/0023-python-setup-expands-pyproject-dev-dependencies-itself-for-plain-pip.md) (accepted)
 - [CDR-0024: A git commit that can open the editor escalates](cdr/0024-a-git-commit-that-can-open-the-editor-escalates.md) (accepted)
-- [CDR-0025: A separate git commit -m value is message text for the outside-worktree rule](cdr/0025-a-separate-git-commit-m-value-is-message-text-for-the-outside-worktree-rule.md) (proposed; waiting on the human)
+- [CDR-0025: A separate git commit -m value is message text for the outside-worktree rule](cdr/0025-a-separate-git-commit-m-value-is-message-text-for-the-outside-worktree-rule.md) (accepted)
 
 
 ## Change implementation records

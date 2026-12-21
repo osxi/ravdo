@@ -1,10 +1,11 @@
 ---
 id: RV-239
 title: '[PRC-089] Worker approve reads a bash comment as bash does'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv239'
 created_date: '2026-11-29 00:30'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-21 01:01'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-230.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 4, approvals lane: claude sonnet high. Cap differential runs at 4000 lines with a timeout.
+
+Launched rv239: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

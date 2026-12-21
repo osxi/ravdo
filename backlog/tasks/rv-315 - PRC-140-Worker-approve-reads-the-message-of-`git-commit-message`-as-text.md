@@ -1,11 +1,11 @@
 ---
 id: RV-315
 title: '[PRC-140] Worker approve reads the message of `git commit --message` as text'
-status: In Progress
+status: Done
 assignee:
   - '@rv315'
 created_date: '2026-12-21 00:08'
-updated_date: '2026-12-21 17:10'
+updated_date: '2026-12-21 17:52'
 labels:
   - P3
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-305.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `git commit --message "/api returns 404"` and `--message=/api` are not denied while `git commit --file /etc/x` still is
+- [x] #1 `git commit --message "/api returns 404"` and `--message=/api` are not denied while `git commit --file /etc/x` still is
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -43,3 +43,9 @@ Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane 
 
 Launched rv315: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0230 (docs/records/cir/0230-rv-315-rv-316-worker-approve-reads-message-text-and-more-valueless-commit-options.md). CDR-0025 extended (dated update line, accepted by the human).
+<!-- SECTION:FINAL_SUMMARY:END -->

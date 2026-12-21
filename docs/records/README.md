@@ -278,3 +278,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0227: RV-312: worker approve denies a denied command on a substitution line](cir/0227-rv-312-worker-approve-denies-a-denied-command-on-a-substitution-line.md)
 - [CIR-0228: RV-308: Python setup installs uv's legacy dev-dependencies](cir/0228-rv-308-python-setup-installs-uv-s-legacy-dev-dependencies.md)
 - [CIR-0229: RV-313: shipped Claude worker settings ask for git status -v and short git letters after two flag letters](cir/0229-rv-313-shipped-claude-worker-settings-ask-for-git-status-v-and-short-git-letters-after-two-flag-letters.md)
+- [CIR-0230: RV-315, RV-316: worker approve reads --message text and more valueless commit options](cir/0230-rv-315-rv-316-worker-approve-reads-message-text-and-more-valueless-commit-options.md)

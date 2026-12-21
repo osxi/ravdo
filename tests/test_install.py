@@ -12,7 +12,7 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 import support
 from ravdo import init, install
@@ -431,10 +431,10 @@ serve(HalfBoard)
 LOCKING_GIT = """#!/bin/sh
 if [ "$1" = commit ] && [ ! -e "{pid_file}.done" ]; then
   : > "{pid_file}.done"
-  trap 'rm -f .git/held.lock; kill $!; exit 143' TERM
+  trap 'sleep {trap_delay}; rm -f .git/held.lock; kill $!; exit 143' TERM
   : > .git/held.lock
+  sleep 30 &
   kill -TERM "$(cat "{pid_file}")"
-  sleep 5 &
   wait $!
   exit 1
 fi
@@ -487,6 +487,18 @@ WITH_DISPOSITION = (
     "signal.signal(getattr(signal, sys.argv[1]), getattr(signal, sys.argv[2]))\n"
     "os.execv(sys.argv[3], sys.argv[3:])\n"
 )
+
+# The lock-removal integration fixture tests graceful cleanup, not the production deadline.
+# Give its shell trap (including external sleep/rm/kill commands) room under parallel load.
+# stop_git's real deadline and escalation are tested separately without a scheduler race.
+WITH_GIT_STOP_WAIT = """
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+from ravdo import install
+from ravdo.cli import main
+install.GIT_STOP_WAIT = 30
+sys.exit(main(sys.argv[1:]))
+"""
 
 # install.git is signaled after its git holds a lock and before Popen has returned to it.
 SIGNAL_WHILE_GIT_STARTS = """
@@ -736,9 +748,17 @@ class TerminatedInitTest(InstallTestCase):
         """A hook line that signals the running init (its pid comes from the board)."""
         return f'kill -{name[3:]} "$(cat "{self.box.base / "ravdo.pid"}")"'
 
-    def init_with(self, name, disposition, target, board):
+    def init_with(self, name, disposition, target, board, *, fixture_wait=False):
         """init, started with the signal `name` set to `disposition` whatever the runner has."""
         command = [str(SOURCE_CLI), "init", str(target), "--board-backend", board]
+        if fixture_wait:
+            command = [
+                sys.executable,
+                "-c",
+                WITH_GIT_STOP_WAIT,
+                str(support.REPO / "framework" / "lib"),
+                *command[1:],
+            ]
         return self.box.run(
             [sys.executable, "-c", WITH_DISPOSITION, name, disposition, *command], self.box.base
         )
@@ -786,18 +806,40 @@ class TerminatedInitTest(InstallTestCase):
         self.repair_index(target, done)
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
-    def test_a_stopped_git_gets_to_remove_its_locks(self):
+    def stopped_git_removes_locks(self, trap_delay=0):
         target = self.box.existing_repo()
         shim = self.box.base / "bin" / "git"
         shim.parent.mkdir()
         pid_file = self.box.base / "ravdo.pid"
-        shim.write_text(LOCKING_GIT.format(pid_file=pid_file, git=shutil.which("git")))
+        shim.write_text(
+            LOCKING_GIT.format(pid_file=pid_file, git=shutil.which("git"), trap_delay=trap_delay)
+        )
         shim.chmod(0o755)
         board = self.board()
         self.box.env["PATH"] = f"{shim.parent}{os.pathsep}{self.box.env['PATH']}"
-        done = self.init_with("SIGTERM", "SIG_DFL", target, board)
+        done = self.init_with("SIGTERM", "SIG_DFL", target, board, fixture_wait=True)
         self.assert_stopped(done, "SIGTERM")
         self.assertEqual(list((target / ".git").rglob("*.lock")), [])
+
+    def test_a_stopped_git_gets_to_remove_its_locks(self):
+        self.stopped_git_removes_locks()
+
+    @support.slow
+    def test_a_stopped_git_with_a_delayed_trap_gets_to_remove_its_locks(self):
+        self.stopped_git_removes_locks(trap_delay=install.GIT_STOP_WAIT + 0.1)
+
+    def test_stopping_git_waits_for_cleanup_with_the_production_limit(self):
+        proc = Mock()
+        install.stop_git(proc)
+        self.assertEqual(proc.mock_calls, [call.terminate(), call.wait(install.GIT_STOP_WAIT)])
+
+    def test_stopping_git_kills_it_when_the_production_limit_expires(self):
+        proc = Mock()
+        proc.wait.side_effect = subprocess.TimeoutExpired("git", install.GIT_STOP_WAIT)
+        install.stop_git(proc)
+        self.assertEqual(
+            proc.mock_calls, [call.terminate(), call.wait(install.GIT_STOP_WAIT), call.kill()]
+        )
 
     def test_a_signal_while_git_starts_still_stops_that_git(self):
         shim = self.box.base / "bin" / "git"

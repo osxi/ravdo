@@ -274,3 +274,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0224: RV-304: stop a git that was still starting when the signal arrived](cir/0224-rv-304-stop-a-git-that-was-still-starting-when-the-signal-arrived.md)
 - [CIR-0225: RV-307: Python setup works in a venv without pip](cir/0225-rv-307-python-setup-works-in-a-venv-without-pip.md)
 - [CIR-0226: RV-317: when later text makes the shipped Claude git ask rules prompt](cir/0226-rv-317-when-later-text-makes-the-shipped-claude-git-ask-rules-prompt.md)
+- [CIR-0227: RV-312: worker approve denies a denied command on a substitution line](cir/0227-rv-312-worker-approve-denies-a-denied-command-on-a-substitution-line.md)

@@ -488,6 +488,40 @@ WITH_DISPOSITION = (
     "os.execv(sys.argv[3], sys.argv[3:])\n"
 )
 
+# install.git is signaled after its git holds a lock and before Popen has returned to it.
+SIGNAL_WHILE_GIT_STARTS = """
+import os, signal, subprocess, sys, time
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from ravdo import install
+
+
+class SignaledOnStart(subprocess.Popen):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        while not Path("ready").exists():
+            time.sleep(0.01)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+
+signal.signal(signal.SIGTERM, signal.SIG_DFL)
+subprocess.Popen = SignaledOnStart
+with install.termination_raises():
+    try:
+        install.git(Path.cwd(), "commit")
+    except install.Terminated:
+        print("terminated")
+"""
+
+SLOW_LOCKING_GIT = """#!/bin/sh
+trap 'rm -f held.lock; kill $!; exit 143' TERM
+: > held.lock
+sleep 5 &
+: > ready
+wait $!
+"""
+
 
 class FailedInitTest(InstallTestCase):
     """A failed init leaves nothing that blocks a retry (INS-021)."""
@@ -764,6 +798,18 @@ class TerminatedInitTest(InstallTestCase):
         done = self.init_with("SIGTERM", "SIG_DFL", target, board)
         self.assert_stopped(done, "SIGTERM")
         self.assertEqual(list((target / ".git").rglob("*.lock")), [])
+
+    def test_a_signal_while_git_starts_still_stops_that_git(self):
+        shim = self.box.base / "bin" / "git"
+        shim.parent.mkdir()
+        shim.write_text(SLOW_LOCKING_GIT)
+        shim.chmod(0o755)
+        self.box.env["PATH"] = f"{shim.parent}{os.pathsep}{self.box.env['PATH']}"
+        lib = str(support.REPO / "framework" / "lib")
+        command = [sys.executable, "-c", SIGNAL_WHILE_GIT_STARTS, lib]
+        done = self.box.run(command, self.box.base)
+        self.assertEqual(done.stdout, "terminated\n", done.stderr)
+        self.assertFalse((self.box.base / "held.lock").exists())
 
     def test_a_second_signal_does_not_cut_the_cleanup_short(self):
         target = self.box.existing_repo()

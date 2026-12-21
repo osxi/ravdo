@@ -81,6 +81,14 @@ class SetupCase(InstallTestCase):
 
     def uv_lock(self, target):
         """Lock the project in `target` with the real uv, offline: the lockfile bytes."""
+        self.uv_offline()
+        subprocess.run(
+            ["uv", "lock"], cwd=target, env=self.box.env, check=True, capture_output=True
+        )
+        return (target / "uv.lock").read_bytes()
+
+    def uv_offline(self):
+        """Keep the real uv off the network and inside the test's folders."""
         scratch = self.box.base / "uv-tmp"  # uv leaves lock files in TMPDIR
         scratch.mkdir()
         self.box.env.update(
@@ -90,10 +98,6 @@ class SetupCase(InstallTestCase):
             UV_PYTHON=sys._base_executable,
             UV_PYTHON_DOWNLOADS="never",
         )
-        subprocess.run(
-            ["uv", "lock"], cwd=target, env=self.box.env, check=True, capture_output=True
-        )
-        return (target / "uv.lock").read_bytes()
 
     def make_stale(self, target):
         """Add a dependency to the manifest that the lockfile does not know."""
@@ -339,6 +343,64 @@ unused = ["other"]
         ).stdout
         self.assertIn("fromextra==1.0", listed)
         self.assertIn("fromgroup==1.0", listed)
+
+    def uv_venv(self):
+        """A virtual environment made by the real uv (so without pip), first on PATH."""
+        self.uv_offline()
+        venv = self.box.base / "uv-venv"
+        subprocess.run(["uv", "venv", str(venv)], env=self.box.env, check=True, capture_output=True)
+        self.box.env["PATH"] = f"{venv / 'bin'}:{self.box.env['PATH']}"
+        return venv
+
+    @support.slow
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_venv_without_pip_gets_the_pyproject_dev_dependencies(self):
+        manifest = (
+            '[project]\nname = "demo"\nversion = "0.1.0"\ndependencies = ["fromruntime"]\n'
+            '[project.optional-dependencies]\ndev = ["fromextra"]\n'
+            '[dependency-groups]\ndev = ["fromgroup"]\n'
+        )
+        target = self.project("uvpip", "--preset", "python", files={"pyproject.toml": manifest})
+        wheels = self.box.base / "wheels"
+        wheels.mkdir()
+        for name in ("fromruntime", "fromextra", "fromgroup"):
+            self.wheel(wheels, name)
+        venv = self.uv_venv()
+        self.setup_output(target, "--no-index", "--find-links", str(wheels))
+        listed = subprocess.run(
+            ["uv", "pip", "freeze", "--python", str(venv / "bin" / "python")],
+            env=self.box.env,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+        self.assertEqual(listed, ["fromextra==1.0", "fromgroup==1.0", "fromruntime==1.0"])
+
+    @support.slow
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_a_venv_without_pip_or_uv_fails_clearly(self):
+        manifest = '[dependency-groups]\ndev = ["group"]\n'
+        target = self.project("nopip", "--preset", "python", files={"pyproject.toml": manifest})
+        python3 = self.uv_venv() / "bin" / "python3"
+        done = self.setup_without_uv(target, python3=f'exec "{python3}" "$@"')
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("no pip", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_without_pip_outside_a_virtual_environment_uv_is_not_used(self):
+        manifest = '[dependency-groups]\ndev = ["group"]\n'
+        target = self.pyproject_only("system-nopip", manifest)
+        # -S leaves site-packages out, so this base interpreter has no pip.
+        base = os.path.realpath(sys._base_executable)
+        folder = self.box.base / "nopip-bin"
+        folder.mkdir()
+        (folder / "python3").write_text(f'#!/bin/sh\nexec "{base}" -S "$@"\n')
+        (folder / "python3").chmod(0o755)
+        self.box.env["PATH"] = f"{folder}:{self.box.env['PATH']}"
+        self.assertEqual(
+            self.setup_output(target), "python3 -m pip --require-virtualenv install group"
+        )
 
 
 class NodeSetupTest(SetupCase):

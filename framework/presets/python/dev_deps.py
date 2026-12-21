@@ -1,14 +1,18 @@
-"""python-tool setup for a project with only pyproject.toml: pip-install its dev dependencies.
+"""python-tool setup for a project with only pyproject.toml: install its dev dependencies.
 
     python dev_deps.py <interpreter name> [pip install args]
 
 Installs [project].dependencies, the `dev` extra and the `dev` dependency group into the active
 virtual environment. The project itself is not built or installed. pip gets plain requirements,
-so this also works with a pip that has no --group. Exit 100 when nothing dev is declared.
+so this also works with a pip that has no --group. In a virtual environment without pip (as
+`uv venv` creates it), `uv pip install` takes the same requirements and args. Exit 100 when
+nothing dev is declared.
 """
 
+import importlib.util
 import os
 import re
+import shutil
 import sys
 
 NOTHING_DECLARED = 100
@@ -69,6 +73,16 @@ def requirements(data):
     return list(dict.fromkeys(sorted(found, key=lambda r: r not in runtime)))
 
 
+def installer(interpreter):
+    """The install command: pip, or uv for a virtual environment that has no pip."""
+    # Outside a virtual environment pip stays, so nothing is installed there (CDR-0007).
+    if importlib.util.find_spec("pip") or sys.prefix == sys.base_prefix:
+        return [interpreter, "-m", "pip", "--require-virtualenv", "install"]
+    if not shutil.which("uv"):
+        fail("this virtual environment has no pip and uv is not on PATH; install one of them")
+    return ["uv", "pip", "install", "--python", sys.executable]
+
+
 def main(interpreter, args):
     try:
         import tomllib
@@ -91,11 +105,11 @@ def main(interpreter, args):
                 f"'{sources[normal(name)]}' has a [tool.uv.sources] entry that pip cannot "
                 "follow; install uv, run `uv lock` and commit uv.lock"
             )
-    command = [interpreter, "-m", "pip", "--require-virtualenv", "install", *wanted, *args]
+    command = [*installer(interpreter), *wanted, *args]
     if os.environ.get("PYTHON_TOOL_DRY"):
         print(" ".join(command))
         return
-    os.execvp(interpreter, command)
+    os.execvp(command[0], command)
 
 
 if __name__ == "__main__":

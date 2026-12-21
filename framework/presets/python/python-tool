@@ -4,7 +4,8 @@
 #           else pip install -r requirements-dev.txt into the active virtual environment (pip
 #           refuses outside one), with a note when that leaves a uv.lock unused (no uv); with
 #           neither file, pip installs the dev extra and dev dependency group of pyproject.toml
-#           with the runtime dependencies (see dev_deps.py); with none, a note and exit 0. In a uv workspace member without a uv.lock of its
+#           with the runtime dependencies (see dev_deps.py; in a virtual environment without pip,
+#           uv installs them); with none, a note and exit 0. In a uv workspace member without a uv.lock of its
 #           own, the workspace root's lockfile counts (needs uv and a pyproject.toml; likewise
 #           for the commands below)
 #   test    pytest when the project configures it, else python -m unittest discover

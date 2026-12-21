@@ -369,11 +369,20 @@ Defaults, in `approvals.py`:
   Claude settings, `git log >&'$''(echo ran)'` (also `1>&`, and the backslash form) is held and
   never runs, under `--permission-mode default` and `acceptEdits`, because Claude Code refuses a
   redirect target with a `$`; no `ask` rule is needed. With the shipped Codex rules in a
-  `workspace-write` sandbox (`on-request`) the same line runs unprompted and `echo ran` executes:
-  no rule matched (there is no `git log` rule, and a redirect seems to keep Codex from splitting
-  the script, inferred). So a forbidden command inside the target also runs there
-  (`git log >&'$''(git merge --help; echo x)'`, bounded by the sandbox): `worker approve` never
-  sees it, because Codex never prompts (RV-310).
+  `workspace-write` sandbox (`on-request`) the same line runs unprompted and `echo ran` executes,
+  so a forbidden command inside the target runs there too (`git log >&'$''(git merge --help)'`).
+  `worker approve` never sees it, because Codex never prompts.
+  **Accepted risk (RV-310, human 2026-12-21): no Codex rule can see inside a redirect target.**
+  Rule patterns are whole literal words, and Codex judges a script with a redirect as the one
+  command `bash -lc "<script>"`
+  ([Codex rules](https://learn.chatgpt.com/docs/agent-configuration/rules)), so no `git` or `gh`
+  rule applies to anything in it. A `prompt` rule on `bash -lc` does stop the line, but it does
+  not read the script: probed (Codex 0.177.3), it also stopped `git status --short 2>&1`,
+  `echo "$HOME" >/dev/null` and a heredoc, which run unprompted without it. It is not shipped.
+  The remaining guard is the `workspace-write` sandbox. In a linked worktree, checked with
+  `codex sandbox` (Linux), it refused network access, a write beside the worktree and a write to
+  the git directory. It allowed writes in the worktree and in `/tmp`, so it does not undo damage
+  there, and it is not a limit on what a script reads.
 - **escalate, built in**: a line that would otherwise be allowed but holds a `$` form that zsh
   expands or drops and bash keeps as text, because a worker's commands are not known to run in
   bash:

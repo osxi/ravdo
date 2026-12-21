@@ -246,6 +246,12 @@ Defaults, in `approvals.py`:
   a command. Only the line is judged: variables already set in the worker's shell are not, nor is
   the content of the cache `UV_CACHE_DIR` names, from which uv can run code. This rule sees only
   lines a worker prompts for. A deny still denies, and no line is newly denied.
+- **escalate, built in**: a line that would be allowed with a comment's words but not without them.
+  bash passes nothing from a `#` that starts a word, so with the rule `python3 *`, `python3 #x`
+  runs `python3` alone and escalates, and `git commit # -m x` opens the editor. The line is judged
+  both ways and must be allowed both ways, because a shell may read the `#` as a word:
+  `git status # check` stays allowed. `a#x`, `''#x`, `\#x` and `'#x'` are ordinary words. The
+  comment's words are still judged: they can still deny or escalate a line.
 - **escalate, built in**: a line that would otherwise be allowed but may hold a named redirect: an
   unquoted `{...}` that starts a word and touches `<` or `>` (`{v}>out`, `{a[0]}<in`). bash takes
   it as the redirect's name and does not pass it to the command, so

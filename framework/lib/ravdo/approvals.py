@@ -119,6 +119,8 @@ CLOSE = re.compile(r"[<>]&[ \t]*-")  # bash ends the redirect at this `-`: `>&-x
 # A word bash may take as the name of the redirect it touches (`{v}>out`, `{a[0]}<in`) and so not
 # pass to the command. Looser than bash: any unquoted braces match, whatever is between them.
 NAMED = re.compile(r"(?<![^ \t;&|()<>])\{[^ \t;&|()<>]*\}(?=[<>])")
+# A `#` that bash reads as the start of a comment: unquoted and first in its word.
+COMMENT = re.compile(r"(?<![^ \t;&|()<>])#")
 # The redirects dash, zsh or busybox sh read differently from bash, which the policy follows.
 OTHER_SHELL = re.compile(
     r"&>>?"  # dash: `&` ends the command, and what follows starts the next one
@@ -850,6 +852,12 @@ def other_shell_redirect(command: str) -> str:
     return found[0] if found else ""
 
 
+def comment_start(command: str) -> int:
+    """Where bash starts to read a comment in `command`, else -1."""
+    found = COMMENT.search(scan(command)[0])
+    return found.start() if found else -1
+
+
 def zsh_equals(command: str) -> str:
     """The first word in which zsh may replace `=name` with the path of a command, else ''.
 
@@ -1124,6 +1132,15 @@ def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
     reason = next(filter(None, untrusted), "")  # last: every verdict and reason above stays
     if reason:
         return {"verdict": "escalate", "rule": "", "reason": reason}
+    start = comment_start(command)
+    if start >= 0:  # judged above as words: the line without it must be allowed too
+        run = classify(cfg, command[:start], worktree)
+        if run["verdict"] != "allow":  # never a deny: a shell may read the `#` as a word
+            reason = (
+                f"bash reads `{command[start:]}` as a comment, and without it the line is not "
+                f"allowed: {run['reason']}"
+            )
+            return {"verdict": "escalate", "rule": "", "reason": reason}
     rule = ", ".join(dict.fromkeys(r[1] for r in results))
     return {"verdict": "allow", "rule": rule, "reason": f"matches allow rule `{rule}`"}
 

@@ -7,6 +7,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: the shipped Codex rules now prompt before `git commit --no-verify` and `git commit -n`
   when the hook-skipping option comes first. Later options, abbreviated long options and short
   flag clusters can still run unprompted; `worker-approvals.md` documents these limits. No
+- Workers: `worker approve` now escalates, instead of allowing, a line that is allowed only with
+  the words of a bash comment: with an allow rule `python3 *`, `python3 #x` runs `python3` alone.
+  A line that is also allowed without its comment (`git status # check`) stays allowed. No
   ravdo.toml key changed.
 - Presets: init and upgrade add `/.godot/` to the managed `.gitignore` block for projects with
   the recorded `godot` preset, keeping generated import caches out of Git status even when

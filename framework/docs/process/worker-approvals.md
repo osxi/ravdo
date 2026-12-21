@@ -137,8 +137,11 @@ Defaults, in `approvals.py`:
 - **escalate, built in**: a path attached to a short option that can be outside the worktree, under
   any allow rule (`grep -f/etc/passwd`, `git commit -F../x`, in a cluster `grep -rf/x`). It concerns
   a word that starts with one `-`. Apart from the commit message below, the policy does not judge
-  which options take a value, so the value may start after the option character or after any letter
-  or digit that follows, and is checked like any path (inside the worktree and `/dev/null` pass). A
+  which options take a value, so the value may start after the option character, after any letter
+  or digit that follows, or after any later punctuation except `.`, `/` and `~` (`-Wl,/x`,
+  `-Wl,-rpath,../x`), also behind the letters of an option there (`-Wl,-L/x`), and is checked like
+  any path (inside the worktree and `/dev/null` pass). Some
+  harmless words escalate too (`git diff -B50%/70%`). A
   `grep -e` pattern that the policy reads as a pattern (above), a `sed -e` script and a
   `git commit` message attached to `-m` are not affected: only the letters without a value (`q`,
   `s`, `a`, `i`, `o`, `z`, `h`) may come before that `m`, so `-madd/remove` and `-am/x` stay

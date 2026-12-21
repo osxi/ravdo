@@ -188,6 +188,12 @@ ZSH_INTO_PATH = re.compile(rf"(?:{_ZSH_FIRST}|-[^*?\[^#/]*[*?\[^#])[^/]*/")  # a
 # A short option, up to where a value attached to it can start at the latest: after the option
 # character, further letters and digits can be options too (`-rf/x` is `-r -f /x`).
 SHORT_CLUSTER = re.compile(r"-[^-][^\W_]*")
+# Punctuation a value can follow further into such a word (`-Wl,/x`): all but `.`, `/` and `~`,
+# which belong to the path itself (`-Wl,./x` is inside the worktree).
+SEPARATOR = re.compile(r"[^\w./~]|_")
+# A further short option after such punctuation, up to where its own attached value can start at
+# the latest (`-Wl,-L/x`).
+NESTED_CLUSTER = re.compile(r"(?:[^\w./~-]|_)-[^\W_]*")
 # The commands none of whose options opens, writes or runs a file.
 PLAIN = {"cat", "head", "ls", "pwd", "tail"}
 # The typed options that let an allowed git command write a file, rewrite history, run a program or
@@ -566,8 +572,9 @@ def glob_risk(words: list[Word]) -> str:
 def attached_risk(command: str, words: list[Word], worktree: str) -> str:
     """'' when no word can attach a path outside the worktree to a short option, else why one can.
 
-    Which options take a value is not judged, so it may start after the option character or any
-    letter or digit that follows. A `sed` script attached to `-e` names no file: `sed_risk()`
+    Which options take a value is not judged, so it may start after the option character, any
+    letter or digit that follows, or any later punctuation but `.`, `/` and `~`, also behind the
+    letters of an option there. A `sed` script attached to `-e` names no file: `sed_risk()`
     judges it. Nor does a `git commit` message attached to `-m`, which `judge()` leaves out.
     """
     for word in words:
@@ -575,9 +582,12 @@ def attached_risk(command: str, words: list[Word], worktree: str) -> str:
         script = SED_SHORT.fullmatch(word) if command == "sed" else None
         if not cluster or (script and script[1]):
             continue
-        # A value that starts between these two climbs out only when the first one does.
-        for value in (word[2:], word[cluster.end() :]):
-            why = outside(value, worktree)
+        # A value that starts between the first two climbs out only when the first one does.
+        starts = [2, cluster.end()]
+        for pattern in (SEPARATOR, NESTED_CLUSTER):
+            starts += [found.end() for found in pattern.finditer(word, cluster.end())]
+        for start in starts:
+            why = outside(word[start:], worktree)
             if why:
                 return f"`{word}` can attach a path to a short option: {why}"
     return ""

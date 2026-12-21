@@ -1123,9 +1123,17 @@ class ContractTest(unittest.TestCase):
 
 
 def claude_rule_matches(rule: str, command: str) -> bool:
-    """Claude Code's `Bash(<pattern>)`: `*` matches any text, so one can stand mid-command."""
+    """Claude Code's `Bash(<pattern>)`: `*` matches any text, so one can stand mid-command.
+    This models one command on one line, not how Claude Code splits a longer line."""
     body = rule.removeprefix("Bash(").removesuffix(")")
     return re.fullmatch(".*".join(re.escape(p) for p in body.split("*")), command) is not None
+
+
+def plain_chain_commands(line: str) -> list[str]:
+    """What the rules see of a `;` chain with quoted heredocs, as Claude Code 2.1.353 did live
+    (RV-317): each command on its own, without the heredoc body. Other shapes are not modeled."""
+    bare = re.sub(r"<<'(\w+)'\n.*?^\1$", "", line, flags=re.DOTALL | re.MULTILINE)
+    return [part.strip() for part in bare.split(";")]
 
 
 class ClaudeSettingsGitTest(unittest.TestCase):
@@ -1223,6 +1231,12 @@ class ClaudeSettingsGitTest(unittest.TestCase):
             "git commit --all -m x",
         ):
             self.assertFalse(self.asks(command), command)
+
+    def test_heredoc_text_after_a_commit_is_not_read_as_a_commit_option(self):
+        heredoc = "cat > reports/h.md <<'EOF'\nuse -p and --force here\nEOF"
+        for first, asked in (("git commit -m x", False), ("git commit -p", True)):
+            commands = plain_chain_commands(f"{first}; {heredoc}")
+            self.assertEqual(any(map(self.asks, commands)), asked, first)
 
     def test_no_ask_rule_for_a_redirect_target(self):
         # RV-299: Claude Code itself holds a `>&` target with a `$`.

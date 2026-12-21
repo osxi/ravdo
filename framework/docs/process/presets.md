@@ -123,6 +123,8 @@ overwrites an existing addon; `ravdo setup` does not run it. Without the addon `
 Godot starts, and `doctor` says the same. `lint` and `format` use `gdlint` and `gdformat` from PATH
 (Godot 4 needs gdtoolkit 4.x), else run them through `uvx` as `GDTOOLKIT_SPEC` (default
 `gdtoolkit==4.5.0`), else fail naming the install command.
+For a project with the recorded `godot` preset, init and upgrade add `/.godot/` to the managed
+`.gitignore` block so Godot's generated import cache stays out of Git status.
 
 The Node helper prefers `package.json` scripts. Without a script, it detects tool config
 files or top-level `eslintConfig`, `prettier`, and `jest` keys in `package.json`. An empty

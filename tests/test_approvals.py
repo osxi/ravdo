@@ -1399,6 +1399,99 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command, cfg)["verdict"], "allow")
 
+    def test_a_path_after_punctuation_in_a_long_option_or_bare_word_escalates(self):
+        allow = ["python3 scripts/*"]
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+        for command in (
+            "python3 scripts/x.py --p=a,/etc/x",  # RV-318
+            "python3 scripts/x.py @/etc/x",  # RV-318
+            "python3 scripts/x.py --p=a:../x",
+            "python3 scripts/x.py --p=a,~/x",
+            "python3 scripts/x.py --p=x,..",
+            "python3 scripts/x.py --rpath,/etc/x",
+            "python3 scripts/x.py '--p=a|/etc/x'",
+            "python3 scripts/x.py '--p=a,./lib,/etc/x'",  # after an inside path
+            "python3 scripts/x.py --p=@-L/etc/x",  # attached to an option after the punctuation
+            "python3 scripts/x.py +-o../x",
+            "python3 scripts/x.py @../x",
+            "python3 scripts/x.py out=/etc/x",
+            "python3 scripts/x.py file:///etc/x",
+            "python3 scripts/x.py a_,/etc/x",
+            "python3 scripts/x.py d/e/a@~1/../..",  # `~1/` can be a home, unlike a bare `~1`
+            "python3 scripts/x.py d/e/a@~1../../../x",
+        ):
+            with self.subTest(command=command):
+                out = verdict(command, cfg)
+                self.assertEqual(out["verdict"], "escalate")
+                self.assertIn("can hold a path after punctuation", out["reason"])
+        reason = verdict("python3 scripts/x.py @/etc/x", cfg)["reason"]
+        self.assertIn("`@/etc/x`", reason)
+        self.assertIn("/etc/x is outside the worktree", reason)
+        for command in ("python3 scripts/x.py --p=a,/etc/x", "python3 scripts/x.py @/etc/x"):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg, "")["verdict"], "escalate")
+
+    def test_punctuation_in_an_inside_path_or_a_literal_word_stays_allowed(self):
+        allow = ["python3 scripts/*", "git", "ls", "cat", "grep", "sed"]
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+        for command in (
+            "python3 scripts/x.py --p=a,./x",
+            "python3 scripts/x.py --p=a,sub/x",
+            "python3 scripts/x.py --p=a,/dev/null",
+            "python3 scripts/x.py --p=a,/work/demo-wt/x",
+            "python3 scripts/x.py @sub/x",
+            "python3 scripts/x.py sub/my-lib/x",
+            "python3 scripts/x.py 'a, /etc'",  # a space is not punctuation
+            # A `/` after these ends a folder name; it does not start a path.
+            "python3 scripts/x.py 'app/(group)/page.tsx'",
+            "python3 scripts/x.py 'app/[slug]/page.tsx'",
+            "python3 scripts/x.py 'app/{id}/x'",
+            "python3 scripts/x.py src/__tests__/x.js",
+            "python3 scripts/x.py 'docs/*/x'",
+            "python3 scripts/x.py 'docs/*-notes/x'",
+            "python3 scripts/x.py 'docs/v?/x'",
+            "git diff main..HEAD",
+            "git diff HEAD~1..HEAD",
+            "git diff @~1",
+            "git diff @~1..HEAD",
+            "git diff HEAD^~2",
+            "git diff 'HEAD@{1}'",
+            "git log --format=%h/%s",
+            "git log --date=format:%Y/%m/%d",
+            "git add 'app/(group)/page.tsx'",
+            # These commands take their words as literal names.
+            "ls a,/etc/x",
+            "cat notes@/etc/x",
+            "sed -n '1,/end/p' notes.txt",
+            "sed -n -e '1,/end/p' notes.txt",
+            "sed -n --expression=1,/end/p notes.txt",
+            # Read as a pattern or a message, not a path.
+            "grep 'a,/etc/x' notes.txt",
+            "grep --regexp=a,/x notes.txt",
+            "git commit -m 'a,/x'",
+            "git commit --message=a,/x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command, cfg)["verdict"], "allow")
+
+    def test_a_path_after_punctuation_never_softens_a_deny(self):
+        for command in (
+            "git push @/etc/x",
+            "cat /etc/passwd && git diff @/etc/x",
+            "git diff @/etc/x; git push",
+            "git diff --x=a,/etc/x > /tmp/x",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
+    def test_what_zsh_passes_before_a_tilde_is_read_after_punctuation(self):
+        # The whole word `a,..~/../x` reads as inside; zsh can pass `a,..`.
+        allow = ["python3 scripts/*"]
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": allow}}})
+        out = verdict("python3 scripts/x.py a,..~/../x*", cfg)
+        self.assertEqual(out["verdict"], "escalate")
+        self.assertIn("zsh may pass what is before `~`", out["reason"])
+
     def test_a_slash_after_option_letters_is_read_as_a_possible_path(self):
         # Looser than the commands: which letters take a value is not judged.
         for command in (

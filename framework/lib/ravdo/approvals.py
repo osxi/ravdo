@@ -196,6 +196,12 @@ SEPARATOR = re.compile(r"[^\w./~]|_")
 # A further short option after such punctuation, up to where its own attached value can start at
 # the latest (`-Wl,-L/x`).
 NESTED_CLUSTER = re.compile(r"(?:[^\w./~-]|_)-[^\W_]*")
+# The same two in a long option or a word with no dash. A space is not punctuation there, and a
+# `/` right after `)`, `]`, `}`, `*`, `?` or `_` ends a folder name (`app/[id]/x`, `__x__/y`).
+WORD_SEPARATOR = re.compile(r"(?![)\]}*?_]/)(?:[^\w./~\s]|_)")
+WORD_CLUSTER = re.compile(r"(?:[^\w./~\s)\]}*?-]|_)-[^\W_]*")
+# git's `@~1` and `^~2` count commits: here the `~` names no home, but `..` can still follow.
+ANCESTOR = re.compile(r"~\d+(?![\d/])")
 # The commands none of whose options opens, writes or runs a file.
 PLAIN = {"cat", "head", "ls", "pwd", "tail"}
 # The typed options that let an allowed git command write a file, rewrite history, run a program or
@@ -599,6 +605,29 @@ def attached_risk(command: str, words: list[Word], worktree: str) -> str:
             why = outside(word[start:], worktree)
             if why:
                 return f"`{word}` can attach a path to a short option: {why}"
+    return ""
+
+
+def held_path_risk(command: str, arguments: list[Word], words: list[Word], worktree: str) -> str:
+    """'' when no long option or word with no dash holds a path outside the worktree after
+    punctuation, else why one can: among `arguments`, and among what zsh passes before an
+    exclusion `~` in `words`. The `PLAIN` commands and `sed`, whose options and scripts
+    `sed_risk()` judges, take such words literally."""
+    if command in PLAIN | {"sed"}:
+        return ""
+    held = [(word, word, "") for word in arguments]
+    held += [
+        (left, word, "zsh may pass what is before `~`: ") for word in words for left in word.cuts
+    ]
+    for text, word, note in held:
+        if text.startswith("-") and not text.startswith("--"):
+            continue  # a short option: `attached_risk()` judges it
+        for pattern in (WORD_SEPARATOR, WORD_CLUSTER):
+            for found in pattern.finditer(text):
+                value = text[found.end() :]
+                why = outside(value[1:] if ANCESTOR.match(value) else value, worktree)
+                if why:
+                    return f"{note}`{word}` can hold a path after punctuation: {why}"
     return ""
 
 
@@ -1191,6 +1220,7 @@ def judge(
     if risk:
         return "escalate", "", risk
     untrusted.append(editor_risk(words))  # like the variables, it keeps every earlier reason
+    untrusted.append(held_path_risk(words[0], attached, [*words, *paths], worktree))  # as well
     for rule in settings_["allow"]:
         if matches(rule, words):
             return "allow", rule, f"matches allow rule `{rule}`"

@@ -3,10 +3,11 @@ id: RV-312
 title: >-
   [PRC-139] Worker approve denies a denied command inside any `$(...)` or
   backtick line
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv312'
 created_date: '2026-12-20 23:17'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 16:26'
 labels:
   - P2
   - size-M
@@ -41,4 +42,6 @@ Follow-up from RV-300.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane W1, claude sonnet high. Cap differential runs (4000 lines, with a timeout).
+
+Launched rv312: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

@@ -197,7 +197,12 @@ Defaults, in `approvals.py`:
   first word after the command or a later one, alone or after at most one flag letter (`-e`, `-n`,
   `-ae`, `-an`, `-Af`), so `git commit -ae -m x` and `git add -f x` prompt while `git add src/a-f.py`
   does not; a word with the letter after a space and dash inside a message (`-m "a -e b"`) prompts
-  too. Not listed, so such a line may run unprompted: a cluster with two or more flag letters before
+  too. Claude Code applies these rules to each command of a line, without a quoted heredoc body,
+  so `git commit -m x; cat <<'EOF'` with `-p` in the body does not prompt. On some lines it matches
+  the whole string instead, and `*` then runs on into later commands: with `${HOME}`, `$'a'` or a
+  `{ true; }` group, `git commit -m x; echo ${HOME}; echo -p` prompts. A rule cannot prevent that;
+  run git as its own call. In `default` mode a redirect to a file (`cat > f <<'EOF'`) prompts by
+  itself, whatever the rules. Seen headless in Claude Code 2.1.353 on Linux. Not listed, so such a line may run unprompted: a cluster with two or more flag letters before
   the risky one (`-aie`), the short letters of `status` (`-v`), an option whose name the shell
   builds (`--a""mend`, `$=''--amend`), a `%G` format and `--submodule=diff`.
   Exactly `git commit`, `git commit -a` and `git commit --all`, which open the editor, prompt too.

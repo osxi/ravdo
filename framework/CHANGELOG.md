@@ -7,6 +7,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: Python `setup` for a project with only `pyproject.toml` now works in a virtual
   environment without pip, such as one made by `uv venv`: it installs with `uv pip install`,
   which reads uv's settings, not pip's (`pip.conf`, `PIP_*`). No ravdo.toml key changed.
+- Workers: `worker-approvals.md` now says when text in a later command makes the shipped Claude
+  `ask` rules for git prompt. The rules are unchanged. No ravdo.toml key changed.
 - Workers: the shipped Codex rules now prompt before `git commit --no-verify` and `git commit -n`
   when the hook-skipping option comes first. Later options, abbreviated long options and short
   flag clusters can still run unprompted; `worker-approvals.md` documents these limits. No

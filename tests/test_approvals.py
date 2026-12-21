@@ -3285,6 +3285,62 @@ class CommentTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")
 
+    def test_a_quote_a_comment_leaves_open_does_not_stop_an_allow(self):
+        for command in (
+            "git status # don't",
+            "git status #don't",
+            'git status # say "hi',
+            "git status && git diff # it's done",
+            "git status # don't; rm x",  # no shell runs `rm`: the quote swallows it
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "allow")
+
+    def test_a_line_with_an_open_quote_in_a_comment_is_judged_as_one_without(self):
+        for command, want in (
+            ("git push # don't", "deny"),
+            ("git status; curl y # don't", "deny"),
+            ("cat # /etc/passwd isn't read", "deny"),
+            ("git status # ; curl y ; don't", "deny"),
+            ("git commit # don't", "escalate"),  # bash opens the editor
+            ("git status; # don't", "escalate"),
+            ("# don't", "escalate"),
+            ("cat x ># don't", "escalate"),
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], want)
+        out = verdict("python3 # don't", self.CFG)
+        self.assertEqual(out["verdict"], "escalate")
+        self.assertIn("`# don't` as a comment", out["reason"])
+
+    def test_an_open_quote_outside_a_plain_comment_still_escalates(self):
+        for command in (
+            "git status don't # x",  # the quote opens before the `#`, so it is no comment
+            "git status 'a # b",
+            "git status # x\\",
+            "git status # $(x) don't",
+            "git status # `x` don't",
+            "git status # ${x} don't",
+            "git status # <<x don't",
+            "git status # (don't)",
+            "git status # & don't",
+            "git status # $'\\''; rm x",  # a shell that reads `#` as a word runs `rm`
+            "git status # $[ ' ]; rm x",
+            "git status # ; (( ' )) ; rm x",
+            "git status # don't\nrm x",  # the comment ends at the newline
+            # Interactive zsh drops `!"` as history expansion, so `rm` is in no quote there.
+            'git status #!"; rm x',
+            'git log "!" # say "; rm x',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "escalate")
+
+    def test_an_open_quote_in_a_comment_does_not_hide_a_denied_second_line(self):
+        options = [approvals.Option(1, "Yes", "1")]
+        command = "git status # don't\ngit push"
+        prompt = approvals.Prompt("claude", command=command, options=options)
+        self.assertEqual(approvals.assess(config.Config(Path("/x"), {}), prompt)["verdict"], "deny")
+
 
 class ProfileTest(unittest.TestCase):
     def test_optional_verbs_validate_their_input(self):

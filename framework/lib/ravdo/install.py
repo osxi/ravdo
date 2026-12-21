@@ -155,19 +155,53 @@ def stop_git(proc: subprocess.Popen) -> None:
         proc.kill()
 
 
+@contextlib.contextmanager
+def signals_held():
+    """Inside, Ctrl-C, SIGTERM and SIGHUP that Python handles are only noted, until the yielded
+    function (or leaving the block) restores the handlers and delivers the first one. A child
+    started inside gets the usual dispositions."""
+    previous, held = {}, []
+
+    def note(signum, _frame):
+        held.append(signum)
+
+    def release():
+        while previous:
+            signal.signal(*previous.popitem())
+        if held:
+            signum = held[0]
+            held.clear()
+            signal.raise_signal(signum)
+
+    try:
+        if threading.current_thread() is threading.main_thread():
+            for name in ("SIGINT", "SIGTERM", "SIGHUP"):
+                signum = getattr(signal, name, None)
+                if signum is not None and callable(signal.getsignal(signum)):
+                    previous[signum] = signal.signal(signum, note)
+        yield release
+    finally:
+        release()
+
+
 def git(
     root: Path, *args: str, env: dict | None = None, data: str | None = None, check: bool = True
 ) -> subprocess.CompletedProcess:
-    with subprocess.Popen(
-        ["git", *args],
-        cwd=root,
-        env=env,
-        stdin=None if data is None else subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    ) as proc:
+    # A signal that raised before the `try` below would leave this git running, never stopped.
+    with (
+        signals_held() as release,
+        subprocess.Popen(
+            ["git", *args],
+            cwd=root,
+            env=env,
+            stdin=None if data is None else subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        ) as proc,
+    ):
         try:
+            release()
             out, err = proc.communicate(data)
         except BaseException:
             stop_git(proc)

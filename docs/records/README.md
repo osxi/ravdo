@@ -268,3 +268,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0220: RV-306: shipped Claude worker settings prompt before a bare git commit](cir/0220-rv-306-shipped-claude-worker-settings-prompt-before-a-bare-git-commit.md)
 - [CIR-0221: RV-278: worker approve judges a path after punctuation in a short option](cir/0221-rv-278-worker-approve-judges-a-path-after-punctuation-in-a-short-option.md)
 - [CIR-0222: RV-303: Codex workers prompt for leading commit hook-skipping options](cir/0222-rv-303-codex-workers-prompt-for-leading-commit-hook-skipping-options.md)
+- [CIR-0223: RV-239: worker approve reads a bash comment as bash does](cir/0223-rv-239-worker-approve-reads-a-bash-comment-as-bash-does.md)

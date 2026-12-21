@@ -1,0 +1,1 @@
+../../docs/records/cir/0223-rv-239-worker-approve-reads-a-bash-comment-as-bash-does.md

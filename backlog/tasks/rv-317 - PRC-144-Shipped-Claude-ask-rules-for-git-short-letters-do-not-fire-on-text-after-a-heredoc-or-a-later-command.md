@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 00:40'
+updated_date: '2026-12-21 01:59'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-306.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Second case seen in batch 11 (RV-304 worker): a chained git add/commit plus heredoc handoff prompted on `git add *--for*` from later text. Same root: the glob * spans past the command into later commands and heredoc bodies.
+<!-- SECTION:NOTES:END -->

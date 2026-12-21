@@ -74,7 +74,18 @@ Defaults, in `approvals.py`:
   no deny rule matches, and never soften one that does: `GIT_DIR=x git push` is denied, so `--once`
   is refused for it (RV-286). Every other name falls under the trusted-variable rule below.
 - **escalate, built in**: `$(...)`, backticks, `${...}`, heredocs, subshells, background `&`,
-  unbalanced quotes, `git -C ...` and other git global options, `env` options.
+  unbalanced quotes, `git -C ...` and other git global options, `env` options. A substitution
+  that runs a denied command is denied instead (next).
+- **deny, built in**: a `$(...)` or backtick pair, nested ones included, holding a command that a
+  deny rule or the outside-the-worktree rule matches (RV-312): `cat a $(git push)` is denied, so
+  `--once` is refused for it. No answer overrides a deny, so only what bash runs counts: not text
+  in single quotes, after a backslash or in a comment (`git commit -m 'never `git push`'`
+  escalates). Each line inside a substitution is split like a command line of its own; one the
+  policy cannot split (a subshell, `&`) escalates. A command with `<<` other than
+  `<<<` anywhere is not read this way, because a heredoc body can be literal text: read it before
+  answering `--once`. Neither the prompt's description nor a single line of a longer command is
+  read this way. A denied command outside the substitutions of such a line still only escalates
+  (`git push origin $(date)`), as does `<(git push)`.
 - **escalate, built in**: a line that would otherwise be allowed but holds a shell expansion that
   can hide a path: `$VAR`, `$1`, `$'...'` and `$"..."` (also `$VAR` inside double quotes), an
   unquoted brace list or sequence (`{a,b}`, `{a..c}`), or an unquoted `~` after `=` or `:`. Single
@@ -337,8 +348,8 @@ Defaults, in `approvals.py`:
   (RV-300): `>&'$''(git push)'` is denied, so `--once` is refused for it. The check is looser than
   bash there too: any `$(` text counts, whatever the descriptor. One the policy does not deny stays
   escalated (`>&'$''(echo ran)'`: read it before answering `--once`), as does one it cannot read
-  (nested `$(` or an unbalanced quote). A line with `$(` or backticks outside such a target is
-  never split here and escalates as above. A deny still denies.
+  (an unbalanced quote). Substitutions elsewhere in the line are judged as above. A deny still
+  denies.
   Live probe (RV-299, 2026-12-20, Claude Code 2.1.353, Codex 0.177.3, bash 5.2): with the shipped
   Claude settings, `git log >&'$''(echo ran)'` (also `1>&`, and the backslash form) is held and
   never runs, under `--permission-mode default` and `acceptEdits`, because Claude Code refuses a

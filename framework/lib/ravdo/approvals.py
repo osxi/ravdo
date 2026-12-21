@@ -281,6 +281,12 @@ DOLLAR = re.compile(r"[\w@*#?!$\-\[({]")  # after a live `$`, these make bash ex
 # and `+`, and a character outside ASCII, which zsh may read as part of a parameter's name. Which
 # ones it does depends on its locale, so all count.
 ZSH_DOLLAR = re.compile(r"[=^~+]|[^\x00-\x7f]")
+# What a backtick pair holds: up to the next backtick that no backslash escapes, quoted or not.
+BACKTICKED = re.compile(r"(?:[^\\`]|\\.)*", re.S)
+ANSI_C = re.compile(r"\$'(?:[^\\']|\\.)*'?", re.S)  # `\'` does not end it
+PARAMETER = re.compile(r"\$\{[^{}]*\}")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)")  # also `<<` as a shift or in quotes; not `<<<`
+NEST_LIMIT = 20  # substitutions nested deeper are not read
 # A brace list or sequence (closed loosely, as `{a},b}` is one), or a `~` after `=` or `:`.
 HIDDEN = re.compile(r"\{[^ \t;&|<>()]*?(?:,|\.\.)[^ \t;&|<>()]*?\}|[=:]~")
 GUIDANCE = (
@@ -650,6 +656,73 @@ def substitutions(text: str) -> list[str]:
     return found
 
 
+def shell_text(text: str, n: int, closer: str, found: list[str], depth: int) -> tuple[str, int]:
+    """Read `text` as bash does from `n` to the end, or to the `)` that is the `closer` of a `$(`.
+
+    Returns what was read, with each substitution in it as `_`, and where reading stopped. Adds to
+    `found` the command lines that bash runs from those substitutions, nested ones included: not
+    those in single quotes, after a backslash or in a comment. Heredocs are not read.
+    """
+    out, quote, parens = [], "", 0
+    while n < len(text):
+        char = text[n]
+        if quote == "'":
+            quote = "" if char == "'" else quote
+        elif char == "\\":
+            out.append("" if text[n + 1 : n + 2] == "\n" else text[n : n + 2])
+            n += 2
+            continue
+        elif text.startswith("$$", n):  # a process number: what follows it starts nothing
+            out.append("$$")
+            n += 2
+            continue
+        elif char == "`" and depth < NEST_LIMIT:
+            raw = BACKTICKED.match(text, n + 1)[0]
+            inner = re.sub(r'\\([$`\\"])' if quote else r"\\([$`\\])", r"\1", raw)
+            found += shell_text(inner, 0, "", found, depth + 1)[0].split("\n")
+            out.append("_")
+            n += len(raw) + 2
+            continue
+        elif text.startswith("$(", n) and depth < NEST_LIMIT:
+            body, n = shell_text(text, n + 2, ")", found, depth + 1)
+            found += body.split("\n")
+            out.append("_")
+            continue
+        elif quote:
+            quote = "" if char == quote else quote
+        elif text.startswith("$'", n):
+            quoted = ANSI_C.match(text, n)[0]
+            out.append(quoted.replace("\n", " "))
+            n += len(quoted)
+            continue
+        elif char in "'\"":
+            quote = char
+        elif char == "#" and (not out or out[-1] in (" ", "\t", "\n", ";", "&", "|", "(", ")")):
+            end = text.find("\n", n)
+            n = end if end >= 0 else len(text)
+            continue
+        elif char == "(":
+            parens += 1
+        elif char == ")" and closer:
+            if not parens:
+                return "".join(out), n + 1
+            parens -= 1
+        out.append(" " if quote and char == "\n" else char)  # a newline left ends a command
+        n += 1
+    return "".join(out), n
+
+
+def denied(settings_: dict, lines: list[str], worktree: str) -> tuple[str, str, str]:
+    """(line, rule, why) for the first of `lines` that holds a command the policy denies, else
+    ('', '', ''). A line the policy cannot read is not denied."""
+    for line in lines:
+        for segment in filter(None, split(PARAMETER.sub("_", line)) or []):
+            verdict, rule, why = judge(settings_, segment, worktree, [])
+            if verdict == "deny":
+                return line.strip(), rule, why
+    return "", "", ""
+
+
 def substitution_risk(settings_: dict, targets: list[Word], worktree: str) -> tuple[str, str]:
     """(rule, why) when a target of `>&` hides a command substitution that the policy denies,
     else ('', '').
@@ -660,15 +733,39 @@ def substitution_risk(settings_: dict, targets: list[Word], worktree: str) -> tu
     policy cannot read, or does not deny, stays with `reread_risk()`, which escalates it.
     """
     for word in targets:
-        for body in substitutions(word):
-            for segment in filter(None, split(body) or []):
-                verdict, rule, why = judge(settings_, segment, worktree, [])
-                if verdict == "deny":
-                    return rule, (
-                        f"the `>&` target `{word}` hides a command substitution that bash expands "
-                        f"a second time and runs, and it {why}"
-                    )
+        bodies = substitutions(word)  # looser than bash about quotes, but loses nested ones
+        shell_text(word, 0, "", bodies, 0)
+        _, rule, why = denied(settings_, bodies, worktree)
+        if rule:
+            return rule, (
+                f"the `>&` target `{word}` hides a command substitution that bash expands "
+                f"a second time and runs, and it {why}"
+            )
     return "", ""
+
+
+def line_risk(settings_: dict, command: str, worktree: str) -> tuple[str, str]:
+    """(rule, why) when a line that `split()` refuses runs a denied command from a substitution,
+    else ('', '').
+
+    Only what bash runs counts, because no answer overrides a deny: a commit message may name a
+    denied command in single quotes. A line with a heredoc is not read, as its body can be such
+    text too.
+    """
+    if HEREDOC.search(command):
+        return "", ""
+    bodies: list[str] = []
+    shell_text(command, 0, "", bodies, 0)
+    body, rule, why = denied(settings_, bodies, worktree)
+    if rule:
+        return rule, f"the command substitution `{body}` is denied: {why}"
+    try:
+        tokens = tokenize(command)
+    except ValueError:
+        return "", ""
+    pairs = zip(tokens, tokens[1:], strict=False)
+    targets = [target for sign, target in pairs if sign.operator and sign == ">&"]
+    return substitution_risk(settings_, targets, worktree)
 
 
 def git_option(command: str, word: str, after: str) -> str | None:
@@ -1081,11 +1178,16 @@ def judge(
     return "escalate", "", "no allow rule matches"
 
 
-def classify(cfg: config.Config, command: str, worktree: str = "") -> dict:
-    """{verdict: allow|deny|escalate, rule, reason} for a shell line. Deny beats allow."""
+def classify(cfg: config.Config, command: str, worktree: str = "", whole: bool = True) -> dict:
+    """{verdict: allow|deny|escalate, rule, reason} for a shell line. Deny beats allow. `whole`:
+    `command` is all of a command, not one of its lines or its description, so its quotes show
+    which substitutions bash runs."""
     rules = settings(cfg)
     segments = split(command)
     if segments is None:
+        rule, why = line_risk(rules, command, worktree) if whole else ("", "")
+        if why:
+            return {"verdict": "deny", "rule": rule, "reason": why}
         return {"verdict": "escalate", "rule": "", "reason": "shell syntax the policy cannot judge"}
     if not any(segments):
         return {"verdict": "escalate", "rule": "", "reason": "no command"}
@@ -1162,7 +1264,7 @@ def assess(cfg: config.Config, prompt: Prompt, worktree: str = "") -> dict:
     if prompt.reason:  # a smuggled second line is judged too
         others.append(("description line", prompt.reason))
     for what, text in others:
-        extra = classify(cfg, text, worktree)
+        extra = classify(cfg, text, worktree, whole=False)  # prose may hold backticks
         if extra["verdict"] == "deny":
             return {**extra, "reason": f"{what}: {extra['reason']}"}
     if out["verdict"] == "allow" and prompt.choice("once") is None:

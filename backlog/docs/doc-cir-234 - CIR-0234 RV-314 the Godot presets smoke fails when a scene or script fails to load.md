@@ -1,0 +1,1 @@
+../../docs/records/cir/0234-rv-314-the-godot-preset-s-smoke-fails-when-a-scene-or-script-fails-to-load.md

@@ -283,3 +283,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0231: RV-309: Python setup makes a src-layout project importable](cir/0231-rv-309-python-setup-makes-a-src-layout-project-importable.md)
 - [CIR-0232: RV-310: a command inside a >& target under the Codex rules is an accepted risk](cir/0232-rv-310-a-command-inside-a-target-under-the-codex-rules-is-an-accepted-risk.md)
 - [CIR-0233: RV-318: worker approve judges a path after punctuation in a long option or a word with no dash](cir/0233-rv-318-worker-approve-judges-a-path-after-punctuation-in-a-long-option-or-a-word-with-no-dash.md)
+- [CIR-0234: RV-314: the Godot preset's smoke fails when a scene or script fails to load](cir/0234-rv-314-the-godot-preset-s-smoke-fails-when-a-scene-or-script-fails-to-load.md)

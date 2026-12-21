@@ -1,10 +1,11 @@
 ---
 id: RV-315
 title: '[PRC-140] Worker approve reads the message of `git commit --message` as text'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv315'
 created_date: '2026-12-21 00:08'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 17:10'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-305.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane W2, bundled with RV-316 on one branch, claude sonnet high.
+
+Launched rv315: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

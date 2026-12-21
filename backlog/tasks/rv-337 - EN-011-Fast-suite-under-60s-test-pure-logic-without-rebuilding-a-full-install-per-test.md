@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
+updated_date: '2026-12-21 19:50'
 labels:
   - P1
   - size-L
@@ -45,4 +46,6 @@ Measured 2026-12-21: the fast suite is 1,166s of module time; test_upgrade (243s
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+
+Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W1, sonnet high, size L. Report fast-suite module time before and after in the CIR.
 <!-- SECTION:NOTES:END -->

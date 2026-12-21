@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
+updated_date: '2026-12-21 19:50'
 labels:
   - P1
   - size-M
@@ -44,4 +45,6 @@ Twelve batches turned review edge cases into ~70 approve and ask-rule tasks. Fro
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+
+Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W1, sonnet high. The coordinator shows the human the ADR (AskUserQuestion) before merge; if the human is away, it waits and the batch goes on. File no approve or ask-rule tasks.
 <!-- SECTION:NOTES:END -->

@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 16:33'
-updated_date: '2026-12-21 19:37'
+updated_date: '2026-12-21 19:50'
 labels:
   - P2
   - size-M
@@ -50,4 +50,6 @@ The README is 1,755 words and opens with install mechanics. Rewrite it for devel
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the human's answers (AskUserQuestion): audience = devs already using agents; short README, detail moved to docs; all four visuals; schedule after batch 12, worker drafts (opus medium proposed), lands with the review-debt label so the human judges tone and the hook.
+
+Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W2, opus medium, after RV-336; lands with review-debt. The worker may use the network only to install vhs (MIT) into ~/.local/bin for the GIF; credit it. Style: short paragraphs, succinct, human-friendly.
 <!-- SECTION:NOTES:END -->

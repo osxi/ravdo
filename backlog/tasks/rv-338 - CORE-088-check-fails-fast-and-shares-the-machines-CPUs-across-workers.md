@@ -4,6 +4,7 @@ title: '[CORE-088] check fails fast and shares the machine''s CPUs across worker
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
+updated_date: '2026-12-21 19:50'
 labels:
   - P2
   - size-M
@@ -44,4 +45,6 @@ Today a 0.2s lint failure waits out a 5-minute test run, and 3 workers each runn
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+
+Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4, sonnet high, after RV-81 and RV-84.
 <!-- SECTION:NOTES:END -->

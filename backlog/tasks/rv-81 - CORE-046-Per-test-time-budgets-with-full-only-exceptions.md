@@ -4,7 +4,7 @@ title: '[CORE-046] Per-test time budgets with full-only exceptions'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
-updated_date: '2026-11-09 03:59'
+updated_date: '2026-12-21 19:50'
 labels:
   - P3
   - size-M
@@ -51,3 +51,9 @@ Failing test first; check with a seeded slow test.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3, sonnet medium.
+<!-- SECTION:NOTES:END -->

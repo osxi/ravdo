@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
+updated_date: '2026-12-21 19:50'
 labels:
   - P1
   - size-S
@@ -50,4 +51,6 @@ Board as of commit 3a1983d. Re-list the board and branches first so ids filed la
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+
+Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. Coordinator, after RV-335 merges; re-list board and branches first. Human chose #6: RV-133, RV-171, RV-301 get good-first-issue (write a description for RV-171); RV-88 and RV-92 close as won't do (RV-92 with a Known limitations line).
 <!-- SECTION:NOTES:END -->

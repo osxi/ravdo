@@ -4,6 +4,7 @@ title: '[PRE-047] Python setup installs requirements-dev.txt in a venv without p
 status: To Do
 assignee: []
 created_date: '2026-12-21 16:50'
+updated_date: '2026-12-21 19:50'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-307.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3, sonnet medium; RV-329 folds in at RV-336. Synthetic local packages only, no network.
+<!-- SECTION:NOTES:END -->

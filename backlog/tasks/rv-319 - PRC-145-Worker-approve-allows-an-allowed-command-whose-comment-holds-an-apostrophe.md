@@ -3,10 +3,11 @@ id: RV-319
 title: >-
   [PRC-145] Worker approve allows an allowed command whose comment holds an
   apostrophe
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv319'
 created_date: '2026-12-21 01:59'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 18:24'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-239.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane W4, claude sonnet high.
+
+Launched rv319: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

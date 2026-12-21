@@ -1176,6 +1176,9 @@ class ClaudeSettingsGitTest(unittest.TestCase):
         "git add -e",
         "git add -p",
         "git add -i",
+        "git commit",
+        "git commit -a",
+        "git commit --all",
     )
 
     def setUp(self):
@@ -1216,6 +1219,8 @@ class ClaudeSettingsGitTest(unittest.TestCase):
             "git commit -mfix",
             "git commit -m x --no-edit",
             "git commit -qm x",
+            "git commit -a -m x",
+            "git commit --all -m x",
         ):
             self.assertFalse(self.asks(command), command)
 
@@ -1265,6 +1270,12 @@ class CodexExecpolicyTest(unittest.TestCase):
             ):
                 with self.subTest(command=command, args=args):
                     self.assertEqual(self.decision(command, *args), "prompt")
+
+    def test_prefix_rules_cannot_hold_a_bare_commit_so_it_stays_allowed(self):
+        # RV-306: a rule on `git commit` or `git commit -a` also matches the line with `-m`.
+        for args in ((), ("-a",), ("-m", "x"), ("-a", "-m", "x")):
+            with self.subTest(args=args):
+                self.assertEqual(self.decision("git", "commit", *args), "allow")
 
     def test_ordinary_ravdo_commands_stay_allowed(self):
         for args in (("test", "--full"), ("check", "--jobs", "4"), ("format",)):

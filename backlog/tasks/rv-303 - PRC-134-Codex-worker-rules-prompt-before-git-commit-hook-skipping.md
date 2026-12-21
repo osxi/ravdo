@@ -1,10 +1,11 @@
 ---
 id: RV-303
 title: '[PRC-134] Codex worker rules prompt before git commit hook skipping'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv303'
 created_date: '2026-12-16 18:55'
-updated_date: '2026-12-20 22:43'
+updated_date: '2026-12-21 01:01'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-284.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human 2026-12-20 (interactive) as batch 11, wave 4, settings lane: codex gpt-6.1-sol medium. Skip the Codex update prompt (Esc), never update.
+
+Launched rv303: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

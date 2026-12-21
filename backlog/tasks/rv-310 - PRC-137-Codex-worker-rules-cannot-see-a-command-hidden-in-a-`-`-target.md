@@ -1,10 +1,11 @@
 ---
 id: RV-310
 title: '[PRC-137] Codex worker rules cannot see a command hidden in a `>&` target'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv310'
 created_date: '2026-12-20 23:10'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 17:43'
 labels:
   - P2
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-299.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W3, claude sonnet high. Human's answer: try a Codex rule that prompts on the quoted >& target; if no rule can see inside a redirect target, record it as an accepted risk in worker-approvals.md with the workspace-write sandbox as the remaining guard. No proposed CDR, no review-debt.
+
+Launched rv310: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

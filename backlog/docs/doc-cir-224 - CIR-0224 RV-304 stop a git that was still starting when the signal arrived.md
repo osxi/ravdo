@@ -1,0 +1,1 @@
+../../docs/records/cir/0224-rv-304-stop-a-git-that-was-still-starting-when-the-signal-arrived.md

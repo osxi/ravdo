@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: Python `setup` for a src-layout project with only `pyproject.toml` now makes `src/`
+  importable in the active virtual environment (a `.pth` file; the project is not built), and
+  installs its runtime dependencies even without dev dependencies. No ravdo.toml key changed.
 - Presets: Python `setup` also installs legacy `[tool.uv] dev-dependencies` in a project
   with only `pyproject.toml`, alongside the runtime dependencies, `dev` extra and `dev` group.
   No ravdo.toml key changed.

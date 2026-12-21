@@ -431,6 +431,91 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
             listed, ["fromextra==1.0", "fromgroup==1.0", "fromlegacy==1.0", "fromruntime==1.0"]
         )
 
+    def src_project(self, name, manifest):
+        """A src-layout project whose test imports its package, which imports a runtime stub."""
+        target = self.project(name, "--preset", "python", files={"pyproject.toml": manifest})
+        (target / "src" / "demo").mkdir(parents=True)
+        (target / "src" / "demo" / "__init__.py").write_text("VALUE = 1\n")
+        (target / "test_demo.py").write_text(
+            "import unittest\n\nimport demo\n\n\n"
+            "class DemoTest(unittest.TestCase):\n"
+            "    def test_value(self):\n"
+            "        self.assertEqual(demo.VALUE, 1)\n"
+        )
+        return target
+
+    def assert_tests_pass(self, target):
+        done = self.box.ravdo(target, "test")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("Ran 1 test", done.stdout + done.stderr)
+
+    @support.slow
+    @unittest.skipUnless(importlib.util.find_spec("ensurepip"), "venv cannot install pip")
+    def test_real_pip_setup_makes_a_src_layout_package_importable(self):
+        project = '[project]\nname = "demo"\nversion = "0.1.0"\n'
+        target = self.src_project("srcpip", project + '[dependency-groups]\ndev = ["fromgroup"]\n')
+        wheels = self.box.base / "wheels"
+        wheels.mkdir()
+        self.wheel(wheels, "fromgroup")
+        venv = self.box.base / "venv-env"
+        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+        self.box.env.update(
+            PATH=f"{venv / 'bin'}:{self.box.env['PATH']}",
+            PIP_NO_INDEX="1",
+            PIP_FIND_LINKS=str(wheels),
+        )
+        self.setup_output(target)
+        self.setup_output(target)  # a second run changes nothing
+        self.assert_tests_pass(target)
+        self.assertEqual(len(list(venv.glob("lib/*/site-packages/_ravdo_src_*.pth"))), 1)
+
+    @support.slow
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_venv_src_layout_without_dev_dependencies_is_importable(self):
+        for name, dependencies in (("srcbare", ""), ("srcruntime", '"fromruntime"')):
+            with self.subTest(name):
+                manifest = f'[project]\nname = "demo"\ndependencies = [{dependencies}]\n'
+                target = self.src_project(name, manifest)
+                if dependencies:
+                    (target / "src" / "demo" / "__init__.py").write_text(
+                        'import importlib.metadata\n\nimportlib.metadata.version("fromruntime")\n'
+                        "VALUE = 1\n"
+                    )
+                wheels = self.box.base / f"wheels-{name}"
+                wheels.mkdir()
+                self.wheel(wheels, "fromruntime")
+                if not (self.box.base / "uv-venv").exists():
+                    self.uv_venv()
+                done = self.box.ravdo(target, "setup", "--no-index", "--find-links", str(wheels))
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertNotIn("setup skipped", done.stderr)
+                self.assert_tests_pass(target)
+
+    def test_src_layout_outside_a_virtual_environment_writes_nothing(self):
+        target = self.src_project("srcsystem", '[project]\nname = "demo"\ndependencies = ["x"]\n')
+        self.base_python(self.box.base / "base-bin")
+        done = self.box.ravdo(target, "setup")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("activate a virtual environment", done.stderr)
+        self.assertIn("setup skipped", done.stderr)
+        self.assertEqual(done.stdout, "")
+
+    def test_src_without_python_code_does_not_start_the_helper(self):
+        manifest = '[project]\nname = "demo"\n'
+        target = self.project("rustsrc", "--preset", "python", files={"pyproject.toml": manifest})
+        (target / "src").mkdir()
+        (target / "src" / "lib.rs").write_text("")
+        done = self.setup_without_uv(target, python3="exit 99")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("setup skipped", done.stderr)
+
+    def test_src_layout_without_dev_dependencies_stays_skipped_before_python_3_11(self):
+        target = self.src_project("srcold", '[project]\nname = "demo"\n')
+        # The stand-in fails every call, as `import tomllib` does on an older Python.
+        done = self.setup_without_uv(target, python3="exit 1")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("setup skipped", done.stderr)
+
     @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_a_venv_without_pip_or_uv_fails_clearly(self):

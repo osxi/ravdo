@@ -6,7 +6,9 @@
 #           neither file, pip installs the dev extra, dev dependency group and legacy
 #           [tool.uv] dev-dependencies of pyproject.toml
 #           with the runtime dependencies (see dev_deps.py; in a virtual environment without pip,
-#           uv installs them); with none, a note and exit 0. In a uv workspace member without a uv.lock of its
+#           uv installs them). In the same case a src-layout project also gets src/ on the virtual
+#           environment's import path (and its runtime dependencies); with nothing to install or
+#           link, a note and exit 0. In a uv workspace member without a uv.lock of its
 #           own, the workspace root's lockfile counts (needs uv and a pyproject.toml; likewise
 #           for the commands below)
 #   test    pytest when the project configures it, else python -m unittest discover
@@ -42,6 +44,24 @@ has_pytest() {
 in_locked_workspace() {
 	[ -f pyproject.toml ] && command -v uv >/dev/null 2>&1 &&
 		root=$(uv workspace dir 2>/dev/null) && [ -f "$root/uv.lock" ]
+}
+
+declares_dev() {
+	{ grep -qE 'optional-dependencies|dependency-groups' pyproject.toml &&
+		grep -qiE "^[[:space:]]*[\"']?dev[\"']?[[:space:]]*=" pyproject.toml; } ||
+		grep -qE "^[[:space:]]*[\"']?dev-dependencies[\"']?[[:space:]]*=" pyproject.toml
+}
+
+# Python files in src/ or one folder below. Without tomllib (Python < 3.11) a project that
+# declares nothing dev is skipped, not failed.
+links_src() {
+	for file in src/*.py src/*/*.py; do
+		if [ -f "$file" ]; then
+			"$py" -c 'import tomllib' >/dev/null 2>&1
+			return
+		fi
+	done
+	return 1
 }
 
 runner=""
@@ -110,11 +130,7 @@ setup)
 		go "$py" -m pip --require-virtualenv install -r requirements-dev.txt "$@"
 	fi
 	[ ! -f uv.lock ] || { echo "python-tool: uv.lock found but uv is not on PATH; install uv" >&2; exit 2; }
-	if [ -f pyproject.toml ] && {
-		{ grep -qE 'optional-dependencies|dependency-groups' pyproject.toml &&
-			grep -qiE "^[[:space:]]*[\"']?dev[\"']?[[:space:]]*=" pyproject.toml; } ||
-			grep -qE "^[[:space:]]*[\"']?dev-dependencies[\"']?[[:space:]]*=" pyproject.toml
-	}; then
+	if [ -f pyproject.toml ] && { declares_dev || links_src; }; then
 		rc=0
 		"$py" "${0%/*}/dev_deps.py" "$py" "$@" || rc=$?
 		[ "$rc" = 100 ] || exit "$rc"

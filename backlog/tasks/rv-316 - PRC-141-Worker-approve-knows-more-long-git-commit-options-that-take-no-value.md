@@ -1,10 +1,11 @@
 ---
 id: RV-316
 title: '[PRC-141] Worker approve knows more long git commit options that take no value'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv315'
 created_date: '2026-12-21 00:08'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 17:10'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-305.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): approvals lane W2, bundled with RV-315 on one branch (launched under RV-315), claude sonnet high.
+
+Claimed 2026-12-21: runs on RV-315's branch feat/rv-315-commit-long-opts (worker rv315, claude sonnet high).
 <!-- SECTION:NOTES:END -->

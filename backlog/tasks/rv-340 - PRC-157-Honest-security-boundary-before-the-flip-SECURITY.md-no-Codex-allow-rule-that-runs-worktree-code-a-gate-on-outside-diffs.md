@@ -3,10 +3,11 @@ id: RV-340
 title: >-
   [PRC-157] Honest security boundary before the flip: SECURITY.md, no Codex
   allow rule that runs worktree code, a gate on outside diffs
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv340'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-21 19:51'
 labels:
   - P0
   - size-M
@@ -46,4 +47,6 @@ Codex is not inside the boundary today: a Codex allow rule runs the command outs
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W1, sonnet high, P0. Codex commits go through the coordinator: a Codex worker leaves changes uncommitted with a handoff; the coordinator reads the diff, commits and runs check outside the worker. Answer and record RV-330's `git push 2>&1` case. Commit as a separate command; write test files and handoffs with Edit/Write (no heredocs carrying command strings).
+
+Launched rv340: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

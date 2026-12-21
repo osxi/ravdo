@@ -282,3 +282,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0230: RV-315, RV-316: worker approve reads --message text and more valueless commit options](cir/0230-rv-315-rv-316-worker-approve-reads-message-text-and-more-valueless-commit-options.md)
 - [CIR-0231: RV-309: Python setup makes a src-layout project importable](cir/0231-rv-309-python-setup-makes-a-src-layout-project-importable.md)
 - [CIR-0232: RV-310: a command inside a >& target under the Codex rules is an accepted risk](cir/0232-rv-310-a-command-inside-a-target-under-the-codex-rules-is-an-accepted-risk.md)
+- [CIR-0233: RV-318: worker approve judges a path after punctuation in a long option or a word with no dash](cir/0233-rv-318-worker-approve-judges-a-path-after-punctuation-in-a-long-option-or-a-word-with-no-dash.md)

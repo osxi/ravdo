@@ -12,6 +12,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: the Godot preset's `smoke` now exits 1 when Godot prints a `SCRIPT ERROR:` line (a parse
   error in the main scene's script), which Godot itself reports with exit 0; Godot's own nonzero
   exit code still passes through. Its output now prints after the run, not live. No ravdo.toml key changed.
+- Workers: `worker approve` now allows, instead of denying, a `git commit` message in the word after
+  `-m` that starts with `/`, `~` or holds `..` (`git commit -m "/api returns 404"`, `-am /x`). Only
+  options known to take no value may come before the `-m`, so `git commit -F /etc/x`,
+  `-F -m /x` and `--author -m /x` still deny. `--message /x` is unchanged. No ravdo.toml key changed.
 - Docs: `worker-approvals.md` records a live probe of a quoted `>&` target (`git log >&'$''(echo ran)'`):
   the shipped Claude settings hold it, the shipped Codex rules let it run unprompted in a
   `workspace-write` sandbox. No behavior or ravdo.toml key changed.

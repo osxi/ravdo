@@ -1429,6 +1429,75 @@ class PolicyTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "escalate")
 
+    def test_a_separate_commit_message_that_starts_with_a_slash_is_text(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["git"]}}})
+        for command in (
+            'git commit -m "/api returns 404"',  # RV-305
+            "git commit -m /api",
+            "git commit -am /x",
+            "git commit -qm '/etc/x y'",
+            "git commit -m ~/x",
+            "git commit -m '../x'",
+            "git commit -m a -m /b",  # a second paragraph
+            "git commit -m /a -am /b",
+            "git commit -a -m /api",
+            "git commit -m /api -a",
+            "git commit -m /api src/x.py",
+            "env git commit -m /api",
+            "RAVDO_JOBS=1 git commit -m /api",
+            "git status && git commit -m /api",
+        ):
+            for worktree in (WT, ""):
+                for rules in (None, cfg):
+                    with self.subTest(command=command, worktree=worktree, rules=rules):
+                        out = verdict(command, rules, worktree=worktree)
+                        self.assertEqual(out["verdict"], "allow")
+
+    def test_only_the_word_after_a_commit_m_is_exempt_from_the_outside_path_rule(self):
+        cfg = config.Config(Path("/x"), {"worker": {"approvals": {"allow": ["git"]}}})
+        for command in (
+            "git commit -F /etc/x",
+            "git commit -aF /etc/x",
+            "git commit -C /x",
+            "git commit -c /x",
+            "git commit -t /x",
+            "git commit -u /x",
+            "git commit -Fm /x",  # the `m` is part of the value of `F`
+            "git commit -um /x",
+            "git commit -nm /x",  # `-n` skips the hooks
+            "git commit -Xm /x",  # an unknown letter may take a value
+            "git commit -F -m /etc/x",  # `-m` is the file name
+            "git commit --author -m /etc/x",  # an option that may take a value
+            "git commit --file -m /etc/x",
+            "git commit -m x -- /etc/x",
+            "git commit -m /api /etc/x",
+            "git commit -m /api ../y",
+            "git commit -m /api -F /etc/x",
+            "git commit -m /etc/*",
+            "git commit -m /etc/[a]",
+            "git commit -m $X/y",
+            "git commit -m -F/etc/x",
+            "git commit -m --x=/etc/y",
+            "git commit --message /etc/x",  # not judged: `--message` is a follow-up
+            "git status -m /x",
+            "git add -m /x",
+            "git log -m /x",
+            "git stash -m /x",
+            "git -m /x commit",
+            "ls -m /x",
+        ):
+            with self.subTest(command=command):
+                self.assertNotEqual(verdict(command, cfg)["verdict"], "allow")
+        for command in (
+            "git commit -F /etc/x",
+            "git commit -m x -- /etc/x",
+            "git commit -m /api /etc/x",
+            "git commit -m /api; git push",
+            "git commit -m /api && cat /etc/passwd",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)["verdict"], "deny")
+
     def test_a_path_attached_to_a_short_option_never_softens_a_deny(self):
         for command in (
             "grep -f/etc/x /etc/passwd",

@@ -4,6 +4,11 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker approve` now reads the message of `git commit --message /x` and
+  `--message=/x` as text, not as a path outside the worktree, and a message after
+  `--allow-empty-message`, `--no-status` and other long options that take no value
+  (`worker-approvals.md` lists them) too. `--file /x` and `--author -m /x` are judged as before.
+  No ravdo.toml key changed.
 - Presets: Python `setup` for a project with only `pyproject.toml` now works in a virtual
   environment without pip, such as one made by `uv venv`: it installs with `uv pip install`,
   which reads uv's settings, not pip's (`pip.conf`, `PIP_*`). No ravdo.toml key changed.

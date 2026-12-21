@@ -1489,6 +1489,27 @@ class PolicyTest(unittest.TestCase):
             "env git commit -m /api",
             "RAVDO_JOBS=1 git commit -m /api",
             "git status && git commit -m /api",
+            'git commit --message "/api returns 404"',  # RV-315
+            "git commit --message /api",
+            "git commit --message=/api",
+            "git commit --message='/api returns 404'",
+            "git commit -a --message ~/x",
+            "git commit --message=../x",
+            "git commit --message a -m /b",
+            "git commit --message=a -m /b",
+            "git commit -m /a --message=/b --message /c",
+            "git commit --allow-empty-message -m /x",  # RV-316
+            "git commit --no-status -m /x",
+            "git commit --status -m /x",
+            "git commit --verify -m /x",
+            "git commit --post-rewrite -m /x",
+            "git commit --no-post-rewrite -m /x",
+            "git commit --reset-author -m /x",
+            "git commit --include -m /x src/x.py",
+            "git commit --only -m /x src/x.py",
+            "git commit --no-signoff -m /x",
+            "git commit --no-verbose -m /x",
+            "git commit --no-gpg-sign -m /x",
         ):
             for worktree in (WT, ""):
                 for rules in (None, cfg):
@@ -1521,7 +1542,27 @@ class PolicyTest(unittest.TestCase):
             "git commit -m $X/y",
             "git commit -m -F/etc/x",
             "git commit -m --x=/etc/y",
-            "git commit --message /etc/x",  # not judged: `--message` is a follow-up
+            "git commit --file /etc/x",
+            "git commit --file=/etc/x",
+            "git commit --message /api /etc/x",
+            "git commit --message=/api /etc/x",
+            "git commit --message=/api -F /etc/x",
+            "git commit --message -m /etc/x",  # a message that starts with `-` is not exempt
+            "git commit --message -- /etc/x",
+            "git commit --message /etc/*",
+            "git commit --message=/etc/*",
+            "git commit --message={a,--file=/etc/x}",
+            "git commit --author --message /etc/x",  # `--message` is the author here
+            "git commit --author --message=/etc/x",
+            "git commit -F --message=/etc/x",
+            "git commit --mes /x",  # only the full name is read
+            "git commit --mes=/x",
+            "git commit --messages=/x",
+            "git commit --amend -m /x",  # an option that matters stops the scan
+            "git commit --no-verify -m /x",
+            "git commit --trailer -m /x",
+            "git status --message=/x",
+            "git status --message /x",
             "git status -m /x",
             "git add -m /x",
             "git log -m /x",
@@ -1537,6 +1578,10 @@ class PolicyTest(unittest.TestCase):
             "git commit -m /api /etc/x",
             "git commit -m /api; git push",
             "git commit -m /api && cat /etc/passwd",
+            "git commit --file /etc/x",
+            "git commit --file=/etc/x",
+            "git commit --author -m /etc/x",  # RV-316
+            "git commit --message=/api /etc/x",
         ):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command)["verdict"], "deny")

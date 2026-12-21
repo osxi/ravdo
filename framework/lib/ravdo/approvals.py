@@ -1069,33 +1069,47 @@ def env_risk(word: Word, prefixed: bool) -> str:
 
 
 # The long `git commit` options known to take no value, so that the word after one is not theirs.
-COMMIT_FLAGS = COMMIT_NO_EDITOR | {"--all", "--quiet", "--signoff", "--allow-empty"}
+# None that `GIT_LONG` names belongs here: the scan must not pass one.
+COMMIT_FLAGS = COMMIT_NO_EDITOR | set(
+    "--all --quiet --signoff --no-signoff --allow-empty --allow-empty-message --status --no-status "
+    "--include --only --reset-author --verify --post-rewrite --no-post-rewrite --no-verbose "
+    "--no-gpg-sign".split()
+)
 
 
 def commit_messages(words: list[Word]) -> set[int]:
-    """Indexes of the words that are the separate message of a `git commit -m` (`-m "/api"`).
+    """Indexes of the words that are a message of `git commit`: the word after `-m` or
+    `--message`, and a whole `--message=..` word.
 
-    Only options that are known to take no value may come before the `-m`, so an earlier option
-    cannot take that word, nor the `-m` itself, as its value (`-F -m /x`, `--author -m /x`).
-    The scan stops at `--`, at any other option and at a message that is not plain text: a glob or
-    a word that starts with `-` may be more than one word, or an option.
+    Only options that carry their value or are known to take none may come before, so an earlier
+    option cannot take that word, nor the `-m` itself, as its value (`-F -m /x`, `--author -m /x`).
+    The scan stops at `--`, at any other option and at a message that is not plain text: a glob,
+    or a separate word that starts with `-`, may be more than one word, or an option.
     """
     found, n = set(), 2
     while n < len(words):
         word = words[n]
-        if word == "--" or (word.startswith("--") and word not in COMMIT_FLAGS):
-            break
-        if word.startswith("-") and not word.startswith("--") and word != "-":
+        at, separate = None, False  # the index of the message, and whether it is the next word
+        if word.startswith("--message="):
+            at = n
+        elif word == "--message":
+            at, separate = n + 1, True
+        elif word.startswith("--"):
+            if word not in COMMIT_FLAGS:  # `--` too
+                break
+        elif word.startswith("-") and word != "-":
             rest = word[1:].lstrip(GIT_SHORT["commit"][1])  # the flags without a value
-            if rest == "m" and n + 1 < len(words):  # the next word is the message
-                n += 1
-                message = words[n]
-                plain = not (message.startswith("-") or message.globs or message.zsh_glob)
-                if not plain or message.option or message.option_path:
-                    break
-                found.add(n)
+            if rest == "m":
+                at, separate = n + 1, True
             elif rest and not rest.startswith("m"):  # may take the next word as its value
                 break
+        if at is not None and at < len(words):
+            n, message = at, words[at]
+            if separate and message.startswith("-"):
+                break
+            if message.globs or message.zsh_glob or message.option or message.option_path:
+                break
+            found.add(n)
         n += 1
     return found
 

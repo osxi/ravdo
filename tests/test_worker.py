@@ -1346,6 +1346,13 @@ class CodexExecpolicyTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.decision(".ravdo/ravdo", *args), "allow")
 
+    def test_no_rule_holds_the_shell_wrapper_of_an_unsplit_script(self):
+        # RV-310, accepted risk: a rule cannot look inside the script, and one on `bash -lc`
+        # would also prompt for routine lines such as `git status 2>&1`.
+        for script in ("git log >&'$''(git merge --help)'", "git status --short 2>&1"):
+            with self.subTest(script=script):
+                self.assertIsNone(self.decision("/bin/bash", "-lc", script))
+
 
 if __name__ == "__main__":
     unittest.main()

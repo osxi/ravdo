@@ -10,3 +10,5 @@ prefix_rule(pattern=[".ravdo/ravdo"], decision="allow")
 prefix_rule(pattern=[[".ravdo/ravdo", "./.ravdo/ravdo"], "changelog"], decision="prompt")
 prefix_rule(pattern=["git", ["rebase", "merge"]], decision="forbidden")  # .git is read-only in the sandbox
 prefix_rule(pattern=["git", "commit", "--amend"], decision="forbidden")
+# A script Codex does not split (redirect, `$`, heredoc) matches none of these: an accepted risk,
+# see worker-approvals.md (RV-310). The sandbox is the remaining guard.

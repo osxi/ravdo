@@ -4,6 +4,10 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Workers: `worker-approvals.md` records an accepted risk: no Codex rule can see a command
+  inside a `>&` target, or apply a `git` or `gh` rule to any script with a redirect, so only the
+  `workspace-write` sandbox guards such a line. The rules are unchanged. No ravdo.toml key
+  changed.
 - Presets: Python `setup` also installs legacy `[tool.uv] dev-dependencies` in a project
   with only `pyproject.toml`, alongside the runtime dependencies, `dev` extra and `dev` group.
   No ravdo.toml key changed.

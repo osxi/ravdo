@@ -1,11 +1,11 @@
 ---
 id: RV-310
 title: '[PRC-137] Codex worker rules cannot see a command hidden in a `>&` target'
-status: In Progress
+status: Done
 assignee:
   - '@rv310'
 created_date: '2026-12-20 23:10'
-updated_date: '2026-12-21 17:43'
+updated_date: '2026-12-21 18:14'
 labels:
   - P2
   - size-S
@@ -24,16 +24,16 @@ Follow-up from RV-299.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 a decided and recorded answer (rule, sandbox note or accepted risk) for `git log >&'$''(git merge --help)'` running unprompted under the shipped Codex rules
+- [x] #1 a decided and recorded answer (rule, sandbox note or accepted risk) for `git log >&'$''(git merge --help)'` running unprompted under the shipped Codex rules
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -43,3 +43,9 @@ Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W
 
 Launched rv310: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0232 (docs/records/cir/0232-rv-310-a-command-inside-a-target-under-the-codex-rules-is-an-accepted-risk.md). Accepted risk recorded (human's batch 12 answer). Follow-up RV-330 (P2 spike: unsplit scripts bypass Codex forbidden rules).
+<!-- SECTION:FINAL_SUMMARY:END -->

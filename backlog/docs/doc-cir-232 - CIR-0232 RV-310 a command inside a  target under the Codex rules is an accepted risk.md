@@ -1,0 +1,1 @@
+../../docs/records/cir/0232-rv-310-a-command-inside-a-target-under-the-codex-rules-is-an-accepted-risk.md

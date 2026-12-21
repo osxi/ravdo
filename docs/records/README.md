@@ -281,3 +281,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0229: RV-313: shipped Claude worker settings ask for git status -v and short git letters after two flag letters](cir/0229-rv-313-shipped-claude-worker-settings-ask-for-git-status-v-and-short-git-letters-after-two-flag-letters.md)
 - [CIR-0230: RV-315, RV-316: worker approve reads --message text and more valueless commit options](cir/0230-rv-315-rv-316-worker-approve-reads-message-text-and-more-valueless-commit-options.md)
 - [CIR-0231: RV-309: Python setup makes a src-layout project importable](cir/0231-rv-309-python-setup-makes-a-src-layout-project-importable.md)
+- [CIR-0232: RV-310: a command inside a >& target under the Codex rules is an accepted risk](cir/0232-rv-310-a-command-inside-a-target-under-the-codex-rules-is-an-accepted-risk.md)

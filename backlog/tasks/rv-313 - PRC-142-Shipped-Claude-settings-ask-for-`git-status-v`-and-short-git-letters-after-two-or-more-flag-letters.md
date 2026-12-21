@@ -3,10 +3,11 @@ id: RV-313
 title: >-
   [PRC-142] Shipped Claude settings ask for `git status -v` and short git
   letters after two or more flag letters
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv313'
 created_date: '2026-12-20 23:55'
-updated_date: '2026-12-21 16:10'
+updated_date: '2026-12-21 17:10'
 labels:
   - P3
   - size-S
@@ -41,4 +42,6 @@ Follow-up from RV-288.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 12 (approved by the human 2026-12-21 via AskUserQuestion): settings lane W2 (after RV-317, same settings file), claude sonnet high. Live check: run probes in a detached git worktree of ravdo under ~/.herdr/worktrees/ravdo (a standalone scratch repo there hits a folder-trust dialog that must not be answered); use `claude -p ... --permission-mode default --model haiku --output-format json`; an ask rule shows as permission_denials. Commit as a separate Bash call and write the handoff with Write (RV-317 over-prompting).
+
+Launched rv313: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

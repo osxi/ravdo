@@ -293,6 +293,9 @@ class GodotPresetTest(InstallTestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue((self.target / "addons/gdUnit4/bin/GdUnitCmdTool.gd").is_file())
         self.assertEqual(self.leftovers(), [])
+        for part in ("credit GdUnit4", "Mike Schulze", "MIT", "github.com/MikeSchulze/gdUnit4"):
+            self.assertIn(part, done.stdout)
+        self.assertIn("CREDITS.md", done.stdout)
         (curl,) = self.calls()
         self.assertIn("gdUnit4/archive/", curl)
         self.assertEqual(self.tool("test").returncode, 0)

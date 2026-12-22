@@ -123,6 +123,9 @@ overwrites an existing addon; `ravdo setup` does not run it. Without the addon `
 Godot starts, and `doctor` says the same. `lint` and `format` use `gdlint` and `gdformat` from PATH
 (Godot 4 needs gdtoolkit 4.x), else run them through `uvx` as `GDTOOLKIT_SPEC` (default
 `gdtoolkit==4.5.0`), else fail naming the install command.
+The tools are GdUnit4 by Mike Schulze (MIT, https://github.com/MikeSchulze/gdUnit4) and gdtoolkit by
+Pawel Lampe (MIT, https://github.com/Scony/godot-gdscript-toolkit). Your project commits GdUnit4, so
+credit it in your `CREDITS.md`; gdtoolkit is only run, not copied into the project.
 For a project with the recorded `godot` preset, init and upgrade add `/.godot/` to the managed
 `.gitignore` block so Godot's generated import cache stays out of Git status.
 

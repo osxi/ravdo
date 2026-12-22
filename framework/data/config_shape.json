@@ -8,6 +8,7 @@
     "check.extra",
     "check.jobs",
     "check.runner",
+    "check.time_budget",
     "check.timeout",
     "commands.format",
     "commands.lint",

@@ -39,6 +39,8 @@ DEFAULTS: dict = {
         "timeout": 900,
         "extra": {},
         "runner": "shell",  # bundled, in process; or ravdo-check-<name> / a path (ADR-0007)
+        # [check.time_budget] fast (seconds), hard, exceptions; empty means off (time_budgets.py).
+        "time_budget": {},
         # Optional "changelog_guard": false drops the `changelog` step (check.py).
     },
     "board": {

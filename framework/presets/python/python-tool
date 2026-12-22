@@ -2,7 +2,9 @@
 # Wrapper behind the Python preset's commands: sh .ravdo/presets/python/python-tool <command> [args]
 #   setup   uv sync --locked with uv.lock and uv (a stale lockfile fails and stays unchanged),
 #           else pip install -r requirements-dev.txt into the active virtual environment (pip
-#           refuses outside one), with a note when that leaves a uv.lock unused (no uv); with
+#           refuses outside one; in a virtual environment without pip, uv installs it), with a note
+#           when that leaves a uv.lock unused (no uv); a src-layout project also gets src/ on the
+#           virtual environment's import path, without its pyproject dependencies; with
 #           neither file, pip installs the dev extra, dev dependency group and legacy
 #           [tool.uv] dev-dependencies of pyproject.toml
 #           with the runtime dependencies (see dev_deps.py; in a virtual environment without pip,
@@ -62,6 +64,10 @@ links_src() {
 		fi
 	done
 	return 1
+}
+
+has_pip() {
+	"$py" -c 'import importlib.util, sys; sys.exit(not importlib.util.find_spec("pip"))' >/dev/null 2>&1
 }
 
 runner=""
@@ -126,7 +132,11 @@ setup)
 		go uv sync --locked "$@"
 	fi
 	if [ -f requirements-dev.txt ]; then
-		[ ! -f uv.lock ] || echo "python-tool: uv is not on PATH, so uv.lock was not used; installing requirements-dev.txt with pip" >&2
+		[ ! -f uv.lock ] || echo "python-tool: uv is not on PATH, so uv.lock was not used; installing requirements-dev.txt" >&2
+		# The helper handles a virtual environment without pip, and links a src layout.
+		if ! has_pip || { [ -f pyproject.toml ] && links_src; }; then
+			exec "$py" "${0%/*}/dev_deps.py" "$py" "$@"
+		fi
 		go "$py" -m pip --require-virtualenv install -r requirements-dev.txt "$@"
 	fi
 	[ ! -f uv.lock ] || { echo "python-tool: uv.lock found but uv is not on PATH; install uv" >&2; exit 2; }

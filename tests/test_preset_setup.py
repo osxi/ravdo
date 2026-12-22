@@ -542,6 +542,101 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
             self.setup_output(target), "python3 -m pip --require-virtualenv install group"
         )
 
+    def wheels(self, *names):
+        folder = self.box.base / "req-wheels"
+        folder.mkdir()
+        for name in names:
+            self.wheel(folder, name)
+        return folder
+
+    def pip_venv(self):
+        """A virtual environment with pip, first on PATH."""
+        venv = self.box.base / "pip-venv"
+        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+        self.box.env["PATH"] = f"{venv / 'bin'}:{self.box.env['PATH']}"
+        return venv
+
+    @support.slow
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_venv_without_pip_gets_requirements_dev(self):
+        target = self.project(
+            "uvreq", "--preset", "python", files={"requirements-dev.txt": "fromfile\n"}
+        )
+        wheels = self.wheels("fromfile")
+        venv = self.uv_venv()
+        self.setup_output(target, "--no-index", "--find-links", str(wheels))
+        listed = subprocess.run(
+            ["uv", "pip", "freeze", "--python", str(venv / "bin" / "python")],
+            env=self.box.env,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+        self.assertEqual(listed, ["fromfile==1.0"])
+
+    def requirements_src_project(self, name, manifest='[project]\nname = "demo"\n'):
+        target = self.src_project(name, manifest)
+        (target / "requirements-dev.txt").write_text("fromfile\n")
+        return target
+
+    @support.slow
+    @unittest.skipUnless(importlib.util.find_spec("ensurepip"), "venv cannot install pip")
+    def test_real_pip_requirements_setup_makes_a_src_layout_package_importable(self):
+        target = self.requirements_src_project("reqsrcpip")
+        wheels = self.wheels("fromfile")
+        self.pip_venv()
+        self.box.env.update(PIP_NO_INDEX="1", PIP_FIND_LINKS=str(wheels))
+        self.setup_output(target)
+        self.assert_tests_pass(target)
+
+    @support.slow
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_real_uv_venv_requirements_setup_makes_a_src_layout_package_importable(self):
+        # A uv source does not concern the requirements file, so it does not fail setup.
+        manifest = (
+            '[project]\nname = "demo"\ndependencies = ["local"]\n'
+            '[tool.uv.sources]\nlocal = { path = "local" }\n'
+        )
+        target = self.requirements_src_project("reqsrcuv", manifest)
+        wheels = self.wheels("fromfile")
+        self.uv_venv()
+        self.setup_output(target, "--no-index", "--find-links", str(wheels))
+        self.assert_tests_pass(target)
+
+    @support.slow
+    @unittest.skipUnless(importlib.util.find_spec("ensurepip"), "venv cannot install pip")
+    def test_a_malformed_pyproject_does_not_stop_the_requirements_install(self):
+        target = self.requirements_src_project("reqbroken", "[project\n")
+        wheels = self.wheels("fromfile")
+        venv = self.pip_venv()
+        self.box.env.update(PIP_NO_INDEX="1", PIP_FIND_LINKS=str(wheels))
+        done = self.box.ravdo(target, "setup")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("src/ is not importable", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(len(list(venv.glob("lib/*/site-packages/fromfile-*"))), 1)
+
+    def test_requirements_src_layout_outside_a_virtual_environment_is_not_linked(self):
+        target = self.requirements_src_project("reqsystem")
+        self.base_python(self.box.base / "base-bin")
+        self.box.env["PYTHON_TOOL_DRY"] = "1"
+        done = self.box.ravdo(target, "setup")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.strip(), f"python3 {PIP_INSTALL}")
+        self.assertIn("activate a virtual environment", done.stderr)
+
+    @support.slow
+    @unittest.skipUnless(shutil.which("uv"), "uv is not available")
+    def test_requirements_in_a_venv_without_pip_or_uv_fails_clearly(self):
+        target = self.project(
+            "reqnopip", "--preset", "python", files={"requirements-dev.txt": NOTHING}
+        )
+        python3 = self.uv_venv() / "bin" / "python3"
+        done = self.setup_without_uv(target, python3=f'exec "{python3}" "$@"')
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("no pip", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
 
 class NodeSetupTest(SetupCase):
     def test_npm_ci_runs_for_the_fixture_lockfile(self):

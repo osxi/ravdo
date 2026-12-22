@@ -4,6 +4,9 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Presets: Python `setup` now installs `requirements-dev.txt` in a virtual environment without
+  pip (such as one from `uv venv`) with `uv pip install`, and makes a src-layout project's `src/`
+  importable after installing that file. No ravdo.toml key changed.
 - Presets: the Godot preset's `godot-tool setup` now says to credit GdUnit4, and the preset docs
   name the author, license and source of GdUnit4 and gdtoolkit. No ravdo.toml key changed.
 - Telemetry: `telemetry harvest` now imports the check and test timings recorded in the main

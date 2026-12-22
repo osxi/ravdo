@@ -78,7 +78,7 @@ When it is done, `.ravdo/ravdo ready` lists real work:
 ## Your first wave
 
 A wave is one round of parallel work. It needs [Herdr](docs/guide.md#what-you-need), the terminal
-multiplexer the workers run in.
+multiplexer the workers run in. Herdr is required for now; a headless launcher follows.
 
 **Approve.** Tell your agent "run a wave". It becomes the coordinator, picks tasks that do not
 overlap, and shows you a table. Nothing starts until you say yes.

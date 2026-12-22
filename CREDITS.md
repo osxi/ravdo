@@ -11,6 +11,13 @@ them.
 - uv, by Astral, MIT or Apache-2.0: https://github.com/astral-sh/uv
 - ruff, by Astral, MIT: https://github.com/astral-sh/ruff
 
+## The default task board
+
+ravdo does not vendor or ship it. The default board runs it through `npx`, at a pinned version,
+here and in consuming projects.
+
+- Backlog.md, by Alex Gavrilescu (MrLesk), MIT: https://github.com/MrLesk/Backlog.md
+
 ## Tools the presets fetch into a project
 
 ravdo does not vendor or ship them. A preset downloads or runs them in a consuming project, on that

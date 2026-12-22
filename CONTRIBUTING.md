@@ -4,28 +4,46 @@ ravdo develops itself. This repository is a ravdo project in *self mode*: `.ravd
 `framework/`, the board is in `backlog/`, and ravdo's own decisions are in `docs/records/`. You
 contribute the way ravdo users work, so you also test the process.
 
+## Fork and open a pull request
+
+1. Fork the repository on GitHub and clone your fork.
+2. Create a branch for your change.
+3. Make the change and run the checks ([Change something](#change-something)).
+4. Push the branch to your fork and open a pull request against `main`. Say what you changed, which
+   task it covers if there is one, and what you could not verify.
+
+You do not need Herdr or asdf to contribute. Herdr only runs parallel workers, and asdf is one way
+to install the right tool versions.
+
 ## Set up
 
-You need git, [asdf](https://asdf-vm.com) (or mise), [uv](https://docs.astral.sh/uv/), and a shell.
-`.tool-versions` pins Python and Node.js (Node.js is for the board). A new machine's system
-`python3` is often too old (ravdo needs 3.11+, and says so instead of crashing). Install uv with
+You need git, a shell, Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node.js (for the board,
+which runs through `npx`). `.tool-versions` pins the Python and Node.js versions the maintainer
+uses. A new machine's system `python3` is often too old (ravdo says so instead of crashing).
+Install uv with
 [Astral's standalone installer](https://docs.astral.sh/uv/getting-started/installation/), which puts
-`uv` and `uvx` in `~/.local/bin`; that folder must be on `PATH`. First run:
+`uv` and `uvx` in `~/.local/bin`; that folder must be on `PATH`. Then run:
+
+```sh
+.ravdo/ravdo doctor
+```
+
+Format and lint set `UV_CACHE_DIR=.uv-cache`: each worktree has its own ignored cache, writable by
+sandboxed workers. The first run in each worktree needs network access to fetch ruff through `uvx`.
+Without asdf, skip `ravdo setup`: it starts with `asdf install`.
+
+If you use [asdf](https://asdf-vm.com), it can install the pinned versions:
 
 ```sh
 asdf plugin add python
 asdf plugin add nodejs
 asdf install
 .ravdo/ravdo setup
-.ravdo/ravdo doctor
 ```
 
 `asdf install` comes first because `.ravdo/ravdo` itself needs the pinned Python. `ravdo setup`
-runs `[commands].setup` from `ravdo.toml`: it repeats `asdf install` (harmless) and runs the pinned
-ruff once through `uvx`, which downloads it the first time. Setup, format and lint set
-`UV_CACHE_DIR=.uv-cache`: each worktree has its own ignored cache, writable by sandboxed workers.
-The first run in each worktree needs network access to fetch ruff. Without asdf, install Python
-3.11+ and uv; `format` and `lint` then work without a setup step.
+runs `[commands].setup` from `ravdo.toml`: it repeats `asdf install` (harmless) and fetches the
+pinned ruff.
 
 Ruff and uv are development tools of this repository only. ravdo uses only the standard library at
 runtime, and consuming projects never need uv. Credits are in `CREDITS.md`.
@@ -37,9 +55,9 @@ runtime, and consuming projects never need uv. Credits are in `CREDITS.md`.
 .ravdo/ravdo backlog task RV-N --plain
 ```
 
-The task is the contract: objective, scope, acceptance criteria. Stay inside it and file a
-follow-up task for anything else. Tasks labelled `lane-human` and `needs-decision` wait for the
-maintainer. Read `AGENTS.md` and any decision record the task names (`docs/records/README.md`).
+The task is the contract: objective, scope, acceptance criteria. Stay inside it. The maintainer
+looks after the board, so name anything else you found in your pull request instead of adding a
+task. Tasks labeled `lane-human` and `needs-decision` wait for the maintainer. Read `AGENTS.md` and any decision record the task names (`docs/records/README.md`).
 Do not contradict an accepted ADR or CDR; propose a superseding one.
 
 ## Change something
@@ -59,11 +77,11 @@ Do not contradict an accepted ADR or CDR; propose a superseding one.
    runs inside `check`.
 5. Third-party code or dependencies need a license on the allowlist in `ravdo.toml [licensing]`.
 
-Commit on a branch with a clear message. Do not push to the main branch directly.
+Commit on your branch with a clear message. Do not push to the main branch directly.
 
 ## Run waves on this repo
 
-The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wave.md`: pick
+This section is for the maintainer; a pull request needs none of it. The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wave.md`: pick
 disjoint ready tasks, get approval, claim each (`.ravdo/ravdo backlog task edit RV-N -s "In
 Progress" -a @name`), then `.ravdo/ravdo worker launch ...`. Each worker gets its own Herdr
 worktree and branch, writes a handoff in the ignored `reports/` directory, and commits. The

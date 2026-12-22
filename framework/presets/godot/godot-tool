@@ -6,6 +6,7 @@
 #   format  gdformat over the same files
 #   setup   download GdUnit4 6.2.3 (MIT license) into addons/gdUnit4; only when you run it, and an
 #           existing addons/gdUnit4 is never overwritten. Needs curl or wget, and tar
+#           Credit it in your project (see Prerequisites)
 #   doctor  say when the GdUnit4 addon is missing (`ravdo doctor` calls this)
 #   shot    run the project windowed and write frames under reports/shot/ (movie maker)
 #   smoke   load the project headless for a few frames; fails when the output shows a script error
@@ -20,9 +21,11 @@
 #   Godot 4      yours to install: it is not installed or versioned here. Put the right binary on
 #                PATH or set GODOT.
 #   GdUnit4      a project addon under addons/gdUnit4/, committed with the project. Copy a release
-#                there yourself or run `setup` once, then commit it.
+#                there yourself or run `setup` once, then commit it. By Mike Schulze, MIT:
+#                https://github.com/MikeSchulze/gdUnit4. You commit it, so credit it.
 #   gdtoolkit    gdlint and gdformat from PATH when there (whatever their version; Godot 4 needs
 #                4.x), else run through uvx as GDTOOLKIT_SPEC (default gdtoolkit==4.5.0).
+#                By Pawel Lampe, MIT: https://github.com/Scony/godot-gdscript-toolkit
 set -eu
 
 godot_bin="${GODOT:-godot}"
@@ -100,6 +103,7 @@ setup_gdunit() {
 	fi
 	mv "$1" addons/gdUnit4
 	echo "godot-tool: GdUnit4 is in addons/gdUnit4; commit it with the project"
+	echo "godot-tool: credit GdUnit4 in your CREDITS.md: GdUnit4 by Mike Schulze, MIT, https://github.com/MikeSchulze/gdUnit4"
 }
 
 # Its own errors are not shown: the command that follows loads the same files and reports them.

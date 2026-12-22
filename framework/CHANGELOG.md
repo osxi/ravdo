@@ -48,6 +48,7 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: `worker-approvals.md` records an accepted risk: no Codex rule can see a command
   inside a `>&` target, or apply a `git` or `gh` rule to any script with a redirect, so only the
   `workspace-write` sandbox guards such a line. The rules are unchanged. No ravdo.toml key
+  changed.
 - Workers: `worker approve` now escalates a long option or a word with no dash that holds a path
   outside the worktree after punctuation (`--p=a,/etc/x`, `@/etc/x`, a URL), under any allow
   rule; `worker-approvals.md` says which commands and words are not affected. No ravdo.toml key
@@ -78,6 +79,7 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workers: the shipped Codex rules now prompt before `git commit --no-verify` and `git commit -n`
   when the hook-skipping option comes first. Later options, abbreviated long options and short
   flag clusters can still run unprompted; `worker-approvals.md` documents these limits. No
+  ravdo.toml key changed.
 - Workers: `worker approve` now escalates, instead of allowing, a line that is allowed only with
   the words of a bash comment: with an allow rule `python3 *`, `python3 #x` runs `python3` alone.
   A line that is also allowed without its comment (`git status # check`) stays allowed. No

@@ -293,3 +293,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0240: RV-302: the Godot preset's fetched tools are credited](cir/0240-rv-302-the-godot-preset-s-fetched-tools-are-credited.md)
 - [CIR-0241: RV-336: the board is pruned before the public flip](cir/0241-rv-336-the-board-is-pruned-before-the-public-flip.md)
 - [CIR-0242: RV-84: harvest gathers worktree timings, and the store directory can be redirected](cir/0242-rv-84-harvest-gathers-worktree-timings-and-the-store-directory-can-be-redirected.md)
+- [CIR-0243: RV-321: the README is a short pitch and quickstart, and the detail moves to a guide](cir/0243-rv-321-the-readme-is-a-short-pitch-and-quickstart-and-the-detail-moves-to-a-guide.md)

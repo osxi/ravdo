@@ -221,6 +221,7 @@ class ExportTest(unittest.TestCase):
             self.backend.call("export", "out")
 
 
+@support.slow
 class SqliteInitTest(InstallTestCase):
     def test_init_scaffolds_a_project_whose_ready_check_and_gates_work(self):
         target = self.box.base / "sql"

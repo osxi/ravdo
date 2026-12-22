@@ -109,6 +109,21 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
         self.assertIn("is 3.8.1", out.stderr)
 
+    def test_a_symlink_chain_reaches_init_in_the_real_checkout_with_the_arguments(self):
+        # The interpreter is a stand-in, so nothing is installed; the real runs are slow.
+        real = self.bin / "real"
+        real.mkdir()
+        os.symlink(SCRIPT, real / "install.sh")
+        os.symlink(os.path.join("real", "install.sh"), self.bin / "x")
+        python = fake(self.bin / "python3", '[ "$1" = -c ] || printf "%s\\n" "$@"\n')
+        out = self.run_script(
+            "demo", "--name", "two words", extra_env={"PYTHON": str(python)}, script=self.bin / "x"
+        )
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        command = str(support.REPO / "framework" / "ravdo")
+        self.assertEqual(out.stdout.splitlines(), [command, "init", "demo", "--name", "two words"])
+
+    @support.slow
     def test_otherwise_it_runs_init_with_the_arguments(self):
         target = self.base / "demo"
         out = self.run_script(
@@ -125,6 +140,7 @@ class InstallScriptTest(unittest.TestCase):
         ).stdout
         self.assertIn(f"Install ravdo v{init.version()}", log)
 
+    @support.slow
     def test_it_installs_into_the_current_directory_by_default(self):
         target = self.base / "here"
         target.mkdir()
@@ -132,6 +148,7 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / "ravdo.toml").is_file())
 
+    @support.slow
     def test_a_symlinked_invocation_installs_from_the_real_checkout(self):
         link = self.bin / "x"
         os.symlink(SCRIPT, link)
@@ -142,6 +159,7 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / ".ravdo" / "ravdo").is_file())
 
+    @support.slow
     def test_a_relative_symlink_chain_is_followed_to_the_real_checkout(self):
         real = self.bin / "real"
         real.mkdir()
@@ -154,6 +172,7 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / ".ravdo" / "ravdo").is_file())
 
+    @support.slow
     @unittest.skipUnless(shutil.which("dash"), "dash is not installed")
     def test_the_install_runs_under_dash(self):
         out = self.run_script(
@@ -173,6 +192,7 @@ class InstallScriptTest(unittest.TestCase):
         self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
         self.assertIn("Python 3.11+ is required", out.stderr)
 
+    @support.slow
     def test_it_works_when_started_from_another_directory_by_relative_path(self):
         target = self.base / "rel"
         out = subprocess.run(

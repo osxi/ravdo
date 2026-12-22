@@ -68,6 +68,7 @@ class FlatFilesBackendTest(unittest.TestCase):
         self.assertTrue(any("AB-9.json" in p for p in problems), problems)
 
 
+@support.slow
 class FlatFilesInitTest(InstallTestCase):
     def test_init_scaffolds_a_project_whose_ready_check_and_gates_work(self):
         target = self.box.base / "flat"

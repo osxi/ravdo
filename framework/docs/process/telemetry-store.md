@@ -112,6 +112,7 @@ harvest import still reads each checkout's own `telemetry/`.
 - Timings in a worktree removed before a harvest are lost. `worker finish` and `worker close`
   harvest first.
 - A worktree with a detached HEAD or on a non-task branch is not read.
+- A timing whose job name contains `/`, `\`, `~` or `@` is not imported.
 
 ## Outcomes
 

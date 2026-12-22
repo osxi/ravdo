@@ -4,7 +4,7 @@ title: '[CORE-046] Per-test time budgets with full-only exceptions'
 status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 16:44'
 labels:
   - P3
   - size-M
@@ -56,4 +56,6 @@ Failing test first; check with a seeded slow test.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3, sonnet medium.
+
+RV-337 proposed the same per-test budget as EN-014 (a fast test over the budget fails unless marked slow); not filed, this task covers it.
 <!-- SECTION:NOTES:END -->

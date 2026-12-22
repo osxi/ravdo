@@ -1,8 +1,9 @@
 ---
 id: RV-338
 title: '[CORE-088] check fails fast and shares the machine''s CPUs across workers'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv338'
 created_date: '2026-12-21 19:23'
 updated_date: '2026-12-22 23:18'
 labels:
@@ -49,4 +50,6 @@ Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: a
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4, sonnet high, after RV-81 and RV-84.
 
 2026-12-22: the human set 120s fast and 300s full for v0.3.0 (AskUserQuestion) after RV-350 measured 87 to 98s fast and 212s full, idle. 60s is RV-352. Criterion #3 already holds: RV-84's own harvest imported 13 records (CIR-0242).
+
+Launched rv338: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

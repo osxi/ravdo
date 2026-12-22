@@ -93,7 +93,7 @@ lint and format commands. A missing development tool does not make `doctor` fail
 
 GitHub Actions runs the full check on Python 3.11 (the floor) and 3.14 (the newest). The
 configured test command is `python3 tests/run.py` (`[commands] test`): it runs the test modules in
-parallel and includes the installation e2e tests. `check --full` runs `[commands] test_full`, `python3 tests/run.py --full`,
+parallel and skips the slow tests, among them the install and upgrade e2e tests. `check --full` runs `[commands] test_full`, `python3 tests/run.py --full`,
 which also runs the slow tests. The check also runs the privacy scan and the repository leak gate.
 
 git merges `framework/CHANGELOG.md` with `merge=union`: a release that renames `## Unreleased`

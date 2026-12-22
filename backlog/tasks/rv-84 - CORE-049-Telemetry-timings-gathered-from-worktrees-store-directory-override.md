@@ -1,10 +1,11 @@
 ---
 id: RV-84
 title: '[CORE-049] Telemetry timings gathered from worktrees; store directory override'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv84'
 created_date: '2026-10-31 04:42'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 16:44'
 labels:
   - P3
   - size-S
@@ -54,4 +55,6 @@ Failing test first with two synthetic worktrees.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W2, sonnet medium.
+
+Launched rv84: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

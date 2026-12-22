@@ -41,5 +41,8 @@ telemetry) → gate when due → upgrade ravdo when a new version ships.
 - Not an agent runtime or a model router: it never picks a model on its own; telemetry only
   informs the table a human approves.
 - Not a replacement for Backlog.md, Herdr, Claude Code or Codex; it composes them.
-- No hosted service, accounts or network calls beyond an explicit `upgrade`/`prices` fetch.
+- No hosted service or accounts. ravdo's own network calls are few: an explicit `upgrade` or
+  `prices` fetch; `doctor` asking the install source for a newer release (`git ls-remote`, skipped
+  with `--offline`); `npx` fetching the pinned Backlog.md on first use; and the tools a stack preset
+  downloads.
 - No project content (code, tests, assets, stories) is ever part of the framework.

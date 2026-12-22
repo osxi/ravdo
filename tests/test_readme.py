@@ -22,6 +22,11 @@ SECTIONS = [
 ENTRY = re.compile(r"(?:^|\s)(?:\.ravdo/ravdo|ravdo/framework/ravdo|framework/ravdo)\s+(\S+)")
 
 
+def flat(name: str) -> str:
+    """A repo doc with its line wrapping removed, so phrases match across lines."""
+    return " ".join((support.REPO / name).read_text(encoding="utf-8").split())
+
+
 def sh_commands(text: str) -> list[str]:
     blocks = re.findall(r"```sh\n(.*?)```", text, re.S)
     return [line.strip() for block in blocks for line in block.splitlines() if line.strip()]
@@ -130,6 +135,30 @@ class ReadmeCommandsTest(unittest.TestCase):
         commands = tomllib.loads((support.REPO / "ravdo.toml").read_text(encoding="utf-8"))
         test = commands["commands"]["test"]
         self.assertIn(f"`{test}`", checks, "Checks and CI does not name [commands] test")
+
+    def test_contributing_covers_the_fork_flow_without_herdr_or_asdf(self):
+        body = flat("CONTRIBUTING.md")
+        for phrase in ("Fork", "pull request", "You do not need Herdr or asdf"):
+            self.assertIn(phrase, body)
+
+    def test_credits_name_backlog_md_gdunit4_and_gdtoolkit(self):
+        body = flat("CREDITS.md")
+        for url in (
+            "https://github.com/MrLesk/Backlog.md",
+            "https://github.com/MikeSchulze/gdUnit4",
+            "https://github.com/Scony/godot-gdscript-toolkit",
+        ):
+            self.assertIn(url, body)
+
+    def test_vision_owns_up_to_the_network_calls(self):
+        non_goals = flat("docs/product/vision.md").split("## Non-goals", 1)[1]
+        for phrase in ("`doctor`", "newer release", "`--offline`", "`npx`"):
+            self.assertIn(phrase, non_goals)
+
+    def test_readme_says_herdr_is_required_for_now(self):
+        wave = flat("README.md").split("## Your first wave", 1)[1].split("## Learn more", 1)[0]
+        self.assertIn("Herdr is required for now", wave)
+        self.assertIn("a headless launcher follows", wave)
 
 
 if __name__ == "__main__":

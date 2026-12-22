@@ -13,6 +13,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   unknown test or a missing reason fails. `check --no-time-budgets` skips the limits. The `test`
   command must write the test times and honor the skip list (`checks.md`, "Per-test time
   budgets"); no preset does yet. New ravdo.toml key: `check.time_budget`.
+- Board: `ravdo board conformance` now copies the project's `.tool-versions` into its scratch
+  project, so the bundled `backlog-md` backend finds Node under asdf. No ravdo.toml key changed.
 - Presets: the Godot preset's `godot-tool setup` now says to credit GdUnit4, and the preset docs
   name the author, license and source of GdUnit4 and gdtoolkit. No ravdo.toml key changed.
 - Telemetry: `telemetry harvest` now imports the check and test timings recorded in the main

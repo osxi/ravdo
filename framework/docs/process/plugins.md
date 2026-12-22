@@ -149,7 +149,8 @@ A task has exactly these keys: `id`, `title`, `status`, `lane`, `labels`, `miles
 ravdo computes the ready list, gates and board checks from this shape only.
 
 `ravdo board conformance [name|path]` runs every verb against a fresh scratch project,
-concurrent creates included, and prints one line per check. A `create` whose stdin is not one JSON
+concurrent creates included, and prints one line per check. The scratch project gets a copy of
+the project's `.tool-versions`, so asdf or mise pick the same Node and Python there. A `create` whose stdin is not one JSON
 object must exit 1 with `code: invalid-input` and change nothing (the Python SDK does this for you). The shared adapter checks
 (`ravdo/adapter_conformance.py`) open and close it: valid capabilities, a `capabilities` call
 that changes no file, and an unknown verb refused with exit 1, an error and no change.
@@ -167,6 +168,12 @@ Untested. ravdo starts the file directly, so it needs something Windows can exec
 or a script with a registered file association); shebang lines are not honored there. In the
 plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PATH` the usual
 `PATHEXT` extensions apply.
+
+## Known limitations
+
+- `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
+  a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
+  scratch project.
 
 ## Check runners
 

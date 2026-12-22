@@ -4,6 +4,7 @@ import contextlib
 import io
 import os
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -146,6 +147,48 @@ class ConformanceTest(unittest.TestCase):
         out = ravdo(project(), "board", "conformance", str(REFERENCE))
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("conformance: all", out.stdout)
+
+
+@support.slow
+class ConformanceVersionFileTest(unittest.TestCase):
+    """A fake asdf shim on PATH: `npx` runs only under a .tool-versions that names its Node."""
+
+    SHIM = f"""#!{sys.executable}
+import os, sys
+from pathlib import Path
+
+for folder in (Path.cwd(), *Path.cwd().parents):
+    pins = folder / ".tool-versions"
+    if pins.is_file() and "nodejs 99.0.0" in pins.read_text().splitlines():
+        cli = {str(FIXTURES / "fake-backlog")!r}
+        os.execv(sys.executable, [sys.executable, cli, *sys.argv[3:]])  # drop --yes backlog.md@x
+print("No version is set for command npx", file=sys.stderr)
+sys.exit(126)
+"""
+
+    def conformance(self, pins: str | None) -> subprocess.CompletedProcess:
+        root = project()
+        if pins:
+            (root / ".tool-versions").write_text(pins)
+        shims = support.mkdtemp()
+        (shims / "npx").write_text(self.SHIM)
+        (shims / "npx").chmod(0o755)
+        (shims / "python3").symlink_to(sys.executable)  # not this machine's version manager
+        path = f"{shims}{os.pathsep}{os.environ['PATH']}"
+        with patch.dict(os.environ, {"PATH": path}):
+            os.environ.pop("RAVDO_BACKLOG_CLI", None)
+            os.environ.pop("ASDF_NODEJS_VERSION", None)
+            return ravdo(root, "board", "conformance", "backlog-md")
+
+    def test_backlog_md_gets_node_from_the_project_tool_versions(self):
+        out = self.conformance("nodejs 99.0.0\n")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        self.assertIn("conformance: all", out.stdout)
+
+    def test_without_tool_versions_the_shim_refuses(self):
+        out = self.conformance(None)
+        self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+        self.assertIn("No version is set", out.stdout)
 
 
 class SwitchBackendTest(unittest.TestCase):

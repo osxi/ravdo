@@ -1,10 +1,11 @@
 ---
 id: RV-302
 title: '[PRE-042] Projects and ravdo credit the tools the Godot preset fetches'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv302'
 created_date: '2026-12-16 18:03'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 16:44'
 labels:
   - P3
   - size-S
@@ -39,4 +40,6 @@ Follow-up from RV-291.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W2, sonnet medium.
+
+Launched rv302: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

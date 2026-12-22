@@ -29,6 +29,9 @@ compromised machine, and a prompt-injected agent working around a permission rul
 
 Until the OS sandbox lands (S1, task RV-343), **ravdo enforces no operating-system boundary on a
 worker**. Treat everything below as best effort.
+The sandbox is the boundary ravdo is built toward; permission rules and `worker approve` are
+convenience, and a way around them is a known limitation, not a vulnerability
+([ADR-0008](docs/records/adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md)).
 
 | Mechanism | What it is | What it is not |
 | --- | --- | --- |

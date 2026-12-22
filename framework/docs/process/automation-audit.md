@@ -30,7 +30,7 @@ automation. Branch deletion stays opt-in too (`worker close --delete-branch`).
 | Reachability from a fresh start | intentionally manual | Needs someone to try the work; `lane-human` checks cover what a person must see |
 | Tick criteria and Definition of Done, Final Summary, mark Done | intentionally manual | Done is the coordinator's acceptance; it is one `backlog task edit` command |
 | CIR | to automate (RV-139) | `records new cir` scaffolds; the content is copied from the handoff draft by hand |
-| File follow-ups | automated | `followups <handoff>` files each Follow-ups bullet with criteria, a milestone, a type and a description naming the handoff's task; an item missing a criterion or milestone is reported and nothing is filed |
+| File follow-ups | automated | `followups <handoff>` files each Follow-ups bullet with criteria, a milestone, a type and a description naming the handoff's task; an item missing a criterion, a milestone or `why:` (`user` or `security`) is reported and nothing is filed |
 | Records index and tracker links | automated | `records sync`; `check` runs `records sync --check` |
 | Commit board and records changes after close-out | automated | `worker finish` and `worker close` commit only the board and records adapters' `paths` (default `backlog/`, `docs/records/`); `worker commit` commits later CIR and Done edits |
 | Push to a remote | intentionally manual | Opt-in: `policy.push_after_integrate`; the human pushes by default |

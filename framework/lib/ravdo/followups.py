@@ -2,11 +2,13 @@
 
 Each follow-up is one bullet in the handoff's `## Follow-ups` section:
 
-    - [PRC-040] Title | criterion: One observable result | milestone: m-4 | labels: P3, size-S
+    - [PRC-040] Title | criterion: One observable result | milestone: m-4 | why: user | type: bug
 
-`criterion:` may repeat; `labels:` and `type:` are optional (default type: feature). An item
-without a roadmap id, a criterion or a known milestone, or with an unconfigured type, is
-reported and nothing is filed (never guessed). The title's roadmap id must be unused, so a
+`why:` is `user` (real user impact) or `security` (the security boundary); any other edge case
+is a "Known limitations" line in the owning doc, not a task. `criterion:` may repeat; `labels:`
+and `type:` are optional (default type: feature). An item without a roadmap id, a criterion, a
+`why:` or a known milestone, or with an unconfigured type, is reported and nothing is filed
+(never guessed). The title's roadmap id must be unused, so a
 second run refuses instead of filing duplicates. Each task's description names the handoff's
 task, read from its `# <task-id>: <title>` heading; without one nothing is filed.
 """
@@ -18,7 +20,8 @@ from pathlib import Path
 from . import board, board_backend, brief
 from .taskshape import roadmap_id
 
-KEYS = ("criterion", "milestone", "labels", "type")
+KEYS = ("criterion", "milestone", "labels", "type", "why")
+WHY = ("user", "security")
 # Compatibility default for backends without the optional `types` verb.
 TYPES = ("feature", "bug", "chore", "spike", "docs", "human")
 HEADING = re.compile(r"^# +([A-Za-z][A-Za-z0-9]*-\d+(?:\.\d+)*)\b", re.M)
@@ -55,12 +58,21 @@ def parse(section: str) -> list[tuple[str, dict]]:
                 payload["labels"] += [x.strip() for x in value.split(",") if x.strip()]
             elif key == "type":
                 payload["type"] = value.lower()
+            elif key == "why":
+                payload["why"] = value.lower()
             else:
                 payload["milestone"] = value
         if not payload["criteria"]:
             payload["problems"].append("missing criterion")
         if not payload.get("milestone"):
             payload["problems"].append("missing milestone")
+        why = payload.get("why")
+        if why not in WHY:
+            found_why = "missing why" if why is None else f"unknown why {why}"
+            payload["problems"].append(
+                f"{found_why} (use user or security; any other edge case is a "
+                "'Known limitations' line in the owning doc, not a task)"
+            )
         items.append((line.strip(), payload))
     return items
 
@@ -124,7 +136,7 @@ def main(argv: list[str], root: Path) -> int:
         print(f"ravdo: nothing filed: {len(found)} problem(s)", file=sys.stderr)
         return 1
     for _, task in items:
-        payload = {k: v for k, v in task.items() if k != "problems"}
+        payload = {k: v for k, v in task.items() if k not in ("problems", "why")}
         payload["body"] = f"Follow-up from {source}."
         if "--dry-run" in argv:
             print(f"would file {task['title']} ({task['milestone']}, {task['type']})")

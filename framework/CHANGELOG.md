@@ -13,6 +13,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   work on a human yes). `git push 2>&1` and `changelog accept 2>&1` under Codex run in the sandbox
   by design (RV-330). Already launched Codex workers keep their old rules. No ravdo.toml key
   changed.
+- Process: `followups` now refuses a Follow-ups bullet without `why: user` or `why: security`,
+  also in a handoff written before this change. The managed AGENTS.md block, worker contract,
+  integration playbook and handoff template say that an edge case is a line under
+  `## Known limitations` in the owning doc, and a task only for real user impact or the security
+  boundary. No ravdo.toml key changed.
 - Presets: the Godot preset's `smoke` now also exits 1 when a scene or script fails to load without
   a `SCRIPT ERROR:` line (a missing script or child scene, also through a `load()` that runs during
   smoke), which Godot itself reports with exit 0. No ravdo.toml key changed.

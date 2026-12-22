@@ -8,9 +8,13 @@ import support  # noqa: F401
 from ravdo import board, board_backend, brief, config, followups
 from test_board_backend import FAKE_CLI, REFERENCE, project
 
-GOOD = "- [PRC-900] First step | criterion: One command works | milestone: m-1 | labels: P3, size-S"
+GOOD = (
+    "- [PRC-900] First step | criterion: One command works | milestone: m-1"
+    " | why: user | labels: P3, size-S"
+)
 GOOD2 = (
-    "- [PRC-901] Second step | criterion: Docs say so | criterion: Test covers it | milestone: m-1"
+    "- [PRC-901] Second step | criterion: Docs say so | criterion: Test covers it"
+    " | milestone: m-1 | why: security"
 )
 
 
@@ -57,6 +61,20 @@ class FollowupsTest(unittest.TestCase):
         self.assertIn("criterion", err)
         self.assertIn("PRC-903", err)
         self.assertIn("milestone", err)
+        self.assertEqual(self.tasks(), {})
+
+    def test_an_item_without_why_user_or_security_files_nothing(self):
+        for field, word in (
+            ("", "missing why"),
+            (" | why: tidiness", "unknown why tidiness"),
+            (" | why: user|security", "unknown why user|security"),
+        ):
+            with self.subTest(field=field):
+                line = f"- [PRC-906] Edge case | criterion: c | milestone: m-1{field}"
+                rc, _, err = self.run_cmd(handoff(line))
+                self.assertEqual(rc, 1)
+                self.assertIn(word, err)
+                self.assertIn("Known limitations", err)
         self.assertEqual(self.tasks(), {})
 
     def test_item_without_roadmap_id_unknown_milestone_or_key_is_refused(self):

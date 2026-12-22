@@ -187,6 +187,14 @@ class NotifierTest(unittest.TestCase):
             self.assertIn(f"notifier: {text}", out.getvalue())
             self.assertEqual(rc, int(value == "missing"))
 
+    def test_the_bundled_notifier_passes_the_shared_suite(self):
+        from ravdo import notifier_conformance
+
+        results = notifier_conformance.run("stdout")
+        self.assertEqual([r for r in results if not r[1]], [])
+        self.assertGreaterEqual(len(results), 8)
+
+    @support.slow
     def test_notifiers_pass_shared_event_suite(self):
         from ravdo import notifier_conformance
 
@@ -196,6 +204,7 @@ class NotifierTest(unittest.TestCase):
                 self.assertEqual([r for r in results if not r[1]], [])
                 self.assertGreaterEqual(len(results), 8)
 
+    @support.slow
     def test_suite_catches_a_notifier_that_claims_delivery_without_validating(self):
         from ravdo import notifier_conformance
 

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import support  # noqa: F401
+import support
 from ravdo import adapter, config, doctor, monitor, monitor_herdr, worker
 
 
@@ -148,6 +148,14 @@ else:
         self.assertNotIn("READY", out.getvalue())
         self.assertIn("git status failed", err.getvalue())
 
+    def test_the_bundled_monitor_passes_the_shared_suite(self):
+        from ravdo import monitor_conformance
+
+        results = monitor_conformance.run("herdr")
+        self.assertEqual([r for r in results if not r[1]], [])
+        self.assertGreaterEqual(len(results), 12)
+
+    @support.slow
     def test_monitors_pass_shared_status_and_event_suite(self):
         from ravdo import monitor_conformance
 
@@ -162,6 +170,7 @@ else:
                 self.assertEqual([r for r in results if not r[1]], [])
                 self.assertGreaterEqual(len(results), 12)
 
+    @support.slow
     def test_suite_catches_a_monitor_that_claims_every_worker_is_idle(self):
         from ravdo import monitor_conformance
 

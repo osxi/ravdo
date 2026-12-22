@@ -28,6 +28,20 @@ def mkdtemp(**kwargs) -> Path:
     return path
 
 
+TEMPLATES: dict[tuple, Path] = {}  # built once per test module, copied for each test
+
+
+def template(key: tuple, build) -> Path:
+    """The directory `build(path)` made for `key` the first time. Tests copy it and never change
+    it, so the work of a source tree or an install is not repeated for every test (RV-337)."""
+    if key not in TEMPLATES:
+        path = mkdtemp(prefix="ravdo-template-") / "t"
+        build(path)
+        TEMPLATES[key] = path
+        unittest.addModuleCleanup(TEMPLATES.pop, key, None)  # the module takes the files with it
+    return TEMPLATES[key]
+
+
 def advertising(real: Path, paths: list[str]) -> Path:
     """An adapter that forwards every verb to `real` and adds `paths` to its capabilities."""
     wrapper = mkdtemp() / "ravdo-adapter-advertising"

@@ -1,7 +1,8 @@
 """e2e: `ravdo upgrade` moves an installed project from a v0.1.0 fixture to a v0.1.1 (INS-003).
 
 Source trees and installed projects are built once per module and copied for each test (RV-337).
-The fast run keeps one test or two per behavior; the rest are `support.slow`, for `test --full`.
+Every test that runs an upgrade through the CLI is `support.slow`, for `test --full`; the fast run
+keeps the in-process refusal and the self-mode check (RV-350).
 """
 
 import contextlib
@@ -77,19 +78,6 @@ DROPPED = "framework/examples/board/shell-board"
 ADDED = "framework/docs/process/new-in-0.1.1.md"
 
 
-TEMPLATES: dict[tuple, Path] = {}  # built once per test module, copied for each test
-
-
-def template(key: tuple, build) -> Path:
-    """The directory `build(path)` made for `key` the first time. Tests copy it, so the work of
-    a source tree or an install is not repeated for every test (RV-337)."""
-    if key not in TEMPLATES:
-        path = support.mkdtemp(prefix="ravdo-upgrade-template-") / "t"
-        build(path)
-        TEMPLATES[key] = path
-    return TEMPLATES[key]
-
-
 def copy_tree(src: Path, dest: Path) -> Path:
     shutil.copytree(src, dest, symlinks=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     return dest
@@ -116,7 +104,7 @@ def source_template(version, migration=False, tag=False) -> Path:
             box.git(src, "tag", f"v{version}")
             box.cleanup()
 
-    return template(("source", version, migration, tag), build)
+    return support.template(("source", version, migration, tag), build)
 
 
 class UpgradeTestCase(InstallTestCase):
@@ -140,7 +128,9 @@ class UpgradeTestCase(InstallTestCase):
             shutil.copytree(target, path, symlinks=True)
             box.cleanup()
 
-        return copy_tree(template(("init", name, flags, existing), build), self.box.base / name)
+        return copy_tree(
+            support.template(("init", name, flags, existing), build), self.box.base / name
+        )
 
     def installed(self):
         """An existing repo with ravdo v0.1.0 installed from a fixture checkout."""
@@ -169,6 +159,7 @@ class UpgradeTestCase(InstallTestCase):
         return json.loads((target / ".ravdo" / "lock.json").read_text())
 
 
+@support.slow
 class UpgradeIndexRepairTest(UpgradeTestCase):
     hook = test_install.FailedInitTest.hook
     repair_index = test_install.FailedInitTest.repair_index
@@ -209,15 +200,12 @@ class UpgradeIndexRepairTest(UpgradeTestCase):
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "M  README.md\n")
         self.assertIn("staged by hook", self.box.git(target, "show", ":README.md"))
 
-    @support.slow
     def test_upgrade_repair_keeps_hook_staged_changes(self):
         self.check_repair(False)
 
-    @support.slow
     def test_sync_agents_repair_keeps_hook_staged_changes(self):
         self.check_repair(True)
 
-    @support.slow
     def test_repair_listing_failure_preserves_original_error(self):
         target, flags, subject = self.prepare(False)
         self.hook(
@@ -433,6 +421,7 @@ class FailedUpgradeTest(SignalingProjectCase):
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
         self.assertFalse(upgrade.marker_path(target).exists())
 
+    @support.slow
     def test_malformed_migration_prints_restore(self):
         self.check_failure("malformed")
 
@@ -440,6 +429,7 @@ class FailedUpgradeTest(SignalingProjectCase):
     def test_migration_exception_prints_restore(self):
         self.check_failure("migration")
 
+    @support.slow
     def test_file_write_failure_prints_restore_and_keeps_prices(self):
         self.check_failure("write")
 
@@ -448,6 +438,7 @@ class FailedUpgradeTest(SignalingProjectCase):
         self.check_failure("commit")
 
 
+@support.slow
 class UpgradeTest(UpgradeTestCase):
     def test_upgrade_adds_the_records_lock_to_an_older_gitignore_block(self):
         target = self.installed()
@@ -535,7 +526,6 @@ class UpgradeTest(UpgradeTestCase):
         self.assertIn("uncommitted changes", refused.stderr)
         self.assertEqual(self.lock(target)["version"], "0.1.0")
 
-    @support.slow
     def test_dirty_managed_edit_reports_both_blockers_with_the_check_wording(self):
         target = self.installed()
         new = self.source("0.1.1")
@@ -557,7 +547,6 @@ class UpgradeTest(UpgradeTestCase):
         self.box.git(target, "commit", "-qam", "Tweak template")
         self.assertIn(diagnostic, self.upgrade(target, "--from", str(new), ok=False).stderr)
 
-    @support.slow
     def test_check_reports_and_changes_nothing(self):
         target = self.installed()
         new = self.source("0.1.1", migration=True)
@@ -590,7 +579,6 @@ class UpgradeTest(UpgradeTestCase):
         self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
         self.assertEqual(self.lock(target)["version"], "0.1.1")
 
-    @support.slow
     def test_tag_from_a_git_url_is_shallow_cloned(self):
         target = self.installed()
         new = self.source("0.1.1", migration=True, tag=True)
@@ -603,7 +591,6 @@ class UpgradeTest(UpgradeTestCase):
         # The lock remembers the url, so a later upgrade needs no --from.
         self.assertIn("up to date", self.upgrade(target, "--check").stdout)
 
-    @support.slow
     def test_check_next_command_preserves_source_tag_and_force(self):
         target = self.installed()
         new = self.source("0.1.1", tag=True)
@@ -615,7 +602,6 @@ class UpgradeTest(UpgradeTestCase):
         self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
         self.assertEqual(self.lock(target)["version"], "0.1.1")
 
-    @support.slow
     def test_unknown_tag_lists_available_tags_without_git_error(self):
         target = self.installed()
         new = self.source("0.1.1", tag=True)
@@ -634,7 +620,6 @@ class UpgradeTest(UpgradeTestCase):
         self.assertIn(f"tag v9.9.9 not found at {new}", empty.stderr)
         self.assertIn("available tags: none", empty.stderr)
 
-    @support.slow
     def test_without_to_the_highest_of_several_tags_is_installed(self):
         target = self.installed()
         src = self.source("0.1.1", migration=True, tag=True)
@@ -756,6 +741,7 @@ class AgentFilesTest(UpgradeTestCase):
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
 
+@support.slow
 class SyncAgentsTest(UpgradeTestCase):
     def install(self, agents):
         old = self.source("0.1.0")
@@ -778,7 +764,6 @@ class SyncAgentsTest(UpgradeTestCase):
         self.assertEqual(self.commits(target)[0], "Sync ravdo agent files (v0.1.0)")
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
-    @support.slow
     def test_sync_removes_the_files_and_block_of_a_dropped_agent(self):
         target, old = self.install("claude,codex")
         self.set_agents(target, ["codex"])
@@ -788,7 +773,6 @@ class SyncAgentsTest(UpgradeTestCase):
         self.assertTrue((target / ".ravdo" / "worker" / "codex-worker.rules").is_file())
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
-    @support.slow
     def test_a_claude_md_with_project_text_keeps_it_when_the_block_goes(self):
         target, old = self.install("claude")
         claude = target / "CLAUDE.md"
@@ -801,7 +785,6 @@ class SyncAgentsTest(UpgradeTestCase):
         self.upgrade(target, "--sync-agents", "--from", str(old))
         self.assertEqual(claude.read_bytes(), own + below)
 
-    @support.slow
     def test_plain_upgrade_still_says_up_to_date(self):
         target, old = self.install("codex")
         done = self.upgrade(target, "--from", str(old))
@@ -809,6 +792,7 @@ class SyncAgentsTest(UpgradeTestCase):
 
 
 class UnreadableUpgradeTest(UpgradeTestCase):
+    @support.slow
     def test_directory_is_named_before_upgrade_writes(self):
         target = self.installed()
         new = str(self.source("0.1.1"))

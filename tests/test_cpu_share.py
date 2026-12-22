@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import support
-from ravdo import check_conformance, cpu_share
+from ravdo import cpu_share
 from test_check import project, run
 from test_check_runner import gone, make, runners
 
@@ -166,7 +166,7 @@ class ReleaseTest(Shared):
         self.assertEqual(self.registered(), 1)
         proc.send_signal(signal.SIGKILL)
         proc.wait()
-        self.assertTrue(check_conformance.alive(job), "the orphaned job was expected to live on")
+        os.kill(job, 0)  # raises unless the orphaned job lives on (no /proc on macOS)
         self.assertEqual(self.registered(), 0)
 
     def wait_for_pid(self, path: Path) -> int:

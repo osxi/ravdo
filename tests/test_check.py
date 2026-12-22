@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import unittest
+from unittest import mock
 from unittest.mock import patch
 
 import support  # noqa: F401
@@ -170,6 +171,18 @@ class CheckTest(unittest.TestCase):
         self.assertIn("All checks passed.", out)
         self.assertNotIn("format", out)
         self.assertFalse((cfg.root / "rewrote").exists())
+
+    def test_format_and_lint_are_timed_before_test_starts(self):
+        # telemetry takes the time of a record as the end of the run, so it cannot wait for `test`
+        cfg = project('[commands]\nlint = "true"\ntest = "test -f lint-recorded"\n')
+
+        def record(cfg, name, *args):
+            (cfg.root / f"{name}-recorded").touch()
+
+        with mock.patch.object(check.telemetry, "record_timing", record):
+            rc, out = run(cfg)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((cfg.root / "test-recorded").exists())
 
     def test_parse_check_args(self):
         self.assertEqual(check.parse_args([]), (False, None, None))

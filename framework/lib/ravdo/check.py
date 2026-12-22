@@ -170,6 +170,14 @@ def execute(
     return results
 
 
+def stage(cfg: Config, specs: list[dict], timeout: int, jobs: int | None, full: bool) -> list[dict]:
+    """execute(), then time the jobs at once: telemetry reads a record's time as the run's end."""
+    results = execute(cfg, specs, timeout, jobs, full)
+    for r in results:
+        telemetry.record_timing(cfg, r["name"], r["secs"], r["rc"] == 0, full)
+    return results
+
+
 def caller_jobs() -> int | None:
     """A RAVDO_JOBS the caller set, which the jobs inherit when there is no --jobs."""
     value = os.environ.get("RAVDO_JOBS", "")
@@ -237,14 +245,14 @@ def run(
     width = before = after = None
     try:
         if gates:
-            results += execute(cfg, gates, timeout, jobs, full)
+            results += stage(cfg, gates, timeout, jobs, full)
         if any(r["rc"] != 0 for r in results):
             not_run = [s["name"] for s in others]
         elif others:
             with cpu_share.hold() as active:
                 others, width = share_cpus(others, active, jobs)
                 before = suite_limits.snapshot() if limited else None
-                results += execute(cfg, others, timeout, jobs, full)
+                results += stage(cfg, others, timeout, jobs, full)
                 after = suite_limits.snapshot() if limited else None
     except adapter.AdapterError as err:
         print(err)
@@ -252,8 +260,6 @@ def run(
         record_result(cfg, ["check runner"], full)
         return 1
     failed = [r["name"] for r in results if r["rc"] != 0]
-    for r in results:
-        telemetry.record_timing(cfg, r["name"], r["secs"], r["rc"] == 0, full)
     if not_run:
         print(f"not run: {', '.join(not_run)} (format and lint come first)")
     test = next((r for r in results if r["name"] == "test" and r["rc"] == 0), None)

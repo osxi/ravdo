@@ -67,6 +67,7 @@ class Sandbox:
         self.base = support.mkdtemp(prefix="ravdo-install-")
         (self.base / "gitconfig").write_text(GITCONFIG)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("RAVDO_", "GIT_"))}
+        self.env.update(support.SHARE_OFF)
         self.env.update(
             GIT_CONFIG_GLOBAL=str(self.base / "gitconfig"),
             GIT_CONFIG_NOSYSTEM="1",

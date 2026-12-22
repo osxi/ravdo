@@ -5,8 +5,9 @@ on:
     # Board and project-record commits run nothing the coordinator's local check --full has not
     # already passed; skip them to save runner time.
     paths-ignore: ["backlog/**", "docs/**"]
+  # No path filter: a required check must report on every pull request, and the privacy scan must
+  # read docs-only changes too.
   pull_request:
-    paths-ignore: ["backlog/**", "docs/**"]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -16,25 +17,42 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["ubuntu-latest"]') }}
+  test:
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         # The supported floor (3.11+, ADR 0003) and the newest release; breaks land at the ends.
+        os: [ubuntu-latest]
         python-version: ["3.11", "3.14"]
+        # macOS once, on the newest release, for /bin/sh, BSD tools and a case-insensitive disk.
+        include:
+          - os: macos-latest
+            python-version: "3.14"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ matrix.python-version }}
-      # Self-hosted runners have no Node; the pinned Backlog.md CLI runs through npx.
-      - uses: actions/setup-node@v4
+      # The pinned Backlog.md CLI runs through npx, with the Node version this repo pins.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .tool-versions
       - name: Install uv (runs the pinned ruff through uvx)
         run: python3 -m pip install uv==0.13.10
       - name: Unit tests, installation e2e, privacy scan and leak check
         run: .ravdo/ravdo check --full --jobs 4
+
+  # The one context branch protection requires. It runs even when `test` failed, because GitHub
+  # counts a skipped required job as passed.
+  check:
+    needs: [test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every test job succeeded
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: test "$RESULT" = "success"

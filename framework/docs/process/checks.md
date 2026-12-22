@@ -245,6 +245,8 @@ short and moving coordinator instructions into their marked playbooks.
 
 ## Known limitations
 
+- Without `/proc` (macOS), canceling or timing out a check does not reach a job's child that started
+  its own session, and `check conformance` cannot tell whether a timed-out job's child is still alive.
 - Time budgets cover only the job named `test`; other jobs are not timed per test.
 - A test skipped, or not run, in one fast run drops from the record, so its next overrun only warns.
 - A failed budget still records its times, so rerunning a check that warned fails if the test is

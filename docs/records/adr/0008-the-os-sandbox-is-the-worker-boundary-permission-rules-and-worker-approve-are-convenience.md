@@ -2,12 +2,12 @@
 id: decision-adr-8
 title: 'ADR-0008: The OS sandbox is the worker boundary; permission rules and worker approve are convenience'
 date: '2026-12-21'
-status: proposed
+status: accepted
 ---
 
 # ADR-0008: The OS sandbox is the worker boundary; permission rules and worker approve are convenience
 
-Status: proposed
+Status: accepted
 
 **Context.** Twelve batches turned review edge cases into about 70 `worker approve` and ask-rule
 tasks. Both layers judge command text, and each shell, git option and provider adds forms they
@@ -56,4 +56,7 @@ rule sees inside a redirect target (accepted risk, RV-310, in `worker-approvals.
 **Links.** RV-335, RV-343 (sandbox), RV-344 (shrink the permission layer), RV-345, CIR-0232,
 and the eleven CDRs named above.
 
-**Acceptance.** Pending human review; record the date, evidence and linked task outcome here.
+**Acceptance.** Accepted by the human on 2026-12-22 in the coordinator session, as written, after
+being told that no OS boundary is enforced on Claude Code workers until RV-343, that deny entries for
+file tools outside the sandbox count as boundary, and that deny rules such as `git push` are only
+convenience; recorded on RV-335. Follow-ups: RV-343 and RV-344, already on the board.

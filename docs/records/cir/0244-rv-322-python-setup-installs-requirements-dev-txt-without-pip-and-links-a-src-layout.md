@@ -31,6 +31,6 @@ Merged by `worker finish` (6c2043b): `check --full` passed, pushed, hosted CI pa
 medium, first pass. Carries RV-329, folded in by RV-336. The coordinator added the Python before 3.11
 limit to `presets.md`.
 
-CDR candidate (extend CDR-0026 and CDR-0029 to `requirements-dev.txt`): waiting for the human, asked
-2026-12-22. Both records stay as written until then. The point to weigh: uv does not read `pip.conf`,
+CDR candidate (extend CDR-0026 and CDR-0029 to `requirements-dev.txt`): accepted by the
+human on 2026-12-22 and added to both records as a dated update. The accepted limit: uv does not read `pip.conf`,
 so a private index named only there is not used and a public package of the same name could be picked.

@@ -1,11 +1,11 @@
 ---
 id: RV-179
 title: '[CORE-074] Bundled backlog-md conformance finds Node under asdf'
-status: In Progress
+status: Done
 assignee:
   - '@rv179'
 created_date: '2026-11-26 04:13'
-updated_date: '2026-12-22 17:30'
+updated_date: '2026-12-22 21:07'
 labels:
   - P3
   - size-S
@@ -18,16 +18,16 @@ ordinal: 176000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `ravdo board conformance backlog-md` passes where Node's version comes only from the project's `.tool-versions`, with no environment override
+- [x] #1 `ravdo board conformance backlog-md` passes where Node's version comes only from the project's `.tool-versions`, with no environment override
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -39,3 +39,9 @@ Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4,
 
 Launched rv179: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0247 (docs/records/cir/0247-rv-179-board-conformance-carries-the-project-s-tool-versions-into-its-scratch-project.md). No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

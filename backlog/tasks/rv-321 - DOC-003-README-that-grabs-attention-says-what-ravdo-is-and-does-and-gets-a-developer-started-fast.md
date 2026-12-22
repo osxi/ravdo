@@ -7,12 +7,11 @@ status: Done
 assignee:
   - '@rv321'
 created_date: '2026-12-21 16:33'
-updated_date: '2026-12-22 17:30'
+updated_date: '2026-12-22 21:06'
 labels:
   - P2
   - size-M
   - lane-docs
-  - review-debt
 milestone: m-3
 dependencies:
   - RV-336
@@ -56,6 +55,8 @@ Filed 2026-12-21 from the human's answers (AskUserQuestion): audience = devs alr
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W2, opus medium, after RV-336; lands with review-debt. The worker may use the network only to install vhs (MIT) into ~/.local/bin for the GIF; credit it. Style: short paragraphs, succinct, human-friendly.
 
 Launched rv321: provider claude, model opus, effort medium.
+
+The human approved the README (hook, tone, rendering) on 2026-12-22.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

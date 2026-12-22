@@ -1,0 +1,1 @@
+../../docs/records/cir/0247-rv-179-board-conformance-carries-the-project-s-tool-versions-into-its-scratch-project.md

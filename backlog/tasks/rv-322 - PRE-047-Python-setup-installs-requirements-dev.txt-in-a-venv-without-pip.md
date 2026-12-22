@@ -5,11 +5,10 @@ status: Done
 assignee:
   - '@rv322'
 created_date: '2026-12-21 16:50'
-updated_date: '2026-12-22 17:43'
+updated_date: '2026-12-22 21:06'
 labels:
   - P3
   - size-S
-  - review-debt
 milestone: m-3
 dependencies: []
 priority: low
@@ -46,6 +45,8 @@ Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3,
 Folded in from RV-329 (RV-336): after setup with a requirements-dev.txt, a src-layout project's tests import its package
 
 Launched rv322: provider claude, model sonnet, effort medium.
+
+The human extended CDR-0026 and CDR-0029 to requirements-dev.txt on 2026-12-22.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

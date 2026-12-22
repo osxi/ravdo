@@ -3,11 +3,11 @@ id: RV-341
 title: >-
   [DOC-004] Contributor-facing docs for the flip: CONTRIBUTING, CREDITS, vision,
   README note
-status: In Progress
+status: Done
 assignee:
   - '@rv341'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-22 17:30'
+updated_date: '2026-12-22 21:07'
 labels:
   - P2
   - size-S
@@ -29,19 +29,19 @@ README itself is RV-321 and runs after the pruning; this story covers the rest.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 CONTRIBUTING: fork flow; Herdr and asdf are not needed to contribute
-- [ ] #2 CREDITS lists Backlog.md, GdUnit4 and gdtoolkit (RV-302)
-- [ ] #3 docs/product/vision.md matches doctor's network release check
-- [ ] #4 RV-321 notes say the README states "Herdr required for now; a headless launcher follows after the flip"
+- [x] #1 CONTRIBUTING: fork flow; Herdr and asdf are not needed to contribute
+- [x] #2 CREDITS lists Backlog.md, GdUnit4 and gdtoolkit (RV-302)
+- [x] #3 docs/product/vision.md matches doctor's network release check
+- [x] #4 RV-321 notes say the README states "Herdr required for now; a headless launcher follows after the flip"
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -53,3 +53,9 @@ Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3,
 
 Launched rv341: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0246 (docs/records/cir/0246-rv-341-contributor-docs-for-the-public-flip.md). No follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

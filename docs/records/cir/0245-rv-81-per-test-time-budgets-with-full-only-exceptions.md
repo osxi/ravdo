@@ -33,5 +33,5 @@ Stale reports are deleted before the jobs; a failed `test` job records nothing.
 Merged by `worker finish` (88d5a58): `check --full` passed, pushed, hosted CI passed. Worker claude sonnet
 medium, first pass. The first `check --full` timed out after 900s with no failing test while three
 workers ran their own checks (load about 13 on 4 CPUs); the rerun with one worker passed. The CDR
-candidate is promoted as CDR-0030, proposed, and waits for the human. Follow-up RV-351 (PRE-051). Not usable
+candidate is promoted as CDR-0030, accepted by the human on 2026-12-22. Follow-up RV-351 (PRE-051). Not usable
 with a bundled preset until then. Not turned on for ravdo itself.

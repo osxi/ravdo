@@ -57,6 +57,18 @@ class Settings:
             self.trees = list(dict.fromkeys(p.resolve() for p in paths))
         return self.trees
 
+    def task_checkouts(self) -> list[Path]:
+        """The project root in the main checkout and in each worktree on a task branch."""
+        sub = git(self.root, "rev-parse", "--show-prefix").strip()
+        blocks = git(self.root, "worktree", "list", "--porcelain").split("\n\n")
+        out = []
+        for n, block in enumerate(blocks):
+            facts = dict(line.partition(" ")[::2] for line in block.splitlines())
+            branch = facts.get("branch", "").removeprefix("refs/heads/")
+            if "worktree" in facts and (n == 0 or self.task_from_branch(branch)):
+                out.append(Path(facts["worktree"]) / sub)
+        return out
+
     def owns(self, cwd) -> bool:
         """True when `cwd` is this project's main checkout or a worktree of it (or inside one)."""
         if not isinstance(cwd, str) or not cwd:

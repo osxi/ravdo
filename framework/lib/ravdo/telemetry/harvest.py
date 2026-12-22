@@ -101,6 +101,43 @@ def coordinator_run(
         db.append(store.OUTCOMES, outcome_record(task, "accepted", True, COORDINATOR))
 
 
+def timing_copy(rec: dict) -> dict | None:
+    """The known fields of a timing record read from a checkout, or None when unusable."""
+    rid, secs, task = rec["id"], rec.get("seconds"), rec.get("task")
+    if rec.get("kind") != "timing" or len(rid) > NOTE_MAX or NOTE_BAD.search(rid):
+        return None
+    if type(secs) not in (int, float) or not 0 <= secs < float("inf"):
+        return None
+    return {
+        "id": rid,
+        "kind": "timing",
+        "name": label(rec.get("name")),
+        "seconds": secs,
+        "ok": rec.get("ok") is True,
+        "full": rec.get("full") is True,
+        "task": None if task is None else label(task),
+        "at": label(rec.get("at")),
+    }
+
+
+def gather_timings(cfg: Settings, db: store.AdapterStore, task: str | None) -> int:
+    """Import the timing records each checkout wrote to its own telemetry/ (all tasks when
+    None). A record id already stored is never written again. Returns the number imported."""
+    known = set(db.load(store.TIMINGS))
+    count = 0
+    for root in cfg.task_checkouts():
+        try:
+            found = store.Store(root).load(store.TIMINGS)
+        except UnicodeError:
+            continue
+        for rid, raw in found.items():
+            rec = None if rid in known else timing_copy(raw)
+            if rec and (task is None or rec["task"] == task):
+                count += db.append(store.TIMINGS, rec)
+                known.add(rid)
+    return count
+
+
 def run(
     cfg: Settings, db: store.AdapterStore, task: str | None, claude=None, codex=None
 ) -> tuple[int, int, int]:

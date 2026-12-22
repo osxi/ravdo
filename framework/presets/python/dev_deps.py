@@ -1,4 +1,4 @@
-"""python-tool setup for a project with only pyproject.toml: dev dependencies and src layout.
+"""python-tool setup without uv sync: dev dependencies and src layout.
 
     python dev_deps.py <interpreter name> [pip install args]
 
@@ -11,6 +11,9 @@ so this also works with a pip that has no --group. In a virtual environment with
 A src-layout project (Python files in src/ or one folder below) gets src/ on the virtual
 environment's import path through a .pth file, and its runtime dependencies even when nothing
 dev is declared. Exit 100 when there is nothing to install or link.
+
+With a requirements-dev.txt, that file alone is installed (with pip, or uv as above); a
+src-layout project still gets the .pth file. A pyproject.toml that cannot be read only skips it.
 """
 
 import glob
@@ -53,6 +56,43 @@ def link_source(data, src):
     except OSError as err:
         fail(f"src/ cannot be added to the virtual environment: {err}")
     print("python-tool: src/ added to the virtual environment's import path", file=sys.stderr)
+
+
+def venv_source(data):
+    """source_folder(), but None with a note outside a virtual environment (CDR-0007)."""
+    src = source_folder(data)
+    if src and sys.prefix == sys.base_prefix:
+        print(
+            "python-tool: src/ is not importable; activate a virtual environment and run setup",
+            file=sys.stderr,
+        )
+        return None
+    return src
+
+
+def run(command):
+    if os.environ.get("PYTHON_TOOL_DRY"):
+        print(" ".join(command))
+        return
+    os.execvp(command[0], command)
+
+
+def install_file(interpreter, args):
+    """Install requirements-dev.txt, then nothing from pyproject.toml but the src/ link."""
+    command = [*installer(interpreter), "-r", "requirements-dev.txt", *args]
+    if os.path.isfile("pyproject.toml"):
+        try:
+            import tomllib
+
+            with open("pyproject.toml", "rb") as handle:
+                data = tomllib.load(handle)
+        except (ImportError, OSError, ValueError) as err:
+            print(f"python-tool: src/ is not importable: {err}", file=sys.stderr)
+        else:
+            src = venv_source(data)
+            if src:
+                link_source(data, src)
+    run(command)
 
 
 def requirements(data, runtime_alone=False):
@@ -114,6 +154,9 @@ def installer(interpreter):
 
 
 def main(interpreter, args):
+    if os.path.isfile("requirements-dev.txt"):
+        install_file(interpreter, args)
+        return
     try:
         import tomllib
     except ImportError:
@@ -123,14 +166,8 @@ def main(interpreter, args):
             data = tomllib.load(handle)
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as err:
         fail(f"pyproject.toml cannot be read: {err}")
-    src = source_folder(data)
     # Nothing is written or installed for src/ alone outside a virtual environment (CDR-0007).
-    if src and sys.prefix == sys.base_prefix:
-        print(
-            "python-tool: src/ is not importable; activate a virtual environment and run setup",
-            file=sys.stderr,
-        )
-        src = None
+    src = venv_source(data)
     wanted = requirements(data, runtime_alone=src is not None)
     if not wanted and not src:
         sys.exit(NOTHING_DECLARED)
@@ -146,12 +183,8 @@ def main(interpreter, args):
     command = [*installer(interpreter), *wanted, *args] if wanted else []
     if src:
         link_source(data, src)
-    if not command:
-        return
-    if os.environ.get("PYTHON_TOOL_DRY"):
-        print(" ".join(command))
-        return
-    os.execvp(command[0], command)
+    if command:
+        run(command)
 
 
 if __name__ == "__main__":

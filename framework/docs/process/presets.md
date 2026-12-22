@@ -51,7 +51,7 @@ only when the stack has a sensible default; otherwise it stays unset and `setup`
 
 | Preset | Default |
 | --- | --- |
-| `python` | `uv sync --locked` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none), saying that `uv.lock` was not used when there is one but no uv; with neither file, the runtime dependencies, `dev` extra, `dev` dependency group and legacy `[tool.uv] dev-dependencies` of `pyproject.toml` (Python 3.11+; the project itself is not installed; in a src layout, with Python files in `src/` or one folder below and a `[project]` table, a `.pth` file in the virtual environment makes `src/` importable and the runtime dependencies are installed even with nothing dev declared; a name with a `[tool.uv.sources]` entry fails; in a virtual environment without pip, such as one from `uv venv`, `uv pip install` does it, with uv's own settings and options); with none, a note and exit 0. A uv workspace member uses the workspace root's `uv.lock` (needs uv and the member's `pyproject.toml`) |
+| `python` | `uv sync --locked` with `uv.lock` and uv; else `requirements-dev.txt` into the active virtual environment (pip refuses outside one; ravdo creates none; in a virtual environment without pip, `uv pip install` does it; a src layout, as below, also gets the `.pth` file, but no dependencies from `pyproject.toml`), saying that `uv.lock` was not used when there is one but no uv; with neither file, the runtime dependencies, `dev` extra, `dev` dependency group and legacy `[tool.uv] dev-dependencies` of `pyproject.toml` (Python 3.11+; the project itself is not installed; in a src layout, with Python files in `src/` or one folder below and a `[project]` table, a `.pth` file in the virtual environment makes `src/` importable and the runtime dependencies are installed even with nothing dev declared; a name with a `[tool.uv.sources]` entry fails; in a virtual environment without pip, such as one from `uv venv`, `uv pip install` does it, with uv's own settings and options); with none, a note and exit 0. A uv workspace member uses the workspace root's `uv.lock` (needs uv and the member's `pyproject.toml`) |
 | `node` | the lockfile's package manager, frozen: `npm ci`, `pnpm`/`bun install --frozen-lockfile`, `yarn install --immutable` (classic: `--frozen-lockfile`); without a lockfile `npm install`; needs `package.json` |
 | `rust` | `cargo fetch`, with `--locked` when `Cargo.lock` exists here or, in a workspace member, at the workspace root |
 | `go` | `go mod download` |
@@ -170,6 +170,11 @@ proves the suite catches broken presets.
 
 ## Known limitations
 
+- Python `setup` with a `requirements-dev.txt` installs that file only: a src-layout package that
+  imports a `pyproject.toml` runtime dependency the file does not list fails to import, and a src
+  layout without a `[project]` table is not linked.
+- Python `setup` in a virtual environment without pip installs with uv, which does not read
+  `pip.conf` or `PIP_*`: a private index named only there is not used.
 - Python, in a uv workspace member: without uv on PATH, setup does not say that the `uv.lock` at the
   workspace root was not used; a failing `uv workspace dir` is not reported; and no test runs setup
   in a member from a fresh install.

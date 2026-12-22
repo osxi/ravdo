@@ -173,6 +173,8 @@ proves the suite catches broken presets.
 - Python `setup` with a `requirements-dev.txt` installs that file only: a src-layout package that
   imports a `pyproject.toml` runtime dependency the file does not list fails to import, and a src
   layout without a `[project]` table is not linked.
+- On Python before 3.11, `setup` with a `requirements-dev.txt` installs the file but does not link a src
+  layout, and prints no note.
 - Python `setup` in a virtual environment without pip installs with uv, which does not read
   `pip.conf` or `PIP_*`: a private index named only there is not used.
 - Python, in a uv workspace member: without uv on PATH, setup does not say that the `uv.lock` at the

@@ -240,6 +240,10 @@ def run(spec: str, cfg: config.Config | None = None) -> list[tuple[str, bool, st
     name, path = target(spec, cfg)
     root = Path(tempfile.mkdtemp(prefix="ravdo-conformance-")).resolve()
     try:
+        # asdf and mise pick tool versions from the working directory, which is the scratch root.
+        pins = (cfg.root if cfg else Path.cwd()) / ".tool-versions"
+        if pins.is_file():
+            shutil.copyfile(pins, root / pins.name)
         bridge = dict(
             (cfg.get("board", "cli") if cfg else None) or {}
         )  # cli-bridge: same commands, own scratch root

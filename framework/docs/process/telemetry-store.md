@@ -94,8 +94,25 @@ result ends at the next logged event. `check_s` is the overlap of those calls wi
 `timings` records, taken as `[at - seconds, at]`. `tools_s` is the rest of the call time, and
 `model_s` is the remainder of the turn. `active_s` appears only when the provider logs an API
 duration (Claude's `totalAPIDuration`). Rerunning harvest recomputes stored attempts.
-Check timings recorded in a worker worktree reach the selected store only with RV-84, so until
-then `check_s` counts only runs whose timings are in that store.
+Each checkout records its command timings where it runs. Before reading sessions, `harvest`
+imports into the selected store the records in `telemetry/timings.jsonl` of the main checkout
+and of every worktree on a task branch: the harvested task's only with `<ID>`, all with
+`--all`. A record id already stored is not written again. Only the timing fields are copied,
+and unusable records are skipped.
+
+## Store directory override
+
+`RAVDO_TELEMETRY_DIR` moves the bundled `jsonl` project store from `telemetry/` to that
+directory, for tests and CI; a relative value is relative to the project root. It does not
+affect other store adapters or the user store, and `telemetry conformance` ignores it. The
+harvest import still reads each checkout's own `telemetry/`.
+
+## Known limitations
+
+- Timings in a worktree removed before a harvest are lost. `worker finish` and `worker close`
+  harvest first.
+- A worktree with a detached HEAD or on a non-task branch is not read.
+- A timing whose job name contains `/`, `\`, `~` or `@` is not imported.
 
 ## Outcomes
 

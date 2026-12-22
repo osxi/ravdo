@@ -16,7 +16,8 @@ from . import harvest, prices, report, settings, share, store, suggest
 USAGE = (
     "usage: ravdo telemetry <command>\n\n"
     "  harvest <ID>|--all                 one attempt record per session of this project;\n"
-    "                                     git outcomes refresh for every stored task\n"
+    "                                     git outcomes refresh for every stored task;\n"
+    "                                     imports task worktree timings\n"
     "  outcome <ID> <signal> <value> [--attempt N] [--note TEXT] [--jobs a,b]\n"
     "                                     signals: check_full, corrections, accepted, "
     "escalated_to,\n"
@@ -30,7 +31,9 @@ USAGE = (
     "  share [--yes]                      copy this project's records to the user store "
     "([telemetry] share)\n"
     "  suggest --size S|M|L --category C [--lane X] [--scope project|user]\n"
-    "  conformance [name|path]           test the telemetry store profile\n"
+    "  conformance [name|path]           test the telemetry store profile\n\n"
+    f"{store.OVERRIDE}=DIR  keep the bundled jsonl store in DIR, not telemetry/ (tests, CI);\n"
+    "                        a relative DIR is relative to the project root\n"
 )
 
 
@@ -86,8 +89,12 @@ def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -
         if task and not cfg_set.task_from_branch(f"feat/{task.lower()}"):
             print(f"ravdo: {rest[0]!r} is not a {cfg.prefix}-N task id", file=sys.stderr)
             return 2
+        # Before the sessions: their check_s comes from these records.
+        imported = harvest.gather_timings(cfg_set, db, task)
         seen, written, skipped = harvest.run(cfg_set, db, task, claude, codex)
         print(f"harvested {seen} session(s), wrote {written} record(s)")
+        if imported:
+            print(f"imported {imported} timing record(s)")
         if skipped:
             print(f"warning: skipped {skipped} unreadable log line(s)", file=sys.stderr)
         return 0

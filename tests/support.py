@@ -1,5 +1,6 @@
 """Test support: put the framework's library on sys.path."""
 
+import os
 import shutil
 import sys
 import tempfile
@@ -8,6 +9,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "framework" / "lib"))
+# A redirected telemetry store would be shared by every test project.
+os.environ.pop("RAVDO_TELEMETRY_DIR", None)
 
 
 def slow(obj):

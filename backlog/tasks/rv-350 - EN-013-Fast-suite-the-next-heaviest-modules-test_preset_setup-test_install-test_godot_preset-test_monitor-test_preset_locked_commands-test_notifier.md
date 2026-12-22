@@ -4,11 +4,11 @@ title: >-
   [EN-013] Fast suite: the next heaviest modules (test_preset_setup,
   test_install, test_godot_preset, test_monitor, test_preset_locked_commands,
   test_notifier)
-status: In Progress
+status: Done
 assignee:
   - '@rv350'
 created_date: '2026-12-22 16:44'
-updated_date: '2026-12-22 17:43'
+updated_date: '2026-12-22 23:18'
 labels:
   - P1
   - size-M
@@ -29,16 +29,16 @@ Follow-up from RV-337.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 fast-suite wall time on a 4-core idle machine is under 60s
-- [ ] #2 each moved case keeps an assertion in a unit test or a slow-marked test
+- [x] #2 each moved case keeps an assertion in a unit test or a slow-marked test
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -48,3 +48,9 @@ Batch 13 (added by the human 2026-12-22, AskUserQuestion): Claude worker, sonnet
 
 Launched rv350: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0248 (docs/records/cir/0248-rv-350-the-fast-suite-copies-installs-and-leaves-end-to-end-tests-to-the-full-run.md). Criterion #1 (60s) not met: 87 to 98s idle, from 148s. The human set 120s/300s for v0.3.0; 60s moves to RV-352.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -4,7 +4,7 @@ title: '[CORE-088] check fails fast and shares the machine''s CPUs across worker
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 23:18'
 labels:
   - P2
   - size-M
@@ -29,7 +29,7 @@ Today a 0.2s lint failure waits out a 5-minute test run, and 3 workers each runn
 - [ ] #1 check runs format and lint first and stops before test when either fails
 - [ ] #2 Concurrent checks share the cores: a machine-wide cap or a per-worker split, documented
 - [ ] #3 Worker check timings are harvested so check time no longer reads 0 (RV-84)
-- [ ] #4 Budgets enforced by check: fast under 60s, full under 3 minutes uncontended (RV-81)
+- [ ] #4 Whole-suite time limits enforced by check, off by default for other projects; ravdo sets 120s fast and 300s full, uncontended (human, 2026-12-22)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -47,4 +47,6 @@ Today a 0.2s lint failure waits out a 5-minute test run, and 3 workers each runn
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4, sonnet high, after RV-81 and RV-84.
+
+2026-12-22: the human set 120s fast and 300s full for v0.3.0 (AskUserQuestion) after RV-350 measured 87 to 98s fast and 212s full, idle. 60s is RV-352. Criterion #3 already holds: RV-84's own harvest imported 13 records (CIR-0242).
 <!-- SECTION:NOTES:END -->

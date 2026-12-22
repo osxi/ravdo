@@ -3,10 +3,10 @@ id: RV-277
 title: >-
   [PRC-116] A guarded changelog moved since its release tag does not silently
   lose the tag comparison
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-29 21:55'
-updated_date: '2026-11-29 21:55'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
@@ -36,3 +36,9 @@ Follow-up from RV-257.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't fix: recorded as a line under Known limitations in framework/docs/process/checks.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

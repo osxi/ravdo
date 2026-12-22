@@ -1,9 +1,10 @@
 ---
 id: RV-297
 title: '[PRC-130] worker approve names a Codex update prompt'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-14 00:03'
+updated_date: '2026-12-22 17:05'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-290.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't do: superseded by ADR-0008 (permission rules and worker approve are convenience). Criteria copied into RV-344.
+<!-- SECTION:FINAL_SUMMARY:END -->

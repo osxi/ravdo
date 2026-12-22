@@ -472,3 +472,14 @@ launcher without them makes `worker approve` fail naming the missing verb; watch
 - `answer` takes `{worker, key, message?}`, presses `key` (a character or `esc`) and then submits
   `message` to the worker, and returns `{sent: true}`. The Herdr launcher first waits up to 5s for
   the worker to leave blocked; if it does not, the message is not sent and the verb fails.
+
+## Known limitations
+
+These rules are convenience, not the worker boundary (ADR-0008 in the ravdo repository).
+
+- Denied commands inside a heredoc body, a process substitution, a background or subshell line, or
+  beside a `${...}` escalate instead of being denied.
+- Allowed today although they can do more than the rule intends: `wc --files0-from`, a path after a
+  space inside a quoted long option, and some `!` history expansions in interactive zsh.
+- The shipped Claude settings do not prompt for a risky `git add` or `git status` letter that follows
+  three or more flag letters.

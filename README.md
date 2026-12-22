@@ -170,6 +170,14 @@ applies the same rule to a `CLAUDE.md` in a project without claude. One that is 
 With claude enabled, `init`, `upgrade` and `upgrade --sync-agents` also keep the AGENTS.md
 block when these paths share a file (a symlink in either direction or a hard link).
 
+## Known limitations
+
+- `init` fails with a Python traceback, not a clear message, when an answer such as `--name` is not
+  valid UTF-8. It writes nothing.
+- A second Ctrl-C while a failed `init` is removing its files can leave some of them behind.
+- An `upgrade` ended by SIGKILL loses the local price override
+  (`.ravdo/data/telemetry_prices.local.json`); the restore command does not bring it back.
+
 ## FAQ
 
 **`ravdo: command not found`.** Use `.ravdo/ravdo` from the project root, or `ravdo/framework/ravdo`

@@ -4,9 +4,11 @@ title: '[PRE-018] Rails screenshot capture is verified against a real page'
 status: To Do
 assignee: []
 created_date: '2026-11-26 04:39'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
+  - lane-human
 milestone: m-6
 dependencies: []
 priority: low

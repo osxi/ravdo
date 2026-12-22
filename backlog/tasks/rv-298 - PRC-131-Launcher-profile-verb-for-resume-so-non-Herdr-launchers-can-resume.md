@@ -1,9 +1,10 @@
 ---
 id: RV-298
 title: '[PRC-131] Launcher profile verb for resume so non-Herdr launchers can resume'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-14 00:03'
+updated_date: '2026-12-22 17:05'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-290.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Folded into RV-346, which carries the criteria.
+<!-- SECTION:FINAL_SUMMARY:END -->

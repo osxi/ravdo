@@ -4,7 +4,7 @@ title: '[PRE-047] Python setup installs requirements-dev.txt in a venv without p
 status: To Do
 assignee: []
 created_date: '2026-12-21 16:50'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 17:05'
 labels:
   - P3
   - size-S
@@ -24,6 +24,7 @@ Follow-up from RV-307.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 in a venv created by uv without pip, setup installs requirements-dev.txt
+- [ ] #2 after setup with a requirements-dev.txt, a src-layout project's tests import its package
 <!-- AC:END -->
 
 ## Definition of Done
@@ -39,4 +40,6 @@ Follow-up from RV-307.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3, sonnet medium; RV-329 folds in at RV-336. Synthetic local packages only, no network.
+
+Folded in from RV-329 (RV-336): after setup with a requirements-dev.txt, a src-layout project's tests import its package
 <!-- SECTION:NOTES:END -->

@@ -1,9 +1,10 @@
 ---
 id: RV-287
 title: '[PRC-126] A project can add trusted variables for worker approve'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-30 00:52'
+updated_date: '2026-12-22 17:05'
 labels:
   - P3
   - size-S
@@ -33,3 +34,9 @@ Follow-up from RV-282.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't do: superseded by ADR-0008 (permission rules and worker approve are convenience). Criteria copied into RV-344.
+<!-- SECTION:FINAL_SUMMARY:END -->

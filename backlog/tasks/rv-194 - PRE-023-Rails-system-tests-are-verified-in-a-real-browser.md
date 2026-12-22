@@ -4,9 +4,11 @@ title: '[PRE-023] Rails system tests are verified in a real browser'
 status: To Do
 assignee: []
 created_date: '2026-11-26 20:11'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
+  - lane-human
 milestone: m-6
 dependencies: []
 priority: low

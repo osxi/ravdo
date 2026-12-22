@@ -1,9 +1,10 @@
 ---
 id: RV-92
 title: '[CORE-056] spelling.EXEMPT is driven by the records store'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-31 05:19'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
@@ -34,3 +35,9 @@ Follow-up from RV-60 (CIR-0016).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't fix: recorded as a line under Known limitations in framework/docs/process/records.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

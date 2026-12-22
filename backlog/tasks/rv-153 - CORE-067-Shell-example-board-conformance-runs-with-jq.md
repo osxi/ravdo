@@ -1,9 +1,10 @@
 ---
 id: RV-153
 title: '[CORE-067] Shell example board conformance runs with jq'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-25 03:17'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-78: the shell-board change was only syntax-checked; jq is abse
 - [ ] #5 Follow-ups filed as tasks
 - [ ] #6 check --full is green
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't do: speculative, no user has asked for it. Reopen with a real use.
+<!-- SECTION:FINAL_SUMMARY:END -->

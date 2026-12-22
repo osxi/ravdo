@@ -3,9 +3,10 @@ id: RV-333
 title: >-
   [PRE-050] The Godot preset's `smoke` fails when a non-scene resource fails to
   load
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21 18:32'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
@@ -36,3 +37,9 @@ Follow-up from RV-314.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't fix: recorded as a line under Known limitations in framework/docs/process/presets.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

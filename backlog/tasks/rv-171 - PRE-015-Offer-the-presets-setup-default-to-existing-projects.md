@@ -4,16 +4,23 @@ title: '[PRE-015] Offer the preset''s setup default to existing projects'
 status: To Do
 assignee: []
 created_date: '2026-11-26 03:47'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
+  - good-first-issue
 milestone: m-3
 dependencies: []
 priority: low
 type: feature
 ordinal: 168000
 ---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A new project records its preset's setup command in `ravdo.toml` at `init`. A project installed before presets had a setup default never gets it and is not told. Point such a project at the setup command its preset offers, without changing its `ravdo.toml`. Start in `framework/docs/process/presets.md` ("Setup defaults").
+<!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->

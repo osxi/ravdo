@@ -3,9 +3,10 @@ id: RV-334
 title: >-
   [PRC-154] Worker approve escalates a line that interactive zsh history
   expansion reads differently
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21 18:55'
+updated_date: '2026-12-22 17:05'
 labels:
   - P2
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-319.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't do: superseded by ADR-0008 (permission rules and worker approve are convenience). Criteria copied into RV-344.
+<!-- SECTION:FINAL_SUMMARY:END -->

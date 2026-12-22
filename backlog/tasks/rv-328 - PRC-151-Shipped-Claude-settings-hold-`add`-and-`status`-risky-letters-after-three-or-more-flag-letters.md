@@ -3,9 +3,10 @@ id: RV-328
 title: >-
   [PRC-151] Shipped Claude settings hold `add` and `status` risky letters after
   three or more flag letters
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21 17:43'
+updated_date: '2026-12-22 17:05'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-313.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't do: superseded by ADR-0008 (permission rules and worker approve are convenience). Criteria copied into RV-344.
+<!-- SECTION:FINAL_SUMMARY:END -->

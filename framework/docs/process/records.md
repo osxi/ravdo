@@ -97,3 +97,8 @@ directory (ignored by the managed `.gitignore` block), with a 30-second bounded 
 interrupted lock needs manual inspection.
 The optional capabilities index lets install preserve an existing index without assuming
 the store's layout. No new dependencies are required.
+
+## Known limitations
+
+- The spelling check skips `docs/records` and `backlog` by name. Records a store keeps elsewhere are
+  checked like any other file.

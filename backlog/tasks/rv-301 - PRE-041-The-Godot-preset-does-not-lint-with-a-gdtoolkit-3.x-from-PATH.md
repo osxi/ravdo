@@ -4,9 +4,11 @@ title: '[PRE-041] The Godot preset does not lint with a gdtoolkit 3.x from PATH'
 status: To Do
 assignee: []
 created_date: '2026-12-16 18:03'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
+  - good-first-issue
 milestone: m-6
 dependencies: []
 priority: low

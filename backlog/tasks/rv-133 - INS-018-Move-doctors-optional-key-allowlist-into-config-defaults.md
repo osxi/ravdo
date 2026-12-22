@@ -4,11 +4,12 @@ title: '[INS-018] Move doctor''s optional-key allowlist into config defaults'
 status: To Do
 assignee: []
 created_date: '2026-11-09 04:09'
-updated_date: '2026-11-29 00:03'
+updated_date: '2026-12-22 17:06'
 labels:
   - P3
   - size-S
   - lane-install
+  - good-first-issue
 milestone: m-3
 dependencies:
   - RV-129

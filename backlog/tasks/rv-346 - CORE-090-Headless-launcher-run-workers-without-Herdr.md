@@ -4,6 +4,7 @@ title: '[CORE-090] Headless launcher: run workers without Herdr'
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
+updated_date: '2026-12-22 17:05'
 labels:
   - P2
   - size-L
@@ -44,4 +45,8 @@ Herdr becomes optional. RV-115 and RV-298 fold in here.
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+
+Folded in from RV-115 (RV-336): ravdo worker conformance exercises both verbs when the launcher lists them and skips them otherwise
+
+Folded in from RV-298 (RV-336): `worker resume` works with a BYO launcher that lists the verb
 <!-- SECTION:NOTES:END -->

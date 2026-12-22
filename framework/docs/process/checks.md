@@ -199,3 +199,12 @@ backend. A backend failure fails the lint too.
 All four limits must be nonnegative integers; zero permits only empty text. Override a
 limit in `ravdo.toml` when the project needs a different budget, keeping worker entry docs
 short and moving coordinator instructions into their marked playbooks.
+
+## Known limitations
+
+- After the markers that hid a heading are removed, an older tagged version whose tag file still hides
+  its heading is not compared, and `check` does not say so.
+- A changelog moved since its release tag is not compared for sections no tag holds at the new path.
+- When a job changes directory before it runs `changelog_check.py`, the accept command in the failure
+  hint can be wrong. Run the script from the project root.
+- `worker close` does not mention a `.ravdo-changelog.json` change in a branch you merged by hand.

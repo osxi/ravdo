@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 17:06'
 labels:
   - P1
   - size-S
@@ -48,4 +48,6 @@ ci.yml has paths-ignore on pull_request (a required status check never reports o
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4, sonnet medium. The worker may use the network to resolve action SHAs. The coordinator merges it just before RV-342; human steps before the flip: unregister the self-hosted runner, delete CI_RUNNER, branch protection requiring check.
+
+RV-150 (macOS check of install.sh) closes when this adds macOS to CI (RV-336).
 <!-- SECTION:NOTES:END -->

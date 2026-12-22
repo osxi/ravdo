@@ -167,3 +167,11 @@ later. If no-argument conformance fails for a recorded preset, it explains how t
 `tests/test_preset_profile.py` gates every bundled preset (in process and through the executable),
 the independent `tests/fixtures/ravdo-preset-synthetic` adapter and a synthetic TOML file, and
 proves the suite catches broken presets.
+
+## Known limitations
+
+- Python, in a uv workspace member: without uv on PATH, setup does not say that the `uv.lock` at the
+  workspace root was not used; a failing `uv workspace dir` is not reported; and no test runs setup
+  in a member from a fresh install.
+- Godot `smoke` exits 0 when a script extends a type its node is not, or when a scene names a missing
+  resource that is not a scene or script, such as a texture or `.tres`.

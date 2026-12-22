@@ -3,9 +3,10 @@ id: RV-329
 title: >-
   [PRE-048] Python setup with requirements-dev.txt makes a src-layout project
   importable
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-21 18:02'
+updated_date: '2026-12-22 17:05'
 labels:
   - P3
   - size-S
@@ -35,3 +36,9 @@ Follow-up from RV-309.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pruned 2026-12-22 in RV-336 (plan approved by the human). Folded into RV-322, which carries the criteria.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -4,7 +4,7 @@ title: '[INS-035] Release v0.3.0 and flip the repo public'
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 17:05'
 labels:
   - P1
   - size-S
@@ -52,4 +52,6 @@ The last step before going public. RV-229 folds in here.
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. Coordinator, last, with nothing in flight. Install gitleaks (MIT) into ~/.local/bin and scan full history (author emails are noreply); fix the CHANGELOG bullet; push the v0.3.0 tag and create the GitHub release; then stop for the human to flip the repo public.
+
+Folded in from RV-229 (RV-336): the release playbook or release plan output names the tag step before any further merge
 <!-- SECTION:NOTES:END -->

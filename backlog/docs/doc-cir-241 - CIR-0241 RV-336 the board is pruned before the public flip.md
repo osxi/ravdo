@@ -1,0 +1,1 @@
+../../docs/records/cir/0241-rv-336-the-board-is-pruned-before-the-public-flip.md

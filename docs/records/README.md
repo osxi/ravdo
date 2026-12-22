@@ -290,3 +290,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0237: RV-340: honest security boundary, and Codex workers allow nothing that runs worktree code](cir/0237-rv-340-honest-security-boundary-and-codex-workers-allow-nothing-that-runs-worktree-code.md)
 - [CIR-0238: RV-337: the fast suite tests pure logic directly and copies installs from a template](cir/0238-rv-337-the-fast-suite-tests-pure-logic-directly-and-copies-installs-from-a-template.md)
 - [CIR-0239: RV-335: review edge cases become Known limitations lines, and the OS sandbox is the worker boundary](cir/0239-rv-335-review-edge-cases-become-known-limitations-lines-and-the-os-sandbox-is-the-worker-boundary.md)
+- [CIR-0240: RV-302: the Godot preset's fetched tools are credited](cir/0240-rv-302-the-godot-preset-s-fetched-tools-are-credited.md)

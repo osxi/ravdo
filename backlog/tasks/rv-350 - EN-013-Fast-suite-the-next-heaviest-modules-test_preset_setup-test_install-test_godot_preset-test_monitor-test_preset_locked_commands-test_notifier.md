@@ -4,10 +4,11 @@ title: >-
   [EN-013] Fast suite: the next heaviest modules (test_preset_setup,
   test_install, test_godot_preset, test_monitor, test_preset_locked_commands,
   test_notifier)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv350'
 created_date: '2026-12-22 16:44'
-updated_date: '2026-12-22 16:44'
+updated_date: '2026-12-22 17:43'
 labels:
   - P1
   - size-M
@@ -44,4 +45,6 @@ Follow-up from RV-337.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 13 (added by the human 2026-12-22, AskUserQuestion): Claude worker, sonnet high, W3. Also carries the rest of RV-337 criterion #3: install and upgrade end-to-end tests that still run in the fast suite. Report module and wall time before and after in the CIR.
+
+Launched rv350: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

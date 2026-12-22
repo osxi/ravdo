@@ -1,15 +1,16 @@
 ---
 id: RV-81
 title: '[CORE-046] Per-test time budgets with full-only exceptions'
-status: In Progress
+status: Done
 assignee:
   - '@rv81'
 created_date: '2026-10-31 04:42'
-updated_date: '2026-12-22 17:08'
+updated_date: '2026-12-22 18:07'
 labels:
   - P3
   - size-M
   - lane-core
+  - review-debt
 milestone: m-1
 dependencies: []
 priority: low
@@ -38,19 +39,19 @@ Failing test first; check with a seeded slow test.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 with the key unset behavior is unchanged
-- [ ] #2 one overrun warns, a repeat or a hard-limit overrun fails, an exception skips the fast tier and runs under --full
-- [ ] #3 an exception naming an unknown test or lacking a reason fails the check
-- [ ] #4 check --no-time-budgets skips the limits
+- [x] #1 with the key unset behavior is unchanged
+- [x] #2 one overrun warns, a repeat or a hard-limit overrun fails, an exception skips the fast tier and runs under --full
+- [x] #3 an exception naming an unknown test or lacking a reason fails the check
+- [x] #4 check --no-time-budgets skips the limits
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -62,3 +63,9 @@ RV-337 proposed the same per-test budget as EN-014 (a fast test over the budget 
 
 Launched rv81: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0245 (docs/records/cir/0245-rv-81-per-test-time-budgets-with-full-only-exceptions.md). CDR-0030 proposed, waiting for the human (review-debt). Follow-up RV-351.
+<!-- SECTION:FINAL_SUMMARY:END -->

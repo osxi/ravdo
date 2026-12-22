@@ -47,6 +47,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0027: Keep the later-word git ask rules and accept over-prompting on lines Claude Code matches whole](cdr/0027-keep-the-later-word-git-ask-rules-and-accept-over-prompting-on-lines-claude-code-matches-whole.md) (superseded)
 - [CDR-0028: Shipped Claude settings hold git commit clusters by their first two flag letters](cdr/0028-shipped-claude-settings-hold-git-commit-clusters-by-their-first-two-flag-letters.md) (superseded)
 - [CDR-0029: Python setup makes src importable with a .pth file in the active virtual environment](cdr/0029-python-setup-makes-src-importable-with-a-pth-file-in-the-active-virtual-environment.md) (accepted)
+- [CDR-0030: Test commands report per-test times and honor a skip list through two environment variables](cdr/0030-test-commands-report-per-test-times-and-honor-a-skip-list-through-two-environment-variables.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -295,3 +296,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0242: RV-84: harvest gathers worktree timings, and the store directory can be redirected](cir/0242-rv-84-harvest-gathers-worktree-timings-and-the-store-directory-can-be-redirected.md)
 - [CIR-0243: RV-321: the README is a short pitch and quickstart, and the detail moves to a guide](cir/0243-rv-321-the-readme-is-a-short-pitch-and-quickstart-and-the-detail-moves-to-a-guide.md)
 - [CIR-0244: RV-322: Python setup installs requirements-dev.txt without pip and links a src layout](cir/0244-rv-322-python-setup-installs-requirements-dev-txt-without-pip-and-links-a-src-layout.md)
+- [CIR-0245: RV-81: per-test time budgets with full-only exceptions](cir/0245-rv-81-per-test-time-budgets-with-full-only-exceptions.md)

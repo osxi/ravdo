@@ -1,10 +1,11 @@
 ---
 id: RV-322
 title: '[PRE-047] Python setup installs requirements-dev.txt in a venv without pip'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv322'
 created_date: '2026-12-21 16:50'
-updated_date: '2026-12-22 17:05'
+updated_date: '2026-12-22 17:08'
 labels:
   - P3
   - size-S
@@ -42,4 +43,6 @@ Follow-up from RV-307.
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3, sonnet medium; RV-329 folds in at RV-336. Synthetic local packages only, no network.
 
 Folded in from RV-329 (RV-336): after setup with a requirements-dev.txt, a src-layout project's tests import its package
+
+Launched rv322: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

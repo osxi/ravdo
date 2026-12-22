@@ -1,0 +1,1 @@
+../../docs/records/cir/0237-rv-340-honest-security-boundary-and-codex-workers-allow-nothing-that-runs-worktree-code.md

@@ -286,3 +286,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0234: RV-314: the Godot preset's smoke fails when a scene or script fails to load](cir/0234-rv-314-the-godot-preset-s-smoke-fails-when-a-scene-or-script-fails-to-load.md)
 - [CIR-0235: RV-320: the stopped-git lock test does not fail when load delays the fake git](cir/0235-rv-320-the-stopped-git-lock-test-does-not-fail-when-load-delays-the-fake-git.md)
 - [CIR-0236: RV-319: worker approve reads past a quote a comment leaves open](cir/0236-rv-319-worker-approve-reads-past-a-quote-a-comment-leaves-open.md)
+- [CIR-0237: RV-340: honest security boundary, and Codex workers allow nothing that runs worktree code](cir/0237-rv-340-honest-security-boundary-and-codex-workers-allow-nothing-that-runs-worktree-code.md)

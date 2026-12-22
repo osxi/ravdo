@@ -170,6 +170,66 @@ need not name the file for this command. The failing job prints the command with
 rules above apply to this file too. Its entries sit under its own path in the record, so they
 accept nothing in another file.
 
+## Format and lint first
+
+The jobs run in two stages. `format_check`, `format` and `lint` go first; `test` and every other job
+start only when those all pass. A failure there ends the check: it prints `not run:` with the jobs
+it left out. `--jobs` caps each stage.
+
+`check` never changes files, so it does not run `[commands] format`. Set `format_check` to the
+command that fails on an unformatted file and `check` runs it without listing it in `[check] jobs`:
+
+```toml
+[commands]
+format = "ruff format ."
+format_check = "ruff format --check ."
+```
+
+A `format` you list yourself in `[check] jobs` or `[check.extra]` is run in the first stage too.
+
+## Sharing CPUs
+
+Workers share one machine. While a check runs its second stage it holds a share of the CPUs; when
+two or more checks of the same user hold one, each sets `RAVDO_JOBS` for its jobs to the CPUs
+divided by the number of checks, rounded up, and says so:
+
+```text
+4 CPUs shared by 3 checks: RAVDO_JOBS=2
+```
+
+A smaller `--jobs` or `RAVDO_JOBS` of your own is kept. A check alone changes nothing, and no check
+ever waits for another. Only a test command that reads `RAVDO_JOBS` is slowed down, so make yours
+read it.
+
+A share is a kernel lock (`flock`) on a file in `/tmp/ravdo-cpu-<user id>`, so it ends with the
+check however that ends: success, a job timeout, a killed process or a reboot. The files stay and
+count only while locked; do not delete them while a check runs. `RAVDO_CPU_DIR` names another
+directory, or `off`. When the directory cannot be used, `check` says `cpu share: off` and runs
+unshared.
+
+## Suite time limits
+
+Off unless `[check.suite_limit]` is set. It caps the seconds the whole `test` job may take:
+
+```toml
+[check.suite_limit]
+fast = 120   # check
+full = 300   # check --full (test_full)
+```
+
+Either key may be left out. A run over its limit fails (`FAILED: suite limit`) only when the run
+was uncontended, because a busy or slower machine says nothing about the suite. Otherwise the line
+says why it was not failed, and the check passes. A run is judged only when all of these hold:
+
+- the `CI` environment variable is unset or empty: a hosted runner can be slow while idle;
+- the `test` job had every CPU: no share taken by another check, and no `--jobs` or `RAVDO_JOBS`
+  below the CPU count;
+- other processes used at most 10% of the machine's CPU time while the second stage ran. `check`
+  reads the machine's busy time (virtual machine steal included) from `/proc/stat` and takes away
+  its own and its jobs'. A system without `/proc/stat`, macOS included, is never judged.
+
+`--no-time-budgets` does not touch these limits; it is for the per-test budgets below.
+
 ## Per-test time budgets
 
 Off unless `[check.time_budget]` is set:
@@ -245,7 +305,15 @@ short and moving coordinator instructions into their marked playbooks.
 
 ## Known limitations
 
-- Time budgets cover only the job named `test`; other jobs are not timed per test.
+- Time budgets and suite limits cover only the job named `test`.
+- No bundled preset sets `format_check`, so until a project does, `check` does not see format.
+- The first check to start keeps its wider `RAVDO_JOBS` when others arrive, and the rounding up
+  can put a little more work on the machine than it has CPUs.
+- `ravdo test` takes no share and is not limited; checks do not see it, except as other load.
+- A check killed with SIGKILL releases its share, but the jobs it started keep running.
+- Checks in sandboxes with a private `/tmp`, or of another user, do not see each other.
+- Suite limits see CPU load only: slow disk or network can fail an otherwise idle run. A job's
+  process that outlives its parent counts as other load, so that run is not judged.
 - A test skipped, or not run, in one fast run drops from the record, so its next overrun only warns.
 - A failed budget still records its times, so rerunning a check that warned fails if the test is
   still slow. Two runs in a row on a busy machine can fail a test that is fast enough elsewhere.

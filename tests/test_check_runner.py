@@ -55,17 +55,24 @@ class EveryRunner(unittest.TestCase):
             self.assertEqual((cfg.root / "mode").read_text().strip(), "full")
 
     def test_a_failed_job_prints_its_log_and_the_others_finish(self):
-        cmds = 'lint = "echo boom-output; exit 3"\ntest = "echo fine > done"\n'
-        for cfg in self.each(cmds):
+        cmds = 'lint = "true"\ntest = "echo boom-output; exit 3"\n'
+        for cfg in self.each(cmds, '[check.extra]\nother = "sleep 0.2; echo fine > done"'):
             rc, out = run(cfg)
             self.assertEqual(rc, 1)
             self.assertIn("boom-output", out)
-            self.assertIn("FAILED: lint", out)
+            self.assertIn("FAILED: test", out)
             self.assertNotIn("All checks passed.", out)
             self.assertIn("fine", (cfg.root / "done").read_text())
-            self.assertIn("boom-output", (cfg.root / "reports/check/lint.log").read_text())
+            self.assertIn("boom-output", (cfg.root / "reports/check/test.log").read_text())
             found = (cfg.root / "reports/check/result.json").read_text()
-            self.assertIn('"failed": ["lint"]', found)
+            self.assertIn('"failed": ["test"]', found)
+
+    def test_a_failed_lint_never_hands_test_to_the_runner(self):
+        for cfg in self.each('lint = "exit 3"\ntest = "touch ran"\n'):
+            rc, out = run(cfg)
+            self.assertEqual(rc, 1)
+            self.assertIn("FAILED: lint", out)
+            self.assertFalse((cfg.root / "ran").exists())
 
     @slow
     def test_jobs_caps_how_many_run_at_once(self):
@@ -78,7 +85,8 @@ class EveryRunner(unittest.TestCase):
 
     def test_without_a_cap_every_job_runs_at_once(self):
         for cfg in self.each(
-            f'lint = "{BARRIER}"\ntest = "{BARRIER}"\n', f'[check.extra]\nthird = "{BARRIER}"'
+            f'lint = "true"\ntest = "{BARRIER}"\n',
+            f'[check.extra]\nsecond = "{BARRIER}"\nthird = "{BARRIER}"',
         ):
             rc, out = run(cfg)
             self.assertEqual(rc, 0, out)

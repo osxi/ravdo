@@ -1,4 +1,8 @@
-"""RV-120: bundled presets offer a default [commands].setup that `ravdo setup` runs."""
+"""RV-120: bundled presets offer a default [commands].setup that `ravdo setup` runs.
+
+Projects are copies of one install per preset and fixture. Most tests run the configured command
+as `ravdo setup` would, without starting ravdo first (RV-350).
+"""
 
 import importlib.util
 import os
@@ -12,7 +16,6 @@ import zipfile
 import support
 from test_install import InstallTestCase
 
-FIXTURES = support.REPO / "tests" / "fixtures" / "presets"
 PIP_INSTALL = "-m pip --require-virtualenv install -r requirements-dev.txt"
 # A requirements file that asks for nothing, so a real pip run needs no network.
 NOTHING = "# no requirements\n"
@@ -45,9 +48,8 @@ class SetupCase(InstallTestCase):
         """An installed project: a copy of a stack fixture, or an empty fresh directory."""
         target = self.box.base / name
         if fixture:
-            shutil.copytree(FIXTURES / fixture, target)
             flags = (*flags, "--yes", "--allow-dirty")
-        self.install_ok(target, *flags)
+        self.install_copy(target, *flags, fixture=fixture)
         for rel, text in (files or {}).items():
             (target / rel).write_text(text)
         return target
@@ -105,8 +107,11 @@ class SetupCase(InstallTestCase):
         (target / "dep" / "pyproject.toml").write_text(pyproject("dep"))
         (target / "pyproject.toml").write_text(pyproject("demo", "dep"))
 
+    def setup_run(self, target, *args):
+        return self.run_configured(target, "setup", *args)
+
     def setup_output(self, target, *args):
-        done = self.box.ravdo(target, "setup", *args)
+        done = self.setup_run(target, *args)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout.strip()
 
@@ -121,6 +126,7 @@ class PythonSetupTest(SetupCase):
         self.assertEqual(self.setup_output(target), "stub-uv sync --locked")
         self.assertEqual(self.setup_output(target, "--offline"), "stub-uv sync --locked --offline")
 
+    @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_fails_on_a_stale_lockfile_and_leaves_it_unchanged(self):
         target, lock = self.uv_project("stale")
@@ -128,11 +134,12 @@ class PythonSetupTest(SetupCase):
         self.assertEqual((target / "uv.lock").read_bytes(), lock)
 
         self.make_stale(target)
-        done = self.box.ravdo(target, "setup")
+        done = self.setup_run(target)
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("`--locked`", done.stderr)
         self.assertEqual((target / "uv.lock").read_bytes(), lock)
 
+    @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_in_a_member_fails_on_a_stale_root_lockfile_and_leaves_it_unchanged(self):
         member, root, lock = self.uv_workspace()
@@ -146,6 +153,7 @@ class PythonSetupTest(SetupCase):
         self.assertEqual((root / "uv.lock").read_bytes(), lock)
         self.assertFalse((member / "uv.lock").exists())
 
+    @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_outside_the_members_still_installs_requirements(self):
         member, root, _ = self.uv_workspace()
@@ -223,7 +231,7 @@ class PythonSetupTest(SetupCase):
             "system", "--preset", "python", files={"requirements-dev.txt": NOTHING}
         )
         self.base_python(self.box.base / "base-bin")
-        done = self.box.ravdo(target, "setup")
+        done = self.setup_run(target)
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("virtualenv", (done.stdout + done.stderr).lower())
 
@@ -287,7 +295,7 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
             ("empty-legacy", "[tool.uv]\ndev-dependencies = []\n"),
         ):
             with self.subTest(name):
-                done = self.box.ravdo(self.pyproject_only(name, manifest), "setup")
+                done = self.setup_run(self.pyproject_only(name, manifest))
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(done.stdout, "")
                 self.assertIn("setup skipped", done.stderr)
@@ -315,7 +323,7 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
             ("cycle", '[dependency-groups]\ndev = [{include-group = "dev"}]\n', "includes itself"),
         ):
             with self.subTest(name):
-                done = self.box.ravdo(self.pyproject_only(name, manifest), "setup")
+                done = self.setup_run(self.pyproject_only(name, manifest))
                 self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
                 self.assertIn(message, done.stderr)
                 self.assertNotIn("Traceback", done.stderr)
@@ -329,7 +337,7 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
 
     def test_a_malformed_pyproject_fails_without_a_traceback(self):
         target = self.pyproject_only("broken", "[dependency-groups]\ndev = [\n")
-        done = self.box.ravdo(target, "setup")
+        done = self.setup_run(target)
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("pyproject.toml", done.stderr)
         self.assertNotIn("Traceback", done.stderr)
@@ -494,7 +502,7 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
     def test_src_layout_outside_a_virtual_environment_writes_nothing(self):
         target = self.src_project("srcsystem", '[project]\nname = "demo"\ndependencies = ["x"]\n')
         self.base_python(self.box.base / "base-bin")
-        done = self.box.ravdo(target, "setup")
+        done = self.setup_run(target)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("activate a virtual environment", done.stderr)
         self.assertIn("setup skipped", done.stderr)
@@ -620,7 +628,7 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
         target = self.requirements_src_project("reqsystem")
         self.base_python(self.box.base / "base-bin")
         self.box.env["PYTHON_TOOL_DRY"] = "1"
-        done = self.box.ravdo(target, "setup")
+        done = self.setup_run(target)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(done.stdout.strip(), f"python3 {PIP_INSTALL}")
         self.assertIn("activate a virtual environment", done.stderr)
@@ -710,7 +718,7 @@ class RustGoSetupTest(SetupCase):
         member = self.cargo_member()
         lock = member.parent / "Cargo.lock"
         lock.write_text("# synthetic stale lockfile\n")
-        done = self.box.ravdo(member, "setup", "--quiet")
+        done = self.setup_run(member, "--quiet")
         self.assertEqual(lock.read_text(), "# synthetic stale lockfile\n")
         self.assertEqual(done.returncode, 101, done.stdout + done.stderr)
         self.assertEqual(done.stdout.strip(), "stub-cargo fetch --locked --quiet")
@@ -727,7 +735,7 @@ class RustGoSetupTest(SetupCase):
             '#!/bin/sh\n[ "$1" != locate-project ] || { echo no manifest >&2; exit 101; }\n'
             'echo "stub-cargo $*"\n'
         )
-        done = self.box.ravdo(target, "setup", "--manifest-path", "sub/Cargo.toml")
+        done = self.setup_run(target, "--manifest-path", "sub/Cargo.toml")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(done.stdout.strip(), "stub-cargo fetch --manifest-path sub/Cargo.toml")
         self.assertNotIn("no manifest", done.stderr)

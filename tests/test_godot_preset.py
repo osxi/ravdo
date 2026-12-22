@@ -17,6 +17,18 @@ FAKE = '#!/bin/sh\necho "$(basename "$0") $*" >> "$FAKE_LOG"\n'
 CATEGORIES = {"GP", "UX", "AR", "AU", "CT", "AC", "DS", "EN", "HU"}
 
 
+def vendor_gdunit4(project):
+    """A stand-in for the addon, in the project before init, as a real one would be."""
+    vendored = project / "addons" / "gdUnit4"
+    vendored.mkdir(parents=True)
+    # What a real GdUnit4 carries: an author address and a path in a comment (RV-294).
+    (vendored / "vendored.gd").write_text(
+        "extends Node\n# maintainer: dev" + "@vendor.test\n# see /home/" + "builder/src/x.gd\n"
+    )
+    (vendored / "bin").mkdir()
+    (vendored / "bin" / "GdUnitCmdTool.gd").write_text("extends SceneTree\n")
+
+
 class GodotPresetTest(InstallTestCase):
     def setUp(self):
         super().setUp()
@@ -29,16 +41,14 @@ class GodotPresetTest(InstallTestCase):
         self.box.env["PATH"] = f"{bin_dir}:{self.box.env['PATH']}"
         self.box.env["FAKE_LOG"] = str(self.log)
         self.target = self.box.base / "godot"
-        shutil.copytree(support.REPO / "tests" / "fixtures" / "presets" / "godot", self.target)
-        vendored = self.target / "addons" / "gdUnit4"
-        vendored.mkdir(parents=True)
-        # What a real GdUnit4 carries: an author address and a path in a comment (RV-294).
-        (vendored / "vendored.gd").write_text(
-            "extends Node\n# maintainer: dev" + "@vendor.test\n# see /home/" + "builder/src/x.gd\n"
+        self.done = self.install_copy(  # one install for the module (RV-350)
+            self.target,
+            "--yes",
+            "--allow-dirty",
+            fixture="godot",
+            built_as="godot",
+            prepare=vendor_gdunit4,
         )
-        (vendored / "bin").mkdir()
-        (vendored / "bin" / "GdUnitCmdTool.gd").write_text("extends SceneTree\n")
-        self.done = self.install_ok(self.target, "--yes", "--allow-dirty")
         self.data = tomllib.loads((self.target / "ravdo.toml").read_text())
 
     def calls(self):
@@ -122,7 +132,7 @@ class GodotPresetTest(InstallTestCase):
         other.write_text(FAKE)
         other.chmod(stat.S_IRWXU)
         self.box.env["GODOT"] = "godot4"
-        done = self.box.ravdo(self.target, "smoke")
+        done = self.run_configured(self.target, "smoke")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue(any(c.startswith("godot4 ") for c in self.calls()), self.calls())
 
@@ -135,7 +145,7 @@ class GodotPresetTest(InstallTestCase):
     def test_gdunit_warnings_exit_101_passes_and_says_so(self):
         warning = self.box.base / "fakebin" / "godot"
         warning.write_text('#!/bin/sh\ncase "$*" in *GdUnitCmdTool*) exit 101 ;; esac\n')
-        done = self.box.ravdo(self.target, "test")
+        done = self.run_configured(self.target, "test")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("exit 101", done.stderr)
 
@@ -147,7 +157,7 @@ class GodotPresetTest(InstallTestCase):
             'echo "SCRIPT ERROR: Parse Error: Expected closing \\")\\"."\n'
             'echo "          at: GDScript::reload (res://main.gd:3)"\n'
         )
-        done = self.box.ravdo(self.target, "smoke")
+        done = self.run_configured(self.target, "smoke")
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("SCRIPT ERROR", done.stdout + done.stderr)
         self.assertIn("script error", done.stderr)
@@ -156,7 +166,7 @@ class GodotPresetTest(InstallTestCase):
         """Run smoke with a godot that prints these lines and exits 0."""
         echoes = "".join(f'echo "{line}"\n' for line in lines)
         self.fake("godot", '#!/bin/sh\ncase "$*" in *--import*) exit 0 ;; esac\n' + echoes)
-        return self.box.ravdo(self.target, "smoke")
+        return self.run_configured(self.target, "smoke")
 
     def test_smoke_fails_when_a_scene_or_script_fails_to_load(self):
         # Godot 4.7.2 exits 0 and prints no SCRIPT ERROR for these (RV-314).
@@ -180,14 +190,14 @@ class GodotPresetTest(InstallTestCase):
     def test_smoke_keeps_a_failing_godot_exit_code(self):
         failing = self.box.base / "fakebin" / "godot"
         failing.write_text('#!/bin/sh\ncase "$*" in *--import*) exit 0 ;; esac\nexit 7\n')
-        done = self.box.ravdo(self.target, "smoke")
+        done = self.run_configured(self.target, "smoke")
         self.assertEqual(done.returncode, 7, done.stdout + done.stderr)
 
     def test_every_godot_command_imports_first_even_with_a_cache(self):
         (self.target / ".godot").mkdir()  # stale: a class_name script added since is not in it
         for command in ("test", "smoke", "shot", "run"):
             self.log.unlink(missing_ok=True)
-            done = self.box.ravdo(self.target, command)
+            done = self.run_configured(self.target, command)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             calls = self.calls()
             self.assertEqual(len(calls), 2, (command, calls))
@@ -195,7 +205,7 @@ class GodotPresetTest(InstallTestCase):
             self.assertNotIn("--import", calls[1], command)
 
     def test_import_skips_the_reports_folder(self):
-        done = self.box.ravdo(self.target, "test")
+        done = self.run_configured(self.target, "test")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue((self.target / "reports" / ".gdignore").is_file())
 

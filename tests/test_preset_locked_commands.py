@@ -4,7 +4,8 @@ import shutil
 import subprocess
 import unittest
 
-from test_preset_setup import MEMBER_CARGO, SetupCase
+import support
+from test_preset_setup import MEMBER_CARGO, PIP_INSTALL, SetupCase, pyproject
 
 STALE = b"# synthetic stale lockfile\n"
 # Stands in for cargo with a stale Cargo.lock: --locked fails, anything else rewrites it.
@@ -14,9 +15,59 @@ case " $* " in *" --locked "*) exit 101 ;; esac
 echo rewritten >Cargo.lock
 """
 CLIPPY = "--all-targets -- -D warnings"
+# Stands in for uv in a workspace whose root is one folder up: it names that root and prints
+# every other call.
+MEMBER_UV = """#!/bin/sh
+[ "$*" != "workspace dir" ] || { dirname "$PWD"; exit 0; }
+echo "stub-uv $*"
+"""
+# What each Python preset command asks `uv run --locked` for, with a ruff config and PYTHON_CLI.
+UV_CALLS = (
+    ("test", "python -m unittest discover"),
+    ("lint", "ruff check"),
+    ("format", "ruff format"),
+    ("run", "mycli"),
+    ("shot", "mycli"),
+)
+
+
+class PythonStubLockedCommandsTest(SetupCase):
+    """The commands ask uv for --locked; the real-uv tests below (full only) show what it does."""
+
+    def test_each_command_runs_through_uv_locked_and_keeps_its_status(self):
+        files = {"uv.lock": "", "ruff.toml": ""}
+        target = self.project("stub-uv", "--preset", "python", files=files)
+        self.stub("uv", code=1)  # as a stale lockfile does
+        self.box.env["PYTHON_CLI"] = "mycli"
+        for command, call in UV_CALLS:
+            with self.subTest(command):
+                done = self.run_configured(target, command)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn(f"stub-uv run --locked {call}\n", done.stdout)
+
+    def test_a_member_uses_the_root_lockfile_and_a_folder_without_a_manifest_does_not(self):
+        member = self.project("ws/demo", "--preset", "python")
+        plain = self.project("ws/plain", "--preset", "python")
+        (member.parent / "uv.lock").write_text("")
+        (member / "pyproject.toml").write_text(pyproject("demo"))
+        (member / "ruff.toml").write_text("")
+        self.stub("uv")
+        (self.box.base / "stub-bin" / "uv").write_text(MEMBER_UV)
+        self.box.env["PYTHON_CLI"] = "mycli"
+        for command, call in UV_CALLS:
+            with self.subTest(command):
+                done = self.run_configured(member, command)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(f"stub-uv run --locked {call}\n", done.stdout)
+        self.assertEqual(self.setup_output(member), "stub-uv sync --locked")
+        # Without a pyproject.toml uv would answer for the workspace above, so it is not asked.
+        (plain / "requirements-dev.txt").write_text("# no requirements\n")
+        self.box.env["PYTHON_TOOL_DRY"] = "1"
+        self.assertEqual(self.setup_output(plain), f"python3 {PIP_INSTALL}")
 
 
 class PythonLockedCommandsTest(SetupCase):
+    @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_commands_run_with_a_matching_lockfile(self):
         target, lock = self.uv_project("fresh-lock")
@@ -34,6 +85,7 @@ class PythonLockedCommandsTest(SetupCase):
                 self.assertIn(word, done.stdout + done.stderr)
                 self.assertEqual((target / "uv.lock").read_bytes(), lock)
 
+    @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_commands_fail_on_a_stale_lockfile_and_leave_it_unchanged(self):
         target, lock = self.uv_project("stale-lock")
@@ -48,6 +100,7 @@ class PythonLockedCommandsTest(SetupCase):
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn("`--locked`", done.stdout + done.stderr)  # shot prints both on stdout
 
+    @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_member_commands_fail_on_a_stale_root_lockfile_and_leave_it_unchanged(self):
         member, root, lock = self.uv_workspace()
@@ -71,7 +124,7 @@ class RustLockedCommandsTest(SetupCase):
         for command, call in (("test", "test --locked"), ("lint", f"clippy --locked {CLIPPY}")):
             with self.subTest(command):
                 (target / "Cargo.lock").write_bytes(STALE)
-                done = self.box.ravdo(target, command)
+                done = self.run_configured(target, command)
                 self.assertEqual((target / "Cargo.lock").read_bytes(), STALE)
                 self.assertEqual(done.returncode, 101, done.stdout + done.stderr)
                 self.assertIn(f"stub-cargo {call}\n", done.stdout)
@@ -81,7 +134,7 @@ class RustLockedCommandsTest(SetupCase):
         self.stub("cargo")
         for command, call in (("test", "test"), ("lint", f"clippy {CLIPPY}")):
             with self.subTest(command):
-                done = self.box.ravdo(target, command)
+                done = self.run_configured(target, command)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn(f"stub-cargo {call}\n", done.stdout)
 
@@ -93,7 +146,7 @@ class RustLockedCommandsTest(SetupCase):
         for command, call in (("test", "test --locked"), ("lint", f"clippy --locked {CLIPPY}")):
             with self.subTest(command):
                 lock.write_bytes(STALE)
-                done = self.box.ravdo(member, command)
+                done = self.run_configured(member, command)
                 self.assertEqual(lock.read_bytes(), STALE)
                 self.assertEqual(done.returncode, 101, done.stdout + done.stderr)
                 self.assertIn(f"stub-cargo {call}\n", done.stdout)
@@ -119,6 +172,7 @@ class RustLockedCommandsTest(SetupCase):
                 self.assertIn(f"stub-cargo {call}\n", done.stdout)
 
 
+@support.slow
 @unittest.skipUnless(shutil.which("cargo"), "cargo is not available")
 class RustRealCargoTest(SetupCase):
     """RV-220, RV-209: setup and the commands against real Cargo (offline), not a stub."""

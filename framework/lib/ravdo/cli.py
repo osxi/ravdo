@@ -30,7 +30,7 @@ USAGE = """usage: ravdo <command> [args]
   records sync [--check] | check | new <adr|cdr|cir> <title>
   records template spike  print the spike task template with the project prefix
   records conformance [name|path]   run the records store conformance suite ([records] store)
-  check [--full] [--timeout S] [--jobs N]
+  check [--full] [--timeout S] [--jobs N] [--no-time-budgets]
   changelog accept <version> [--file <path>]
                           record a reviewed correction of a released changelog section
                           (writes .ravdo-changelog.json; commit it)

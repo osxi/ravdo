@@ -7,6 +7,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: Python `setup` now installs `requirements-dev.txt` in a virtual environment without
   pip (such as one from `uv venv`) with `uv pip install`, and makes a src-layout project's `src/`
   importable after installing that file. No ravdo.toml key changed.
+- Check: optional `[check.time_budget]` (off by default) caps each fast-tier test. `fast` is the
+  limit in seconds: one overrun warns, the same test over it on the next fast run fails, and `hard`
+  fails at once. `exceptions` names a TOML file of full-only tests, each with a one-line reason; an
+  unknown test or a missing reason fails. `check --no-time-budgets` skips the limits. The `test`
+  command must write the test times and honor the skip list (`checks.md`, "Per-test time
+  budgets"); no preset does yet. New ravdo.toml key: `check.time_budget`.
 - Presets: the Godot preset's `godot-tool setup` now says to credit GdUnit4, and the preset docs
   name the author, license and source of GdUnit4 and gdtoolkit. No ravdo.toml key changed.
 - Telemetry: `telemetry harvest` now imports the check and test timings recorded in the main

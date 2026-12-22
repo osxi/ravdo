@@ -24,6 +24,7 @@ from . import (
     records,
     spelling,
     telemetry,
+    time_budgets,
 )
 from .config import Config
 
@@ -87,7 +88,8 @@ def main(cfg: Config, args: list[str]) -> int:
     if args[:1] == ["conformance"]:
         return check_conformance.main(cfg, args[1:])
     full, timeout, jobs = parse_args(args)
-    return run(cfg, full=full, timeout=timeout, jobs=jobs)
+    limits = "--no-time-budgets" not in args
+    return run(cfg, full=full, timeout=timeout, jobs=jobs, limits=limits)
 
 
 def record_result(cfg: Config, failed: list[str], full: bool) -> None:
@@ -166,21 +168,32 @@ def execute(
 
 
 def run(
-    cfg: Config, full: bool = False, timeout: int | None = None, jobs: int | None = None
+    cfg: Config,
+    full: bool = False,
+    timeout: int | None = None,
+    jobs: int | None = None,
+    limits: bool = True,
 ) -> int:
     start = time.monotonic()
-    for name, fn in quick_steps(cfg):
+    names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
+    budgeted = cfg.get("check", "time_budget", default={}) != {}
+    steps = quick_steps(cfg)
+    if budgeted:
+        has_test = "test" in names and bool(command_for(cfg, "test", full))
+        steps.append(("time budget", lambda: time_budgets.precheck(cfg, has_test)))
+    for name, fn in steps:
         print(f"== {name}", flush=True)
         if fn() != 0:
             print(f"FAILED: {name}")
             record_result(cfg, [name], full)
             return 1
-    names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
     specs = []
     skipped = []
     for name in dict.fromkeys(names):
         cmd = command_for(cfg, name, full)
         if cmd:
+            if name == "test":
+                cmd = time_budgets.wrap(cfg, cmd, full, report=True)
             log = CHECK_LOGS / (re.sub(r"\W+", "-", name).strip("-") + ".log")
             specs.append({"name": name, "cmd": cmd, "log": str(log)})
         else:
@@ -198,6 +211,10 @@ def run(
     failed = [r["name"] for r in results if r["rc"] != 0]
     for r in results:
         telemetry.record_timing(cfg, r["name"], r["secs"], r["rc"] == 0, full)
+    if budgeted and "test" not in failed:  # a failed run's report may be partial
+        print("== time budget", flush=True)
+        if time_budgets.judge(cfg, full, limits) != 0:
+            failed.append("time budget")
     for name in failed:
         print(f"FAILED: {name}")
     record_result(cfg, failed, full)
@@ -229,6 +246,12 @@ def passthrough(
     if not cmd:
         print(f"ravdo: no '{name}' command in ravdo.toml [commands]", file=sys.stderr)
         return 2
+    if name == "test":
+        try:
+            cmd = time_budgets.wrap(cfg, cmd, full, report=False)
+        except time_budgets.BudgetError as err:
+            print(f"ravdo: {err}", file=sys.stderr)
+            return 2
     tail = " " + shlex.join(extra) if extra else ""
     env = {**os.environ, "RAVDO_JOBS": str(jobs)} if jobs else None
     return telemetry.timed(

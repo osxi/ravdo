@@ -170,6 +170,49 @@ need not name the file for this command. The failing job prints the command with
 rules above apply to this file too. Its entries sit under its own path in the record, so they
 accept nothing in another file.
 
+## Per-test time budgets
+
+Off unless `[check.time_budget]` is set:
+
+```toml
+[check.time_budget]
+fast = 2                           # seconds a test may take in the fast tier
+hard = 10                          # optional: over this fails at once
+exceptions = "tests/full-only.toml"  # optional: full-only tests
+```
+
+The exceptions file maps a test id to a one-line reason, with the id in quotes:
+
+```toml
+"tests.test_server.BootTest.test_cold_start" = "boots a real server"
+```
+
+A test over `fast` warns; if the previous recorded fast run had the same test over `fast` too, the
+check fails (`FAILED: time budget`). Over `hard` fails on the first run. A listed test is skipped in
+the fast tier and runs under `--full`, where no limit applies. Every `check` fails on an entry with
+no one-line reason or one that names a test the run did not report.
+
+`check --no-time-budgets` skips the two limits, for slower hosted machines, and leaves the record
+alone. Listed tests stay skipped and the exceptions are still validated.
+
+### What the test command must do
+
+ravdo runs no test itself, so the command behind `[commands] test` (and `test_full`) does its part:
+
+- When `RAVDO_TEST_TIMES` is set, append one JSON line to that file for every test it discovers:
+  `{"test": "<id>", "secs": 0.12}`, with `"secs": null` for a test it did not run. Skipped tests
+  must be listed too, or an exception naming one counts as unknown.
+- When `RAVDO_SKIP_TESTS` is set, it names a file with one test id per line: do not run those.
+- Remove both variables from the environment of the tests it starts, so a test that runs ravdo or a
+  nested test run does not write into the outer report.
+
+`check` sets both on its `test` job (the second only on fast runs) through the command string, so
+any check runner passes them on. `ravdo test` sets only the skip list. A command that writes no
+times fails the check. Times are judged only when the `test` job passes.
+
+The times of the last fast run are kept in `reports/check/test-times.json` (ignored by git), so a
+fresh worktree starts with warnings only.
+
 ## Agent-facing document budgets
 
 `check` always runs `docs-budget` before project jobs. Run `.ravdo/ravdo docs-budget`
@@ -202,6 +245,10 @@ short and moving coordinator instructions into their marked playbooks.
 
 ## Known limitations
 
+- Time budgets cover only the job named `test`; other jobs are not timed per test.
+- A test skipped, or not run, in one fast run drops from the record, so its next overrun only warns.
+- A failed budget still records its times, so rerunning a check that warned fails if the test is
+  still slow. Two runs in a row on a busy machine can fail a test that is fast enough elsewhere.
 - After the markers that hid a heading are removed, an older tagged version whose tag file still hides
   its heading is not compared, and `check` does not say so.
 - A changelog moved since its release tag is not compared for sections no tag holds at the new path.

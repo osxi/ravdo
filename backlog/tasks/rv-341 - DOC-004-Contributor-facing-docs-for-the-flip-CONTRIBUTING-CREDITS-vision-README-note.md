@@ -3,10 +3,11 @@ id: RV-341
 title: >-
   [DOC-004] Contributor-facing docs for the flip: CONTRIBUTING, CREDITS, vision,
   README note
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv341'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 17:30'
 labels:
   - P2
   - size-S
@@ -49,4 +50,6 @@ README itself is RV-321 and runs after the pruning; this story covers the rest.
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W3, sonnet medium, after RV-302 and RV-336.
+
+Launched rv341: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

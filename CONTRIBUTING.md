@@ -79,8 +79,9 @@ Consequential choices become ADRs or CDRs (`.ravdo/ravdo records new adr "Title"
 
 ## Documentation
 
-The README quickstart is tested: `tests/test_readme.py` runs every `.ravdo/ravdo` command in its
-`sh` blocks past the dispatch table. When you add or rename a command, update the README too.
+The README stays short; detail goes in `docs/guide.md`. Both are tested: `tests/test_readme.py` runs
+every `.ravdo/ravdo` command in them past the dispatch table, and checks their relative links and
+the README's sections and length. When you add or rename a command, update both.
 
 ## Checks and CI
 

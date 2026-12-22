@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 548" width="640" height="548" role="img" aria-labelledby="t">
+<title id="t">ravdo ready and ravdo check in a synthetic demo project</title>
+<rect width="640" height="548" rx="10" fill="#0d1117"/>
+<circle cx="24" cy="22" r="6" fill="#ff5f56"/><circle cx="44" cy="22" r="6" fill="#ffbd2e"/><circle cx="64" cy="22" r="6" fill="#27c93f"/>
+<text x="320.0" y="27" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13" fill="#8b949e">acorn (demo project)</text>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14">
+<text x="20.0" y="58" fill="#e6edf3" textLength="168.0" xml:space="preserve">$ .ravdo/ravdo ready</text>
+<text x="36.8" y="78" fill="#b1bac4" textLength="537.6" xml:space="preserve">AC-2  high   core           [CORE-001] Save notes to a JSON file</text>
+<text x="36.8" y="98" fill="#b1bac4" textLength="562.8" xml:space="preserve">AC-3  high   cli            [CLI-001] Add the list and add commands</text>
+<text x="36.8" y="118" fill="#b1bac4" textLength="436.8" xml:space="preserve">AC-4  medium core           [EN-002] Run check in CI</text>
+<text x="20.0" y="138" fill="#b1bac4" textLength="268.8" xml:space="preserve">3 ready, 0 in progress, 1/4 done</text>
+<text x="20.0" y="178" fill="#e6edf3" textLength="243.6" xml:space="preserve">$ .ravdo/ravdo check --jobs 4</text>
+<text x="20.0" y="198" fill="#79c0ff" textLength="126.0" xml:space="preserve">== privacy scan</text>
+<text x="20.0" y="218" fill="#b1bac4" textLength="159.6" xml:space="preserve">privacy scan: clean</text>
+<text x="20.0" y="238" fill="#79c0ff" textLength="84.0" xml:space="preserve">== records</text>
+<text x="20.0" y="258" fill="#b1bac4" textLength="117.6" xml:space="preserve">records: clean</text>
+<text x="20.0" y="278" fill="#79c0ff" textLength="67.2" xml:space="preserve">== board</text>
+<text x="36.8" y="298" fill="#b1bac4" textLength="537.6" xml:space="preserve">AC-2  high   core           [CORE-001] Save notes to a JSON file</text>
+<text x="36.8" y="318" fill="#b1bac4" textLength="562.8" xml:space="preserve">AC-3  high   cli            [CLI-001] Add the list and add commands</text>
+<text x="36.8" y="338" fill="#b1bac4" textLength="436.8" xml:space="preserve">AC-4  medium core           [EN-002] Run check in CI</text>
+<text x="20.0" y="358" fill="#b1bac4" textLength="268.8" xml:space="preserve">3 ready, 0 in progress, 1/4 done</text>
+<text x="20.0" y="378" fill="#79c0ff" textLength="117.6" xml:space="preserve">== docs budget</text>
+<text x="20.0" y="398" fill="#b1bac4" textLength="151.2" xml:space="preserve">docs budget: clean</text>
+<text x="20.0" y="418" fill="#79c0ff" textLength="100.8" xml:space="preserve">== changelog</text>
+<text x="20.0" y="438" fill="#b1bac4" textLength="487.2" xml:space="preserve">changelog check: no file at CHANGELOG.md; nothing to check</text>
+<text x="20.0" y="458" fill="#79c0ff" textLength="453.6" xml:space="preserve">== 2 job(s), at most 4 at once (logs in reports/check)</text>
+<text x="20.0" y="478" fill="#7ee787" textLength="142.8" xml:space="preserve">ok      lint (0s)</text>
+<text x="20.0" y="498" fill="#7ee787" textLength="142.8" xml:space="preserve">ok      test (0s)</text>
+<text x="20.0" y="518" fill="#7ee787" textLength="193.2" xml:space="preserve">All checks passed. (1s)</text>
+</g>
+</svg>

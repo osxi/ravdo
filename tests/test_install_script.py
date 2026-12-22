@@ -61,9 +61,9 @@ class InstallScriptTest(unittest.TestCase):
         self.assertTrue(SCRIPT.stat().st_mode & stat.S_IXUSR, "install.sh must be executable")
         self.assertEqual(SCRIPT.read_text(encoding="utf-8").splitlines()[0], "#!/bin/sh")
 
-    def test_the_readme_points_at_it(self):
-        readme = (support.REPO / "README.md").read_text(encoding="utf-8")
-        self.assertIn("ravdo/install.sh", readme)
+    def test_the_guide_points_at_it(self):
+        guide = (support.REPO / "docs/guide.md").read_text(encoding="utf-8")
+        self.assertIn("ravdo/install.sh", guide)
 
     def test_an_old_python_is_refused_naming_the_version(self):
         self.old_python()

@@ -8,44 +8,112 @@ import support  # noqa: F401
 from ravdo import dispatch, presets  # noqa: E402
 
 README = (support.REPO / "README.md").read_text(encoding="utf-8")
+GUIDE_PATH = support.REPO / "docs/guide.md"
+GUIDE = GUIDE_PATH.read_text(encoding="utf-8") if GUIDE_PATH.is_file() else ""
+README_WORDS = 1200  # the entry-doc budget; docs-budget itself measures only the agent entry files
+SECTIONS = [
+    "Why",
+    "What you get",
+    "Quickstart",
+    "Your first wave",
+    "Learn more",
+    "Status and license",
+]
 ENTRY = re.compile(r"(?:^|\s)(?:\.ravdo/ravdo|ravdo/framework/ravdo|framework/ravdo)\s+(\S+)")
 
 
-def sh_commands() -> list[str]:
-    blocks = re.findall(r"```sh\n(.*?)```", README, re.S)
+def sh_commands(text: str) -> list[str]:
+    blocks = re.findall(r"```sh\n(.*?)```", text, re.S)
     return [line.strip() for block in blocks for line in block.splitlines() if line.strip()]
 
 
-def inline_commands() -> list[str]:
-    spans = re.findall(r"`([^`\n]+)`", README)
+def inline_commands(text: str) -> list[str]:
+    spans = re.findall(r"`([^`\n]+)`", text)
     return [s for s in spans if ENTRY.search(s)]
+
+
+def prose(text: str) -> str:
+    return re.sub(r"^```.*?^```$", "", text, flags=re.S | re.M)
+
+
+def anchors(text: str) -> set[str]:
+    """GitHub's heading slugs (no repeated headings in these files)."""
+    heads = re.findall(r"^#+ (.+)$", prose(text), re.M)
+    return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in heads}
+
+
+def broken_links(path) -> list[str]:
+    text = prose(path.read_text(encoding="utf-8"))
+    broken = []
+    for link in re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(r'(?:src|href)="([^"]+)"', text):
+        if re.match(r"[a-z]+:", link):
+            continue
+        rel, _, anchor = link.partition("#")
+        target = path.parent / rel if rel else path
+        if not target.exists():
+            broken.append(link)
+        elif anchor and anchor not in anchors(target.read_text(encoding="utf-8")):
+            broken.append(link)
+    return broken
 
 
 class ReadmeCommandsTest(unittest.TestCase):
     def test_every_command_is_a_real_builtin(self):
-        found = [m.group(1) for c in sh_commands() + inline_commands() if (m := ENTRY.search(c))]
-        self.assertGreaterEqual(len(found), 8)
-        for name in found:
-            self.assertIn(name, dispatch.BUILTINS, f"README uses unknown command {name!r}")
+        for label, text, least in (("README", README, 3), ("docs/guide.md", GUIDE, 12)):
+            with self.subTest(label):
+                found = [
+                    m.group(1)
+                    for c in sh_commands(text) + inline_commands(text)
+                    if (m := ENTRY.search(c))
+                ]
+                self.assertGreaterEqual(len(found), least)
+                for name in found:
+                    self.assertIn(name, dispatch.BUILTINS, f"{label} uses unknown command {name!r}")
 
     def test_quickstart_order_and_entry_points(self):
-        cmds = sh_commands()
-        joined = "\n".join(cmds)
+        joined = "\n".join(sh_commands(README))
+        self.assertLess(joined.index("ravdo init"), joined.index("ravdo doctor"))
+        quickstart = README.split("## Quickstart", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("run the kickoff", quickstart)
+        self.assertIn("not on your `PATH`", quickstart)
+        self.assertIn("ravdo/framework/ravdo init", quickstart)
+
+    def test_guide_kickoff_order(self):
+        joined = "\n".join(sh_commands(GUIDE))
         self.assertLess(joined.index("ravdo init"), joined.index("ravdo doctor"))
         self.assertLess(joined.index("ravdo doctor"), joined.index("ravdo ready"))
-        self.assertLess(README.index("## Install"), README.index("## Kickoff"))
-        self.assertIn("run the kickoff", README)
-        self.assertIn("not on your `PATH`", README)
-        self.assertIn(".ravdo/ravdo", README)
-        self.assertIn("framework/ravdo", README)
 
-    def test_readme_names_every_bundled_preset(self):
-        match = re.search(r"The detected stack picks a preset.*?fills in", README, re.S)
-        self.assertIsNotNone(match, "README no longer describes how the stack picks a preset")
+    def test_guide_names_every_bundled_preset(self):
+        match = re.search(r"The detected stack picks a preset.*?fills in", GUIDE, re.S)
+        self.assertIsNotNone(match, "the guide no longer describes how the stack picks a preset")
         sentence = match.group(0).lower()
         self.assertTrue(presets.names(), "no bundled presets found")
         for name in presets.names():
-            self.assertIn(name, sentence, f"README preset sentence omits bundled preset {name!r}")
+            self.assertIn(name, sentence, f"guide preset sentence omits bundled preset {name!r}")
+
+    def test_readme_sections_in_order(self):
+        self.assertEqual(re.findall(r"^## (.+)$", prose(README), re.M), SECTIONS)
+
+    def test_readme_opens_with_badges_and_shows_the_flow(self):
+        opening = README.split("\n## ", 1)[0]
+        for badge in ("actions/workflows/ci.yml/badge.svg", "/license/", "/v/tag/"):
+            self.assertIn(badge, opening)
+        self.assertTrue((support.REPO / ".github/workflows/ci.yml").is_file())
+        self.assertIn("```mermaid\n", README)
+
+    def test_readme_stays_short(self):
+        self.assertLessEqual(len(README.split()), README_WORDS)
+
+    def test_links_and_anchors_resolve(self):
+        for path in (support.REPO / "README.md", GUIDE_PATH):
+            with self.subTest(path.name):
+                self.assertEqual(broken_links(path), [])
+
+    def test_the_demo_image_holds_nothing_private(self):
+        # The privacy scan skips .svg files, so this looks inside the one the README shows.
+        body = (support.REPO / "docs/assets/demo.svg").read_text(encoding="utf-8")
+        for private in ("/home/", "/Users/", "/tmp/", "@"):
+            self.assertNotIn(private, body)
 
     def test_contributing_explains_self_hosting(self):
         body = (support.REPO / "CONTRIBUTING.md").read_text(encoding="utf-8")

@@ -3,10 +3,11 @@ id: RV-321
 title: >-
   [DOC-003] README that grabs attention, says what ravdo is and does, and gets a
   developer started fast
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv321'
 created_date: '2026-12-21 16:33'
-updated_date: '2026-12-21 19:50'
+updated_date: '2026-12-22 17:07'
 labels:
   - P2
   - size-M
@@ -52,4 +53,6 @@ The README is 1,755 words and opens with install mechanics. Rewrite it for devel
 Filed 2026-12-21 from the human's answers (AskUserQuestion): audience = devs already using agents; short README, detail moved to docs; all four visuals; schedule after batch 12, worker drafts (opus medium proposed), lands with the review-debt label so the human judges tone and the hook.
 
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W2, opus medium, after RV-336; lands with review-debt. The worker may use the network only to install vhs (MIT) into ~/.local/bin for the GIF; credit it. Style: short paragraphs, succinct, human-friendly.
+
+Launched rv321: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

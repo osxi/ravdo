@@ -130,7 +130,8 @@ weigh waits for the next up-front confirmation.
   [Outside diffs](#outside-diffs); untracked files are not in `git diff`), then commit in the
   worktree yourself (`git -C <worktree> add <files>`, `git -C <worktree> commit -m ...`), run the
   check outside the worker, and only then `worker finish`, which refuses before merging while
-  the changes are uncommitted.
+  the changes are uncommitted. Delete an untracked `.aws` (the sandbox's placeholder) instead
+  of committing it.
 - Codex does not read the other tool-specific agent file. Restate the essentials in the first
   message, including that `git status` and `git diff` are allowed and that it does not commit.
 - A command with an environment-variable prefix may miss the rules file and ask for approval;

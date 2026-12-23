@@ -571,6 +571,8 @@ class FinishTest(unittest.TestCase):
         read, commit = err.find("diff HEAD"), err.find(" commit`")
         self.assertTrue(0 <= read < commit, err)
         self.assertIn("status --short -uall", err)
+        self.assertIn(".aws", err)
+        self.assertIn(".ravdo/docs/process/delegation.md", err)
         self.assertEqual(git(self.root, "rev-parse", "HEAD"), head)
         self.assertEqual((self.cli, self.herdr_calls()), ([], []))
         git(self.wt, "add", "-A")

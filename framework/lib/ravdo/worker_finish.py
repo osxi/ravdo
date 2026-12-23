@@ -409,8 +409,9 @@ def codex_uncommitted(wt: Path) -> str:
     return (
         "the Codex worker left its changes uncommitted. First read the diff before anything runs "
         f"it: `{git} status --short -uall`, `{git} diff HEAD` and every untracked file "
-        "(docs/process/delegation.md, Outside diffs). Then commit: "
-        f"`{git} add <the files you read>`, `{git} commit`, and rerun finish"
+        "(.ravdo/docs/process/delegation.md, Outside diffs). Then commit: "
+        f"`{git} add <the files you read>`, `{git} commit`, and rerun finish. Delete an untracked "
+        "`.aws` (the Codex sandbox's placeholder) rather than committing it"
     )
 
 

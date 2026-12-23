@@ -48,6 +48,9 @@ when to write one: `docs/process/records.md`.
 - [CDR-0028: Shipped Claude settings hold git commit clusters by their first two flag letters](cdr/0028-shipped-claude-settings-hold-git-commit-clusters-by-their-first-two-flag-letters.md) (superseded)
 - [CDR-0029: Python setup makes src importable with a .pth file in the active virtual environment](cdr/0029-python-setup-makes-src-importable-with-a-pth-file-in-the-active-virtual-environment.md) (accepted)
 - [CDR-0030: Test commands report per-test times and honor a skip list through two environment variables](cdr/0030-test-commands-report-per-test-times-and-honor-a-skip-list-through-two-environment-variables.md) (accepted)
+- [CDR-0031: Concurrent checks split the CPUs with kernel locks and never wait](cdr/0031-concurrent-checks-split-the-cpus-with-kernel-locks-and-never-wait.md) (proposed; waiting on the human)
+- [CDR-0032: Suite time limits fail only an uncontended run](cdr/0032-suite-time-limits-fail-only-an-uncontended-run.md) (proposed; waiting on the human)
+- [CDR-0033: check runs format_check and lint in a first runner call](cdr/0033-check-runs-format-check-and-lint-in-a-first-runner-call.md) (proposed; waiting on the human)
 
 
 ## Change implementation records
@@ -300,3 +303,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0246: RV-341: contributor docs for the public flip](cir/0246-rv-341-contributor-docs-for-the-public-flip.md)
 - [CIR-0247: RV-179: board conformance carries the project's .tool-versions into its scratch project](cir/0247-rv-179-board-conformance-carries-the-project-s-tool-versions-into-its-scratch-project.md)
 - [CIR-0248: RV-350: the fast suite copies installs and leaves end-to-end tests to the full run](cir/0248-rv-350-the-fast-suite-copies-installs-and-leaves-end-to-end-tests-to-the-full-run.md)
+- [CIR-0249: RV-338: check fails fast, shares CPUs and caps the suite time](cir/0249-rv-338-check-fails-fast-shares-cpus-and-caps-the-suite-time.md)

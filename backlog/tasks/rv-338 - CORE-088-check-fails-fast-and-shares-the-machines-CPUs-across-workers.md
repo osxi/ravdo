@@ -1,15 +1,16 @@
 ---
 id: RV-338
 title: '[CORE-088] check fails fast and shares the machine''s CPUs across workers'
-status: In Progress
+status: Done
 assignee:
   - '@rv338'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-22 23:18'
+updated_date: '2026-12-23 00:06'
 labels:
   - P2
   - size-M
   - lane-core
+  - review-debt
 milestone: m-10
 dependencies:
   - RV-81
@@ -27,19 +28,19 @@ Today a 0.2s lint failure waits out a 5-minute test run, and 3 workers each runn
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 check runs format and lint first and stops before test when either fails
-- [ ] #2 Concurrent checks share the cores: a machine-wide cap or a per-worker split, documented
-- [ ] #3 Worker check timings are harvested so check time no longer reads 0 (RV-84)
-- [ ] #4 Whole-suite time limits enforced by check, off by default for other projects; ravdo sets 120s fast and 300s full, uncontended (human, 2026-12-22)
+- [x] #1 check runs format and lint first and stops before test when either fails
+- [x] #2 Concurrent checks share the cores: a machine-wide cap or a per-worker split, documented
+- [x] #3 Worker check timings are harvested so check time no longer reads 0 (RV-84)
+- [x] #4 Whole-suite time limits enforced by check, off by default for other projects; ravdo sets 120s fast and 300s full, uncontended (human, 2026-12-22)
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -53,3 +54,9 @@ Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4,
 
 Launched rv338: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0249 (docs/records/cir/0249-rv-338-check-fails-fast-shares-cpus-and-caps-the-suite-time.md). Follow-up: RV-353. Three CDRs proposed.
+<!-- SECTION:FINAL_SUMMARY:END -->

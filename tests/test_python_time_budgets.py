@@ -140,6 +140,24 @@ class PytestBudgetTest(UnittestBudgetTest):
     environment = "test_demo.py::DemoTest::test_environment"
 
     @support.slow
+    def test_a_skipped_subtest_leaves_its_test_timed(self):
+        if not importlib.util.find_spec("_pytest.subtests"):
+            self.skipTest("needs pytest 9 subtests")
+        body = """
+import pytest
+
+
+def test_parent(subtests):
+    with subtests.test("skipped"):
+        pytest.skip("synthetic")
+"""
+        cfg = self.build()
+        (cfg.root / "test_sub.py").write_text(body)
+        rc, out = run(cfg)
+        self.assertEqual(rc, 0, out)
+        self.assertIsNotNone(self.times(cfg)["test_sub.py::test_parent"])
+
+    @support.slow
     def test_deselected_tests_are_reported_and_an_xfail_is_timed(self):
         body = """
 import pytest
@@ -161,6 +179,13 @@ def test_left_out():
         times = self.times(cfg)
         self.assertIsNone(times["test_marks.py::test_left_out"])
         self.assertIsNotNone(times["test_marks.py::test_xfail"])
+
+
+class HelperNameTest(unittest.TestCase):
+    def test_pytest_does_not_collect_the_preset_files(self):
+        # A project's own norecursedirs replaces the default that hides .ravdo/.
+        found = [*PRESET.glob("test*.py"), *PRESET.glob("*_test.py")]
+        self.assertEqual(found, [])
 
 
 class DryRunTest(unittest.TestCase):
@@ -185,12 +210,12 @@ class DryRunTest(unittest.TestCase):
         self.assertTrue(self.command(False, **unset).endswith("-m unittest discover -v"))
         for name in unset:
             out = self.command(False, **{**unset, name: "times"})
-            self.assertTrue(out.endswith("/test_times.py unittest -v"), out)
+            self.assertTrue(out.endswith("/budget_runner.py unittest -v"), out)
 
     def test_a_uv_project_runs_the_helper_through_uv(self):
         out = self.command(True, RAVDO_TEST_TIMES="times")
         self.assertTrue(out.startswith("uv run --locked python "), out)
-        self.assertTrue(out.endswith("/test_times.py unittest -v"), out)
+        self.assertTrue(out.endswith("/budget_runner.py unittest -v"), out)
 
 
 if __name__ == "__main__":

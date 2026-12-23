@@ -15,7 +15,7 @@
 #           for the commands below)
 #   test    pytest when the project configures it, else python -m unittest discover; with
 #           RAVDO_TEST_TIMES or RAVDO_SKIP_TESTS set ([check.time_budget]), the same runner
-#           through test_times.py, which keeps that contract
+#           through budget_runner.py, which keeps that contract
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
 #           or on PATH; otherwise a note on stderr and exit 0
 #   format  ruff format, with the same rule; .ravdo/ is left out
@@ -157,7 +157,7 @@ test)
 	kind=unittest
 	! has_pytest || kind=pytest
 	if [ -n "${RAVDO_TEST_TIMES:-}${RAVDO_SKIP_TESTS:-}" ]; then
-		launch "$py" "${0%/*}/test_times.py" "$kind" "$@"
+		launch "$py" "${0%/*}/budget_runner.py" "$kind" "$@"
 	elif [ "$kind" = pytest ]; then
 		launch "$py" -m pytest "$@"
 	else

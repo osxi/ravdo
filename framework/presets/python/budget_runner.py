@@ -1,6 +1,6 @@
 """The time budget contract for python-tool `test` (.ravdo/docs/process/checks.md).
 
-    python test_times.py pytest|unittest [the runner's args]
+    python budget_runner.py pytest|unittest [the runner's args]
 
 python-tool runs this instead of `-m pytest` or `-m unittest discover` when RAVDO_TEST_TIMES or
 RAVDO_SKIP_TESTS is set. Test ids are pytest node ids, or unittest's dotted `test.id()`.
@@ -51,9 +51,12 @@ def run_pytest(times, args):
         def pytest_runtest_logreport(self, report):
             spent = phases.setdefault(report.nodeid, {})
             spent[report.when] = max(spent.get(report.when, 0), report.duration)
-            # An xfail is reported as skipped too, but it ran.
-            if report.skipped and not hasattr(report, "wasxfail"):
-                skipped.add(report.nodeid)
+            # A skipped subtest is reported under its test's id, before the test's own call
+            # report, so the last one decides. An xfail is reported as skipped too, but it ran.
+            if report.when == "call":
+                skipped.discard(report.nodeid)
+                if report.skipped and not hasattr(report, "wasxfail"):
+                    skipped.add(report.nodeid)
 
     code = pytest.main(args, plugins=[Plugin()])
     for name, spent in phases.items():

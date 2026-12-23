@@ -145,7 +145,7 @@ The preset's `[commands]` call a helper as `sh .ravdo/presets/<name>/<tool> <arg
 file, so it needs no executable bit. The Godot preset is the reference: `framework/presets/godot/godot-tool`
 is called as `sh .ravdo/presets/godot/godot-tool test`. The Python preset's `python-tool` is a smaller
 example: it picks pytest or unittest and uv or the active environment when the command runs. With
-`[check.time_budget]` set, its `test` runs the same runner through `test_times.py` beside it
+`[check.time_budget]` set, its `test` runs the same runner through `budget_runner.py` beside it
 ([checks.md](checks.md), "Per-test time budgets"); it needs nothing beyond the standard library and
 the project's own runner.
 

@@ -18,6 +18,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   A project that names either keeps it. **A custom launcher without `stop`:** `worker finish` and
   `close` now refuse at once when `worker.monitor` is not set, and otherwise remove the worktree
   only when that monitor says the worker is gone.
+- Presets: in a `node` project whose `format` or `format:check` script is just prettier over `.`
+  (such as `prettier --write .`), `.ravdo/ravdo format` and `format_check` now leave out ravdo's
+  files by appending patterns to the script; your `.prettierignore` is not touched. Running the
+  script directly still reads them. No ravdo.toml key changed.
 - Board: the default Backlog.md version is now 2.0.5 (was 1.53.0). **Its first board command upgrades
   your board's files**, even `backlog task list`: commit your work, run
   `.ravdo/ravdo backlog task list`, review the diff and commit it. Finished tasks in

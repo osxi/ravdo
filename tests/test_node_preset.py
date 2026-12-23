@@ -54,7 +54,9 @@ class NodePresetTest(InstallTestCase):
                 text=True,
             )
             self.assertEqual(out.returncode, 0, out.stderr)
-            self.assertEqual(out.stdout.strip(), f"stub-npm run {name}")
+            # The fixture's format script is plain prettier, so ravdo's files are left out (RV-357).
+            excluded = f" -- {PRETTIER_PATHS.removeprefix('. ')}" if name == "format" else ""
+            self.assertEqual(out.stdout.strip(), f"stub-npm run {name}{excluded}")
         # With no format script and no prettier config the helper skips, with a message.
         (target / "package.json").write_text('{"scripts": {"test": "x"}}')
         out = subprocess.run(

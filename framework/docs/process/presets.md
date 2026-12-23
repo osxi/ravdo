@@ -213,8 +213,8 @@ proves the suite catches broken presets.
   `--exclude-pattern` replaces one set in `.rspec`, and `./spec` as an argument still runs
   system specs.
 
-- Python time budgets with pytest-xdist: listed tests are not skipped in the workers, so `check`
-  fails them as run in the fast tier, and a test that `-k` or `-m` deselects is not reported.
+- Python time budgets with pytest-xdist: only workers on this machine are supported; with `--tx`
+  ssh or socket workers, which lack the preset's files, the run fails.
 - Python time budgets: a test's time leaves out `setUpClass` and `setUpModule` under unittest;
   under pytest it includes the fixtures set up for that test, also module or session ones.
 - Python time budgets with unittest: a test that `-k` filters out is not reported, so an exception

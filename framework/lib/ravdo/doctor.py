@@ -2,6 +2,7 @@
 
 import argparse
 import importlib.util
+import os
 import re
 import shutil
 import subprocess
@@ -283,6 +284,7 @@ def npx_problem(npx: str, root: Path) -> str:
             errors="replace",
             stdin=subprocess.DEVNULL,
             timeout=NPX_TIMEOUT,
+            env={**os.environ, "NODE_DISABLE_COMPILE_CACHE": "1"},  # else npx leaves a temp folder
         )
     except (OSError, subprocess.TimeoutExpired) as err:
         return str(err)

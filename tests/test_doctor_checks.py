@@ -242,6 +242,11 @@ class NpxProbeTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("ok      npx (Node.js", out)
 
+    def test_the_probe_tells_node_to_leave_no_compile_cache_behind(self):
+        rc, out = self.doctor_with_npx('test "$NODE_DISABLE_COMPILE_CACHE" = 1\n')
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok      npx (Node.js", out)
+
     def test_a_missing_npx_stays_optional(self):
         rc, out = run_doctor(installed(), tools={"git": "git"})
         self.assertEqual(rc, 0, out)

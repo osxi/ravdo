@@ -56,7 +56,7 @@ Rules:
 Handoff: write {handoff} (it lives in the gitignored reports/ directory, which is always writable
 and keeps "worktree clean" a reliable done-signal). It holds: changes (files), real verification
 results (the exact check line), not verified, deviations, follow-ups each with a one-line
-acceptance criterion and `why: user` or `why: security`, a CIR draft for the slice, and whether
+acceptance criterion and `why: user` or `why: security`, a CIR draft or `Not needed.`, and whether
 a user can reach the work from a fresh start. Include a CDR candidates section (or "None"): choice, rationale, alternatives,
 consequences, evidence and affected task. Candidates await coordinator review and human
 acceptance through .ravdo/docs/process/decisions.md.

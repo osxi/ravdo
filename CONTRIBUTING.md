@@ -97,7 +97,8 @@ The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wa
    own Herdr worktree and branch, commits there and writes a handoff in the ignored `reports/`
    directory.
 3. Review with `.ravdo/ravdo handoff`, merge one slice at a time and run `check --full` after each.
-4. Write a CIR with `.ravdo/ravdo records new cir "Title"`.
+4. Write the task's Final Summary, and a CIR only when `.ravdo/docs/process/records.md` calls for
+   one.
 
 Delegation rules are in `.ravdo/docs/process/delegation.md`.
 

@@ -34,7 +34,7 @@ lessons are written down as they happen. It works for games, CLIs, web apps and 
 
 ## Core loop
 Install → kickoff (vision, ADRs, milestones, seeded tasks) → wave (pick ready slices, approve the
-model/effort table, delegate, review, integrate, `check --full`) → record (CIR, follow-ups, lessons,
+model/effort table, delegate, review, integrate, `check --full`) → record (Final Summary, any CIR, follow-ups, lessons,
 telemetry) → gate when due → upgrade ravdo when a new version ships.
 
 ## Non-goals

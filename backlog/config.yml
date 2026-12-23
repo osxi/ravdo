@@ -17,6 +17,6 @@ types: ["feature", "bug", "chore", "spike", "docs", "human"]
 definition_of_done:
   - "check --full is green"
   - "Privacy scan is clean"
-  - "Worker handoff read and CIR linked in Final Summary"
+  - "Worker handoff read; Final Summary written (CIR linked if one was needed)"
   - "Docs updated if behavior changed"
   - "Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines"

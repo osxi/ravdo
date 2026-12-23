@@ -37,7 +37,10 @@ The coordinator promotes or dismisses each with a reason. Promotion is a propose
 not human acceptance.>
 
 ## CIR draft
-<Filled CIR template body; coordinator assigns number and integration notes.>
+<`Not needed.`, or `Needed: <reason>` and the filled CIR template body (coordinator assigns number
+and integration notes). Needed only if the work departed from its task or a decision in a way that
+matters, taught something surprising or ruled out an approach, accepted a risk or an important
+unverified result, or was a migration, release or incident.>
 
 ## Fresh-start reachability
 <Normal entry path, or the blocker and follow-up that makes it reachable.>

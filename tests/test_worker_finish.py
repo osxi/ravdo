@@ -201,7 +201,7 @@ class FinishTest(FinishBase):
         self.assertEqual(git(self.root, "branch", "--list", "feat/rv-33-slug").strip(), "")
         self.assertTrue((self.root / "b.txt").is_file())
         self.assertEqual(len(git(self.root, "log", "-1", "--format=%P").split()), 2)
-        for left in ("reachab", "CIR", "follow-up", "Done"):
+        for left in ("reachab", "Final Summary", "CIR", "follow-up", "Done"):
             self.assertIn(left, out)
 
     def test_harvest_comes_before_the_worktree_is_removed(self):

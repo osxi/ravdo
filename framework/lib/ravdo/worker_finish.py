@@ -49,9 +49,9 @@ USAGE = (
 )
 LEFT = (
     "left for you: confirm a user can reach the work from a fresh start (reachability); "
-    "commit the CIR from the handoff draft; file follow-ups with criteria and a milestone; "
-    "check off the criteria and mark the task Done; then `.ravdo/ravdo worker commit {task}` "
-    "commits those board and records edits."
+    "commit a CIR only if the handoff says one is needed; file follow-ups with criteria and a "
+    "milestone; check off the criteria, write the Final Summary and mark the task Done; then "
+    "`.ravdo/ravdo worker commit {task}` commits those board and records edits."
 )
 CI_WAIT_SECONDS = 900  # how long finish waits for the pushed commit's hosted run
 CI_POLL_SECONDS = 15

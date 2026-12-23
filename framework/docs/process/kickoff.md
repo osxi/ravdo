@@ -107,7 +107,7 @@ they use synthetic data only.
 - Summarize outputs, next ready task, unresolved decisions and actual baseline check status.
   A clean ready list does not prove the application check is green. Use the
   [handoff template](../../templates/handoff.md) for durable state and the
-  [records playbook](records.md) for a CIR of meaningful completed work.
+  [records playbook](records.md) for when completed work needs a CIR.
 
 ## ravdo's own seed as a worked example
 

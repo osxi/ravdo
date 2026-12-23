@@ -23,8 +23,12 @@ in the index and `ready`; acceptance is recorded in both the record and its task
   Rare. Context, decision, alternatives, consequences.
 - **CDR** (Change Decision Record): a design, product, tooling or policy choice someone could
   accidentally undo. Occasional.
-- **CIR** (Change Implementation Record): one per meaningful *completed* slice: scope, changes,
-  verification with real results, what was NOT verified, deviations, follow-ups (as task ids).
+- **CIR** (Change Implementation Record): only for *completed* work that holds what a reader cannot
+  find elsewhere: it departed from its task or a decision in a way that matters, taught something
+  surprising or ruled out an approach, accepted a risk or an important unverified result, or was a
+  migration, release or incident. Otherwise the task's Final Summary says in two or three lines
+  what shipped, the merge commit, how it was checked and what was not verified. Decisions still get
+  a CDR or ADR.
 
 Investigation findings live in research notes under `docs/research/` (see
 [kickoff.md](kickoff.md)). A record cites its research note by path instead of repeating the
@@ -39,8 +43,9 @@ and `records sync` rebuilds the index and the Backlog links. After editing a rec
 use `.ravdo/ravdo records sync --check` to rebuild and validate in one command; commit the
 record and generated changes together. Accepted records are authoritative:
 supersede (new record + `superseded by ADR-NNNN` in the old one), never rewrite. Never fabricate
-verification. Workers draft CIRs in their handoff; the coordinator numbers and commits them with
-`## Integration notes (coordinator)`.
+verification. Workers say in their handoff whether a CIR is needed and draft it; the coordinator
+numbers and commits it with `## Integration notes (coordinator)`. `--from-handoff` refuses a draft
+that says `Not needed`.
 
 ## Selecting a store
 

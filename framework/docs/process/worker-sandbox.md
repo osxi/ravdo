@@ -52,7 +52,8 @@ The task's text is in the worktree at `reports/<id>-task.md`, since the board ma
 | Environment | the provider's own sign-in variable | variables that look like tokens, hidden from the shell only |
 
 File tools (Edit, Write, Read) run outside the sandbox; permission rules hold them to the same
-paths. Under `dontAsk` nothing prompts: what is not allowed is refused.
+paths. Under `dontAsk` nothing prompts: what is not allowed is refused. A command with a shell
+variable, such as a trailing `; echo "exit=$?"`, was refused too; the same command without it ran.
 
 ## The branch
 
@@ -71,7 +72,9 @@ folder, git refs, tags, `packed-refs`, config, hooks, the main index and object 
 replacing, renaming, linking or deleting `commondir`; reads of the credential files and folders this
 machine has; the network, even for a host the settings allowed; Unix sockets; and the file tools
 through a symlink to a file outside or to a credential. Worked: add, commit, amend, rebase and this
-repository's `check`. An interactive worker in a Herdr pane was not tested.
+repository's `check`. An interactive worker in a Herdr pane was launched, refused the same writes,
+reads and network, committed, and had its branch moved by `refresh`; `resume` and `finish` were not
+tried on one.
 
 `commondir` holds `./.` because of what else reads it: libgit2 1.9.8 finds no repository with `.`, and
 Claude Code moves `../.git` or an absolute path away, after which git fails in the main checkout while

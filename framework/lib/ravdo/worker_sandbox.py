@@ -111,7 +111,9 @@ CONTRACT = (
     "moves your branch. Stage by path (`git add <files>`), never `git add -A` or `.`: git status "
     "lists sandbox placeholders such as .bashrc and .mcp.json that are not yours. "
     "You cannot write .claude/, .mcp.json or git's config and hooks; if the task needs that, say "
-    "so in the handoff. A refused command is the boundary: do not look for a way around it."
+    "so in the handoff. Run plain commands: one with a shell variable, such as a trailing "
+    '`; echo "exit=$?"`, can be refused although the command is allowed. '
+    "Any other refused command is the boundary: do not look for a way around it."
 )
 
 

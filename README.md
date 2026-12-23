@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/ravi.png" width="240" height="240" title="Ravi" alt="Ravi, the ravdo mascot: a pixel-art crow cawing, with a git fork drawn on its wing">
+</p>
+
 # ravdo
 
 [![CI](https://github.com/osxi/ravdo/actions/workflows/ci.yml/badge.svg)](https://github.com/osxi/ravdo/actions/workflows/ci.yml)

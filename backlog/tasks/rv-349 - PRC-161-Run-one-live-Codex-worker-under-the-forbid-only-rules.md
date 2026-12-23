@@ -1,9 +1,11 @@
 ---
 id: RV-349
 title: '[PRC-161] Run one live Codex worker under the forbid-only rules'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv349'
 created_date: '2026-12-22 16:36'
+updated_date: '2026-12-23 15:19'
 labels:
   - P2
   - size-S
@@ -34,3 +36,9 @@ Follow-up from RV-340.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv349: provider codex, model gpt-6.1-sol, effort medium.
+<!-- SECTION:NOTES:END -->

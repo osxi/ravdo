@@ -1,9 +1,11 @@
 ---
 id: RV-358
 title: '[INS-037] Install and records messages are right for an existing project'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv358'
 created_date: '2026-12-23 17:09'
+updated_date: '2026-12-23 17:43'
 labels:
   - P2
   - size-S
@@ -36,3 +38,9 @@ From the first migration of an existing project to ravdo v0.3.1 (RV-27).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv358: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

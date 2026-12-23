@@ -8,6 +8,7 @@ Both variables are removed before any test module is imported. Standard library 
 imported in pytest mode alone.
 """
 
+import importlib.util
 import json
 import os
 import sys
@@ -35,13 +36,44 @@ class Times:
                 handle.write(json.dumps({"test": name, "secs": secs}) + "\n")
 
 
+def merge(found, phases, skipped, aliases):
+    """Time each test that ran under its collected id; `aliases` maps a renamed id back."""
+    for name, spent in phases.items():
+        if "call" in spent and name not in skipped:
+            found[aliases.get(name, name)] = sum(spent.values())
+
+
+def load_in_workers(args):
+    """With pytest-xdist installed, `args` that also load ravdo_budget_xdist in its workers."""
+    if not importlib.util.find_spec("xdist"):
+        return args
+    # Appended, so no project module is shadowed. Set before pytest is imported: local workers
+    # get a copy of this path.
+    sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    return ["-p", "ravdo_budget_xdist", *args]  # in front: a `--` may end the options
+
+
 def run_pytest(times, args):
+    args = load_in_workers(args)
     import pytest
 
     phases = {}  # test id -> {phase: seconds}; the longest, so subtests do not add up
     skipped = set()
+    aliases = {}  # id in a worker's reports -> collected id
 
     class Plugin:
+        # The two xdist hooks are optional: without it pytest would reject them as unknown.
+        @pytest.hookimpl(optionalhook=True)
+        def pytest_configure_node(self, node):
+            node.workerinput["ravdo_skip"] = sorted(times.skip)
+
+        @pytest.hookimpl(optionalhook=True)
+        def pytest_testnodedown(self, node, error):
+            # A crashed worker has no output; the others collected the same tests.
+            for name, reported in getattr(node, "workeroutput", {}).get("ravdo_found", []):
+                times.found.setdefault(name, None)
+                aliases[reported] = name
+
         def pytest_itemcollected(self, item):
             # Listed here, before -k or -m deselect, so every discovered test is reported.
             times.found.setdefault(item.nodeid, None)
@@ -59,9 +91,7 @@ def run_pytest(times, args):
                     skipped.add(report.nodeid)
 
     code = pytest.main(args, plugins=[Plugin()])
-    for name, spent in phases.items():
-        if "call" in spent and name not in skipped:
-            times.found[name] = sum(spent.values())
+    merge(times.found, phases, skipped, aliases)
     return int(code)
 
 

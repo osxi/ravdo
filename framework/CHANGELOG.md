@@ -9,6 +9,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   files in `.ravdo/`, not your project. No ravdo.toml key changed.
 - Licensing: new command `ravdo licensing add <file> --license L --source S --author A` computes the
   file's hash and writes its registry entry and credits line (`licensing.md`).
+- Presets: `[check.time_budget]` in a `python` project now works with pytest-xdist: listed tests are
+  skipped in the workers, and the time report has every collected test once. No ravdo.toml key
+  changed.
 - Workers: waves no longer need Herdr. A new bundled launcher, `headless`, runs each worker as a
   background process (`claude -p` or `codex exec`) with the same worktree, permissions and sandbox.
   With `sandbox = "off"` it warns that a Claude worker is not contained and loads the worktree's

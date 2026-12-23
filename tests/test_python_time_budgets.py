@@ -54,6 +54,8 @@ class ListedTest(unittest.TestCase):
 
 class UnittestBudgetTest(unittest.TestCase):
     files: dict[str, str] = {}
+    command = COMMAND
+    extra: tuple[str, ...] = ()  # the runner args in `command`, for tool()
     listed = "test_demo.ListedTest.test_listed"
     slow = "test_demo.DemoTest.test_slow"
     skipped = "test_demo.DemoTest.test_skipped"
@@ -62,7 +64,7 @@ class UnittestBudgetTest(unittest.TestCase):
     def build(self, *exceptions: str, demo: str = DEMO):
         entries = "".join(f'"{name}" = "synthetic"\n' for name in exceptions)
         budget = '[check.time_budget]\nfast = 0.5\nexceptions = "slow.toml"\n'
-        cfg = project({}, budget=budget, exceptions=entries, command=COMMAND)
+        cfg = project({}, budget=budget, exceptions=entries, command=self.command)
         shutil.copytree(PRESET, cfg.root / ".ravdo" / "presets" / "python")
         for name, body in {"app.py": "VALUE = 1\n", "test_demo.py": demo, **self.files}.items():
             (cfg.root / name).write_text(body)
@@ -74,7 +76,7 @@ class UnittestBudgetTest(unittest.TestCase):
 
     def tool(self, cfg, **env):
         return subprocess.run(
-            ["sh", ".ravdo/presets/python/python-tool", "test"],
+            ["sh", ".ravdo/presets/python/python-tool", "test", *self.extra],
             cwd=cfg.root,
             env={**os.environ, **env},
             capture_output=True,
@@ -179,6 +181,69 @@ def test_left_out():
         times = self.times(cfg)
         self.assertIsNone(times["test_marks.py::test_left_out"])
         self.assertIsNotNone(times["test_marks.py::test_xfail"])
+
+
+XDIST_DEMO = """
+import time
+
+import pytest
+
+
+@pytest.mark.xdist_group("g")
+def test_grouped(worker_id):
+    assert worker_id.startswith("gw")  # it ran in a worker
+    time.sleep(0.1)
+
+
+@pytest.mark.xdist_group("g")
+def test_grouped_listed():
+    raise AssertionError("listed, so not run")
+
+
+@pytest.mark.parametrize("value", ["x@y"])
+def test_at_sign(value):
+    pass
+
+
+def test_left_out():
+    pass
+"""
+
+
+@unittest.skipUnless(
+    importlib.util.find_spec("pytest") and importlib.util.find_spec("xdist"),
+    "pytest-xdist is not installed",
+)
+class XdistBudgetTest(PytestBudgetTest):
+    """The pytest cases again, every test run by one of two workers."""
+
+    command = f"{COMMAND} -n 2"
+    extra = ("-n", "2")
+
+    @support.slow
+    def test_every_test_is_reported_once_in_every_distribution(self):
+        ids = [
+            "test_x.py::test_grouped",
+            "test_x.py::test_grouped_listed",
+            "test_x.py::test_at_sign[x@y]",
+            "test_x.py::test_left_out",
+        ]
+        for dist in ("load", "loadgroup", "each"):
+            with self.subTest(dist=dist):
+                cfg = self.build(ids[1], demo="")
+                (cfg.root / "test_x.py").write_text(XDIST_DEMO)
+                (cfg.root / "pytest.ini").write_text(
+                    f"[pytest]\naddopts = --dist {dist} -k 'not left_out'\n"
+                )
+                rc, out = run(cfg)
+                self.assertEqual(rc, 0, out)
+                lines = (cfg.root / REPORT).read_text(encoding="utf-8").splitlines()
+                self.assertEqual(sorted(json.loads(line)["test"] for line in lines), sorted(ids))
+                times = self.times(cfg)
+                self.assertIsNotNone(times[ids[0]])
+                self.assertIsNone(times[ids[1]])
+                self.assertIsNotNone(times[ids[2]])
+                self.assertIsNone(times[ids[3]])
 
 
 class HelperNameTest(unittest.TestCase):

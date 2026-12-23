@@ -1,10 +1,11 @@
 import contextlib
 import io
 import os
+import shutil
 import unittest
 from unittest import mock
 
-import support  # noqa: F401
+import support
 from ravdo import board, board_backend, brief, config, followups
 from test_board_backend import FAKE_CLI, REFERENCE, project
 
@@ -22,12 +23,16 @@ def handoff(follow_ups: str) -> str:
     return f"# AB-7: Slice\n\n## Follow-ups\n{follow_ups}\n\n## CIR draft\nbody\n\n## Commit\nabc\n"
 
 
+def initialized(path) -> None:
+    """A project on the reference backend with its board made: `init` starts the backend twice."""
+    shutil.copytree(project(f'[board]\nbackend = "{REFERENCE}"\n'), path)
+    board_backend.resolve(config.load(path)).call("init", payload={"name": "demo", "prefix": "AB"})
+
+
 class FollowupsTest(unittest.TestCase):
     def setUp(self):
-        self.root = project(f'[board]\nbackend = "{REFERENCE}"\n')
-        board_backend.resolve(config.load(self.root)).call(
-            "init", payload={"name": "demo", "prefix": "AB"}
-        )
+        self.root = support.mkdtemp() / "project"
+        shutil.copytree(support.template(("board",), initialized), self.root)
 
     def run_cmd(self, text: str, *flags: str) -> tuple[int, str, str]:
         path = self.root / "h.md"

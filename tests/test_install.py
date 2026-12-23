@@ -130,6 +130,7 @@ def installed_template(
         assert done.returncode == 0, done.stdout + done.stderr
         if warm:
             compileall.compile_dir(target / ".ravdo" / "lib", quiet=2)
+        box.git(target, "repack", "-adq")  # a loose object per file doubles what a copy costs
         shutil.copytree(target, path, symlinks=True)
         INSTALLS[path] = done
         box.cleanup()

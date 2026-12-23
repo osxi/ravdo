@@ -5,7 +5,6 @@ import datetime
 import json
 import os
 import subprocess
-import tomllib
 from pathlib import Path
 
 CONFIG_NAME = "ravdo.toml"
@@ -191,5 +190,7 @@ def load(root: Path) -> Config:
     path = root / CONFIG_NAME
     if not path.is_file():
         raise FileNotFoundError(f"{path} not found (is ravdo installed here?)")
+    import tomllib  # here: bundled plugins get their config as JSON and start faster without it
+
     with path.open("rb") as fh:
         return Config(root, merge(DEFAULTS, tomllib.load(fh)))

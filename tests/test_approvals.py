@@ -16,21 +16,24 @@ PANES = support.REPO / "tests" / "fixtures" / "approval-panes"
 WT = "/work/demo-wt"
 OTHER_PANE = "Do you want to make this edit to x.py?\n❯ 1. Yes\n  2. No\n"
 
-LAUNCHER = r"""#!/usr/bin/env python3
-import json, os, sys
-from pathlib import Path
-root = Path(os.environ["RAVDO_ROOT"])
-verbs = os.environ.get("FAKE_VERBS", "capabilities launch read answer").split()
-if sys.argv[1] == "capabilities":
-    print(json.dumps({"protocol": 1, "name": "synthetic", "verbs": verbs}))
-    sys.exit(0)
-req = json.load(sys.stdin)
-with (root / "calls.jsonl").open("a") as fh:
-    fh.write(json.dumps([sys.argv[1], req]) + "\n")
-if sys.argv[1] == "read":
-    print(json.dumps({"text": (root / "pane.txt").read_text()}))
-else:
-    print(json.dumps({"sent": True}))
+# A fake launcher adapter in sh: these tests start it a few hundred times and a Python start
+# costs about 30 times as much (RV-352). The host sends each request as one line of JSON.
+LAUNCHER = r"""#!/bin/sh
+if [ "$1" = capabilities ]; then
+    list=
+    for verb in ${FAKE_VERBS:-capabilities launch read answer}; do
+        list="$list${list:+, }\"$verb\""
+    done
+    printf '{"protocol": 1, "name": "synthetic", "verbs": [%s]}\n' "$list"
+    exit 0
+fi
+read -r request
+printf '["%s", %s]\n' "$1" "$request" >> "$RAVDO_ROOT/calls.jsonl"
+if [ "$1" = read ]; then
+    cat "$RAVDO_ROOT/pane.json"
+else
+    echo '{"sent": true}'
+fi
 """
 
 
@@ -2585,8 +2588,12 @@ class Fixture(unittest.TestCase):
         )
         self.cfg = config.Config(self.root, data)
 
+    def screen(self, text):
+        """What the fake launcher's `read` returns, stored as the JSON it prints."""
+        (self.root / "pane.json").write_text(json.dumps({"text": text}))
+
     def show(self, name):
-        (self.root / "pane.txt").write_text(pane(name))
+        self.screen(pane(name))
 
     def calls(self):
         path = self.root / "calls.jsonl"
@@ -2646,7 +2653,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_once_is_refused_for_a_gt_amp_target_that_hides_a_command_substitution(self):
-        (self.root / "pane.txt").write_text(real_pane("cat a >&'$''(git push)'"))
+        self.screen(real_pane("cat a >&'$''(git push)'"))
         rc, out, err = self.approve("--once")
         self.assertEqual(rc, 1)
         self.assertIn("verdict: deny", out)
@@ -2654,7 +2661,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_named_redirect_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("grep -e {v}>o -e /etc/passwd"))
+        self.screen(real_pane("grep -e {v}>o -e /etc/passwd"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2662,7 +2669,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_comment_the_allow_rule_needs_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("git commit # -m x"))
+        self.screen(real_pane("git commit # -m x"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2670,7 +2677,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_redirect_another_shell_reads_differently_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("ls &>o curl"))
+        self.screen(real_pane("ls &>o curl"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2678,7 +2685,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_zsh_command_path_argument_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("git diff --src-prefix =ls"))
+        self.screen(real_pane("git diff --src-prefix =ls"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2686,7 +2693,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_zsh_extended_glob_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("sed -n p ^x"))
+        self.screen(real_pane("sed -n p ^x"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2694,7 +2701,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_parameter_only_zsh_expands_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("git commit $=''--amend"))
+        self.screen(real_pane("git commit $=''--amend"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2702,7 +2709,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_grep_pattern_beside_an_option_glob_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("grep /etc/passwd *"))
+        self.screen(real_pane("grep /etc/passwd *"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2710,7 +2717,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_a_sed_script_that_runs_a_command_exits_3_and_sends_nothing(self):
-        (self.root / "pane.txt").write_text(real_pane("sed -n '1e git push' notes.txt"))
+        self.screen(real_pane("sed -n '1e git push' notes.txt"))
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("ESCALATE", out)
@@ -2720,7 +2727,7 @@ class ApproveTest(Fixture):
     def test_a_glob_that_can_become_an_option_exits_3_and_sends_nothing(self):
         for command in ("sed -n p *", "grep x */x"):
             with self.subTest(command=command):
-                (self.root / "pane.txt").write_text(real_pane(command))
+                self.screen(real_pane(command))
                 rc, out, _ = self.approve()
                 self.assertEqual(rc, approvals.ESCALATED)
                 self.assertIn("ESCALATE", out)
@@ -2730,7 +2737,7 @@ class ApproveTest(Fixture):
     def test_a_path_attached_to_a_short_option_exits_3_and_sends_nothing(self):
         for command in ("grep -f/etc/passwd notes.txt", "git commit -F../x"):
             with self.subTest(command=command):
-                (self.root / "pane.txt").write_text(real_pane(command))
+                self.screen(real_pane(command))
                 rc, out, _ = self.approve()
                 self.assertEqual(rc, approvals.ESCALATED)
                 self.assertIn("ESCALATE", out)
@@ -2743,7 +2750,7 @@ class ApproveTest(Fixture):
             ".ravdo/ravdo changelog accept 1.2.0 --file docs/NOTES.md",
         ):
             with self.subTest(command=command):
-                (self.root / "pane.txt").write_text(real_pane(command))
+                self.screen(real_pane(command))
                 rc, out, _ = self.approve()
                 self.assertEqual(rc, approvals.ESCALATED)
                 self.assertIn("ESCALATE", out)
@@ -2772,7 +2779,7 @@ class ApproveTest(Fixture):
                 self.assertIn("worker's pane", line, (name, args))
 
     def test_denying_a_prompt_without_a_command_calls_it_unrecognized(self):
-        (self.root / "pane.txt").write_text(OTHER_PANE)
+        self.screen(OTHER_PANE)
         self.assertEqual(self.approve("--deny")[0], 0)
         (sent,) = self.answers()
         self.assertIn("declined an unrecognized prompt:", sent["message"])
@@ -2781,7 +2788,7 @@ class ApproveTest(Fixture):
         self.assertIn("handoff", sent["message"])
 
     def test_an_unrecognized_prompt_is_not_called_folder_trust(self):
-        (self.root / "pane.txt").write_text(OTHER_PANE)
+        self.screen(OTHER_PANE)
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("asks to run an unrecognized prompt", out)
@@ -2796,7 +2803,7 @@ class ApproveTest(Fixture):
         self.set_cfg({"always": True})
         always = "Do you want to make this edit?\n❯ 1. Yes\n  2. Yes, always\n  3. No\n"
         for text in (OTHER_PANE, always, stale_header_pane(), stale_codex_pane(), real_pane()):
-            (self.root / "pane.txt").write_text(text)
+            self.screen(text)
             for args in (("--once",), ("--once", "--dry-run"), ("--always",)):
                 rc, out, err = self.approve(*args)
                 self.assertEqual(rc, 1, (text, args))
@@ -2812,7 +2819,7 @@ class ApproveTest(Fixture):
 
     def test_auto_never_answers_from_a_stale_codex_command_line(self):
         self.set_cfg({"auto": True})
-        (self.root / "pane.txt").write_text(stale_codex_pane())
+        self.screen(stale_codex_pane())
         line = approvals.blocked_line(self.cfg, "rv1", WT)
         self.assertIn("escalate unrecognized prompt", line)
         self.assertEqual(self.answers(), [])
@@ -2867,7 +2874,7 @@ class ApproveTest(Fixture):
         self.assertEqual(self.answers(), [])
 
     def test_always_without_an_always_option_is_an_error(self):
-        (self.root / "pane.txt").write_text(
+        self.screen(
             pane("codex-curl.txt")
             .replace("  2. Yes, and don't ask again for commands that start with `curl` (p)\n", "")
             .replace("3. No", "2. No")
@@ -2879,7 +2886,7 @@ class ApproveTest(Fixture):
 
     def test_a_prompt_that_can_only_switch_to_auto_mode_escalates(self):
         self.set_cfg({"always": True, "auto": True})
-        (self.root / "pane.txt").write_text(auto_only_pane())
+        self.screen(auto_only_pane())
         rc, out, _ = self.approve()
         self.assertEqual(rc, approvals.ESCALATED)
         self.assertIn("auto mode is never chosen", out)
@@ -2892,7 +2899,7 @@ class ApproveTest(Fixture):
         self.assertEqual([a["key"] for a in self.answers()], ["2"])
 
     def test_pane_without_a_prompt_is_reported_not_answered(self):
-        (self.root / "pane.txt").write_text("working\n")
+        self.screen("working\n")
         rc, out, err = self.approve()
         self.assertEqual(rc, 1)
         self.assertIn("no approval prompt", err)
@@ -3043,7 +3050,7 @@ class WatchEventTest(Fixture):
         self.assertIn("worker approve rv1", lines[0])
 
     def test_a_multi_line_command_stays_on_one_blocked_line(self):
-        (self.root / "pane.txt").write_text(real_pane("git status", "git diff"))
+        self.screen(real_pane("git status", "git diff"))
         lines = self.watch(["blocked", "gone"])
         self.assertIn("escalate git status\\ngit diff", lines[0])
         self.assertIn("worker approve rv1", lines[0])

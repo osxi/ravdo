@@ -152,29 +152,38 @@ class MigrationTest(unittest.TestCase):
             self.board().list_tasks()
 
 
+def two_tasks(path) -> None:
+    """The board the export tests start from: each step is one start of the backend."""
+    cfg = project()
+    backend = board_backend.resolve(cfg)
+    backend.call("init", payload={"name": "demo", "prefix": "AB"})
+    backend.call(
+        "create",
+        payload={
+            "title": "[X-1] One",
+            "labels": ["lane-core"],
+            "criteria": ["a", "b"],
+            "milestone": "m-1",
+            "body": "body",
+        },
+    )
+    backend.call(
+        "create",
+        payload={"title": "[X-2] Two", "dependencies": ["AB-1"], "priority": "low"},
+    )
+    backend.call("update-status", "AB-2", "In Progress")
+    with sqlite3.connect(cfg.root / "board" / "board.sqlite3") as db:
+        db.execute("UPDATE criteria SET done = 1 WHERE text = 'b'")
+    shutil.copytree(cfg.root, path)
+
+
 class ExportTest(unittest.TestCase):
     def setUp(self):
         self.cfg = project()
         self.addCleanup(shutil.rmtree, self.cfg.root, True)
         self.backend = board_backend.resolve(self.cfg)
-        self.backend.call("init", payload={"name": "demo", "prefix": "AB"})
-        self.backend.call(
-            "create",
-            payload={
-                "title": "[X-1] One",
-                "labels": ["lane-core"],
-                "criteria": ["a", "b"],
-                "milestone": "m-1",
-                "body": "body",
-            },
-        )
-        self.backend.call(
-            "create",
-            payload={"title": "[X-2] Two", "dependencies": ["AB-1"], "priority": "low"},
-        )
-        self.backend.call("update-status", "AB-2", "In Progress")
-        with sqlite3.connect(self.cfg.root / "board" / "board.sqlite3") as db:
-            db.execute("UPDATE criteria SET done = 1 WHERE text = 'b'")
+        built = support.template(("two-tasks",), two_tasks)
+        shutil.copytree(built, self.cfg.root, dirs_exist_ok=True)
 
     def test_export_round_trips_through_the_flat_files_backend(self):
         out = self.backend.call("export", "out")

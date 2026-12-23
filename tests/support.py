@@ -1,10 +1,15 @@
 """Test support: put the framework's library on sys.path."""
 
+import contextlib
+import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import traceback
 import unittest
+import warnings
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -62,6 +67,48 @@ print(json.dumps({{**json.loads(done.stdout), "paths": {paths!r}}}))
     )
     wrapper.chmod(0o755)
     return wrapper
+
+
+def fake_herdr(case: unittest.TestCase, source: str) -> None:
+    """Until `case` ends, answer ravdo's `herdr` calls by running `source` in this process.
+
+    `source` is the fake `herdr` script the test put on PATH: the same code sees the same
+    arguments and environment, without a Python start per call, which was most of the worker
+    tests' time (RV-352). Another `herdr` on PATH is started as usual, and
+    test_launcher.LauncherConformanceTest starts its fake ones through the real function.
+    """
+    from unittest import mock
+
+    from ravdo import launcher_herdr, monitor_herdr
+
+    real, code = launcher_herdr.herdr, compile(source, "fake-herdr", "exec")
+
+    def herdr(*args: str) -> subprocess.CompletedProcess:
+        found = shutil.which("herdr")
+        # Bytes: the other `herdr` may be the installed binary, which is not text.
+        if not found or Path(found).read_bytes() != source.encode():
+            return real(*args)
+        out, err, rc = io.StringIO(), io.StringIO(), 0
+        with (
+            mock.patch.object(sys, "argv", [found, *args]),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+            warnings.catch_warnings(),
+        ):
+            warnings.simplefilter("ignore", ResourceWarning)  # the script leaves files to exit
+            try:
+                exec(code, {"__name__": "__main__"})
+            except SystemExit as stop:
+                rc = stop.code or 0
+            except Exception:  # as a crashed script: the traceback and exit 1
+                traceback.print_exc()
+                rc = 1
+        return subprocess.CompletedProcess(["herdr", *args], rc, out.getvalue(), err.getvalue())
+
+    for module in (launcher_herdr, monitor_herdr):  # monitor_herdr imports the name
+        patcher = mock.patch.object(module, "herdr", herdr)
+        patcher.start()
+        case.addCleanup(patcher.stop)
 
 
 def contain_temp() -> Path:

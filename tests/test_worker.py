@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import support  # noqa: F401
+import support
 from ravdo import approvals, config, dispatch, launcher_herdr, worker, worker_sandbox
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -160,6 +160,7 @@ class WorkerTestBase(unittest.TestCase):
         herdr = self.bin / "herdr"
         herdr.write_text(FAKE_HERDR)
         herdr.chmod(herdr.stat().st_mode | stat.S_IXUSR)
+        support.fake_herdr(self, FAKE_HERDR)
         self.state = self.tmp / "state"
         self.state.mkdir()
         self.wt = self.tmp / "wt"

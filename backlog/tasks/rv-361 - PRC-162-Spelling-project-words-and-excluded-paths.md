@@ -1,9 +1,14 @@
 ---
 id: RV-361
 title: '[PRC-162] Spelling: project words and excluded paths'
-status: To Do
-assignee: []
-created_date: '2026-12-23 17:09'
+status: In Progress
+assignee:
+  - '@rv361'
+created_date: '2026-12-23T17:09:00Z'
+updated_date: '2026-12-23T19:53:26Z'
+field_updated_at:
+  status: '2026-12-23T19:53:26.557Z'
+  assignee: '2026-12-23T19:53:26.557Z'
 labels:
   - P3
   - size-S
@@ -12,6 +17,10 @@ milestone: m-11
 dependencies: []
 priority: low
 ordinal: 358000
+workflow_history:
+  - at: '2026-12-23T19:53:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

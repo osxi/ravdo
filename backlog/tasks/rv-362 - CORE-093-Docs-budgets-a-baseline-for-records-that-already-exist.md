@@ -1,9 +1,14 @@
 ---
 id: RV-362
 title: '[CORE-093] Docs budgets: a baseline for records that already exist'
-status: To Do
-assignee: []
-created_date: '2026-12-23 17:09'
+status: In Progress
+assignee:
+  - '@rv362'
+created_date: '2026-12-23T17:09:00Z'
+updated_date: '2026-12-23T19:53:30Z'
+field_updated_at:
+  status: '2026-12-23T19:53:30.028Z'
+  assignee: '2026-12-23T19:53:30.028Z'
 labels:
   - P3
   - size-S
@@ -12,6 +17,10 @@ milestone: m-11
 dependencies: []
 priority: low
 ordinal: 359000
+workflow_history:
+  - at: '2026-12-23T19:53:30Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

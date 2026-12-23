@@ -56,6 +56,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0036: Launch holds a harmless commondir file in the shared git folder while workers live](cdr/0036-launch-holds-a-harmless-commondir-file-in-the-shared-git-folder-while-workers-live.md) (accepted)
 - [CDR-0037: Sandboxed workers commit on a detached HEAD and ravdo moves the branch](cdr/0037-sandboxed-workers-commit-on-a-detached-head-and-ravdo-moves-the-branch.md) (accepted)
 - [CDR-0038: A CIR is written only when it holds what a reader cannot find elsewhere](cdr/0038-a-cir-is-written-only-when-it-holds-what-a-reader-cannot-find-elsewhere.md) (accepted)
+- [CDR-0039: Existing over-budget records are accepted at their recorded size](cdr/0039-existing-over-budget-records-are-accepted-at-their-recorded-size.md) (accepted)
 
 
 ## Change implementation records

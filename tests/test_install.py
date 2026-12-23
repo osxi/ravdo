@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -370,6 +371,51 @@ class SafetyTest(InstallTestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("upgrade", done.stderr)
         self.assertEqual(len(self.commits(target)), 1)
+
+    def test_leftover_ravdo_folder_is_refused_as_not_an_install_and_left_alone(self):
+        target = self.box.existing_repo()
+        (target / ".ravdo/lib/__pycache__").mkdir(parents=True)
+        (target / ".ravdo/lib/__pycache__/cli.pyc").write_bytes(b"old cache")
+        (target / ".ravdo/notes.txt").write_text("mine\n")
+        before = tree_bytes(target)
+        done = self.box.install(target, "--allow-dirty")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertNotIn("already installed", done.stderr)
+        self.assertNotIn("upgrade", done.stderr)
+        self.assertIn("is not a ravdo install", done.stderr)
+        self.assertIn("move or remove it", done.stderr)
+        self.assertEqual(tree_bytes(target), before)
+
+    def test_the_records_index_names_a_guide_that_exists_installed_and_in_self_mode(self):
+        target = self.box.base / "guided"
+        self.install_copy(target, built_as=NEW, warm=False)
+        index = (target / "docs/records/README.md").read_text()
+        guide = re.search(r"when to write one: `([^`]+)`", index).group(1)
+        self.assertTrue((target / guide).is_file(), guide)
+        self.assertTrue((support.REPO / guide).is_file(), guide)
+
+    @support.slow
+    def test_a_skipped_kickoff_task_is_not_announced_as_ready_to_run(self):
+        done = self.install_with_refused_task("Kickoff")
+        self.assertIn("skipped [HU-001]", done.stderr)
+        self.assertNotIn("run the kickoff", done.stdout)
+        self.assertIn("kickoff task was skipped", done.stdout)
+
+    @support.slow
+    def test_another_skipped_task_still_announces_the_kickoff(self):
+        done = self.install_with_refused_task("Make check green")
+        self.assertIn("skipped [EN-001]", done.stderr)
+        self.assertIn("run the kickoff", done.stdout)
+
+    def install_with_refused_task(self, title):
+        """An existing project's install whose board refuses to create the task named `title`."""
+        wrapper = self.box.base / "refusing-backlog"
+        wrapper.write_text(
+            f'#!/bin/sh\ncase "$*" in *"{title}"*) exit 1 ;; esac\nexec "{FAKE_BACKLOG}" "$@"\n'
+        )
+        wrapper.chmod(0o755)
+        self.box.env["RAVDO_BACKLOG_CLI"] = str(wrapper)
+        return self.install_ok(self.box.existing_repo())
 
     def test_unknown_board_backend_is_refused_before_any_write(self):
         target = self.box.base / "nowhere"

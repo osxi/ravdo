@@ -39,7 +39,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `backlog/archive/tasks` move to `backlog/completed`, and old `project` values become labels.
   Stricter edits: Done needs every acceptance criterion ticked (or `--force`), an empty value no
   longer clears a list (use `--clear-assignees` and the like), and replacing another assignee needs
-  the `--take-over` value it prints. Backlog.md no longer has an MCP server. To stay on the old
+  the `--take-over` value it prints. Backlog.md no longer has an MCP server. The browser board now
+  shows a setup wizard when it is opened through another host name (a proxy, a tunnel): open it
+  as `localhost`. To stay on the old
   version, set `backlog_version = "1.53.0"` under `[board]`. Changed default: `board.backlog_version`.
 - Spelling: two optional ravdo.toml keys, `spelling.words` (British word = American word, added
   to the bundled list) and `spelling.exclude` (path globs the lint skips). The bundled list now

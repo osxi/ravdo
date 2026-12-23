@@ -60,6 +60,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0040: The node helper leaves ravdo's files out of a plain prettier script](cdr/0040-the-node-helper-leaves-ravdo-s-files-out-of-a-plain-prettier-script.md) (accepted)
 - [CDR-0041: Workers run without Herdr as one background process per turn](cdr/0041-workers-run-without-herdr-as-one-background-process-per-turn.md) (accepted)
 - [CDR-0042: Godot test shards are off until a project asks](cdr/0042-godot-test-shards-are-off-until-a-project-asks.md) (accepted)
+- [CDR-0043: Presets report dependency licenses through a command](cdr/0043-presets-report-dependency-licenses-through-a-command.md) (accepted)
 
 
 ## Change implementation records

@@ -5,12 +5,11 @@ status: Done
 assignee:
   - '@rv338'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-23 00:06'
+updated_date: '2026-12-23 13:08'
 labels:
   - P2
   - size-M
   - lane-core
-  - review-debt
 milestone: m-10
 dependencies:
   - RV-81
@@ -53,6 +52,8 @@ Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4,
 2026-12-22: the human set 120s fast and 300s full for v0.3.0 (AskUserQuestion) after RV-350 measured 87 to 98s fast and 212s full, idle. 60s is RV-352. Criterion #3 already holds: RV-84's own harvest imported 13 records (CIR-0242).
 
 Launched rv338: provider claude, model sonnet, effort high.
+
+The human accepted CDR-0031, 0032 and 0033 on 2026-12-22.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

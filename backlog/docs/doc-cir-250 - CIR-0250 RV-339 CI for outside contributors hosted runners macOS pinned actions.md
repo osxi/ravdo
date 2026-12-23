@@ -1,0 +1,1 @@
+../../docs/records/cir/0250-rv-339-ci-for-outside-contributors-hosted-runners-macos-pinned-actions.md

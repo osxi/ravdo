@@ -28,5 +28,6 @@ Status: done 2026-12-22 · Tasks: RV-338 · Decisions: ADR-0007, CDR-0030
 ## Integration notes (coordinator)
 
 Merged by `worker finish` (f7f8ebf): `check --full` passed, pushed, hosted CI passed. Worker claude
-sonnet high, first pass. The three CDR candidates are recorded as proposed and wait for the human.
+sonnet high, first pass. The three CDR candidates are
+CDR-0031, 0032 and 0033, accepted by the human on 2026-12-22.
 RV-353 is PRE-052.

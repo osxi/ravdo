@@ -70,6 +70,26 @@ modification = "none"      # or what was changed
 hash = "<sha256 of the file>"
 ```
 
+## Adding a file
+
+Once a human has decided to add it, put the file in place and run:
+
+```bash
+.ravdo/ravdo licensing add third_party/lib.txt --license MIT \
+  --source https://example.com/lib --author "Example Author"
+```
+
+It computes the hash and writes the registry entry and the credits line; keeping the license
+texts the table requires is still yours. State all three values: it never guesses them.
+`--modification` defaults to `none` and `--date` to today. It refuses a license that is not on
+the allowlist, a path outside the project, and a file registered with another hash or statement
+unless you pass `--update`. A refusal writes nothing, and running it again adds nothing.
+
+## Known limitations
+
+- `licensing add` keeps an existing `- path:` credits line when it first registers a file, and
+  rewrites it only when `--update` changes the author or license. Check a line you wrote by hand.
+
 ## The check
 
 Off by default. Set `check = true` under `[licensing]` and `ravdo check` runs a `licensing` step. It

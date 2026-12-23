@@ -33,6 +33,10 @@ def launch(req):
         target = wt / item["path"]
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(item["content"])
+    if req.get("prepare"):
+        made = subprocess.run([*req["prepare"], str(wt)], cwd=root, capture_output=True, text=True)
+        if made.returncode:
+            raise RuntimeError(f"prepare failed; retained checkout {wt}: {made.stderr}")
     command = [req["kind"], *req["agent_args"], req["contract"].replace("{worktree}", str(wt))]
     if sys.argv[0].endswith("tmux"):
         command = ["tmux", "new-session", "-d", "-s", req["name"], "-c", str(wt), shlex.join(command)]

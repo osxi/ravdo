@@ -110,7 +110,7 @@ def git(cwd, *args):
     ).stdout
 
 
-class FinishTest(unittest.TestCase):
+class FinishBase(unittest.TestCase):
     def setUp(self):
         self.tmp = support.mkdtemp()
         bin_dir, self.state = self.tmp / "bin", self.tmp / "state"
@@ -182,6 +182,8 @@ class FinishTest(unittest.TestCase):
         path = self.state / "calls.jsonl"
         return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
 
+
+class FinishTest(FinishBase):
     def test_success_runs_the_steps_in_order_and_cleans_up(self):
         rc, out, err = self.finish("RV-33", "--delete-branch")
         self.assertEqual(rc, 0, err)

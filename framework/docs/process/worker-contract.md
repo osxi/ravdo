@@ -45,7 +45,7 @@ Rules:
   on time budgets, hand off and say so: the coordinator's full check is the gate.
 - Do not edit the task file (notes, criteria, status): the coordinator owns it during the slice.
   Put notes and criteria results in the handoff.
-- Commit on this branch with a clear message. Do not push, add remotes, merge to the main
+- Commit on this branch with a clear message, staging files by path (never `git add -A`). Do not push, add remotes, merge to the main
   branch, or mark the task Done. Codex workers also never rebase, merge or amend (the git
   directory is read-only in their sandbox): the coordinator refreshes a stale branch. A Codex
   worker does not commit either: it leaves its changes uncommitted, and the coordinator reads
@@ -87,6 +87,8 @@ line and end the file with exactly one HANDOFF COMPLETE after the final commit.
   [questions are asked up front](delegation.md#questions-are-asked-up-front).
 - A Codex worker gets the same text plus the extras in `delegation.md`. Count it against
   `policy.max_codex`.
+- A worker in ravdo's OS sandbox gets extra lines: HEAD is detached on purpose, there is no network, and
+  the task text is in `reports/`. See [worker sandbox](worker-sandbox.md).
 - With Herdr the message is sent into the worker's pane; without it, paste it into the worker's
   terminal. The contract is identical in both paths.
 - If a worker hits a usage limit, apply the provider rules in `delegation.md`: wait and resume.

@@ -31,7 +31,14 @@ Capabilities include `protocol: 1`, a string `name`, and both verbs in `verbs`.
 | `allow_repo_mismatch` | Boolean; false requires the workspace repository to share the project's Git identity |
 | `handoff` | Worktree-relative handoff path without `..` |
 | `permissions` | Nonempty list of `{path, content}`; worktree-relative file paths without `..`, exact text contents |
+| `prepare` (optional) | Command as a list of strings. After writing `permissions` and before starting the agent, run it with the absolute worktree path as one more argument, in the project root. Capture its output. If it exits nonzero, start nothing and fail with its stderr |
 | `contract` | Exact contract text; replace the literal `{worktree}` token with the absolute checkout path |
+
+`prepare` is present for a sandboxed worker ([worker sandbox](worker-sandbox.md)). It runs the
+project's setup, detaches HEAD and writes the settings file that `agent_args` already names, so it
+may take minutes: the host's timeout for such a launch is 18 minutes. An agent started without it
+finds no settings file and exits, and the host reports the launch as failed. After it the worktree
+is no longer on `branch`; leave it that way.
 
 The host checks the task, provider, allowed model and explicit effort before launching. It owns
 branch naming, provider flags, permission policy and contract rendering. The adapter owns workspace
@@ -53,7 +60,7 @@ checkout. Describe retained resources and recovery in the error. Herdr retains t
 closes an unready pane, without sending keys (a startup update prompt leaves its pane open). Its existing `HERDR_WS`, `AGENT_NAME`, repository
 identity check, `--allow-repo-mismatch`, model rejection and claim reminder behavior are preserved.
 
-Executable calls have a 120-second host timeout with adapter process-group cleanup. The bundled
+Executable calls have a 120-second host timeout (more with `prepare`) with adapter process-group cleanup. The bundled
 Herdr implementation also runs in process on the default path; each Herdr CLI call has a
 15-second timeout and kills its child group. Retained Herdr server resources are not rolled back.
 
@@ -98,6 +105,7 @@ folder-trust and model-rejection errors. BYO adapters using another tool or prom
 supply an equivalent isolated tool double when adapting the suite; never test against real sessions.
 
 The suite checks both providers' checkout, branch, base, permission contents and contract bytes;
+`prepare` before the agent and no agent after a failed one;
 visible start/trust/rejection failures without retry or trust keystrokes; invalid-input atomicity;
 and shared capabilities/unknown-verb behavior. Real interactive startup remains a separate smoke
 check with a human-approved workspace.

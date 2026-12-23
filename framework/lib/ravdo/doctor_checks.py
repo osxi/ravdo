@@ -13,7 +13,17 @@ import shutil
 import subprocess
 import tomllib
 
-from . import adapter, board_backend, config, lock, presets, upgrade, versions
+from . import (
+    adapter,
+    board_backend,
+    config,
+    lock,
+    presets,
+    upgrade,
+    versions,
+    worker_sandbox,
+    worker_state,
+)
 
 TAG_TIMEOUT = 10  # seconds for the remote tag listing; doctor must not hang offline
 OPTIONAL_TOOLS = ("herdr", "claude", "codex")
@@ -25,6 +35,8 @@ OPTIONAL_KEYS = (
     "worker.launcher",
     "worker.monitor",
     "worker.notifier",
+    "worker.sandbox",
+    "worker.sandbox_write",
     "release.adapter",
     "telemetry.store",
     "telemetry.branch_regex",
@@ -151,6 +163,22 @@ def godot_lines(cfg: config.Config, line) -> None:
     )
     if done.returncode == 1:
         line(False, done.stderr.strip().removeprefix("godot-tool: "), required=False)
+
+
+def sandbox_lines(cfg: config.Config, line) -> None:
+    """Run bubblewrap once. Not a doctor failure: a launch refuses by itself, and a machine that
+    launches no workers (CI) needs none of it."""
+    if "claude" not in cfg.get("project", "agents", default=[]):
+        return
+    try:
+        if worker_sandbox.mode(cfg) == "off":
+            print('info    worker sandbox: off ([worker] sandbox = "off")')
+            return
+        reason = worker_sandbox.unavailable()
+    except (worker_state.Refused, OSError) as err:
+        line(False, str(err))
+        return
+    line(reason is None, reason or "worker sandbox: bubblewrap runs and holds", required=False)
 
 
 def tool_lines(cfg: config.Config) -> None:

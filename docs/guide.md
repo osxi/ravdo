@@ -101,6 +101,28 @@ A wave is one round of parallel work. Say "run a wave" and your agent becomes th
 Two startup prompts are left for you to answer: folder trust and an agent's own update prompt. See
 [Troubleshooting](#a-worker-did-not-start). The full playbook is `.ravdo/docs/process/wave.md`.
 
+### The worker sandbox
+
+Claude workers run in an operating-system sandbox on Linux: they write only in their worktree, have
+no network once `setup` has run, and cannot move a branch. It needs two packages:
+
+```sh
+sudo apt install bubblewrap socat
+.ravdo/ravdo doctor
+```
+
+If the sandbox cannot run, `worker launch` stops and says what to install. On macOS, where it is not
+tested, or to run without it on purpose, set this in `ravdo.toml`:
+
+```toml
+[worker]
+sandbox = "off"
+```
+
+If your tools keep a cache outside the project (Go, Cargo), list it in `sandbox_write`. The commands
+you run on a worker's branch, `check` included, run outside the sandbox. What it covers, and what
+it does not, is in [worker-sandbox.md](../framework/docs/process/worker-sandbox.md).
+
 ### Codex workers
 
 The default settings allow only Claude models. To use Codex workers, add your Codex model to
@@ -210,7 +232,8 @@ If git reports an `index.lock`, resolve that first, as git directs.
 
 - **Folder trust.** The launch stops, closes the worker's pane and prints the checkout path. Open
   that checkout in a Herdr pane, start the agent with the same model and effort, and accept the
-  trust dialog if you trust the files.
+  trust dialog if you trust the files. For a Claude worker use the start command that `worker resume`
+  prints; it carries the sandbox flags.
 - **An update prompt.** The pane stays open. Answer the prompt there.
 
 Once the agent is waiting for input, go back to your main checkout and run the `resume with:`

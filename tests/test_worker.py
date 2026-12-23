@@ -18,7 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import approvals, config, dispatch, launcher_herdr, worker
+from ravdo import approvals, config, dispatch, launcher_herdr, worker, worker_sandbox
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -78,6 +78,9 @@ elif argv[:2] == ["pane", "read"]:
                    for x in open(os.path.join(state, "calls.jsonl")))
     late = os.environ.get("FAKE_LATE_SCREEN")
     print((late if prompted and late else os.environ.get("FAKE_SCREEN")) or "$ ")
+elif argv[:2] == ["pane", "process-info"]:
+    argv = json.loads(os.environ.get("FAKE_ARGV") or "[]")
+    out({"process_info": {"foreground_processes": [{"argv": argv}]}})
 elif argv[:2] == ["agent", "list"]:
     out({"agents": json.loads(os.environ.get("FAKE_AGENTS") or "[]")})
 elif argv[:2] == ["agent", "rename"]:
@@ -177,6 +180,10 @@ class WorkerTestBase(unittest.TestCase):
         patcher = patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # Here every launch is unsandboxed; test_worker_sandbox.py turns the sandbox on.
+        self.opted_out = patch.object(worker_sandbox, "mode", return_value="off")
+        self.opted_out.start()
+        self.addCleanup(patch.stopall)
         settle = patch.object(launcher_herdr, "SETTLE_SECONDS", 0)
         settle.start()
         self.addCleanup(settle.stop)
@@ -200,6 +207,15 @@ class WorkerTestBase(unittest.TestCase):
             "FAKE_AGENTS",
         ):
             os.environ.pop(var, None)
+
+    def sandbox_ready(self, reason):
+        """Use the project's own mode, with a preflight that finds `reason` (None: it runs)."""
+        if self.opted_out:
+            self.opted_out.stop()
+            self.opted_out = None
+        ready = patch.object(worker_sandbox, "unavailable", return_value=reason)
+        ready.start()
+        self.addCleanup(ready.stop)
 
     def calls(self):
         path = self.state / "calls.jsonl"

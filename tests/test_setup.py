@@ -103,7 +103,8 @@ class SetupCommandTest(unittest.TestCase):
         cfg = config.load(support.REPO)
         self.assertRegex(
             cfg.get("commands", "setup"),
-            r"^asdf install && env UV_CACHE_DIR=.uv-cache uvx ruff@\d+\.\d+\.\d+ --version$",
+            r"^asdf install && env UV_CACHE_DIR=.uv-cache UV_TOOL_DIR=.uv-cache/tools "
+            r"uvx ruff@\d+\.\d+\.\d+ --version$",
         )
 
 
@@ -116,7 +117,7 @@ class RepoRuffTest(unittest.TestCase):
         return config.load(support.REPO).get("commands", name)
 
     def test_format_and_lint_run_a_pinned_ruff_through_uvx(self):
-        prefix = r"^env UV_CACHE_DIR=\.uv-cache uvx"
+        prefix = r"^env UV_CACHE_DIR=\.uv-cache UV_TOOL_DIR=\.uv-cache/tools uvx"
         self.assertRegex(self.command("format"), rf"{prefix} ruff@{self.PIN} format ")
         self.assertRegex(self.command("lint"), rf"{prefix} ruff@{self.PIN} check ")
 

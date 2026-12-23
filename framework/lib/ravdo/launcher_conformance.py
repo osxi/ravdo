@@ -45,6 +45,7 @@ if tool == "herdr":
         permission = (".claude/settings.local.json" if kind == "claude"
             else ".codex/rules/worker.local.rules")
         assert (wt / permission).is_file(), "permissions missing at agent start"
+        (wt / "reports/agent-started").touch()
         if mode in ("start", "trust"):
             print("agent_not_ready: folder trust" if mode == "trust" else "synthetic start failure")
             sys.exit(1)
@@ -73,7 +74,22 @@ else:
     permission = (".claude/settings.local.json" if tool == "claude"
         else ".codex/rules/worker.local.rules")
     assert Path(permission).is_file(), "permissions missing at agent start"
+    Path("reports/agent-started").touch()
     received(Path.cwd(), args[-1])
+"""
+
+
+# Stands in for `ravdo worker prepare`: notes its working directory, and that no agent ran yet.
+PREPARE = r"""
+import os, sys
+from pathlib import Path
+code, root, wt = int(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+print("synthetic preparation output")
+if code:
+    sys.exit("synthetic preparation failure")
+assert os.getcwd() == root and (wt / ".claude/settings.local.json").is_file()
+early = (wt / "reports/agent-started").exists()
+(wt / "reports/prepared").write_text("late" if early else "in time")
 """
 
 
@@ -165,6 +181,22 @@ def checks(s):
         finally:
             (root / "failure").unlink()
 
+    def prepared():
+        req = request("claude", "prepared")
+        req["prepare"] = [sys.executable, "-c", PREPARE, "0", str(root)]
+        note = Path(s.call("launch", payload=req)["worktree"]) / "reports/prepared"
+        assert note.is_file(), "the prepare command was not run with the worktree path"
+        assert note.read_text() == "in time", "the agent started before the prepare command ended"
+
+    def unprepared():
+        req = request("claude", "unprepared")
+        req["prepare"] = [sys.executable, "-c", PREPARE, "1", str(root)]
+        assert s.fails("launch", payload=req), "no actionable failure"
+        started = list(root.parent.glob("*/reports/agent-started"))
+        assert not [p for p in started if "unprepared" in str(p)], (
+            "the agent started although its preparation failed"
+        )
+
     def invalid():
         # Exercise the executable, bypassing host input validation; no mutation is allowed.
         def refuse():
@@ -177,6 +209,8 @@ def checks(s):
         s.check(f"{kind} worktree, permissions and contract", lambda k=kind: successful(k))
     for mode in ("start", "trust", "reject"):
         s.check(f"{mode} failure is visible without retry", lambda m=mode: failure(m))
+    s.check("prepare runs before the agent starts", prepared)
+    s.check("a failed prepare starts no agent", unprepared)
     s.check("invalid launch changes nothing", invalid)
 
 

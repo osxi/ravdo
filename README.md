@@ -100,8 +100,8 @@ is probably waiting at a trust prompt; see [the fix](docs/guide.md#a-worker-did-
 **Merge.** The coordinator reads each handoff and diff, then merges one task at a time and runs the
 full check on each. ravdo pushes nothing unless you turn that on.
 
-> **Workers run with your permissions.** Rules narrow what they do, but ravdo does not enforce an
-> operating-system sandbox today. Read [SECURITY.md](SECURITY.md) before your first wave.
+> **Workers are sandboxed on Linux; you are not.** The checks you run on a worker's branch run its
+> code with your permissions. Read [SECURITY.md](SECURITY.md) before your first wave.
 
 ## Learn more
 

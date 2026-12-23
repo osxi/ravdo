@@ -33,8 +33,9 @@ which puts `uv` and `uvx` in `~/.local/bin`; that folder must be on `PATH`. Then
 .ravdo/ravdo doctor
 ```
 
-Format and lint set `UV_CACHE_DIR=.uv-cache`: each worktree has its own ignored cache, writable by
-sandboxed workers. The first run in each worktree needs network access to fetch ruff through `uvx`.
+Format and lint set `UV_CACHE_DIR` and `UV_TOOL_DIR` inside `.uv-cache`: each worktree has its own
+ignored cache, writable by sandboxed workers. The first run in each worktree needs network access to
+fetch ruff through `uvx`; `worker launch` runs `setup` for that before a worker goes offline.
 Without asdf, skip `ravdo setup`: it starts with `asdf install`.
 
 If you use [asdf](https://asdf-vm.com), it can install the pinned versions:

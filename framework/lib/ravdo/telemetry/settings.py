@@ -5,7 +5,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import board_backend
+from .. import board_backend, worker_state
 from ..config import Config
 
 SAFE_LABEL = re.compile(r"^[A-Za-z0-9][\w.:\-\[\]]{0,59}$")
@@ -45,7 +45,13 @@ class Settings:
         return f"{self.prefix}-{int(m.group('n'))}" if m else None
 
     def current_task(self) -> str | None:
-        return self.task_from_branch(git(self.root, "rev-parse", "--abbrev-ref", "HEAD").strip())
+        branch = git(self.root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+        return self.task_from_branch(branch if branch != "HEAD" else self.branch_of(self.root))
+
+    def branch_of(self, cwd) -> str:
+        """The branch launch recorded for the detached worker worktree that holds `cwd`, or ""."""
+        found = worker_state.for_worktree(self.root, Path(cwd)) if cwd else None
+        return found["branch"] if found else ""
 
     def worktrees(self) -> list[Path]:
         """The main checkout and every worktree of it, resolved."""
@@ -77,6 +83,7 @@ class Settings:
         for n, block in enumerate(blocks):
             facts = dict(line.partition(" ")[::2] for line in block.splitlines())
             branch = facts.get("branch", "").removeprefix("refs/heads/")
+            branch = branch or self.branch_of(facts.get("worktree"))
             if "worktree" in facts and (n == 0 or self.task_from_branch(branch)):
                 out.append(Path(facts["worktree"]) / sub)
         return out

@@ -21,7 +21,7 @@ def git(cwd, *args):
     ).stdout
 
 
-class RefreshTest(unittest.TestCase):
+class RefreshBase(unittest.TestCase):
     def setUp(self):
         tmp = support.mkdtemp()
         self.root, self.wt = tmp / "repo", tmp / "wt"
@@ -55,6 +55,8 @@ class RefreshTest(unittest.TestCase):
             rc = worker.main(self.cfg, ["refresh", *args])
         return rc, out.getvalue(), err.getvalue()
 
+
+class RefreshTest(RefreshBase):
     def test_rebases_an_idle_worker_on_the_base(self):
         self.advance_main()
         rc, out, err = self.refresh("RV-33")

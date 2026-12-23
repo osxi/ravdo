@@ -63,6 +63,7 @@ def main(
     release_lines(cfg, line)
     monitor_lines(cfg, line)
     notifier_lines(cfg, line)
+    doctor_checks.sandbox_lines(cfg, line)
     doctor_checks.godot_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)

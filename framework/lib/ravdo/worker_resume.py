@@ -10,7 +10,7 @@ import os
 import shlex
 from pathlib import Path
 
-from . import adapter, config, launcher, launcher_herdr, worker
+from . import adapter, config, launcher, launcher_herdr, worker, worker_sandbox, worker_state
 from .worker_finish import Stop, find_worker
 
 READY = ("idle", "done")  # working: busy with something else; blocked: a dialog for the human
@@ -38,6 +38,30 @@ def running_agent(wt: Path, kind: str, start: str) -> dict:
     return found[0]
 
 
+def sandbox_settings(cfg: config.Config, wt: Path, kind: str) -> Path | None:
+    """The settings file this worktree's agent must run with; None for an unsandboxed worker."""
+    record = worker_state.for_worktree(cfg.root, wt)
+    if record is None and not worker_sandbox.enabled(cfg, kind):
+        return None
+    if record is None:
+        raise Stop(f"{wt} was not prepared for the sandbox; remove it and launch again")
+    path = worker_state.folder(cfg.root, record["branch"]) / worker_state.SETTINGS
+    if not path.is_file():
+        raise Stop(f"the sandbox settings {path} are missing; remove {wt} and launch again")
+    return path
+
+
+def check_sandboxed(pane: str, settings: Path, start: str) -> None:
+    """The human may have started the agent by hand: read its real command line."""
+    info = launcher_herdr.herdr_json("pane", "process-info", "--pane", pane)["process_info"]
+    running = [p.get("argv") or [] for p in info.get("foreground_processes", [])]
+    if not any(worker_sandbox.started_with(argv, settings) for argv in running):
+        raise Stop(
+            f"the agent in pane {pane} runs without the sandbox flags; nothing was sent. Exit it "
+            f"and start it there with `{start}`"
+        )
+
+
 def resume(cfg: config.Config, args: list[str]) -> None:
     num, kind, model, effort, refs, notes = args
     refusal = worker.check_request(cfg, num, kind, model, effort)
@@ -58,13 +82,19 @@ def resume(cfg: config.Config, args: list[str]) -> None:
         raise Stop(refusal)
     branch, wt = find_worker(cfg, task_id)
     base = config.worker_base(cfg)
-    missing = [f["path"] for f in worker.permission_files(kind) if not (wt / f["path"]).is_file()]
+    settings = sandbox_settings(cfg, wt, kind)
+    files = worker.sandbox_files(task_id, task) if settings else worker.permission_files(kind)
+    missing = [f["path"] for f in files if not (wt / f["path"]).is_file()]
     if missing:
         raise Stop(f"{wt} has no worker permissions ({', '.join(missing)}); nothing was sent")
     low = cfg.prefix.lower()
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
-    agent = running_agent(wt, kind, shlex.join([kind, *worker.agent_args(kind, model, effort)]))
+    flags = worker_sandbox.agent_flags(settings) if settings else []
+    start = shlex.join([kind, *worker.agent_args(kind, model, effort), *flags])
+    agent = running_agent(wt, kind, start)
     pane = agent["pane_id"]
+    if settings:
+        check_sandboxed(pane, settings, start)
     if launcher_herdr.update_prompt(pane):
         raise Stop(
             f"pane {pane} still shows a startup update prompt; no keys sent. "
@@ -79,7 +109,9 @@ def resume(cfg: config.Config, args: list[str]) -> None:
         launcher_herdr.herdr_json("agent", "rename", pane, name)
     handoff = wt / "reports" / f"{low}-{num}-handoff.md"
     handoff.parent.mkdir(parents=True, exist_ok=True)
-    text = worker.render_contract(cfg, task_id, branch, handoff, title, refs, notes, kind)
+    text = worker.render_contract(
+        cfg, task_id, branch, handoff, title, refs, notes, kind, bool(settings)
+    )
     done = launcher_herdr.herdr("agent", "prompt", name, text)
     if done.returncode:
         detail = (done.stderr or done.stdout).strip()
@@ -99,6 +131,7 @@ def main(cfg: config.Config, args: list[str]) -> int:
         resume(cfg, args)
     except (
         Stop,
+        worker_state.Refused,
         adapter.AdapterError,
         RuntimeError,
         OSError,

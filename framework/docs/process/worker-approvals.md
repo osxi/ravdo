@@ -475,7 +475,8 @@ launcher without them makes `worker approve` fail naming the missing verb; watch
 
 ## Known limitations
 
-These rules are convenience, not the worker boundary (ADR-0008 in the ravdo repository).
+These rules are convenience, not the worker boundary (ADR-0008 in the ravdo repository). A sandboxed
+Claude worker never prompts, so they matter for Codex and for `[worker] sandbox = "off"`.
 
 - Denied commands inside a heredoc body, a process substitution, a background or subshell line, or
   beside a `${...}` escalate instead of being denied.

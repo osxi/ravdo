@@ -27,25 +27,35 @@ compromised machine, and a prompt-injected agent working around a permission rul
 
 ## What is and is not a boundary
 
-**ravdo enforces no operating-system boundary on a worker today.** Treat everything below as best
-effort. An OS sandbox for workers is planned (task RV-343 on the board) and will be the real
-boundary. Permission rules and `worker approve` are a convenience, and a way around them is a known
-limitation, not a vulnerability
+**On Linux, ravdo enforces an operating-system sandbox on workers.** It is on by default for Claude
+workers, and a launch refuses when it cannot run; Codex workers run in Codex's own sandbox. It was
+tested on Linux only. macOS has no tested sandbox and needs the opt-out, `[worker] sandbox = "off"`,
+which leaves only the best-effort rules below. Permission rules and `worker approve` are a
+convenience, and a way around them is a known limitation, not a vulnerability; a way out of the
+sandbox is a vulnerability
 ([ADR-0008](docs/records/adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md)).
 
 | Mechanism | What it is | What it is not |
 | --- | --- | --- |
-| Claude worker settings (`.claude/settings.local.json`) | Allow, deny and ask rules for tool calls, plus `worker approve` answering prompts by policy. | Not a sandbox. A command the rules match runs with your permissions. The rules are written against known spellings; a line they do not read (a variable, a redirect, a shell form they do not model) may run unprompted. |
+| OS sandbox for Claude workers (Linux) | **Enforced** by bubblewrap: a worker's commands write only in its worktree and temp folder, reach no network, cannot move a git ref or change git config or hooks, and cannot read the listed credential folders. Matching deny rules hold the file tools, which run outside it. | It does not hold you: what you run on a worker's branch runs with your permissions. It does not hide the rest of your files. Its gaps are [listed](framework/docs/process/worker-sandbox.md#known-limitations). |
+| Claude worker settings with `sandbox = "off"` (`.claude/settings.local.json`) | Allow, deny and ask rules for tool calls, plus `worker approve` answering prompts by policy. | Not a sandbox. A command the rules match runs with your permissions. The rules are written against known spellings; a line they do not read (a variable, a redirect, a shell form they do not model) may run unprompted. |
 | Codex worker rules (`.codex/rules/worker.local.rules`) | `forbidden` rules for split commands (push, `gh`, remote, `git add`, `commit`, `rebase`, `merge`). They allow nothing, so a command runs inside Codex's own `workspace-write` sandbox. | The rules do not look inside a script (`git push 2>&1` matches none). The Codex sandbox, not the rules, then refuses the network and the git directory; it allows writes in the worktree and in `/tmp`, and it limits nothing a script reads. |
 | `check`, `scan` and the privacy scan | Catch accidental secrets, home paths and drift. | Not a security scanner, and not a gate on what a diff does when run. |
 | `worker approve` | Answers a worker's prompt from `[worker.approvals]` in `ravdo.toml`. | A convenience for a trusted worker, not a policy engine: it can answer yes to a command that runs code the worktree holds. |
 | Human gates (push, publish, release, `needs-decision`) | The coordinator stops and asks. | Only as strong as the coordinator following them. |
-| OS sandbox for workers | **Planned, not shipped.** It will make the sandbox, not a rule list, the enforced boundary. | Not enforced today. |
 
-Practical consequences today:
+Practical consequences:
 
-- **Claude workers run with your permissions.** Their settings narrow what they ask for; they do
-  not confine them. Run waves on a machine and account where a mistaken agent can do little harm.
+- **The coordinator is outside the boundary.** `check`, `worker finish`, git hooks and your own
+  session run a worker's code with your permissions. Read the diff first.
+- **A plain `git status` or `git diff` in a worker's worktree can run its code**, through the config of
+  a nested repository. `ravdo worker` commands avoid that; your own, your prompt and your editor do
+  not. The [limitations](framework/docs/process/worker-sandbox.md#known-limitations) give safe forms.
+- **A worker can damage the shared git objects**, and a command it left running can move a packed ref
+  after git in the main checkout rewrote that file. Keep a pushed or second copy.
+- **With `sandbox = "off"` a Claude worker runs with your permissions.** Its settings narrow what it
+  asks for; they do not confine it. Use a machine and account where a mistaken agent can do little
+  harm.
 - **Codex commits go through the coordinator.** A Codex worker leaves its changes uncommitted. The
   coordinator reads the diff, then commits and runs the check outside the worker, because a Codex
   `allow` rule would run the worktree's code outside Codex's sandbox.

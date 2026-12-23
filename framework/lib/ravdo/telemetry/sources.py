@@ -309,9 +309,14 @@ def find_logs(base: Path, pattern: str) -> list[Path]:
 
 
 def sessions(
-    owns, claude: Path | None = None, codex: Path | None = None, owns_removed=lambda c, b: False
+    owns,
+    claude: Path | None = None,
+    codex: Path | None = None,
+    owns_removed=lambda c, b: False,
+    branch_of=lambda c: "",
 ) -> list[Session]:
-    """Every session whose cwd satisfies `owns(cwd)`, from both providers."""
+    """Every session whose cwd satisfies `owns(cwd)`, from both providers. `branch_of(cwd)` names
+    the branch of a session that ran on a detached HEAD."""
     out: list[Session] = []
     for base, pattern, parse in (
         (claude or claude_dir(), "*/*.jsonl", parse_claude),
@@ -320,5 +325,7 @@ def sessions(
         for path in find_logs(base, pattern):
             cwd = peek_cwd(path)
             if owns(cwd) or (cwd and owns_removed(cwd, peek_branch(path))):
-                out.append(parse(path))
+                sess = parse(path)
+                sess.branch = sess.branch or branch_of(sess.cwd)
+                out.append(sess)
     return out

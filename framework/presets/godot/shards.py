@@ -15,6 +15,7 @@ import signal
 import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
+from collections import Counter
 from pathlib import Path
 
 WORK = Path("reports/godot-shards")
@@ -59,8 +60,8 @@ def files_under(folder: Path) -> list[Path]:
     return sorted(found)
 
 
-def plan(test_dir: str, extra: list[str]) -> tuple[list[tuple[list[str], int]], str]:
-    """([(res:// paths, files among them that declare tests) per shard], why it is not split)."""
+def plan(test_dir: str, extra: list[str]) -> tuple[list[tuple[list[str], list[str]]], str]:
+    """([(res:// paths, those among them that declare tests) per shard], why it is not split)."""
     value = os.environ.get("RAVDO_JOBS", "")
     if not value:
         jobs = os.cpu_count() or 1
@@ -91,31 +92,40 @@ def plan(test_dir: str, extra: list[str]) -> tuple[list[tuple[list[str], int]], 
     return [
         (
             [f"res://{p.as_posix()}" for p in with_tests[n::shards] + others[n::shards]],
-            len(with_tests[n::shards]),
+            [f"res://{p.as_posix()}" for p in with_tests[n::shards]],
         )
         for n in range(shards)
     ], ""
 
 
-def report_problem(reports: Path, expected: int) -> tuple[str, int]:
-    """(why the shard's reports do not prove its tests ran, or "", and its test cases)."""
+def report_problem(reports: Path, paths: list[str], with_tests: list[str]) -> tuple[str, int, list]:
+    """(why the shard's reports do not prove its tests ran, or "", its test cases, and the files
+    without `func test_` that no suite in them is named after)."""
     found = list(reports.rglob("results.xml"))
     if not found:
-        return "wrote no test report", 0
-    suites = cases = 0
+        return "wrote no test report", 0, []
+    names, cases = Counter(), 0  # GdUnit4 names a suite after its file
     try:
         for report in found:
             for suite in ElementTree.parse(report).getroot().iter("testsuite"):
                 ran = len(suite.findall("testcase"))
-                suites += bool(ran)
-                cases += ran
+                if ran:
+                    names[suite.get("name")] += 1
+                    cases += ran
     except ElementTree.ParseError as error:
-        return f"wrote an unreadable test report ({error})", 0
+        return f"wrote an unreadable test report ({error})", 0, []
     if not cases:
-        return "ran no tests", 0
-    if suites < expected:
-        return f"reported {suites} suites for {expected} test files", cases
-    return "", cases
+        return "ran no tests", 0, []
+    missing, silent = [], []
+    # The files with tests claim their names first; another file cannot stand in for one.
+    for path in with_tests + [p for p in paths if p not in with_tests]:
+        stem = Path(path).stem
+        if names[stem]:
+            names[stem] -= 1
+        else:
+            (missing if path in with_tests else silent).append(path)
+    problem = f"reported no suite for {', '.join(missing)}" if missing else ""
+    return problem, cases, silent
 
 
 def run_shards(godot: str, shards: list, extra: list[str]) -> int:
@@ -138,14 +148,15 @@ def run_shards(godot: str, shards: list, extra: list[str]) -> int:
             running.append(subprocess.Popen(command, stdout=log, stderr=log, env=env))
     statuses = [process.wait() for process in running]
 
-    failed, total = [], 0
-    for number, (_paths, expected) in enumerate(shards, 1):
+    failed, total, unreported = [], 0, []
+    for number, (paths, with_tests) in enumerate(shards, 1):
         status = statuses[number - 1]
         print(f"godot-tool: shard {number} of {len(shards)} (exit {status})", flush=True)
         sys.stdout.buffer.write((WORK / f"{number}.log").read_bytes())
         sys.stdout.flush()
-        problem, cases = report_problem(WORK / str(number), expected)
+        problem, cases, silent = report_problem(WORK / str(number), paths, with_tests)
         total += cases
+        unreported += silent
         if status not in (0, 101):
             failed.append(finish(status))
             note(f"shard {number} failed (exit {failed[-1]})")
@@ -154,6 +165,8 @@ def run_shards(godot: str, shards: list, extra: list[str]) -> int:
         if problem:
             note(f"shard {number} {problem}")
     print(f"godot-tool: {len(shards)} shards ran {total} test cases", flush=True)
+    if unreported:
+        note(f"no tests reported for {', '.join(sorted(unreported))} (no `func test_` there)")
     if failed:
         return 100 if 100 in failed else failed[0]
     return finish(101 if 101 in statuses else 0)

@@ -171,7 +171,7 @@ test = "sh .ravdo/presets/godot/godot-tool test --shards"
 The `.gd` files under `GODOT_TEST_DIR` are then dealt over `RAVDO_JOBS` parallel Godot processes
 (unset: all CPUs), no more than there are files with a `func test_`, after one import. Each file
 goes to one shard. A shard fails the run when it exits other than 0 or 101, writes no report, ran
-no test case, or reports fewer suites than it has files with tests. Reports are
+no test case, or reports no suite named after one of its files with a `func test_`. Reports are
 `reports/godot-shards/<n>/report_1/results.xml`, replaced by each run, not GdUnit4's
 `reports/report_<n>/`. The run is not split, and says why, with C# files under the test folder,
 fewer than two files with tests, a test folder that is not under `res://`, no python3, or an
@@ -258,3 +258,5 @@ proves the suite catches broken presets.
 - Godot test shards read `func test_` from the text, so a file that has one but is not a suite
   GdUnit4 reports (an abstract base, or a suite with every case removed) can fail its shard.
   Shards are balanced by test count, not by time.
+- A suite that only inherits its tests and does not load in a shard does not fail it: the text
+  cannot tell it from a helper. The run names the files without `func test_` that reported none.

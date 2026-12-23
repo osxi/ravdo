@@ -31,7 +31,8 @@ for flag, value in zip(args, args[1:]):
     if "inherited" in marks:
         cases = 1
     if cases and "dropped" not in marks:
-        suites.append("<testsuite>" + "<testcase/>" * cases + "</testsuite>")
+        stem = os.path.basename(value).removesuffix(".gd")
+        suites.append(f'<testsuite name="{stem}">' + "<testcase/>" * cases + "</testsuite>")
 print("ran " + " ".join(names))
 sys.stdout.flush()
 if "signal" in words:
@@ -191,7 +192,20 @@ class GodotShardsTest(unittest.TestCase):
         self.write("test/b_test.gd", SUITE + "# fake:dropped\n")
         done = self.run_tool("--shards")
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn("1 suites for 2 test files", done.stderr)
+        self.assertIn("reported no suite for res://test/b_test.gd", done.stderr)
+
+    def test_an_inherited_suite_does_not_stand_in_for_a_missing_file(self):
+        self.write("test/a_test.gd", SUITE + "# fake:dropped\n")
+        self.write("test/inherited_test.gd", 'extends "base.gd"\n# fake:inherited\n')
+        done = self.run_tool("--shards")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("reported no suite for res://test/a_test.gd", done.stderr)
+
+    def test_files_without_tests_that_report_none_are_named(self):
+        self.write("test/helper.gd", "extends RefCounted\n")
+        done = self.run_tool("--shards")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("no tests reported for res://test/helper.gd", done.stderr)
 
     def test_a_report_from_an_earlier_run_does_not_count(self):
         self.assertEqual(self.run_tool("--shards").returncode, 0)

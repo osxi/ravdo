@@ -55,6 +55,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0035: The worker sandbox ships with known gaps in the shared git folder](cdr/0035-the-worker-sandbox-ships-with-known-gaps-in-the-shared-git-folder.md) (accepted)
 - [CDR-0036: Launch holds a harmless commondir file in the shared git folder while workers live](cdr/0036-launch-holds-a-harmless-commondir-file-in-the-shared-git-folder-while-workers-live.md) (accepted)
 - [CDR-0037: Sandboxed workers commit on a detached HEAD and ravdo moves the branch](cdr/0037-sandboxed-workers-commit-on-a-detached-head-and-ravdo-moves-the-branch.md) (accepted)
+- [CDR-0038: A CIR is written only when it holds what a reader cannot find elsewhere](cdr/0038-a-cir-is-written-only-when-it-holds-what-a-reader-cannot-find-elsewhere.md) (accepted)
 
 
 ## Change implementation records
@@ -317,3 +318,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0256: RV-353: presets set format_check so check stops on unformatted files](cir/0256-rv-353-presets-set-format-check-so-check-stops-on-unformatted-files.md)
 - [CIR-0257: RV-27: the project ravdo came from now runs on ravdo](cir/0257-rv-27-the-project-ravdo-came-from-now-runs-on-ravdo.md)
 - [CIR-0258: RV-83: telemetry report by role and date window, with plan quota](cir/0258-rv-83-telemetry-report-by-role-and-date-window-with-plan-quota.md)
+- [CIR-0259: RV-343: Claude workers run in the OS sandbox on Linux](cir/0259-rv-343-claude-workers-run-in-the-os-sandbox-on-linux.md)

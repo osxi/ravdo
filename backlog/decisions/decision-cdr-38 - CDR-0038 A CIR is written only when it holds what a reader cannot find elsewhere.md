@@ -1,0 +1,1 @@
+../../docs/records/cdr/0038-a-cir-is-written-only-when-it-holds-what-a-reader-cannot-find-elsewhere.md

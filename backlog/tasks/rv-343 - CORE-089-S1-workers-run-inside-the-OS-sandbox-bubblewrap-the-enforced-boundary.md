@@ -3,11 +3,11 @@ id: RV-343
 title: >-
   [CORE-089] S1: workers run inside the OS sandbox (bubblewrap), the enforced
   boundary
-status: In Progress
+status: Done
 assignee:
   - '@rv343'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-23 16:31'
+updated_date: '2026-12-23 18:16'
 labels:
   - P1
   - size-L
@@ -27,24 +27,24 @@ Lands shortly after the flip. Starts with a spike: bubblewrap and socat are not 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Spike result recorded: bubblewrap and socat install and run here
-- [ ] #2 A --settings file outside the worktree sets enabled, failIfUnavailable and allowUnsandboxedCommands: false
-- [ ] #3 Edit/Write deny on .claude/** and .git; read deny on credential folders
-- [ ] #4 Writes allowed only to git objects, worktrees/<name> and the worker's own refs, never hooks/ or config
-- [ ] #5 Workers are offline after setup warms caches
-- [ ] #6 Tokens are scrubbed from the sandboxed shell only; the provider's own auth variable stays
-- [ ] #7 Acceptance: in a linked worktree under dontAsk, a worker runs check (with uvx ruff) and commits, and the narrowed git writes hold
-- [ ] #8 doctor runs a live bubblewrap probe on Linux
-- [ ] #9 SECURITY.md says the sandbox is enforced
+- [x] #1 Spike result recorded: bubblewrap and socat install and run here
+- [x] #2 A --settings file outside the worktree sets enabled, failIfUnavailable and allowUnsandboxedCommands: false
+- [x] #3 Edit/Write deny on .claude/** and .git; read deny on credential folders
+- [x] #4 Writes allowed only to git objects, worktrees/<name> and the worker's own refs, never hooks/ or config
+- [x] #5 Workers are offline after setup warms caches
+- [x] #6 Tokens are scrubbed from the sandboxed shell only; the provider's own auth variable stays
+- [x] #7 Acceptance: in a linked worktree under dontAsk, a worker runs check (with uvx ruff) and commits, and the narrowed git writes hold
+- [x] #8 doctor runs a live bubblewrap probe on Linux
+- [x] #9 SECURITY.md says the sandbox is enforced
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -80,3 +80,9 @@ A deviation from this design that weakens the boundary is a CDR candidate, not a
 
 Launched rv343: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0259. Merged as aba6059; criterion 4 accepted as partly met in CDR-0035.
+<!-- SECTION:FINAL_SUMMARY:END -->

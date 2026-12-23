@@ -2,9 +2,10 @@
 # Wrapper behind the Rails preset's commands: sh .ravdo/presets/rails/rails-tool <command> [args]
 #   setup   bundle install; frozen (BUNDLE_FROZEN=true) when Gemfile.lock exists, so it is never
 #           rewritten
-#   test    rspec when the project has it, else rails test (minitest; system tests are not included)
-#   test-full  rspec when the project has it, else rails test:all (minitest with system tests,
-#           which need the browser the app's test/application_system_test_case.rb drives)
+#   test    rspec without spec/system when the project has it (an argument naming spec/system
+#           runs it), else rails test (minitest; system tests are not included)
+#   test-full  all of rspec when the project has it, else rails test:all (minitest with system
+#           tests, which need the browser the app's test/application_system_test_case.rb drives)
 #   lint    rubocop
 #   format  rubocop -a (safe autocorrections; exits nonzero while offenses remain)
 # rspec is detected by .rspec, spec/rails_helper.rb or rspec-rails in Gemfile.lock.
@@ -64,8 +65,26 @@ if [ "$cmd" = setup ]; then
 	go bundle install "$@"
 fi
 
+SYSTEM_SPECS='spec/system/**/*_spec.rb'
+
+# Whether the fast rspec run should leave out spec/system: not when an argument names it.
+skips_system_specs() {
+	[ -d spec/system ] || return 1
+	for arg in "$@"; do
+		case "${arg#./}" in
+		spec/system | spec/system/*) return 1 ;;
+		esac
+	done
+}
+
 if [ "$cmd" = test ] || [ "$cmd" = test-full ]; then
 	if has_rspec; then
+		if [ "$cmd" = test ] && skips_system_specs "$@"; then
+			if ! find spec -path spec/system -prune -o -name '*_spec.rb' -print | grep -q .; then
+				echo "rails-tool: no specs outside spec/system; test --full runs those" >&2
+			fi
+			launch rspec --exclude-pattern "$SYSTEM_SPECS" "$@"
+		fi
 		launch rspec "$@"
 	fi
 	if [ "$cmd" = test-full ]; then

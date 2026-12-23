@@ -91,6 +91,16 @@ class PlantedTest(TracesBase):
         self.assertIn("second.txt", line)
         self.assertIn("planted.txt", line)
 
+    def test_a_planted_path_leads_no_git_run_outside_the_main_checkout(self):
+        os.mkfifo(self.root / "pipe")
+        (self.root / "away").symlink_to(self.wt)
+        paths = (f"../{self.wt.name}", str(self.wt), "pipe", "away/ravdo.toml", "a/../../x", "")
+        with patch.object(worker_traces.subprocess, "run") as run:
+            for path in paths:
+                with self.subTest(path=path):
+                    self.assertIsNone(worker_traces.on_disk(self.root, path))
+        run.assert_not_called()
+
     def test_an_index_git_cannot_read_is_reported(self):
         (self.common / "index").write_bytes(b"x" * 64)
         (line,) = self.found()

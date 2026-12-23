@@ -122,7 +122,11 @@ go-git and gitoxide were not tried.
 - The [check of the shared git files](#changes-to-the-shared-git-files) sees only what differs when a
   `ravdo worker` command runs, not a change that was put back. It does not see a new ref, a moved
   branch or remote branch that has no log (a fresh clone, an expired log, or
-  `core.logAllRefUpdates` off), or a `HEAD` detached at the commit its branch is on.
+  `core.logAllRefUpdates` off), or a `HEAD` detached at the commit its branch is on. Nor does it see
+  staged work that was taken out of the index, or index flags such as `assume-unchanged`.
+- Once you commit with a changed index or on a moved branch, git's log agrees with it and the check is
+  silent. While a worker lives, run a `ravdo worker` command before you commit in the main checkout.
+  `worker watch` checks when it starts, not while it waits.
 - The worker can create new files at the top of the shared `.git`, such as a stray `index.lock`, and
   add, damage or delete objects in `.git/objects`.
 - While a worker command runs, git cannot change the repository's config ("could not lock config

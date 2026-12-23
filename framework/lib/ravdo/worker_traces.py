@@ -123,9 +123,18 @@ def head_changes(common: Path) -> list[str]:
 
 
 def on_disk(top: Path, path: str) -> tuple[str, str] | None:
-    """Mode and object of a main checkout file as `git add` would stage it; None if missing."""
+    """Mode and object of a main checkout file as `git add` would stage it; None if it cannot be.
+
+    The path is from an index a worker may have written: it must not lead git out of the checkout,
+    to a folder of the worker's or a pipe that never ends.
+    """
+    parts = path.split("/")
+    if not all(parts) or {".", "..", ".git"} & set(parts):
+        return None
     file = top / path
     try:
+        if file.parent.resolve() != top.resolve().joinpath(*parts[:-1]):  # through a link
+            return None
         info = file.lstat()
         if stat.S_ISLNK(info.st_mode):
             target = os.fsencode(os.readlink(file))
@@ -137,6 +146,8 @@ def on_disk(top: Path, path: str) -> tuple[str, str] | None:
         if not (file / ".git").exists():
             return None
         return "160000", (git(["-C", str(file)], "rev-parse", "HEAD") or "").strip()
+    if not stat.S_ISREG(info.st_mode):
+        return None
     mode = "100755" if info.st_mode & stat.S_IXUSR else "100644"
     return mode, (git(["-C", str(top)], "hash-object", "--", path) or "").strip()
 

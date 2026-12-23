@@ -3,10 +3,11 @@ id: RV-339
 title: >-
   [EN-012] Harden CI for outside contributors: hosted runners, every PR checked,
   macOS, pinned actions
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv339'
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-22 17:06'
+updated_date: '2026-12-22 21:07'
 labels:
   - P1
   - size-S
@@ -50,4 +51,6 @@ Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: a
 Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4, sonnet medium. The worker may use the network to resolve action SHAs. The coordinator merges it just before RV-342; human steps before the flip: unregister the self-hosted runner, delete CI_RUNNER, branch protection requiring check.
 
 RV-150 (macOS check of install.sh) closes when this adds macOS to CI (RV-336).
+
+Launched rv339: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

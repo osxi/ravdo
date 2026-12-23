@@ -11,6 +11,10 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "framework" / "lib"))
 # A redirected telemetry store would be shared by every test project.
 os.environ.pop("RAVDO_TELEMETRY_DIR", None)
+# A test project's check must not count the real checks on this machine, or they it (RV-338).
+# A test that clears RAVDO_* for a real CLI adds SHARE_OFF back.
+SHARE_OFF = {"RAVDO_CPU_DIR": "off"}
+os.environ.update(SHARE_OFF)
 
 
 def slow(obj):
@@ -26,6 +30,20 @@ def mkdtemp(**kwargs) -> Path:
     path = Path(tempfile.mkdtemp(**kwargs)).resolve()
     unittest.addModuleCleanup(shutil.rmtree, path, True)
     return path
+
+
+TEMPLATES: dict[tuple, Path] = {}  # built once per test module, copied for each test
+
+
+def template(key: tuple, build) -> Path:
+    """The directory `build(path)` made for `key` the first time. Tests copy it and never change
+    it, so the work of a source tree or an install is not repeated for every test (RV-337)."""
+    if key not in TEMPLATES:
+        path = mkdtemp(prefix="ravdo-template-") / "t"
+        build(path)
+        TEMPLATES[key] = path
+        unittest.addModuleCleanup(TEMPLATES.pop, key, None)  # the module takes the files with it
+    return TEMPLATES[key]
 
 
 def advertising(real: Path, paths: list[str]) -> Path:

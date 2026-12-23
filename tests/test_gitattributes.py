@@ -138,6 +138,7 @@ class RuleTest(AttributeCase):
 
 
 class InitTest(InstallTestCase):
+    @support.slow
     def test_new_project_merges_two_changelog_entries_without_a_conflict(self):
         target = self.box.base / "fresh"
         self.install_ok(target)
@@ -157,6 +158,7 @@ class InitTest(InstallTestCase):
         self.assertIn(ENTRY_A, log.read_text())
         self.assertIn(ENTRY_B, log.read_text())
 
+    @support.slow
     def test_existing_tracked_rules_are_kept_and_the_install_commit_holds_the_block(self):
         target = self.box.existing_repo()
         (target / ".gitattributes").write_bytes(OWN)
@@ -176,6 +178,7 @@ class InitTest(InstallTestCase):
         self.assertIn(".gitattributes", done.stderr)
         self.assertEqual((target / ".gitattributes").read_bytes(), OWN)
 
+    @support.slow
     def test_the_changelog_flag_puts_the_key_and_its_rule_in_the_install_commit(self):
         target = self.box.base / "moved"
         self.install_ok(target, "--yes", "--changelog", "./release notes/NEWS.md")
@@ -187,6 +190,7 @@ class InitTest(InstallTestCase):
             out = self.box.git(target, "check-attr", "--cached", "merge", "--", path)
             self.assertEqual(out.strip().rpartition(": ")[2], attr, path)
 
+    @support.slow
     def test_a_changelog_name_beyond_the_basic_plane_installs(self):
         target = self.box.base / "wide"
         path = "notes-\U0001f4dd.md"
@@ -197,6 +201,7 @@ class InitTest(InstallTestCase):
         out = self.box.git(target, "check-attr", "--cached", "merge", "--", path)
         self.assertEqual(out.strip().rpartition(": ")[2], "union")
 
+    @support.slow
     def test_an_empty_changelog_flag_records_the_opt_out_and_writes_no_rule(self):
         target = self.box.base / "none"
         self.install_ok(target, "--yes", "--changelog", "")
@@ -204,6 +209,7 @@ class InitTest(InstallTestCase):
         self.assertEqual(data["project"]["changelog"], "")
         self.assertFalse((target / ".gitattributes").exists())
 
+    @support.slow
     def test_without_the_flag_the_key_is_left_out(self):
         target = self.box.base / "plain"
         self.install_ok(target, "--yes")
@@ -222,6 +228,7 @@ class InitTest(InstallTestCase):
                 self.assertFalse(target.exists())
 
 
+@support.slow
 class UpgradeAttributesTest(UpgradeTestCase):
     def older(self, attributes: bytes):
         """An install from before the rule: `.gitattributes` holds only `attributes`."""

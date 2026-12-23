@@ -1,10 +1,17 @@
-"""e2e: init installs into missing, empty, git-init'ed or existing directories (INS-001)."""
+"""e2e: init installs into missing, empty, git-init'ed or existing directories (INS-001).
 
+Tests that run an `init` of their own to the end are `support.slow`, for `test --full`. The fast
+run keeps the refusals, the unit tests, and the assertions on one new and one existing install
+that are built once and copied (RV-350).
+"""
+
+import compileall
 import contextlib
 import hashlib
 import io
 import json
 import os
+import shlex
 import shutil
 import signal
 import subprocess
@@ -18,9 +25,11 @@ import support
 from ravdo import init, install
 
 SOURCE_CLI = support.REPO / "framework" / "ravdo"
+FIXTURES = support.REPO / "tests" / "fixtures" / "presets"
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
 SUBJECT = f"Install ravdo v{init.version()}"
 NOT_UTF8 = b"caf\xe9\n"  # Latin-1
+NEW = "Widget Shop"  # the directory of the shared new install
 
 
 def tree_bytes(target):
@@ -58,6 +67,7 @@ class Sandbox:
         self.base = support.mkdtemp(prefix="ravdo-install-")
         (self.base / "gitconfig").write_text(GITCONFIG)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("RAVDO_", "GIT_"))}
+        self.env.update(support.SHARE_OFF)
         self.env.update(
             GIT_CONFIG_GLOBAL=str(self.base / "gitconfig"),
             GIT_CONFIG_NOSYSTEM="1",
@@ -95,6 +105,37 @@ class Sandbox:
         return target
 
 
+INSTALLS: dict[Path, subprocess.CompletedProcess] = {}  # what init printed for each template
+
+
+def installed_template(
+    *flags, fixture=None, existing=False, built_as="project", prepare=None, warm=True
+) -> Path:
+    """A project that `init` ran in, built once per test module for these arguments (RV-350).
+
+    It starts as a new directory, an existing repo or a copy of the preset fixture, then
+    `prepare(project)` changes it before init. `built_as` is the directory's name, which init
+    takes as the project's. `warm` compiles the installed library, so the copies start faster.
+    """
+
+    def build(path):
+        box = Sandbox()
+        target = box.existing_repo(built_as) if existing else box.base / built_as
+        if fixture:
+            shutil.copytree(FIXTURES / fixture, target)
+        if prepare:
+            prepare(target)
+        done = box.install(target, *flags)
+        assert done.returncode == 0, done.stdout + done.stderr
+        if warm:
+            compileall.compile_dir(target / ".ravdo" / "lib", quiet=2)
+        shutil.copytree(target, path, symlinks=True)
+        INSTALLS[path] = done
+        box.cleanup()
+
+    return support.template(("install", flags, fixture, existing, built_as, prepare, warm), build)
+
+
 class InstallTestCase(unittest.TestCase):
     def setUp(self):
         self.box = Sandbox()
@@ -104,6 +145,17 @@ class InstallTestCase(unittest.TestCase):
         done = self.box.install(target, *flags)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done
+
+    def install_copy(self, target, *flags, **options):
+        """`target` as a copy of installed_template(); returns what that init printed."""
+        source = installed_template(*flags, **options)
+        shutil.copytree(source, target, symlinks=True)
+        return INSTALLS[source]
+
+    def run_configured(self, target, name, *args):
+        """Run [commands].<name> the way `ravdo <name>` does, without starting ravdo first."""
+        command = tomllib.loads((target / "ravdo.toml").read_text())["commands"][name]
+        return self.box.run(["sh", "-c", f"{command} {shlex.join(args)}"], target)
 
     def commits(self, target):
         return self.box.git(target, "log", "--format=%s").splitlines()
@@ -141,6 +193,7 @@ class InstallTestCase(unittest.TestCase):
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
 
+@support.slow
 class DirectoryCasesTest(InstallTestCase):
     def test_init_records_a_non_main_default_even_from_a_feature_branch(self):
         target = self.box.existing_repo()
@@ -203,6 +256,7 @@ def link_entry_files(target, kind):
         claude.symlink_to("AGENTS.md")
 
 
+@support.slow
 class LinkedClaudeInstallTest(InstallTestCase):
     def test_init_keeps_the_agents_block_when_claude_is_the_same_file(self):
         for kind in ("forward", "reverse", "hard"):
@@ -224,6 +278,7 @@ class LinkedClaudeInstallTest(InstallTestCase):
 
 
 class SafetyTest(InstallTestCase):
+    @support.slow
     def test_existing_backlog_is_kept_byte_for_byte(self):
         target = self.box.existing_repo()
         custom = {
@@ -256,6 +311,7 @@ class SafetyTest(InstallTestCase):
         self.assertEqual(len(ids), 1, "the template must not add a second m-1")
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
+    @support.slow
     def test_existing_records_index_is_kept(self):
         target = self.box.existing_repo()
         (target / "docs/records").mkdir(parents=True)
@@ -282,6 +338,7 @@ class SafetyTest(InstallTestCase):
         self.assertFalse((target / ".ravdo").exists())
         self.assertEqual(self.commits(target), ["First commit"])
 
+    @support.slow
     def test_allow_dirty_commits_only_ravdo_files_and_keeps_user_changes(self):
         target = self.box.existing_repo()
         (target / "README.md").write_text("# demo app\nstaged change\n")
@@ -308,7 +365,7 @@ class SafetyTest(InstallTestCase):
 
     def test_second_init_is_refused_with_a_pointer_to_upgrade(self):
         target = self.box.base / "twice"
-        self.install_ok(target)
+        self.install_copy(target, built_as=NEW, warm=False)
         done = self.box.install(target)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("upgrade", done.stderr)
@@ -385,6 +442,7 @@ class NotUtf8BlockFileTest(InstallTestCase):
         self.assert_refused(self.box.install(target, "--yes"), "AGENTS.md", ".gitignore")
         self.assertEqual(sorted(p.name for p in target.iterdir()), [".gitignore", "AGENTS.md"])
 
+    @support.slow
     def test_codex_only_ignores_a_claude_md_it_never_reads(self):
         target = self.box.existing_repo()
         (target / "CLAUDE.md").write_bytes(NOT_UTF8)
@@ -535,6 +593,7 @@ wait $!
 """
 
 
+@support.slow
 class FailedInitTest(InstallTestCase):
     """A failed init leaves nothing that blocks a retry (INS-021)."""
 
@@ -569,7 +628,6 @@ class FailedInitTest(InstallTestCase):
         for message in messages:
             self.assertIn(message, done.stderr)
 
-    @support.slow
     def test_refused_commit_leaves_an_existing_repo_as_it_was_and_a_retry_succeeds(self):
         target = self.box.existing_repo()
         before = self.snapshot(target)
@@ -598,7 +656,6 @@ class FailedInitTest(InstallTestCase):
         self.assertEqual(self.box.git(target, "status", "--porcelain", "--ignored"), "")
         self.install_ok(target)
 
-    @support.slow
     def test_missing_directory_is_removed_again_and_a_retry_treats_it_as_new(self):
         target = self.box.base / "brand" / "new"
         give_back = self.no_identity()
@@ -650,20 +707,6 @@ class FailedInitTest(InstallTestCase):
         self.assertEqual(self.snapshot(target), before)
         self.assertEqual(self.box.git(target, "status", "--porcelain"), status)
         self.assertIn("staged change", self.box.git(target, "show", ":README.md"))
-
-    def test_the_ignored_record_views_go_even_when_the_commit_fails(self):
-        target = self.box.existing_repo()
-        undo = install.Undo(target, [])
-        undo.head = install.head_commit(target)
-        undo.before = install.changed_paths(target)
-        undo.created = set()
-        (target / "reports" / "records").mkdir(parents=True)
-        (target / "reports" / "records" / "decision-cdr-1.md").write_text("# view\n")
-        (target / "hook.log").write_text("not the install's\n")
-        with contextlib.redirect_stderr(io.StringIO()):
-            undo.run()
-        self.assertFalse((target / "reports").exists())
-        self.assertTrue((target / "hook.log").is_file())
 
     @unittest.skipIf(os.geteuid() == 0, "root ignores the read-only directory the hook sets")
     def test_what_cannot_be_removed_is_named_and_the_first_error_still_reported(self):
@@ -722,6 +765,60 @@ class FailedInitTest(InstallTestCase):
             done, "could not name the command", "git --literal-pathspecs reset failed"
         )
         self.assertNotIn("Traceback", done.stderr)
+
+
+class UndoTest(InstallTestCase):
+    """What a failed init puts back, without running one (the rollbacks themselves are slow)."""
+
+    def test_it_puts_back_the_block_files_and_removes_only_what_init_wrote(self):
+        target = self.box.existing_repo()
+        undo = install.Undo(target, ["AGENTS.md", "CLAUDE.md"])
+        undo.head = install.head_commit(target)
+        undo.before = install.changed_paths(target)
+        (target / ".ravdo").mkdir()
+        (target / ".ravdo" / "ravdo").write_text("installed\n")
+        (target / "ravdo.toml").write_text("[ravdo]\n")
+        (target / "AGENTS.md").write_text("# rewritten by init\n")
+        (target / "CLAUDE.md").write_text("# written by init\n")
+        (target / "docs").mkdir()
+        (target / "docs" / "new.md").write_text("written by init\n")
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            undo.run()
+        self.assertIn("removed what this init wrote", err.getvalue())
+        self.assertEqual(
+            sorted(p.name for p in target.iterdir()), [".git", "AGENTS.md", "README.md"]
+        )
+        self.assertEqual((target / "AGENTS.md").read_text(), "# mine\n\nKeep the widgets tidy.\n")
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_the_ignored_record_views_go_even_when_the_commit_fails(self):
+        target = self.box.existing_repo()
+        undo = install.Undo(target, [])
+        undo.head = install.head_commit(target)
+        undo.before = install.changed_paths(target)
+        undo.created = set()
+        (target / "reports" / "records").mkdir(parents=True)
+        (target / "reports" / "records" / "decision-cdr-1.md").write_text("# view\n")
+        (target / "hook.log").write_text("not the install's\n")
+        with contextlib.redirect_stderr(io.StringIO()):
+            undo.run()
+        self.assertFalse((target / "reports").exists())
+        self.assertTrue((target / "hook.log").is_file())
+
+
+class StopGitTest(unittest.TestCase):
+    def test_stopping_git_waits_for_cleanup_with_the_production_limit(self):
+        proc = Mock()
+        install.stop_git(proc)
+        self.assertEqual(proc.mock_calls, [call.terminate(), call.wait(install.GIT_STOP_WAIT)])
+
+    def test_stopping_git_kills_it_when_the_production_limit_expires(self):
+        proc = Mock()
+        proc.wait.side_effect = subprocess.TimeoutExpired("git", install.GIT_STOP_WAIT)
+        install.stop_git(proc)
+        self.assertEqual(
+            proc.mock_calls, [call.terminate(), call.wait(install.GIT_STOP_WAIT), call.kill()]
+        )
 
 
 @support.slow
@@ -831,19 +928,6 @@ class TerminatedInitTest(InstallTestCase):
     def test_a_stopped_git_with_a_delayed_trap_gets_to_remove_its_locks(self):
         self.stopped_git_removes_locks(trap_delay=install.GIT_STOP_WAIT + 0.1)
 
-    def test_stopping_git_waits_for_cleanup_with_the_production_limit(self):
-        proc = Mock()
-        install.stop_git(proc)
-        self.assertEqual(proc.mock_calls, [call.terminate(), call.wait(install.GIT_STOP_WAIT)])
-
-    def test_stopping_git_kills_it_when_the_production_limit_expires(self):
-        proc = Mock()
-        proc.wait.side_effect = subprocess.TimeoutExpired("git", install.GIT_STOP_WAIT)
-        install.stop_git(proc)
-        self.assertEqual(
-            proc.mock_calls, [call.terminate(), call.wait(install.GIT_STOP_WAIT), call.kill()]
-        )
-
     def test_a_signal_while_git_starts_still_stops_that_git(self):
         shim = self.box.base / "bin" / "git"
         shim.parent.mkdir()
@@ -888,9 +972,17 @@ class TerminatedInitTest(InstallTestCase):
 
 
 class ConfigLockAndTasksTest(InstallTestCase):
+    def new_install(self, name=NEW):
+        target = self.box.base / name
+        return target, self.install_copy(target, built_as=NEW, warm=False)
+
+    def existing_install(self):
+        target = self.box.base / "existing"
+        self.install_copy(target, existing=True, built_as="existing", warm=False)
+        return target
+
     def test_ravdo_toml_names_the_board_backend_and_protocol(self):
-        target = self.box.base / "Widget Shop"
-        self.install_ok(target)
+        target, _ = self.new_install()
         data = tomllib.loads((target / "ravdo.toml").read_text())
         self.assertEqual(data["ravdo"], {"mode": "installed", "protocol": 1})
         self.assertEqual(data["board"]["backend"], "backlog-md")
@@ -899,8 +991,7 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertIn('task_prefix: "ws"', (target / "backlog/config.yml").read_text())
 
     def test_lock_records_version_source_commit_and_every_managed_file(self):
-        target = self.box.base / "locked"
-        self.install_ok(target)
+        target, _ = self.new_install("locked")
         raw = (target / ".ravdo/lock.json").read_bytes()
         lock = json.loads(raw)
         self.assertEqual(sorted(lock), ["files", "source", "source_commit", "version"])
@@ -922,6 +1013,7 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertTrue(raw.endswith(b"}\n"))
         self.assertEqual(raw, (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode())
 
+    @support.slow
     def test_lock_bytes_match_across_targets_and_plugins_stay_outside(self):
         one, two = self.box.base / "one", self.box.base / "elsewhere" / "two"
         self.install_ok(one)
@@ -935,10 +1027,8 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertFalse(any(rel.startswith(".ravdo-plugins") for rel in lock["files"]))
 
     def test_new_project_gets_the_kickoff_task_and_existing_one_also_make_check_green(self):
-        fresh = self.box.base / "fresh"
-        self.install_ok(fresh)
-        existing = self.box.existing_repo()
-        self.install_ok(existing)
+        fresh, _ = self.new_install("fresh")
+        existing = self.existing_install()
 
         def titles(target):
             return " ".join(p.read_text() for p in (target / "backlog/tasks").glob("*.md"))
@@ -950,8 +1040,7 @@ class ConfigLockAndTasksTest(InstallTestCase):
 
     def test_seeded_tasks_are_typed_and_ready_prints_no_board_warning(self):
         """A fresh install's first `ready` is clean (RV-149)."""
-        existing = self.box.existing_repo()
-        self.install_ok(existing)
+        existing = self.existing_install()
         tasks = [p.read_text() for p in (existing / "backlog/tasks").glob("*.md")]
         kickoff = next(text for text in tasks if "[HU-001]" in text)
         green = next(text for text in tasks if "[EN-001]" in text)
@@ -963,8 +1052,7 @@ class ConfigLockAndTasksTest(InstallTestCase):
 
     def test_kickoff_wording_says_the_agent_leads_and_the_human_answers(self):
         """The seeded kickoff and the init next line name who does what (RV-99)."""
-        fresh = self.box.base / "fresh"
-        done = self.install_ok(fresh)
+        fresh, done = self.new_install("fresh")
         kickoff = next(
             p.read_text()
             for p in (fresh / "backlog/tasks").glob("*.md")
@@ -980,6 +1068,7 @@ CLAUDE_ONLY = ("CLAUDE.md", ".ravdo/worker/claude-settings.json")
 CODEX_ONLY = (".ravdo/worker/codex-worker.rules",)
 
 
+@support.slow
 class AgentFilesTest(InstallTestCase):
     """The agent-specific files follow [project] agents (INS-007)."""
 
@@ -1031,6 +1120,7 @@ class AgentFilesTest(InstallTestCase):
 
 
 class QuestionsTest(InstallTestCase):
+    @support.slow
     def test_yes_with_no_tty_writes_the_defaults_and_detected_stack(self):
         target = self.box.base / "Rusty Gears"
         target.mkdir()
@@ -1052,6 +1142,7 @@ class QuestionsTest(InstallTestCase):
         self.assertIn("CREDITS.md", self.committed(target))
         self.assertEqual(data["project"]["spelling"], "off")
 
+    @support.slow
     def test_no_stack_marker_selects_the_generic_preset(self):
         target = self.box.base / "plain"
         target.mkdir()
@@ -1063,6 +1154,7 @@ class QuestionsTest(InstallTestCase):
             data["board"]["roadmap_categories"], {"EN": "engineering", "HU": "human check"}
         )
 
+    @support.slow
     def test_every_flag_lands_in_ravdo_toml(self):
         target = self.box.base / "flags"
         self.install_ok(
@@ -1084,6 +1176,7 @@ class QuestionsTest(InstallTestCase):
         self.assertEqual(data["licensing"]["allowlist"], ["MIT", "ISC"])
         self.assertIn("closed", (target / "CREDITS.md").read_text())
 
+    @support.slow
     def test_an_existing_credits_file_is_kept(self):
         target = self.box.base / "credited"
         target.mkdir()
@@ -1091,6 +1184,7 @@ class QuestionsTest(InstallTestCase):
         self.install_ok(target, "--allow-dirty", "--yes")
         self.assertEqual((target / "CREDITS.md").read_text(), "# Mine\n")
 
+    @support.slow
     def test_license_check_flag_turns_the_check_on(self):
         target = self.box.base / "checked"
         self.install_ok(target, "--allow-dirty", "--yes", "--license-check", "yes")

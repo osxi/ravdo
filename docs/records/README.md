@@ -299,3 +299,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0245: RV-81: per-test time budgets with full-only exceptions](cir/0245-rv-81-per-test-time-budgets-with-full-only-exceptions.md)
 - [CIR-0246: RV-341: contributor docs for the public flip](cir/0246-rv-341-contributor-docs-for-the-public-flip.md)
 - [CIR-0247: RV-179: board conformance carries the project's .tool-versions into its scratch project](cir/0247-rv-179-board-conformance-carries-the-project-s-tool-versions-into-its-scratch-project.md)
+- [CIR-0248: RV-350: the fast suite copies installs and leaves end-to-end tests to the full run](cir/0248-rv-350-the-fast-suite-copies-installs-and-leaves-end-to-end-tests-to-the-full-run.md)

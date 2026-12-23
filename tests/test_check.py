@@ -1,8 +1,10 @@
 import contextlib
 import io
+import json
 import os
 import subprocess
 import unittest
+from unittest import mock
 from unittest.mock import patch
 
 import support  # noqa: F401
@@ -65,8 +67,6 @@ class CheckTest(unittest.TestCase):
                 )
 
     def test_the_verdict_is_left_for_resume(self):
-        import json
-
         cfg = project('[commands]\nlint = "true"\ntest = "exit 3"\n')
         run(cfg)
         found = json.loads((cfg.root / "reports/check/result.json").read_text())
@@ -128,9 +128,61 @@ class CheckTest(unittest.TestCase):
             "touch started-$$; for i in $(seq 100); "
             "do [ $(ls started-* | wc -l) -ge 3 ] && exit 0; sleep 0.1; done; exit 1"
         )
-        toml = f'[commands]\nlint = "{wait}"\ntest = "{wait}"\n[check.extra]\nthird = "{wait}"\n'
+        extra = f'[check.extra]\nsecond = "{wait}"\nthird = "{wait}"\n'
+        rc, out = run(project(f'[commands]\nlint = "true"\ntest = "{wait}"\n{extra}'))
+        self.assertEqual(rc, 0, out)
+
+    def test_a_failed_lint_stops_before_test_and_the_other_jobs(self):
+        toml = (
+            '[commands]\nlint = "exit 3"\ntest = "touch ran"\n[check.extra]\nleak = "touch ran"\n'
+        )
+        cfg = project(toml)
+        rc, out = run(cfg)
+        self.assertEqual(rc, 1)
+        self.assertFalse((cfg.root / "ran").exists())
+        self.assertIn("FAILED: lint", out)
+        self.assertIn("not run: test, leak", out)
+        self.assertNotIn("All checks passed.", out)
+        found = json.loads((cfg.root / "reports/check/result.json").read_text())
+        self.assertEqual(found, {"passed": False, "failed": ["lint"], "full": False})
+
+    def test_format_check_and_lint_both_report_before_test_is_skipped(self):
+        toml = '[commands]\nformat_check = "exit 4"\nlint = "exit 3"\ntest = "touch ran"\n'
+        cfg = project(toml)
+        rc, out = run(cfg)
+        self.assertEqual(rc, 1)
+        self.assertFalse((cfg.root / "ran").exists())
+        self.assertIn("FAILED: format_check", out)
+        self.assertIn("FAILED: lint", out)
+
+    def test_format_and_lint_finish_before_test_starts(self):
+        toml = (
+            '[commands]\nformat_check = "sleep 0.2; touch formatted"\n'
+            'lint = "sleep 0.2; touch linted"\ntest = "test -f formatted && test -f linted"\n'
+        )
         rc, out = run(project(toml))
         self.assertEqual(rc, 0, out)
+        self.assertIn("All checks passed.", out)
+
+    def test_format_is_never_run_by_check_and_an_unset_format_check_is_not_missed(self):
+        cfg = project('[commands]\nformat = "touch rewrote"\nlint = "true"\ntest = "true"\n')
+        rc, out = run(cfg)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("All checks passed.", out)
+        self.assertNotIn("format", out)
+        self.assertFalse((cfg.root / "rewrote").exists())
+
+    def test_format_and_lint_are_timed_before_test_starts(self):
+        # telemetry takes the time of a record as the end of the run, so it cannot wait for `test`
+        cfg = project('[commands]\nlint = "true"\ntest = "test -f lint-recorded"\n')
+
+        def record(cfg, name, *args):
+            (cfg.root / f"{name}-recorded").touch()
+
+        with mock.patch.object(check.telemetry, "record_timing", record):
+            rc, out = run(cfg)
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((cfg.root / "test-recorded").exists())
 
     def test_parse_check_args(self):
         self.assertEqual(check.parse_args([]), (False, None, None))

@@ -5,6 +5,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- License: an installed copy now carries ravdo's MIT license as `.ravdo/LICENSE`; it covers the
+  files in `.ravdo/`, not your project. No ravdo.toml key changed.
 - Workers: waves no longer need Herdr. A new bundled launcher, `headless`, runs each worker as a
   background process (`claude -p` or `codex exec`) with the same worktree, permissions and sandbox.
   With `sandbox = "off"` it warns that a Claude worker is not contained and loads the worktree's

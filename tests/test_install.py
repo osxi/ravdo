@@ -218,6 +218,13 @@ class DirectoryCasesTest(InstallTestCase):
         self.install_ok(target)
         self.assert_installed(target)
 
+    def test_the_installed_copy_carries_ravdos_license(self):
+        target = self.box.base / "licensed"
+        self.install_ok(target)
+        notice = (support.REPO / "LICENSE").read_bytes()
+        self.assertEqual((target / ".ravdo" / "LICENSE").read_bytes(), notice)
+        self.assertFalse((target / "LICENSE").exists())  # the project's own is the project's choice
+
     def test_git_init_without_commits(self):
         target = self.box.base / "fresh"
         target.mkdir()

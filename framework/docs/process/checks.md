@@ -314,6 +314,8 @@ short and moving coordinator instructions into their marked playbooks.
 - Checks in sandboxes with a private `/tmp`, or of another user, do not see each other.
 - Suite limits see CPU load only: slow disk or network can fail an otherwise idle run. A job's
   process that outlives its parent counts as other load, so that run is not judged.
+- Without `/proc` (macOS), canceling or timing out a check does not reach a job's child that started
+  its own session, and `check conformance` cannot tell whether a timed-out job's child is still alive.
 - A test skipped, or not run, in one fast run drops from the record, so its next overrun only warns.
 - A failed budget still records its times, so rerunning a check that warned fails if the test is
   still slow. Two runs in a row on a busy machine can fail a test that is fast enough elsewhere.

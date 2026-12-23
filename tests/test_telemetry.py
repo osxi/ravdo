@@ -299,7 +299,7 @@ class TelemetryTest(unittest.TestCase):
         self.harvest()
         run(self.cfg, ["outcome", "AB-7", "accepted", "true"])
         run(self.cfg, ["outcome", "AB-7", "corrections", "2"])
-        rc, out, _ = run(self.cfg, ["report", "--json"])
+        rc, out, _ = run(self.cfg, ["report", "--role", "all", "--json"])
         data = json.loads(out)
         self.assertEqual(rc, 0)
         self.assertEqual({r["provider"] for r in data["provider"]}, {"claude", "codex"})
@@ -307,7 +307,7 @@ class TelemetryTest(unittest.TestCase):
         self.assertEqual(data["period"][0]["period"], "2026-10")
         self.assertEqual(data["category"][0]["accepted"], "2/2")
         self.assertEqual(data["category"][0]["avg_corrections"], 2.0)
-        text = run(self.cfg, ["report", "--by", "model"])[1]
+        text = run(self.cfg, ["report", "--role", "all", "--by", "model"])[1]
         self.assertIn("gpt-5-codex", text)
         self.assertEqual(run(self.cfg, ["report", "--by", "nope"])[0], 2)
 
@@ -574,9 +574,9 @@ class AdvisorTest(unittest.TestCase):
 
     def test_cli_report_shows_the_advisor_column(self):
         self.harvest()
-        text = run(self.cfg, ["report", "--by", "model"])[1]
+        text = run(self.cfg, ["report", "--role", "all", "--by", "model"])[1]
         self.assertIn("advisor_tokens", text)
-        data = json.loads(run(self.cfg, ["report", "--json"])[1])
+        data = json.loads(run(self.cfg, ["report", "--role", "all", "--json"])[1])
         self.assertEqual(data["provider"][0]["advisor_tokens"], 1870)
 
     def test_store_holds_only_counts_and_model_labels_for_advisor(self):

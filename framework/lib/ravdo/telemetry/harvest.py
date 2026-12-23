@@ -63,7 +63,12 @@ def attempt_record(cfg: Settings, sess: sources.Session, timings: dict | None = 
         "ended": sess.ended,
         "turns": sess.turns,
         "tokens": sess.tokens,
+        "role": cfg.role(sess.cwd, sess.branch),
     }
+    if sess.quota:  # only providers that log plan limits
+        rec["quota"] = [
+            {"window_minutes": m, "used_percent": sess.quota[m]} for m in sorted(sess.quota)
+        ]
     # duration_s is active time (wall_s minus idle_s); wall_s is first-to-last timestamp.
     rec.update(timesplit.split(sess, timesplit.runs(timings or {}, task) if task else []))
     if sess.context:  # absent when the log has no per-request usage

@@ -1,10 +1,64 @@
 """Summaries of attempts joined with their task's folded outcomes."""
 
 from collections import defaultdict
+from datetime import date
 
 from . import prices, store
 
 DIMENSIONS = ("provider", "model", "effort", "category", "size", "period")
+ROLES = ("worker", "planner", "all")
+USAGE = (
+    "usage: ravdo telemetry report [--by DIM[,DIM]] [--json] [--role worker|planner|all] "
+    "[--since YYYY-MM-DD]"
+)
+
+
+def parse_options(args: list[str]) -> dict:
+    """by, json, role and since. Raises ValueError for anything else: nothing is ignored."""
+    out = {"by": DIMENSIONS, "json": False, "role": "worker", "since": None}
+    seen: set[str] = set()
+    rest = iter(args)
+    for flag in rest:
+        name = flag.removeprefix("--")
+        if not flag.startswith("--") or name not in out or name in seen:
+            raise ValueError(f"unknown or repeated option {flag!r}")
+        seen.add(name)
+        if name == "json":
+            out[name] = True
+            continue
+        value = next(rest, "")
+        if name == "by":
+            out[name] = value.split(",")
+            if any(d not in DIMENSIONS for d in out[name]):
+                raise ValueError(f"--by takes {', '.join(DIMENSIONS)}")
+        elif name == "role":
+            if value not in ROLES:
+                raise ValueError(f"--role takes {', '.join(ROLES)}")
+            out[name] = value
+        else:
+            try:
+                valid = date.fromisoformat(value).isoformat() == value
+            except ValueError:
+                valid = False
+            if not valid:
+                raise ValueError("--since takes a date as YYYY-MM-DD")
+            out[name] = value
+    return out
+
+
+def on_or_after(stamp, since: str | None) -> bool:
+    """Compares the UTC date of a timestamp; an undated record is out once a date is given."""
+    return since is None or (isinstance(stamp, str) and stamp[:10] >= since)
+
+
+def select(db: store.AdapterStore, role: str = "all", since: str | None = None) -> list[dict]:
+    """The attempts of a role and date window. A record without a role counts as a worker's."""
+    return [
+        a
+        for a in db.load(store.ATTEMPTS).values()
+        if (role == "all" or a.get("role", "worker") == role)
+        and on_or_after(a.get("started"), since)
+    ]
 
 
 def fold_outcomes(db: store.AdapterStore) -> dict[str, dict]:
@@ -79,11 +133,16 @@ def period_deltas(rows: list[dict]) -> None:
         prev = cur if cur is not None else prev
 
 
-def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> list[dict]:
+def summarize(
+    db: store.AdapterStore,
+    dim: str,
+    rates: dict | None = None,
+    attempts: list[dict] | None = None,
+) -> list[dict]:
     table = prices.models() if rates is None else rates
     outcomes = fold_outcomes(db)
     groups: dict[str, list[dict]] = defaultdict(list)
-    for attempt in db.load(store.ATTEMPTS).values():
+    for attempt in select(db) if attempts is None else attempts:
         groups[key_of(attempt, dim)].append(attempt)
     rows = []
     for key, items in sorted(groups.items()):
@@ -114,10 +173,30 @@ def summarize(db: store.AdapterStore, dim: str, rates: dict | None = None) -> li
     return rows
 
 
-def timing_rows(db: store.AdapterStore) -> list[dict]:
+def quota_rows(attempts: list[dict]) -> list[dict]:
+    """Highest plan quota used per provider and window. The percent is the account's running
+    level, so it is never summed, and it never enters a cost."""
+    groups: dict[tuple, list] = defaultdict(list)
+    for attempt in attempts:
+        for w in attempt.get("quota") or []:
+            key = (str(attempt.get("provider") or "unknown"), w["window_minutes"])
+            groups[key].append(w["used_percent"])
+    return [
+        {
+            "provider": provider,
+            "window_minutes": minutes,
+            "attempts": len(used),
+            "peak_used_percent": max(used),
+        }
+        for (provider, minutes), used in sorted(groups.items())
+    ]
+
+
+def timing_rows(db: store.AdapterStore, since: str | None = None) -> list[dict]:
     groups: dict[str, list[dict]] = defaultdict(list)
     for rec in db.load(store.TIMINGS).values():
-        groups[rec.get("name", "unknown")].append(rec)
+        if on_or_after(rec.get("at"), since):
+            groups[rec.get("name", "unknown")].append(rec)
     return [
         {
             "run": name,

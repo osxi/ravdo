@@ -5,6 +5,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Telemetry: `telemetry harvest` tags each attempt `worker` or `planner` (a session in the main
+  checkout), and `telemetry report` now shows workers only unless `--role planner|all` is given.
+  New `--since YYYY-MM-DD`; a `quota` section shows the peak plan quota used per window where the
+  provider logs it (Codex). `report` now refuses an unknown option or value with exit 2 instead of
+  ignoring it (`telemetry-store.md`). No ravdo.toml key changed.
 - Workers: a Codex worker with a finished handoff and uncommitted changes now counts as done.
   `worker watch` says `DONE, awaiting your commit` and returns 0 (notifier event `dirty`), and
   `worker finish` refuses before merging, naming the diff to read and the commit step. A Claude

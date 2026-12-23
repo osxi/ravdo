@@ -40,6 +40,8 @@ class Session:
     # Prompt size per model request: peak, avg, requests, cache_read and cache_write (None
     # when the source does not log writes). None when the log has no per-request usage.
     context: dict | None = None
+    # Plan quota: window length in minutes -> highest used percent the session logged.
+    quota: dict = field(default_factory=dict)
 
 
 CODEX_CALLS = ("function_call", "custom_tool_call", "local_shell_call")
@@ -122,6 +124,19 @@ def add_advisor(sess: Session, usage: dict) -> None:
         into = sess.advisor.setdefault(model if isinstance(model, str) else "unknown", {})
         for key, value in counts.items():
             into[key] = into.get(key, 0) + value
+
+
+def add_quota(sess: Session, limits) -> None:
+    """Keep the peak per window of one Codex `rate_limits` object; only the two numbers."""
+    if not isinstance(limits, dict):
+        return
+    for key in ("primary", "secondary"):
+        window = limits.get(key)
+        if not isinstance(window, dict):
+            continue
+        minutes, used = num(window.get("window_minutes")), window.get("used_percent")
+        if minutes and type(used) in (int, float) and 0 <= used < float("inf"):
+            sess.quota[minutes] = max(sess.quota.get(minutes, 0), used)
 
 
 def call(sess: Session, cid, ts, result: bool) -> None:
@@ -264,6 +279,7 @@ def parse_codex(path: Path) -> Session:
         if kind == "event_msg" and payload.get("type") in CODEX_WORK:
             sess.work.append(obj.get("timestamp"))
         if kind == "event_msg" and payload.get("type") == "token_count":
+            add_quota(sess, payload.get("rate_limits"))
             info = payload.get("info")
             if isinstance(info, dict) and isinstance(info.get("total_token_usage"), dict):
                 last = info.get("last_token_usage")

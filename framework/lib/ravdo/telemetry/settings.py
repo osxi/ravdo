@@ -57,6 +57,18 @@ class Settings:
             self.trees = list(dict.fromkeys(p.resolve() for p in paths))
         return self.trees
 
+    def role(self, cwd: str, branch) -> str:
+        """'planner' for a session in the main checkout, 'worker' for one in another worktree.
+        A removed worktree inside the main checkout is told apart by its task branch."""
+        listed = git(self.root, "worktree", "list", "--porcelain").splitlines()
+        trees = [Path(x[9:]).resolve() for x in listed if x.startswith("worktree ")]
+        trees = trees or [self.root.resolve()]  # git lists the main checkout first
+        here = Path(cwd).resolve()
+        holding = [t for t in trees if here == t or t in here.parents]
+        if not holding or max(holding, key=lambda t: len(t.parts)) != trees[0]:
+            return "worker"
+        return "worker" if not here.exists() and self.task_from_branch(branch) else "planner"
+
     def task_checkouts(self) -> list[Path]:
         """The project root in the main checkout and in each worktree on a task branch."""
         sub = git(self.root, "rev-parse", "--show-prefix").strip()

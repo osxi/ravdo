@@ -28,6 +28,9 @@ USAGE = (
     "  prices [--apply]                   propose price changes from the public pages (network)\n"
     "  report [--by DIM[,DIM]] [--json]   DIM: provider, model, effort, category, size, "
     "period (default: all)\n"
+    "         [--role worker|planner|all] sessions in task worktrees (default), in the main "
+    "checkout, or both\n"
+    "         [--since YYYY-MM-DD]        only records from that UTC date on\n"
     "  share [--yes]                      copy this project's records to the user store "
     "([telemetry] share)\n"
     "  suggest --size S|M|L --category C [--lane X] [--scope project|user]\n"
@@ -134,15 +137,17 @@ def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -
         print(f"{task} recorded as a coordinator slice")
         return 0
     if cmd == "report":
-        dims = report.DIMENSIONS
-        if "--by" in rest:
-            dims = (rest[rest.index("--by") + 1 :] or [""])[0].split(",")
-            if any(d not in report.DIMENSIONS for d in dims):
-                print(USAGE, file=sys.stderr)
-                return 2
-        data = {d: report.summarize(db, d) for d in dims}
-        data["timing"] = report.timing_rows(db)
-        if "--json" in rest:
+        try:
+            opts = report.parse_options(rest)
+        except ValueError as err:
+            print(f"ravdo: {err}\n{report.USAGE}", file=sys.stderr)
+            return 2
+        attempts = report.select(db, opts["role"], opts["since"])
+        data = {d: report.summarize(db, d, attempts=attempts) for d in opts["by"]}
+        if quota := report.quota_rows(attempts):  # absent for providers that report none
+            data["quota"] = quota
+        data["timing"] = report.timing_rows(db, opts["since"])
+        if opts["json"]:
             print(json.dumps(data, indent=2))
         else:
             for name, rows in data.items():

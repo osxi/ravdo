@@ -144,7 +144,10 @@ it in `framework/presets/<name>/`, beside `framework/presets/<name>.toml`. Insta
 The preset's `[commands]` call a helper as `sh .ravdo/presets/<name>/<tool> <args>`; `sh` runs the
 file, so it needs no executable bit. The Godot preset is the reference: `framework/presets/godot/godot-tool`
 is called as `sh .ravdo/presets/godot/godot-tool test`. The Python preset's `python-tool` is a smaller
-example: it picks pytest or unittest and uv or the active environment when the command runs.
+example: it picks pytest or unittest and uv or the active environment when the command runs. With
+`[check.time_budget]` set, its `test` runs the same runner through `budget_runner.py` beside it
+([checks.md](checks.md), "Per-test time budgets"); it needs nothing beyond the standard library and
+the project's own runner.
 
 The Godot preset has three prerequisites. Godot 4 is yours to install (on PATH, or `GODOT`).
 GdUnit4 is a project addon committed under `addons/gdUnit4/`: copy a release there, or run
@@ -200,6 +203,12 @@ proves the suite catches broken presets.
 
 ## Known limitations
 
+- Python time budgets with pytest-xdist: listed tests are not skipped in the workers, so `check`
+  fails them as run in the fast tier, and a test that `-k` or `-m` deselects is not reported.
+- Python time budgets: a test's time leaves out `setUpClass` and `setUpModule` under unittest;
+  under pytest it includes the fixtures set up for that test, also module or session ones.
+- Python time budgets with unittest: a test that `-k` filters out is not reported, so an exception
+  naming it counts as unknown.
 - Python `setup` with a `requirements-dev.txt` installs that file only: a src-layout package that
   imports a `pyproject.toml` runtime dependency the file does not list fails to import, and a src
   layout without a `[project]` table is not linked.

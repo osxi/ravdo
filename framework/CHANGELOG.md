@@ -19,6 +19,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   probe. Workers already running are not affected. A custom launcher must run the new `prepare`
   command of the launch request, and `worker conformance` checks it. See `worker-sandbox.md`. New
   optional ravdo.toml keys: `worker.sandbox`, `worker.sandbox_write`.
+- Presets: the `python` preset's `test` now keeps the `[check.time_budget]` contract, with pytest
+  or unittest, with uv or without, and no new dependency: `check` warns on a slow test and skips a
+  listed one. A project whose `test` command is `python-tool test` gets this on upgrade. No
+  ravdo.toml key changed.
 - Workers: a Codex worker with a finished handoff and uncommitted changes now counts as done.
   `worker watch` says `DONE, awaiting your commit` and returns 0 (notifier event `dirty`), and
   `worker finish` refuses before merging, naming the diff to read and the commit step. A Claude

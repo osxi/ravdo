@@ -5,6 +5,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Presets: in an rspec Rails app the `rails` preset's `test` now leaves out `spec/system`, so the
+  fast check does not run system specs; `test --full` and `check --full` run everything. **A project
+  whose ravdo.toml has no `commands.test_full` must add it on upgrade**, or its system specs no
+  longer run at all: `test_full = "sh .ravdo/presets/rails/rails-tool test-full"`. No ravdo.toml key
+  changed.
 - Telemetry: `telemetry harvest` tags each attempt `worker` or `planner` (a session in the main
   checkout), and `telemetry report` now shows workers only unless `--role planner|all` is given.
   New `--since YYYY-MM-DD`; a `quota` section shows the peak plan quota used per window where the

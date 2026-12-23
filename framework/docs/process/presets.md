@@ -175,9 +175,13 @@ Without rubocop, lint and format skip with a note.
 In a minitest app `test` runs `rails test`, which leaves out system tests, and `test_full`
 (`test --full`, `check --full`) runs `rails test:all`, which includes them. They need the browser
 that `test/application_system_test_case.rb` drives; ravdo installs none. `test:all` always runs
-every test file, so a path after `test --full` does not narrow the run. An rspec app runs `rspec`
-for both, with whatever its configuration selects. An existing project gets the full run by adding
-`test_full = "sh .ravdo/presets/rails/rails-tool test-full"` under `[commands]`.
+every test file, so a path after `test --full` does not narrow the run.
+
+In an rspec app `test_full` runs `rspec` with whatever its configuration selects, and `test` leaves
+out `spec/system` (`--exclude-pattern`) unless an argument names a path under it. When there are no
+specs elsewhere under `spec/`, `test` says so on stderr. An existing project gets the full run by
+adding `test_full = "sh .ravdo/presets/rails/rails-tool test-full"` under `[commands]`; without
+that key `test --full` and `check --full` run `test`, so an rspec app's system specs do not run.
 
 The Rails preset sets `run = "bin/dev"` and no `shot`: its project rules give a Playwright
 screenshot command to run against the started app.
@@ -202,6 +206,10 @@ the independent `tests/fixtures/ravdo-preset-synthetic` adapter and a synthetic 
 proves the suite catches broken presets.
 
 ## Known limitations
+
+- Rails with rspec: the fast `test` leaves out `spec/system` only, so system specs elsewhere run. Its
+  `--exclude-pattern` replaces one set in `.rspec`, and `./spec` as an argument still runs
+  system specs.
 
 - Python time budgets with pytest-xdist: listed tests are not skipped in the workers, so `check`
   fails them as run in the fast tier, and a test that `-k` or `-m` deselects is not reported.

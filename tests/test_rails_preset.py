@@ -10,6 +10,7 @@ from test_preset_setup import SetupCase
 
 HELPER = support.REPO / "framework" / "presets" / "rails" / "rails-tool"
 TOOL = "sh .ravdo/presets/rails/rails-tool"
+SYSTEM = "spec/system/**/*_spec.rb"
 CATEGORIES = {"FE", "BE", "API", "DB", "UX", "OPS", "EN", "HU"}
 
 
@@ -83,6 +84,20 @@ class RailsPresetTest(SetupCase):
         for args, call in (
             (("test",), "stub-bundle exec rails test"),
             (("test", "--full"), "stub-bundle exec rails test:all"),
+        ):
+            with self.subTest(args=args):
+                done = self.box.ravdo(target, *args)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(done.stdout.strip(), call)
+
+    def test_only_test_full_runs_the_rspec_system_specs(self):
+        target = self.project("rspec-full", fixture="rails", files={".rspec": ""})
+        (target / "spec" / "system").mkdir(parents=True)
+        (target / "spec" / "system" / "b_spec.rb").write_text("")
+        self.stub("bundle")
+        for args, call in (
+            (("test",), f"stub-bundle exec rspec --exclude-pattern {SYSTEM}"),
+            (("test", "--full"), "stub-bundle exec rspec"),
         ):
             with self.subTest(args=args):
                 done = self.box.ravdo(target, *args)
@@ -172,6 +187,35 @@ class RailsToolTest(SetupCase):
     def test_rspec_wins_over_a_test_directory(self):
         files = {"test/test_helper.rb": "", "spec/rails_helper.rb": ""}
         self.assertEqual(self.dry(files, "test"), "bundle exec rspec")
+
+    def test_fast_rspec_leaves_out_system_specs(self):
+        files = {".rspec": "", "spec/models/a_spec.rb": "", "spec/system/b_spec.rb": ""}
+        flag = f"--exclude-pattern {SYSTEM}"
+        self.assertEqual(self.dry(files, "test"), f"bundle exec rspec {flag}")
+        self.assertEqual(self.dry({"bin/rspec": "", **files}, "test"), f"bin/rspec {flag}")
+        self.assertEqual(self.dry(files, "test-full"), "bundle exec rspec")
+        for args in (("spec/models",), ("--seed", "1")):
+            with self.subTest(args=args):
+                self.assertEqual(
+                    self.dry(files, "test", *args), f"bundle exec rspec {flag} {' '.join(args)}"
+                )
+
+    def test_a_named_system_spec_path_still_runs(self):
+        files = {".rspec": "", "spec/models/a_spec.rb": "", "spec/system/b_spec.rb": ""}
+        for path in ("spec/system", "./spec/system/", "spec/system/b_spec.rb:3"):
+            with self.subTest(path=path):
+                self.assertEqual(self.dry(files, "test", path), f"bundle exec rspec {path}")
+
+    def test_with_only_system_specs_the_fast_test_says_so_and_still_runs_rspec(self):
+        files = {"Gemfile": "", ".rspec": "", "spec/system/admin/b_spec.rb": ""}
+        note = "no specs outside spec/system"
+        out = self.run_helper(files, "test")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(out.stdout.strip(), f"bundle exec rspec --exclude-pattern {SYSTEM}")
+        self.assertIn(note, out.stderr)
+        self.assertNotIn(note, self.run_helper(files, "test-full").stderr)
+        unit = {**files, "spec/models/a_spec.rb": ""}
+        self.assertNotIn(note, self.run_helper(unit, "test").stderr)
 
     def test_other_names_do_not_pick_rspec(self):
         lock = "GEM\n  specs:\n    rspec-mocks (3.13.0)\n      rspec-rails-extras (1.0)\n"

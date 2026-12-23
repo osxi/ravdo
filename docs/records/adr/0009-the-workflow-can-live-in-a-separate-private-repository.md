@@ -2,12 +2,12 @@
 id: decision-adr-9
 title: 'ADR-0009: The workflow can live in a separate private repository'
 date: '2026-12-23'
-status: proposed
+status: accepted
 ---
 
 # ADR-0009: The workflow can live in a separate private repository
 
-Status: proposed
+Status: accepted
 
 **Context.** The board, records, process docs, configuration and the framework sit in the project's own
 repository, so everyone who can read the code can read how it is made (RV-368). On 2026-12-23 the
@@ -37,8 +37,8 @@ records and configuration in place (self mode, ADR-0004), and the option is test
    and records to the workflow repository, and each closed task names the code commit it shipped in.
 6. **Finish.** Merge, check and push the code first, then commit and push the workflow. Each step can
    be run again; a stop between them leaves a board that is behind, never one that is ahead.
-7. **Git text.** Task branches stay local. Merge and worker commit messages leave out task ids, branch
-   names and agent attribution. `check` fails on a workflow file that is tracked, staged or not ignored
+7. **Git text.** Task branches stay local. Merge and worker commit messages leave out task ids and
+   branch names; agent attribution lines stay. `check` fails on a workflow file that is tracked, staged or not ignored
    in the code repository, on a changed stub, and on a task id in a commit not yet pushed. Ignore
    lines go to `.git/info/exclude`.
 8. **The fetched framework.** The launcher downloads the pinned version once into a cache for the user,
@@ -73,4 +73,6 @@ records and configuration in place (self mode, ADR-0004), and the option is test
   guard, `init`, switching and guide; the launcher, cache and pin.
 
 **Links.** RV-368, ADR-0002, ADR-0004, ADR-0006, ADR-0007, ADR-0008
-**Acceptance.** Pending human review.
+**Acceptance.** Accepted by the human on 2026-12-23 in the coordinator session (interactive decision),
+after being told that a clone without access to the workflow repository cannot run `ravdo check`. One
+change at acceptance: agent attribution lines stay in commit messages. Recorded on RV-368.

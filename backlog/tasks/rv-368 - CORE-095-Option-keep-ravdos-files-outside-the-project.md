@@ -4,21 +4,27 @@ title: '[CORE-095] Option: keep ravdo''s files outside the project'
 status: To Do
 assignee: []
 created_date: '2026-12-23T20:50:58Z'
-updated_date: '2026-12-23T23:48:47Z'
+updated_date: '2026-12-23T23:55:43Z'
 field_updated_at:
-  content: '2026-12-23T23:48:47.268Z'
+  content: '2026-12-23T23:55:43.366Z'
 labels:
   - P2
   - size-L
   - lane-core
 milestone: m-11
-dependencies: []
+dependencies:
+  - RV-371
+  - RV-372
+  - RV-373
+  - RV-374
 priority: medium
 type: feature
 ordinal: 365000
 workflow_history:
   - at: '2026-12-23T20:50:59Z'
     status: To Do
+  - at: '2026-12-23T23:55:43Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -31,7 +37,7 @@ Settle first, with the human, in an ADR: which files move (board, records, repor
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An ADR accepted by the human says which files move, what stays, and how the two repositories are linked
+- [x] #1 An ADR accepted by the human says which files move, what stays, and how the two repositories are linked
 - [ ] #2 With the option on, init, a full wave (launch, check, finish) and upgrade work, and the code repository holds only the files the ADR lists
 - [ ] #3 With the option off, which is the default, nothing changes for new or existing projects
 - [ ] #4 check fails with a clear message when a file that belongs in the separate project is about to be committed to the code repository
@@ -65,4 +71,6 @@ Review notes passed on by the human, 2026-12-23. They add a second reading of ex
 Human decisions 2026-12-23, input for the ADR: (1) outside covers both readings, in two steps: first a separate private repository for the board, records and process docs, then ravdo itself fetched by pinned version and checksum. (2) The code repository may show only small neutral stubs (AGENTS.md, CLAUDE.md, a pinned launcher), none naming the private repository; ravdo.toml does not stay there. The implementation slices are filed after the ADR is accepted and need their own approval.
 
 Human, 2026-12-23: this is an option for other projects. ravdo's own repository keeps its current configuration; never switch it.
+
+ADR-0009 accepted by the human 2026-12-23. Implementation: RV-371 (two roots), RV-372 (wave), RV-373 (switching, stubs, guard), RV-374 (pinned fetch). This task stays open for a final run over all criteria in a scratch project.
 <!-- SECTION:NOTES:END -->

@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import adapter, config, doctor, launcher, launcher_herdr, worker
+from ravdo import adapter, config, doctor, launcher, launcher_herdr, worker, worker_sandbox
 
 
 class LauncherSelectionTest(unittest.TestCase):
@@ -58,6 +58,7 @@ else:
         with (
             patch.object(worker, "fetch_task", return_value={"title": "Synthetic slice"}),
             patch.object(launcher_herdr, "herdr") as herdr,
+            patch.object(worker_sandbox, "unavailable", return_value=None),  # as on any machine
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):
             rc = worker.launch(

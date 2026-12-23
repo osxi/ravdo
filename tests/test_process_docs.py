@@ -215,7 +215,7 @@ class ProcessDocsTest(unittest.TestCase):
             "disjoint",
             "| Tier | Model | Effort |",
             "wait for the go",
-            "task edit",
+            "do not claim it first",
             "worker launch",
             "worker watch",
             "Review fixes",

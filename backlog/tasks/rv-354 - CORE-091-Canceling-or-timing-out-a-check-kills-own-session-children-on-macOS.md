@@ -1,9 +1,11 @@
 ---
 id: RV-354
 title: '[CORE-091] Canceling or timing out a check kills own-session children on macOS'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv354'
 created_date: '2026-12-23 13:08'
+updated_date: '2026-12-23 15:57'
 labels:
   - P2
 milestone: m-11
@@ -33,3 +35,9 @@ Follow-up from RV-339.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv354: provider claude, model sonnet, effort high.
+<!-- SECTION:NOTES:END -->

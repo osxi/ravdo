@@ -4,18 +4,24 @@ Reading tier: coordinator and worker reference (on demand).
 
 **This is convenience, not security.** The boundary around a worker is its OS sandbox
 ([worker sandbox](worker-sandbox.md); ADR-0008 in the ravdo repository): the operating system limits
-what a worker can write and reach, whatever a command's text says. The permission rules and
-`worker approve` read that text. They save you prompts and catch ordinary mistakes, and there are ways
-around them.
+what a worker can write and reach, whatever a command's text says. One set of rules belongs to that
+boundary: a sandboxed Claude worker's file tools (Edit, Write, Read) run outside the sandbox, and deny
+rules hold them to the same [paths](worker-sandbox.md#the-boundary). All other permission rules and
+`worker approve` read a command's text. They save you prompts and catch ordinary mistakes, and there
+are ways around them.
 
-| Worker | When a command is not allowed |
-| --- | --- |
-| Claude in the sandbox (the default), any launcher | refused; it never prompts |
-| Any worker of the headless launcher | refused, or it fails in Codex's sandbox; it never prompts |
-| Codex in Herdr | Codex may prompt; it runs in Codex's own sandbox |
-| Claude in Herdr with `[worker] sandbox = "off"` | it prompts. **Nothing contains this worker**: a command you allow runs with your permissions |
+| Worker | Contained by | When a command is not allowed |
+| --- | --- | --- |
+| Claude, sandboxed (the default) | the OS sandbox | refused; it never prompts |
+| Codex, headless | Codex's own sandbox | it fails there; it never prompts |
+| Codex in Herdr | Codex's own sandbox | Codex may prompt |
+| Claude, headless, `[worker] sandbox = "off"` | **nothing** | refused; it never prompts |
+| Claude in Herdr, `[worker] sandbox = "off"` | **nothing** | it prompts |
 
-So this page matters for the last two. A worker parked on a prompt shows as BLOCKED, and the
+With `sandbox = "off"` an allowed command runs with your permissions, and a headless Claude worker also
+loads the worktree's settings and hooks without asking for folder trust.
+
+`worker approve` is for the workers that prompt. One parked on a prompt shows as BLOCKED, and the
 coordinator answers it or passes the exact question to the human:
 
 ```
@@ -102,8 +108,9 @@ Most have a plainer form that needs no answer:
 | `ravdo changelog` | `.ravdo/ravdo changelog accept 1.0.0` | review, then `--once` |
 
 `changelog accept` pins an edit of a [released section](checks.md#accepting-a-reviewed-correction),
-so the reviewer decides, not the worker. No rule stops a direct edit of `.ravdo-changelog.json`:
-review its diff before merging (`worker finish` [stops until you say so](delegation.md#integration)).
+so the reviewer decides, not the worker. No Codex rule forbids the command, so a Codex worker can run
+it without a prompt, and no rule here stops a direct edit of `.ravdo-changelog.json`. Review that
+file's diff before merging: `worker finish` [stops until you say so](delegation.md#integration).
 
 The git options, also as a shortened name (`--amen`) or in a letter cluster (`-an`):
 
@@ -178,7 +185,8 @@ Without a verb `worker approve` fails and names it.
 ## Known limitations
 
 - Only what a worker prompts for is judged. Git configuration, attributes and hooks can still run
-  programs on an allowed line, and so can variables already set in the worker's shell.
+  programs on an allowed line, and so can variables already set in the worker's shell. The cache that
+  `UV_CACHE_DIR` names is not judged either, and uv can run code from it.
 - An allowed `.ravdo/ravdo` command runs the worktree's own code: tests, hooks and check jobs.
 - A denied command escalates instead of being denied in a heredoc, a process substitution, a
   background or subshell line, or beside a `${...}`. Read such a line before you answer `--once`.

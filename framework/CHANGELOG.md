@@ -5,6 +5,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Spelling: two optional ravdo.toml keys, `spelling.words` (British word = American word, added
+  to the bundled list) and `spelling.exclude` (path globs the lint skips). The bundled list now
+  includes grey and artefact with their common forms, so **an existing `en-US` project may see new  <!-- spelling-ok -->
+  findings**; mark a proper name `spelling-ok` or exclude the file (`checks.md`).
 - Records: a CIR is now written only when the work departed from its task or a decision, taught
   something surprising, accepted a risk or unverified result, or was a migration, release or
   incident (`records.md`); otherwise the task's Final Summary holds it. A handoff's `## CIR draft`

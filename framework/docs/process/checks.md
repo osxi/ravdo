@@ -11,6 +11,10 @@ spelling = "en-US"  # default: "off"
 
 [spelling]
 scan_dirs = ["src", "docs"]  # default: ["."]
+exclude = ["docs/vendor/*", "**/*.snap"]  # default: []
+
+[spelling.words]  # British word = American word; default: none
+programme = "program"  # spelling-ok
 
 [hotspots.files]
 "src/entry.py" = 250
@@ -28,6 +32,20 @@ records and task quotations should remain intact. A line containing `spelling-ok
 is exempt, for example a fixture or a quoted external identifier. File names have
 no inline exemption. Diagnostics show `file:line: word -> replacement`; line 0
 identifies a file name. The check is added only when `project.spelling = "en-US"`.
+
+`spelling.words` adds pairs to the bundled list; a pair for a bundled word replaces its
+suggestion. A word is ASCII letters, with spaces, hyphens or apostrophes only inside it;
+list each form (plural, past tense) you want found. In the root `ravdo.toml` only the
+bundled words apply, so the table does not report itself. `spelling.exclude` skips the
+contents and names of matching files. Globs match the path from the project root with
+Python `fnmatch` rules: `*` also crosses `/` (`vendor/*` covers the whole tree), matching
+is case-sensitive, and a leading `**/` also matches at the root. A value of another shape
+fails the check with a message.
+
+## Known limitations
+
+- The lint does not recognize proper names or URLs (a surname "Grey", for example): mark  <!-- spelling-ok -->
+  the line `spelling-ok`, or exclude the file.
 
 Hotspot budgets count physical lines, including blank and comment lines. A final
 line without a newline counts too. A file exactly at its budget passes; an

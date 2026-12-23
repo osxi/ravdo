@@ -28,8 +28,8 @@ changelog_guard = false
 
 # Whole-suite limits in seconds, judged only on an uncontended run.
 [check.suite_limit]
-fast = 120
-full = 300
+fast = 110
+full = 260
 
 [check.extra]
 leak = "python3 framework/lib/ravdo/leak_check.py"

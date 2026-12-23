@@ -26,7 +26,7 @@ jobs = ["lint", "test"]
 # The changelog job below is the one guard here: it also fails when the file is missing.
 changelog_guard = false
 
-# Whole-suite limits (human, 2026-12-22), judged only on an uncontended run.
+# Whole-suite limits in seconds, judged only on an uncontended run.
 [check.suite_limit]
 fast = 120
 full = 300
@@ -62,13 +62,13 @@ cir = 1200
 task_description = 1500
 
 [models]
-# Claude models plus the Codex model gpt-6.1-sol (human rule 2026-10-21, widened 2026-10-31).
+# Claude models plus one Codex model.
 allowed = ["opus", "sonnet", "haiku", "gpt-6.1-sol"]
 ask_first = ["xhigh", "max", "opus-high-on-size-L"]
 
 [policy]
-max_workers = 3  # human 2026-11-24: at most 3 concurrent workers
+max_workers = 3
 approval_table = true
-max_codex = 2  # human 2026-11-25: Codex back on, up to 2 running
-codex_starts_per_hour = 2  # human 2026-10-30: about 2 Codex starts per hour
-push_after_integrate = true  # coordinator pushes main after each integrated slice whose check --full is green
+max_codex = 2
+codex_starts_per_hour = 2
+push_after_integrate = true  # the coordinator pushes main after each slice whose check --full is green

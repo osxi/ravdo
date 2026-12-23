@@ -100,6 +100,23 @@ and of every worktree on a task branch: the harvested task's only with `<ID>`, a
 `--all`. A record id already stored is not written again. Only the timing fields are copied,
 and unusable records are skipped.
 
+## Roles, date window and plan quota
+
+Harvest tags each attempt `role`: `planner` for a session in the main checkout, `worker` for one
+in another worktree, removed ones included. `report` shows `--role worker` by default; `planner`
+and `all` select the others. An attempt without a role (harvested earlier, or a coordinator
+slice) counts as `worker`. Harvesting again tags stored sessions that still have logs, so planner
+sessions then leave the default report.
+
+`report --since YYYY-MM-DD` keeps attempts that started, and timings recorded, on or after that
+UTC date. `report` refuses any other option or value with a usage line and exit 2.
+
+Codex logs its plan limits, so harvest stores on the attempt `quota`: the highest `used_percent`
+per `window_minutes` that the session saw. When the selected attempts have any, `report` adds a
+`quota` section with `peak_used_percent` per provider and window length. The percent is the
+account's level, including use by other sessions and projects, so it is never summed and never
+enters `cost_usd`. Claude session logs carry no plan quota.
+
 ## Store directory override
 
 `RAVDO_TELEMETRY_DIR` moves the bundled `jsonl` project store from `telemetry/` to that
@@ -113,6 +130,10 @@ harvest import still reads each checkout's own `telemetry/`.
   harvest first.
 - A worktree with a detached HEAD or on a non-task branch is not read.
 - A timing whose job name contains `/`, `\`, `~` or `@` is not imported.
+- `--since` leaves out attempts with no start time, which includes coordinator slices.
+- Timings have no role, so `--role` does not filter the `timing` section.
+- A peak quota row covers every window of that length in the selection; it does not list each
+  window on its own. A session that starts before `--since` is left out whole.
 
 ## Outcomes
 

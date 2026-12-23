@@ -166,7 +166,7 @@ class TelemetryStoreTest(unittest.TestCase):
         ):
             self.assertEqual(check.run(cfg, jobs=1), 0)
             self.assertEqual(check.passthrough(cfg, "test", []), 0)
-        rc, out, _ = run(cfg, ["report", "--json"])
+        rc, out, _ = run(cfg, ["report", "--role", "all", "--json"])
         self.assertEqual(rc, 0)
         data = json.loads(out)
         self.assertEqual(data["category"][0]["attempts"], 2)

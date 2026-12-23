@@ -228,7 +228,7 @@ In an installed project, commit a change to `[project] changelog` and run `.ravd
 
 ## Upgrade
 
-ravdo is pre-1.0: pin a release with `upgrade --to v0.3.1`, and read the
+ravdo is pre-1.0: pin a release with `upgrade --to v0.4.0`, and read the
 [changelog](../framework/CHANGELOG.md) first.
 
 ```sh

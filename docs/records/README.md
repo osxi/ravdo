@@ -309,3 +309,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0252: RV-356: doctor reports an npx that does not run](cir/0252-rv-356-doctor-reports-an-npx-that-does-not-run.md)
 - [CIR-0253: RV-349: a live Codex worker runs the tests in the sandbox, but not uvx ruff](cir/0253-rv-349-a-live-codex-worker-runs-the-tests-in-the-sandbox-but-not-uvx-ruff.md)
 - [CIR-0254: RV-348: a finished, uncommitted Codex worktree is done, awaiting the coordinator's commit](cir/0254-rv-348-a-finished-uncommitted-codex-worktree-is-done-awaiting-the-coordinator-s-commit.md)
+- [CIR-0255: RV-354: cancel and timeout kill own-session children on macOS](cir/0255-rv-354-cancel-and-timeout-kill-own-session-children-on-macos.md)

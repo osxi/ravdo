@@ -51,6 +51,7 @@ when to write one: `docs/process/records.md`.
 - [CDR-0031: Concurrent checks split the CPUs with kernel locks and never wait](cdr/0031-concurrent-checks-split-the-cpus-with-kernel-locks-and-never-wait.md) (accepted)
 - [CDR-0032: Suite time limits fail only an uncontended run](cdr/0032-suite-time-limits-fail-only-an-uncontended-run.md) (accepted)
 - [CDR-0033: check runs format_check and lint in a first runner call](cdr/0033-check-runs-format-check-and-lint-in-a-first-runner-call.md) (accepted)
+- [CDR-0034: Preset format checks never run a rewriting script and skip ravdo's own files](cdr/0034-preset-format-checks-never-run-a-rewriting-script-and-skip-ravdo-s-own-files.md) (accepted)
 
 
 ## Change implementation records
@@ -310,3 +311,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0253: RV-349: a live Codex worker runs the tests in the sandbox, but not uvx ruff](cir/0253-rv-349-a-live-codex-worker-runs-the-tests-in-the-sandbox-but-not-uvx-ruff.md)
 - [CIR-0254: RV-348: a finished, uncommitted Codex worktree is done, awaiting the coordinator's commit](cir/0254-rv-348-a-finished-uncommitted-codex-worktree-is-done-awaiting-the-coordinator-s-commit.md)
 - [CIR-0255: RV-354: cancel and timeout kill own-session children on macOS](cir/0255-rv-354-cancel-and-timeout-kill-own-session-children-on-macos.md)
+- [CIR-0256: RV-353: presets set format_check so check stops on unformatted files](cir/0256-rv-353-presets-set-format-check-so-check-stops-on-unformatted-files.md)

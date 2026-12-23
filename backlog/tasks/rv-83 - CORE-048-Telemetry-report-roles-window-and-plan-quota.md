@@ -1,17 +1,17 @@
 ---
 id: RV-83
 title: '[CORE-048] Telemetry report: roles, window and plan quota'
-status: Done
+status: To Do
 assignee: []
 created_date: '2026-10-31 04:42'
-updated_date: '2026-12-22 17:06'
+updated_date: '2026-12-23 17:10'
 labels:
-  - P3
+  - P2
   - size-M
   - lane-core
-milestone: m-5
+milestone: m-10
 dependencies: []
-priority: low
+priority: medium
 type: feature
 ordinal: 81000
 ---
@@ -40,7 +40,7 @@ Failing tests first with synthetic session logs.
 - [ ] #1 report --role planner and --role all select attempts by role
 - [ ] #2 report --since filters by date and rejects a malformed date
 - [ ] #3 quota used is shown per window and never added to dollars
-- [ ] #4 a long-context tier changes the API-equivalent estimate only for attempts that exceeded it
+- [ ] #4 telemetry report refuses an unknown option with a usage line and a nonzero exit
 <!-- AC:END -->
 
 ## Definition of Done
@@ -52,8 +52,8 @@ Failing tests first with synthetic session logs.
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
-## Final Summary
+## Implementation Notes
 
-<!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Pruned 2026-12-22 in RV-336 (plan approved by the human). Won't do: speculative, no user has asked for it. Reopen with a real use.
-<!-- SECTION:FINAL_SUMMARY:END -->
+<!-- SECTION:NOTES:BEGIN -->
+Reopened 2026-12-23 by the human: the project ravdo came from used the date window, the role filter and plan quota. In scope: those three and refusing unknown options. The long-context price tier and the stage cell stay out.
+<!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: '[INS-035] Release v0.3.0 and flip the repo public'
 status: In Progress
 assignee: []
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-23 15:56'
+updated_date: '2026-12-23 17:10'
 labels:
   - P1
   - size-S
@@ -26,6 +26,10 @@ dependencies:
   - RV-354
   - RV-191
   - RV-195
+  - RV-83
+  - RV-358
+  - RV-359
+  - RV-360
 priority: high
 type: chore
 ordinal: 339000
@@ -72,4 +76,6 @@ Folded in from RV-229 (RV-336): the release playbook or release plan output name
 2026-12-23: v0.3.1 released (172d792) before the flip: the doctor npx notice, the wave playbook fix and the rewritten README and guide. check --full and hosted CI passed; a new install and an upgrade from v0.3.0 were tested from a clone. CI_RUNNER is deleted. Both self-hosted runners were unregistered but registered themselves again: they must be stopped or pointed at another repository on their machine before the flip.
 
 2026-12-23: the human added RV-343 and six small slices (RV-353, 354, 348, then 351, 191, 195) and a new release before the flip.
+
+2026-12-23: from the RV-27 migration report the human added RV-83, RV-358, RV-359 and RV-360 before the release. After the flip the human uploads the social preview image (GitHub allows it only on a public repo).
 <!-- SECTION:NOTES:END -->

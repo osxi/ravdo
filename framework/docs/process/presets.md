@@ -162,6 +162,21 @@ credit it in your `CREDITS.md`; gdtoolkit is only run, not copied into the proje
 For a project with the recorded `godot` preset, init and upgrade add `/.godot/` to the managed
 `.gitignore` block so Godot's generated import cache stays out of Git status.
 
+**Godot test shards** are off until a project asks, by setting this under `[commands]`:
+
+```toml
+test = "sh .ravdo/presets/godot/godot-tool test --shards"
+```
+
+The `.gd` files under `GODOT_TEST_DIR` are then dealt over `RAVDO_JOBS` parallel Godot processes
+(unset: all CPUs), no more than there are files with a `func test_`, after one import. Each file
+goes to one shard. A shard fails the run when it exits other than 0 or 101, writes no report, ran
+no test case, or reports fewer suites than it has files with tests. Reports are
+`reports/godot-shards/<n>/report_1/results.xml`, replaced by each run, not GdUnit4's
+`reports/report_<n>/`. The run is not split, and says why, with C# files under the test folder,
+fewer than two files with tests, a test folder that is not under `res://`, no python3, or an
+argument other than `-c` or `--continue`. With one job it runs once and says nothing.
+
 The Node helper prefers `package.json` scripts. Without a script, it detects tool config
 files or top-level `eslintConfig`, `prettier`, and `jest` keys in `package.json`. An empty
 config object counts as configured. It parses JSON with Python's standard library; nested
@@ -236,3 +251,10 @@ proves the suite catches broken presets.
   refuse.
 - Godot `smoke` exits 0 when a script extends a type its node is not, or when a scene names a missing
   resource that is not a scene or script, such as a texture or `.tres`.
+- Godot test shards get their own `user://` through `XDG_DATA_HOME`, which only Linux honors:
+  elsewhere shards share it, and tests that write there can disturb each other. Ports and files
+  under `res://` are shared everywhere. A `godot` shim that finds its install under
+  `XDG_DATA_HOME` (mise) does not start in a shard.
+- Godot test shards read `func test_` from the text, so a file that has one but is not a suite
+  GdUnit4 reports (an abstract base, or a suite with every case removed) can fail its shard.
+  Shards are balanced by test count, not by time.

@@ -5,6 +5,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Presets: the Godot preset can split its test run: `godot-tool test --shards` runs the suite files
+  in `RAVDO_JOBS` parallel Godot processes. A shard that crashes or reports no tests fails the run.
+  Off by default: add `--shards` to `test` under `[commands]` (`presets.md`, "Godot test shards").
+  No ravdo.toml key changed.
 - Board: the default Backlog.md version is now 2.0.5 (was 1.53.0). **Its first board command upgrades
   your board's files**, even `backlog task list`: commit your work, run
   `.ravdo/ravdo backlog task list`, review the diff and commit it. Finished tasks in

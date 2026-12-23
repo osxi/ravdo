@@ -4,7 +4,7 @@ title: '[INS-035] Release v0.3.0 and flip the repo public'
 status: In Progress
 assignee: []
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-23 13:20'
+updated_date: '2026-12-23 13:50'
 labels:
   - P1
   - size-S
@@ -59,4 +59,6 @@ Folded in from RV-229 (RV-336): the release playbook or release plan output name
 2026-12-22 coordinator: criterion #1 done (a union merge had cut the last words of two Unreleased entries). First history scan for #2: gitleaks 8.30.1 (MIT, checksum verified) over 862 commits, all refs: no leaks. The project's private patterns over every diff, path, commit message and tag: no hits. No home paths of this machine; every author and committer email is GitHub noreply. Rescan just before the tag.
 
 2026-12-23: v0.3.0 released (f599f7a). Only criterion #4 is open: the human's flip, with the ordered steps in CIR-0251 (docs/records/cir/0251-rv-342-release-v0-3-0-and-the-steps-before-the-public-flip.md). Correction to the 2026-12-22 scan note: the maintainer's first name is on every commit as author and committer; only the emails are noreply.
+
+2026-12-23: the human accepted that the maintainer's first name stays as the author name in the public history. They also approved one force-push of main that replaced the first version of this record, whose text broke the leak check; the v0.3.0 tag did not move.
 <!-- SECTION:NOTES:END -->

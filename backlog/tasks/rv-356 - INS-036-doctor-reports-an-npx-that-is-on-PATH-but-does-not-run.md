@@ -1,10 +1,10 @@
 ---
 id: RV-356
 title: '[INS-036] doctor reports an npx that is on PATH but does not run'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-23 15:07'
-updated_date: '2026-12-23 15:07'
+updated_date: '2026-12-23 15:17'
 labels:
   - P1
   - size-S
@@ -24,16 +24,22 @@ With Node.js from asdf and no version set, the npx shim is on PATH but fails. in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 doctor runs npx in the project, and when it fails says so with the reason and what to do
-- [ ] #2 a working npx is still reported as ok
-- [ ] #3 the Known limitations line in docs/guide.md matches the new behavior
+- [x] #1 doctor runs npx in the project, and when it fails says so with the reason and what to do
+- [x] #2 a working npx is still reported as ok
+- [x] #3 the Known limitations line in docs/guide.md matches the new behavior
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+doctor runs npx in the project and says why when it fails. A notice, not a failure. Record: docs/records/cir/0252-rv-356-doctor-reports-an-npx-that-does-not-run.md
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,9 +1,15 @@
 ---
 id: RV-352
 title: '[EN-015] Fast suite under 60s: the remaining heavy modules'
-status: To Do
-assignee: []
-created_date: '2026-12-22 23:18'
+status: In Progress
+assignee:
+  - '@rv352'
+created_date: '2026-12-22T23:18:00Z'
+updated_date: '2026-12-23T19:58:05Z'
+field_updated_at:
+  status: '2026-12-23T19:58:05.337Z'
+  assignee: '2026-12-23T19:58:05.337Z'
+  content: '2026-12-23T19:58:05.337Z'
 labels:
   - P3
   - size-M
@@ -13,6 +19,10 @@ dependencies: []
 priority: low
 type: feature
 ordinal: 349000
+workflow_history:
+  - at: '2026-12-23T19:58:05Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -35,3 +45,9 @@ Follow-up from RV-350.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv352: provider claude, model sonnet, effort high.
+<!-- SECTION:NOTES:END -->

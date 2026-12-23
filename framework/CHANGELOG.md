@@ -16,6 +16,22 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   A project that names either keeps it. **A custom launcher without `stop`:** `worker finish` and
   `close` now refuse at once when `worker.monitor` is not set, and otherwise remove the worktree
   only when that monitor says the worker is gone.
+- Board: the default Backlog.md version is now 2.0.5 (was 1.53.0). **Its first board command upgrades
+  your board's files**, even `backlog task list`: commit your work, run
+  `.ravdo/ravdo backlog task list`, review the diff and commit it. Finished tasks in
+  `backlog/archive/tasks` move to `backlog/completed`, and old `project` values become labels.
+  Stricter edits: Done needs every acceptance criterion ticked (or `--force`), an empty value no
+  longer clears a list (use `--clear-assignees` and the like), and replacing another assignee needs
+  the `--take-over` value it prints. Backlog.md no longer has an MCP server. To stay on the old
+  version, set `backlog_version = "1.53.0"` under `[board]`. Changed default: `board.backlog_version`.
+- Spelling: two optional ravdo.toml keys, `spelling.words` (British word = American word, added
+  to the bundled list) and `spelling.exclude` (path globs the lint skips). The bundled list now
+  includes grey and artefact with their common forms, so **an existing `en-US` project may see new  <!-- spelling-ok -->
+  findings**; mark a proper name `spelling-ok` or exclude the file (`checks.md`).
+- Docs budgets: `docs-budget --baseline` records the CIRs and task descriptions that are already
+  over budget in `.ravdo-docs-budget.json`, which the project commits; each passes until it grows,
+  and new ones still have to fit. `docs-budget` now exits 2 on an unknown argument instead of
+  ignoring it (`checks.md`). No ravdo.toml key changed.
 - Records: a CIR is now written only when the work departed from its task or a decision, taught
   something surprising, accepted a risk or unverified result, or was a migration, release or
   incident (`records.md`); otherwise the task's Final Summary holds it. A handoff's `## CIR draft`

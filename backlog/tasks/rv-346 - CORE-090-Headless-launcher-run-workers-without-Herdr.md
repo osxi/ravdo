@@ -1,10 +1,14 @@
 ---
 id: RV-346
 title: '[CORE-090] Headless launcher: run workers without Herdr'
-status: To Do
-assignee: []
-created_date: '2026-12-21 19:23'
-updated_date: '2026-12-22 17:05'
+status: In Progress
+assignee:
+  - '@rv346'
+created_date: '2026-12-21T19:23:00Z'
+updated_date: '2026-12-23T19:53:23Z'
+field_updated_at:
+  status: '2026-12-23T19:53:23.594Z'
+  assignee: '2026-12-23T19:53:23.594Z'
 labels:
   - P2
   - size-L
@@ -15,6 +19,10 @@ dependencies:
 priority: medium
 type: feature
 ordinal: 343000
+workflow_history:
+  - at: '2026-12-23T19:53:23Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

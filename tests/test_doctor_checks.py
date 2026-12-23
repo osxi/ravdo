@@ -218,13 +218,13 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("info    claude: found", out)
         self.assertIn("info    codex: not found", out)
         self.assertIn("info    herdr: not found", out)
+        self.assertIn("info    backlog.md 2.0.5 (pinned; npx fetches it on first use)", out)
         picked = "worker launcher: headless (bundled), picked: Herdr is not installed"
         self.assertIn(picked, out)
         self.assertIn("worker monitor: headless (bundled)", out)
         rc, out = run_doctor(installed('[worker]\nlauncher = "herdr"\n'), tools=tools)
         self.assertEqual(rc, 0, out)
         self.assertIn("missing herdr, which [worker] launcher names", out)
-        self.assertIn("info    backlog.md 1.53.0 (pinned; npx fetches it on first use)", out)
 
 
 class NpxProbeTest(unittest.TestCase):

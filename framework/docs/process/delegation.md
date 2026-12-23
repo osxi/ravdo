@@ -238,7 +238,8 @@ it. Launch runs before the claim exists, so it cannot compare the two; `check` w
 board state to do so. A wrong label does not change how the worker runs,
 is watched or finishes, because those commands use the agent name, not the board. The fix is the
 copied claim line above, and a coordinator who sees a mismatch corrects the assignee with
-`backlog task edit`.
+`backlog task edit`. Backlog.md refuses to replace another assignee at first; repeat the edit with
+the `--take-over` value it prints.
 
 **Task-file owner.** During a running slice the coordinator alone edits the task file: the claim
 note (provider, model, effort), criteria and status. Workers leave notes, check-offs and results in

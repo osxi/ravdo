@@ -11,6 +11,10 @@ spelling = "en-US"  # default: "off"
 
 [spelling]
 scan_dirs = ["src", "docs"]  # default: ["."]
+exclude = ["docs/vendor/*", "**/*.snap"]  # default: []
+
+[spelling.words]  # British word = American word; default: none
+programme = "program"  # spelling-ok
 
 [hotspots.files]
 "src/entry.py" = 250
@@ -28,6 +32,15 @@ records and task quotations should remain intact. A line containing `spelling-ok
 is exempt, for example a fixture or a quoted external identifier. File names have
 no inline exemption. Diagnostics show `file:line: word -> replacement`; line 0
 identifies a file name. The check is added only when `project.spelling = "en-US"`.
+
+`spelling.words` adds pairs to the bundled list; a pair for a bundled word replaces its
+suggestion. A word is ASCII letters, with spaces, hyphens or apostrophes only inside it;
+list each form (plural, past tense) you want found. In the root `ravdo.toml` only the
+bundled words apply, so the table does not report itself. `spelling.exclude` skips the
+contents and names of matching files. Globs match the path from the project root with
+Python `fnmatch` rules: `*` also crosses `/` (`vendor/*` covers the whole tree), matching
+is case-sensitive, and a leading `**/` also matches at the root. A value of another shape
+fails the check with a message.
 
 Hotspot budgets count physical lines, including blank and comment lines. A final
 line without a newline counts too. A file exactly at its budget passes; an
@@ -308,9 +321,20 @@ All four limits must be nonnegative integers; zero permits only empty text. Over
 limit in `ravdo.toml` when the project needs a different budget, keeping worker entry docs
 short and moving coordinator instructions into their marked playbooks.
 
+**Documents that already exist.** `.ravdo/ravdo docs-budget --baseline` writes the word count of
+every CIR and task description now over budget to `.ravdo-docs-budget.json` in the project root;
+commit that file. A listed document passes while it has no more words than recorded; an unlisted
+one must fit the budget. Entry docs and handoffs are never listed. Running the command again
+replaces the file from what is over budget then: it drops entries that now fit, and also accepts
+new or grown ones, printing each, so review the diff. It writes nothing when a record or task
+cannot be read. `check` only reads the file, and fails when it cannot use it. It names the command
+when there is no file yet or a listed document grew, not for an unlisted one beside a file.
+
 ## Known limitations
 
 - Time budgets and suite limits cover only the job named `test`.
+- The docs-budget baseline compares word counts by CIR number or task id: a rewrite that is no
+  longer passes, and a renumbered document loses its entry.
 - Without `format_check` (an existing project, or the `generic` preset), `check` does not see
   format. The bundled stack presets set it or cover it with `lint` (`presets.md`, "Format check").
 - The first check to start keeps its wider `RAVDO_JOBS` when others arrive, and the rounding up
@@ -334,3 +358,5 @@ short and moving coordinator instructions into their marked playbooks.
 - When a job changes directory before it runs `changelog_check.py`, the accept command in the failure
   hint can be wrong. Run the script from the project root.
 - `worker close` does not mention a `.ravdo-changelog.json` change in a branch you merged by hand.
+- The spelling lint does not recognize proper names or URLs (a surname "Grey", for example): mark  <!-- spelling-ok -->
+  the line `spelling-ok`, or exclude the file.

@@ -51,7 +51,9 @@ USAGE = """usage: ravdo <command> [args]
   worker notifier conformance [name|path]  run the worker notifier conformance suite
   scan                    privacy scan
   spelling | hotspots     US wording lint or configured file line budgets
-  docs-budget             agent-facing document word budgets
+  docs-budget [--baseline]
+                          agent-facing document word budgets; --baseline accepts existing
+                          over-budget CIRs and tasks (writes .ravdo-docs-budget.json; commit it)
   version
   <name> [args]           a plugin: ravdo-<name> in .ravdo-plugins/, .ravdo/plugins/ or PATH
                           ([commands.override] replaces any command; see docs/process/plugins.md)

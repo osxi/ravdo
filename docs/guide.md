@@ -109,9 +109,12 @@ These are warnings and do not fail anything. `ready` and `check` print how many 
 so fix it.
 
 **Old records and word budgets.** `check` also measures the CIRs and task descriptions you already
-have, finished ones included. If they are too long, raise `cir` or `task_description` under
-`[docs_budget]` in `ravdo.toml`. The new limit applies to new ones too. The
-[defaults](../framework/docs/process/checks.md) are listed with the other checks.
+have, finished ones included. If some are already too long, run
+`.ravdo/ravdo docs-budget --baseline` and commit `.ravdo-docs-budget.json`: they pass at their
+present size, while new ones, and any of these that grows, still fail. Running it again accepts
+whatever is over budget then, so review the file's diff. The limits are under
+`[docs_budget]` in `ravdo.toml`; the [defaults](../framework/docs/process/checks.md) are listed
+with the other checks.
 
 ## A wave
 

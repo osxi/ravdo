@@ -547,7 +547,6 @@ exec "{git}" "$@"
 
 SIGNALING_BOARD = """#!{python}
 import os
-import re
 import signal
 import sys
 import time

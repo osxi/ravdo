@@ -18,7 +18,8 @@ USAGE = """usage: ravdo <command> [args]
                           --sync-agents re-syncs agent files to [project] agents
   doctor                  check tools, configuration, plugins and overrides
   config --json           the resolved ravdo.toml as JSON (for plugins)
-  ready [--lane X] [--brief]   the ready list from the board (fails on board problems)
+  ready [--lane X] [--brief] [--warnings]   the board's ready list (fails on board problems);
+                          advisory warnings print as a count unless --warnings lists them
   tasks [--brief] [--status S] [--lane X]   list board tasks (--brief: id, title, labels)
   handoff <file>          digest of a worker handoff; warns without a final HANDOFF COMPLETE
   followups <handoff> [--dry-run]   file Follow-ups as tasks (criterion, milestone, why)

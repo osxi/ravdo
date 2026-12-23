@@ -134,6 +134,9 @@ any task already uses (drafts and archived included) and writes the task. Status
 `To Do`, `In Progress` and `Done`; a backend maps its own states onto them. `type` is kept by a
 backend that types tasks, as Backlog.md does, and ignored by one that does not; it is not part
 of the task shape. Backlog.md's `types` verb reads its configured list through `config get types`.
+
+`validate` and `snapshot` may also answer `"warnings": [text]`, advisory lines that never fail a
+command. `ready`, `check` and `tasks` print their count; `ready --warnings` prints each one.
 For backends without `types`, `followups` retains the defaults (`feature`, `bug`, `chore`,
 `spike`, `docs`, `human`). A failing advertised `types` verb aborts filing; it never falls back.
 

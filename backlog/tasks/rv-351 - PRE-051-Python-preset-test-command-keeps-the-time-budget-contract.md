@@ -1,9 +1,11 @@
 ---
 id: RV-351
 title: '[PRE-051] Python preset test command keeps the time budget contract'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv351'
 created_date: '2026-12-22 18:07'
+updated_date: '2026-12-23 17:11'
 labels:
   - P3
 milestone: m-1
@@ -32,3 +34,9 @@ Follow-up from RV-81.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv351: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/osxi/ravdo/actions/workflows/ci.yml"><img src="https://github.com/osxi/ravdo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/osxi/ravdo" alt="License: MIT"></a>
+  <a href="framework/CHANGELOG.md"><img src="https://img.shields.io/github/v/tag/osxi/ravdo?sort=semver&amp;label=version" alt="Version"></a>
 </p>
 
 ---

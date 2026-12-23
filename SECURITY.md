@@ -48,10 +48,13 @@ Practical consequences:
 
 - **The coordinator is outside the boundary.** `check`, `worker finish`, git hooks and your own
   session run a worker's code with your permissions. Read the diff first.
-- **One known gap in the shared git directory.** A worker can create new files at the top of `.git`,
-  and a `commondir` file there would redirect git in your main checkout to another config, which can
-  run commands. `ravdo worker` commands stop when they find one; other git commands do not look.
-  A worker can also damage the shared git objects, so keep a pushed or second copy.
+- **Two known gaps need a git command of yours to run.** A worker can create new files at the top of
+  the shared `.git`, and a `commondir` file there would point git in your main checkout at another
+  config, which can run commands. It can also make a nested repository whose config does the same when
+  you run a plain `git status` or `git diff` in its worktree. `ravdo worker` commands stop on the
+  first and avoid the second; your own git commands, prompt and editor do not. See the
+  [limitations](framework/docs/process/worker-sandbox.md#known-limitations) for the safe forms.
+- **A worker can damage the shared git objects**, so keep a pushed or second copy.
 - **With `sandbox = "off"` a Claude worker runs with your permissions.** Its settings narrow what it
   asks for; they do not confine it. Use a machine and account where a mistaken agent can do little
   harm.

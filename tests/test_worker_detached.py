@@ -3,6 +3,8 @@
 Real temp repositories and worktrees. The record that launch leaves is written by hand here.
 """
 
+import contextlib
+import io
 import subprocess
 import unittest
 from unittest.mock import patch
@@ -10,7 +12,7 @@ from unittest.mock import patch
 import support  # noqa: F401
 import test_worker_finish as finish_tests
 import test_worker_refresh as refresh_tests
-from ravdo import resume, worker_state
+from ravdo import resume, worker, worker_state
 from ravdo.telemetry import settings as telemetry_settings
 from ravdo.telemetry import sources
 
@@ -24,6 +26,26 @@ def detach(root, wt, tip):
     git(root, "update-ref", f"refs/heads/{BRANCH}", tip)
     record = {"task": "RV-33", "branch": BRANCH, "worktree": str(wt), "tip": tip.strip()}
     worker_state.save(root, record)
+
+
+def plant_submodule(wt, ran):
+    """A committed nested repository whose own config runs a command when git looks inside it."""
+    git(wt, "init", "-q", "-b", "main", "sub")
+    git(
+        wt / "sub",
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t",
+        "commit",
+        "-qm",
+        "s",
+        "--allow-empty",
+    )
+    git(wt, "add", "sub")
+    git(wt, "commit", "-qm", "link")
+    with (wt / "sub" / ".git" / "config").open("a") as fh:
+        fh.write(f'[core]\n\tfsmonitor = "touch {ran}; false"\n')
 
 
 def branch_tip(root):
@@ -104,6 +126,33 @@ class DetachedFinishTest(finish_tests.FinishBase):
         self.assertTrue((self.root / "b.txt").is_file())
         self.assertFalse(self.wt.exists())
 
+    def test_no_command_runs_a_nested_repositorys_config(self):
+        ran = self.tmp / "ran"
+        plant_submodule(self.wt, ran)
+        git(self.wt, "status", "--porcelain")
+        self.assertTrue(ran.exists(), "git no longer does this; the guard can go")
+        ran.unlink()
+        self.finish("RV-33", verb="close")  # refused: not merged
+        self.assertFalse(ran.exists(), "close")
+        self.finish("RV-33")  # git itself refuses to remove a worktree with a submodule
+        self.assertFalse(ran.exists(), "finish")
+        self.assertTrue((self.root / "b.txt").is_file())
+
+    def test_watch_does_not_run_a_nested_repositorys_config(self):
+        ran = self.tmp / "ran"
+        plant_submodule(self.wt, ran)
+        handoff = self.wt / "reports" / "rv-33-handoff.md"
+        handoff.parent.mkdir()
+        handoff.write_text("HANDOFF COMPLETE\n")
+        with (
+            patch.object(worker.monitor.Monitor, "call", return_value={"status": "idle"}),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            rc = worker.watch(self.cfg, "rv33", self.wt, handoff, interval=0)
+        self.assertEqual(rc, 0)
+        self.assertIn("READY: 2 commits", out.getvalue())
+        self.assertFalse(ran.exists())
+
     def test_a_planted_commondir_stops_before_git_runs(self):
         evil = self.tmp / "evil"
         subprocess.run(["cp", "-r", str(self.root / ".git"), str(evil)], check=True)
@@ -132,6 +181,14 @@ class DetachedRefreshTest(refresh_tests.RefreshBase):
         self.assertEqual(worker_state.records(self.root)[0]["tip"], head)
         self.assertEqual(git(self.wt, "rev-list", "--count", "main..HEAD").strip(), "1")
         self.assertEqual(git(self.wt, "rev-parse", "--abbrev-ref", "HEAD").strip(), "HEAD")
+
+    def test_refresh_does_not_run_a_nested_repositorys_config(self):
+        ran = self.root.parent / "ran"
+        plant_submodule(self.wt, ran)
+        self.advance_main()
+        rc, out, err = self.refresh("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertFalse(ran.exists())
 
     def test_refresh_without_a_newer_base_still_moves_the_branch(self):
         rc, out, err = self.refresh("RV-33")
@@ -185,6 +242,16 @@ class StateTest(unittest.TestCase):
         folder.mkdir(parents=True)
         (folder / worker_state.RECORD).write_text("{")
         self.assertEqual(worker_state.records(root), [])
+
+    def test_the_guard_finds_the_repository_above_the_project(self):
+        root = support.mkdtemp()
+        git(root, "init", "-q")
+        project = root / "tools" / "app"
+        project.mkdir(parents=True)
+        worker_state.guard(project)
+        (root / ".git" / "commondir").write_text(".\n")
+        with self.assertRaises(worker_state.Refused):
+            worker_state.guard(project)
 
     def test_no_git_is_no_record(self):
         with patch.object(worker_state.subprocess, "run", side_effect=OSError):

@@ -162,6 +162,10 @@ def sandbox_files(task_id: str, task: dict) -> list[dict]:
     shipped = json.loads((FILES / "claude-settings.json").read_text(encoding="utf-8"))
     denies = {"permissions": {"deny": shipped["permissions"]["deny"]}}
     body = task.get("body") if isinstance(task.get("body"), str) else ""
+    apart = [c for c in task.get("criteria") or [] if c["text"] not in body]
+    if apart:  # some boards keep them outside the body
+        listed = (f"- [{'x' if c.get('done') else ' '}] {c['text']}" for c in apart)
+        body += "\n\n## Acceptance criteria\n\n" + "\n".join(listed)
     return [
         {"path": CLAUDE_PERMISSIONS, "content": json.dumps(denies, indent=2) + "\n"},
         {"path": task_file(task_id), "content": f"# {task_id}: {task_title(task)}\n\n{body}\n"},
@@ -504,7 +508,7 @@ def watch(
             blocked = False
         count = git_out(wt, "rev-list", "--count", f"{base}..HEAD").strip()
         commits = int(count) if count.isdigit() else 0
-        dirt = dirty_entries(git_out(wt, "status", "--porcelain"))
+        dirt = dirty_entries(git_out(wt, "status", "--porcelain", worker_state.IGNORE))
         done_line = last_line(handoff) == "HANDOFF COMPLETE"
         has_phrase = not must or must in (
             handoff.read_text(encoding="utf-8", errors="replace") if handoff.is_file() else ""

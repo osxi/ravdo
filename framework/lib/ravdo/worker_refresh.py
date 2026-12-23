@@ -24,7 +24,7 @@ def agent_status(cfg: config.Config, name: str, wt: Path) -> str:
 
 def dirt(wt: Path) -> list[str]:
     """Uncommitted paths; Codex's empty `.aws` placeholder is not dirt."""
-    code, text = git_run(wt, "status", "--porcelain")
+    code, text = git_run(wt, "status", "--porcelain", worker_state.IGNORE)
     if code:
         raise Stop(f"git status failed: {text}")
     return [line.strip() for line in text.splitlines() if line.strip() != "?? .aws"]
@@ -47,7 +47,7 @@ def refresh(cfg: config.Config, task_arg: str) -> None:
         return
     code, text = git_run(wt, "rebase", base)
     if code:
-        _, files = git_run(wt, "diff", "--name-only", "--diff-filter=U")
+        _, files = git_run(wt, "diff", "--name-only", "--diff-filter=U", worker_state.IGNORE)
         aborted, detail = git_run(wt, "rebase", "--abort")
         listed = ", ".join(files.splitlines()) or text
         state = "rebase aborted, branch unchanged" if not aborted else f"abort failed: {detail}"

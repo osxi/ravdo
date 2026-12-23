@@ -13,6 +13,9 @@ from pathlib import Path
 
 FOLDER = "reports/workers"
 RECORD, SETTINGS = "worker.json", "settings.json"
+# Before a worktree's diff is read, git must not look for changes inside its submodules: it would
+# run a command from the nested repository's own config, which the worker can write.
+IGNORE = "--ignore-submodules=dirty"
 KEYS = ("task", "branch", "worktree", "tip")
 
 
@@ -87,11 +90,14 @@ def guard(root: Path) -> None:
     writes one there, and a sandboxed worker can: new names at the top of the shared git
     directory are writable for it (SECURITY.md). Plain file reads only.
     """
-    dot = root / ".git"
+    start = root.resolve()
+    dot = next((d / ".git" for d in (start, *start.parents) if (d / ".git").exists()), None)
+    if dot is None:
+        return
     try:
         if dot.is_file():
             own = Path(dot.read_text(encoding="utf-8").strip().removeprefix("gitdir: "))
-            dot = (root / own).resolve().parent.parent
+            dot = (dot.parent / own).resolve().parent.parent
         planted = dot / "commondir"
         if not planted.exists() and not planted.is_symlink():
             return

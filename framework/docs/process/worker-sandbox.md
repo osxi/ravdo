@@ -77,13 +77,20 @@ a Herdr pane was not tested.
   make git in the main checkout read another folder's config, and so run its commands. Every
   `ravdo worker` command looks for it first and `worker watch` at each poll; your own git commands,
   editor and prompt do not. A stray `index.lock` or `shallow` there is a nuisance, not an escape.
+- A plain `git status` or `git diff` that you run in a worker's worktree looks inside submodules, and
+  a nested repository the worker made has its own config, which can run commands. `ravdo worker`
+  commands do not look inside. Until you have read the diff, add `--ignore-submodules=dirty`, or
+  read it from the main checkout: `git diff <base>...<branch>`. A shell prompt or editor opened in
+  the worktree may run a plain `git status` too.
 - The worker can add, damage or delete objects in the shared `.git/objects`.
 - The worker reads the rest of your home folder, other projects included. A credential file made
   after launch, or in a place not listed, is readable.
+- Signed commits fail in the sandbox: the keys and the agent socket are hidden. If your git config
+  signs every commit, turn `commit.gpgSign` off for the repository and sign the merge.
 - Your own `~/.claude/settings.json` still loads, with its hooks and allow rules. A command in its
   `sandbox.excludedCommands` that its rules also allow runs outside the sandbox; launch names them.
 - Inside the sandbox `git status` lists placeholders (`.bashrc`, `.mcp.json`, ...) and `git add -A`
   fails. Claude Code can leave empty entries such as `config.worktree` and `lfs` in the shared `.git`.
 - A task that must change `.claude/` or `.mcp.json` cannot be done by a sandboxed worker.
 - A path with a character such as `[`, `*` or `(` is refused, because the rules read it as a pattern.
-- The temp folder is in `/tmp`. After a reboot, remove the worktree and launch again.
+- The temp folder is in the system's temp directory. If a reboot empties that, remove the worktree and launch again.

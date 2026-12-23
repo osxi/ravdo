@@ -367,7 +367,7 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     code, text = git_run(cfg.root, "merge-base", "--is-ancestor", branch, "HEAD")
     if code:
         raise Stop(f"{branch} is not merged into the main checkout's HEAD; merge it first")
-    code, dirt = git_run(wt, "status", "--porcelain")
+    code, dirt = git_run(wt, "status", "--porcelain", worker_state.IGNORE)
     if dirt:
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
     close_out(cfg, task, branch, wt, name, delete_branch)
@@ -421,7 +421,8 @@ def codex_uncommitted(wt: Path) -> str:
     git = f"git -C {shlex.quote(str(wt))}"
     return (
         "the Codex worker left its changes uncommitted. First read the diff before anything runs "
-        f"it: `{git} status --short -uall`, `{git} diff HEAD` and every untracked file "
+        f"it: `{git} status --short -uall {worker_state.IGNORE}`, "
+        f"`{git} diff HEAD {worker_state.IGNORE}` and every untracked file "
         "(.ravdo/docs/process/delegation.md, Outside diffs). Then commit: "
         f"`{git} add <the files you read>`, `{git} commit`, and rerun finish. Delete an untracked "
         "`.aws` (the Codex sandbox's placeholder) rather than committing it"
@@ -436,7 +437,7 @@ def finish(
     code, dirt = git_run(cfg.root, "status", "--porcelain", "--untracked-files=no")
     if dirt:
         raise Stop("the main checkout has uncommitted changes; commit or stash them first")
-    code, dirt = git_run(wt, "status", "--porcelain")
+    code, dirt = git_run(wt, "status", "--porcelain", worker_state.IGNORE)
     if dirt:
         if worker.is_codex_worktree(wt) and worker.dirty_entries(dirt):
             raise Stop(codex_uncommitted(wt))

@@ -10,13 +10,14 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
 import test_worker as base
-from ravdo import config, doctor_checks, launcher_herdr, worker_sandbox, worker_state
+from ravdo import config, doctor_checks, launcher_herdr, worker, worker_sandbox, worker_state
 
 git = base.git
 BRANCH = "feat/rv-8-worker-cmd"
@@ -149,6 +150,8 @@ class SandboxLaunchTest(SandboxBase):
         tmp = Path(got["env"]["TMPDIR"])
         self.assertTrue(tmp.is_dir())
         self.assertEqual(tmp.stat().st_mode & 0o777, 0o700)
+        # Not a fixed /tmp: this suite must also run inside a worker's sandbox.
+        self.assertEqual(tmp.parent, Path(tempfile.gettempdir()))
         self.assertIn(str(self.tmp / "cpu"), box["filesystem"]["allowWrite"])
 
     def test_the_contract_fits_the_sandbox(self):
@@ -157,6 +160,13 @@ class SandboxLaunchTest(SandboxBase):
         for phrase in ("detached", "by path", "no network", "CLAUDE.md", "reports/rv-8-task.md"):
             self.assertIn(phrase, contract)
         self.assertIn("Worker launch and watch", (self.wt / "reports/rv-8-task.md").read_text())
+
+    def test_the_task_file_has_the_criteria_of_a_board_that_keeps_them_apart(self):
+        listed = [{"text": "It works", "done": False}, {"text": "In the body", "done": True}]
+        task = {"title": "T", "body": "- [x] In the body", "criteria": listed}
+        text = worker.sandbox_files("RV-8", task)[1]["content"]
+        self.assertIn("- [ ] It works", text)
+        self.assertEqual(text.count("In the body"), 1)
 
     def test_launch_refuses_before_anything_when_the_sandbox_cannot_run(self):
         self.sandbox_ready("bubblewrap is missing; install it with: synthetic")

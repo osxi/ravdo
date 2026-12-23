@@ -329,7 +329,7 @@ def prepare(cfg: config.Config, args: list[str]) -> None:
     if code:
         raise Refused(f"cannot detach HEAD in {wt}: {text}")
     state = worker_state.folder(cfg.root, branch)
-    tmp = Path(tempfile.mkdtemp(prefix=f"ravdo-{task.lower()}-", dir="/tmp"))
+    tmp = Path(tempfile.mkdtemp(prefix=f"ravdo-{task.lower()}-")).resolve()
     record = {"task": task, "branch": branch, "worktree": str(wt), "tip": tip, "tmp": str(tmp)}
     worker_state.save(cfg.root, record)
     text = json.dumps(settings(cfg, wt, state.resolve(), tmp), indent=2) + "\n"

@@ -58,8 +58,8 @@ the `.ravdo/` copy, the agents' settings and rules files, test files). The gate:
    or `hooks`, `.github/`, `.ravdo/`, the agents' settings directories, build and package files, and
    scripts. A change you do not understand is a stop: ask the human.
 2. **Know that you are outside the boundary.** The OS sandbox holds a worker, not you: your check,
-   hooks and `worker finish` run the diff's code with your permissions
-   ([worker sandbox](worker-sandbox.md)). Prefer a throwaway checkout or machine for a
+   hooks and `worker finish` run the diff's code with your permissions, and so can a plain
+   `git status` in the worktree ([worker sandbox](worker-sandbox.md#known-limitations)). Prefer a throwaway checkout or machine for a
    contributor's code you have not fully read.
 3. **A human gate before pushing contributed work.** Never push, or merge to the pushed branch,
    a contributor's or a Codex worker's changes on your own judgment: show the human the diff

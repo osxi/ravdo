@@ -58,7 +58,9 @@
     "ravdo.mode",
     "ravdo.protocol",
     "records.store",
+    "spelling.exclude",
     "spelling.scan_dirs",
+    "spelling.words",
     "telemetry.base_branch",
     "telemetry.share",
     "telemetry.subsystems"

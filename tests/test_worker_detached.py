@@ -288,6 +288,7 @@ class HeldCommondirTest(unittest.TestCase):
 
     def test_it_stays_until_the_last_worker_is_forgotten(self):
         first, second = self.record("a"), self.record("b")
+        self.assertEqual(self.file.stat().st_mode & 0o777, 0o644)  # another user's git reads it
         worker_state.forget(self.root, first)
         self.assertTrue(self.file.is_file())
         worker_state.forget(self.root, second)

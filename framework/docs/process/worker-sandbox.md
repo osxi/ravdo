@@ -88,8 +88,9 @@ go-git and gitoxide were not tried.
   `--ignore-submodules=dirty`, or run `git diff <base>...<branch>` in the main checkout.
 - A single file is held only until something outside replaces it. When you commit, switch branches or
   run `git gc` in the main checkout, a worker command that is already running can then write `index`,
-  `HEAD` or `packed-refs`, and so move a packed ref. The next command is held again. A replaced
-  credential file becomes readable the same way.
+  `HEAD` or `packed-refs`, and so move a packed ref. The next command is held again. In
+  the same way a replaced credential file becomes readable, and any Claude Code session of yours
+  replaces `~/.claude.json` often.
 - The worker can create new files at the top of the shared `.git`, such as a stray `index.lock`, and
   add, damage or delete objects in `.git/objects`.
 - While a worker command runs, git cannot change the repository's config ("could not lock config

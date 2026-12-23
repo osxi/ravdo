@@ -11,6 +11,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -47,6 +48,9 @@ class SandboxBase(base.WorkerTestBase):
         for name in (".netrc", ".claude.json"):
             (self.home / name).write_text("synthetic\n")
         (self.home / ".claude" / "backups").mkdir(parents=True)
+        for name, age in ((".claude.json.tmp.1.old", 7200), (".claude.json.tmp.2.new", 0)):
+            (self.home / name).write_text("synthetic\n")
+            os.utime(self.home / name, (time.time() - age,) * 2)
         env = {"HOME": str(self.home), "RAVDO_CPU_DIR": str(self.tmp / "cpu"), "GH_TOKEN": "x"}
         env |= {"SYNTHETIC_API_KEY": "x", "ANTHROPIC_API_KEY": "x"}
         patcher = patch.dict(os.environ, env)
@@ -145,7 +149,8 @@ class SandboxLaunchTest(SandboxBase):
         got = self.settings()
         box = got["sandbox"]
         reads = box["filesystem"]["denyRead"]
-        hidden = (".claude.json", ".claude/backups", ".netrc", ".ssh")
+        # The copy still being written is left out: it goes away, and would come back empty.
+        hidden = (".claude.json", ".claude.json.tmp.1.old", ".claude/backups", ".netrc", ".ssh")
         self.assertEqual(sorted(reads), [str(self.home / name) for name in hidden])
         hidden = {e["name"] for e in box["credentials"]["envVars"]}
         self.assertLessEqual(

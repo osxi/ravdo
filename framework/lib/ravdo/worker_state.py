@@ -155,6 +155,7 @@ def hold_commondir(root: Path) -> None:
         fd, partial = tempfile.mkstemp(prefix="ravdo-", dir=info)
         try:
             with os.fdopen(fd, "wb") as fh:
+                os.fchmod(fd, 0o644)  # git run by another user must be able to read it
                 fh.write(HELD)
             with contextlib.suppress(FileExistsError):  # then guard judges what is there
                 os.link(partial, common / "commondir")

@@ -10,6 +10,7 @@ then are its path and git directory known. The settings file is written last, an
 not start without it, so a launcher that skips the step starts nothing.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -17,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from . import config, cpu_share, worker_state
@@ -25,6 +27,7 @@ from .worker_state import Refused, git
 FRAMEWORK = Path(__file__).resolve().parents[2]
 SETUP_SECONDS = 900
 PREPARE_SECONDS = SETUP_SECONDS + 60
+LEFT_BEHIND_SECONDS = 600
 INSTALL = "install them, e.g. `sudo apt install bubblewrap socat`"
 OPT_OUT = (
     'To run workers without it on purpose, set `sandbox = "off"` under [worker] in ravdo.toml '
@@ -221,6 +224,20 @@ def hidden_tokens(env) -> list[str]:
     return sorted(names - PROVIDER_AUTH)
 
 
+def hidden_files() -> list[Path]:
+    """The credentials that exist, and copies of ~/.claude.json that a stopped write left behind.
+
+    A copy still being written goes away, and a denied path that does comes back as a placeholder.
+    """
+    home = Path.home()
+    out = [home / name for name in CREDENTIALS if (home / name).exists()]
+    for path in sorted(home.glob(".claude.json.*")):
+        with contextlib.suppress(FileNotFoundError):
+            if time.time() - path.stat().st_mtime > LEFT_BEHIND_SECONDS:
+                out.append(path)
+    return out
+
+
 def git_denies(common: Path, own: Path) -> list[Path]:
     """What the worker must not write in the shared git directory, which is open by default.
 
@@ -251,8 +268,7 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
         writes.append(cpu_share.directory())
     for path in writes:  # a missing folder would stay read-only
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    home = Path.home()
-    reads = [home / name for name in CREDENTIALS if (home / name).exists()]
+    reads = hidden_files()
     held = [*git_denies(common, own), wt / ".git", wt / ".claude", state]
     odd = [str(p) for p in (wt, *held, *reads, *writes) if re.search(r"[*?\[\]{}()!\\\n]", str(p))]
     if odd:

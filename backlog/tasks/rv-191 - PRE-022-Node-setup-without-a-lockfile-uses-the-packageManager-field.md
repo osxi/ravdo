@@ -1,9 +1,11 @@
 ---
 id: RV-191
 title: '[PRE-022] Node setup without a lockfile uses the packageManager field'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv191'
 created_date: '2026-11-26 19:27'
+updated_date: '2026-12-23 18:31'
 labels:
   - P3
   - size-S
@@ -33,3 +35,9 @@ Follow-up from RV-185.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv191: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

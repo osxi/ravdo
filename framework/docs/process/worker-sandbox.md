@@ -21,7 +21,8 @@ sandbox_write = ["~/.cache/go-build"]    # more folders the worker may write; ma
 macOS needs `sandbox = "off"`: nothing here was tested there. With `"off"` a launch works as it did
 before the sandbox, with the shipped permission rules, and says so. `sandbox_write` is for tool
 caches (Go, Cargo and the like). A path that would open the main checkout, a credential folder or
-`~/.claude` is refused. Prefer a cache inside the worktree when the tool allows it.
+`~/.claude` is refused. Prefer a cache inside the worktree when the tool allows it. The worker gets
+`UV_OFFLINE=1`, so uv uses what `setup` cached; other tools may need their own offline setting.
 
 ## What launch does
 

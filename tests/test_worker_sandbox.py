@@ -157,6 +157,7 @@ class SandboxLaunchTest(SandboxBase):
             {"GH_TOKEN", "SYNTHETIC_API_KEY", "CLAUDE_CODE_MESSAGING_TOKEN"}, hidden
         )
         self.assertFalse(hidden & worker_sandbox.PROVIDER_AUTH)
+        self.assertEqual(got["env"]["UV_OFFLINE"], "1")
         tmp = Path(got["env"]["TMPDIR"])
         self.assertTrue(tmp.is_dir())
         self.assertEqual(tmp.stat().st_mode & 0o777, 0o700)

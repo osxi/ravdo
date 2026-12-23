@@ -286,7 +286,8 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
         *(r for path in reads for r in rule("Read", path)),
     ]
     return {
-        "env": {"TMPDIR": str(tmp)},
+        # uv asks its index again once a cached answer is ten minutes old, and there is no network.
+        "env": {"TMPDIR": str(tmp), "UV_OFFLINE": "1"},
         "permissions": {
             "defaultMode": "dontAsk",
             "allow": ["Read", "Glob", "Grep", f"Edit(/{wt}/**)"],

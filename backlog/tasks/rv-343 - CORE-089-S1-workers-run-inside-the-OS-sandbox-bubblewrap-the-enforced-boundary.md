@@ -3,8 +3,9 @@ id: RV-343
 title: >-
   [CORE-089] S1: workers run inside the OS sandbox (bubblewrap), the enforced
   boundary
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv343'
 created_date: '2026-12-21 19:23'
 updated_date: '2026-12-23 16:31'
 labels:
@@ -76,4 +77,6 @@ Design to build:
 6. doctor runs a real bwrap probe on Linux. SECURITY.md, ADR-0008's consequence text (dated update line, never a rewrite), delegation.md, the guide and the worker contract say what was tested, on Linux only, and that a coordinator who runs worktree code (check, hooks) is outside the boundary. The contract tells workers to stage by path.
 7. Tests use a fake launcher; a live probe test skips when bwrap is missing.
 A deviation from this design that weakens the boundary is a CDR candidate, not a silent choice.
+
+Launched rv343: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

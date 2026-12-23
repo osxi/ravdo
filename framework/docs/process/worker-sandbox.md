@@ -29,10 +29,13 @@ caches (Go, Cargo and the like). A path that would open the main checkout, a cre
 2. Runs `[commands].setup` in the new worktree, online and outside the sandbox: it is the base
    branch's code. A failed setup is reported and the launch goes on.
 3. Detaches HEAD. Git refs are read-only for the worker, so it commits on the detached HEAD.
-4. Writes `worker.json` (branch, worktree, the commit the branch is on) and `settings.json` to
+4. Puts a one-line file `commondir` in the shared `.git`. Git reads its config, and so commands to
+   run, from the folder that file names; it names `.git` itself, and the worker cannot change it. If
+   something else is there, every `ravdo worker` command stops. Closing the last worker removes it.
+5. Writes `worker.json` (branch, worktree, the commit the branch is on) and `settings.json` to
    `reports/workers/<branch>/` in the main checkout, which the worker cannot write. Do not delete
-   that folder while its worker lives.
-5. Starts the agent with `--settings <that file>`, `--permission-mode dontAsk`,
+   that folder or `commondir` while a worker lives.
+6. Starts the agent with `--settings <that file>`, `--permission-mode dontAsk`,
    `--setting-sources user` and `--strict-mcp-config`. Settings, hooks and MCP servers in the
    worktree are not loaded, because they would run outside the sandbox. Claude Code then does not
    load the project's `CLAUDE.md` either, so the contract tells the worker to read it.
@@ -44,7 +47,7 @@ The task's text is in the worktree at `reports/<id>-task.md`, since the board ma
 | | Allowed | Refused |
 | --- | --- | --- |
 | Write | the worktree, its own temp folder, the CPU share folder, `sandbox_write`, git objects and the worktree's own git folder | everything else; `.claude/`, `.mcp.json` and `.git` in the worktree; git refs, tags, logs, config, hooks, info and the main index |
-| Read | the rest of the disk | credential folders that existed at launch (`~/.ssh`, `~/.config/gh`, `~/.codex`, `~/.npmrc` and others) |
+| Read | the rest of the disk | credentials that existed at launch (`~/.ssh`, `~/.config/gh`, `~/.codex`, `~/.npmrc`, `~/.claude.json` and others) |
 | Network | nothing | every host, Unix sockets (so `herdr` too), WebFetch and WebSearch |
 | Environment | the provider's own sign-in variable | variables that look like tokens, hidden from the shell only |
 
@@ -64,25 +67,33 @@ it, or when HEAD points at a branch. Before merging by hand, run `worker refresh
 Linux only (Debian 13, Claude Code 2.1.357, bubblewrap 0.12.0, socat 1.8.0.3), with `claude -p` in
 throwaway repositories and the settings file launch generates. Refused as meant: writes to
 `.git` and `.claude/` in the worktree, `.mcp.json`, the main checkout, home, another worktree's git
-folder, git refs, tags, `packed-refs`, config, hooks, the main index and object alternates; reads of
-the credential folders this machine has; the network, even for a host the settings allowed; Unix
-sockets; and the file tools through a symlink to a file outside or to a credential. Worked: add, commit, amend, rebase and this repository's `check`. An interactive worker in
-a Herdr pane was not tested.
+folder, git refs, tags, `packed-refs`, config, hooks, the main index and object alternates; writing,
+replacing, renaming, linking or deleting `commondir`; reads of the credential files and folders this
+machine has; the network, even for a host the settings allowed; Unix sockets; and the file tools
+through a symlink to a file outside or to a credential. Worked: add, commit, amend, rebase and this
+repository's `check`. An interactive worker in a Herdr pane was not tested.
+
+`commondir` holds `./.` because of what else reads it: libgit2 1.9.8 finds no repository with `.`, and
+Claude Code moves `../.git` or an absolute path away, after which git fails in the main checkout while
+a worker command runs. With `./.`, git 2.47.3, libgit2, GitPython, dulwich and Herdr worked; JGit,
+go-git and gitoxide were not tried.
 
 ## Known limitations
 
 - **You are outside the boundary.** `check`, `worker finish`, a git hook or any command you run on a
   worker's branch runs its code with your permissions. Read the diff first.
-- The worker can create new files at the top of the shared `.git`. A `commondir` file there would
-  make git in the main checkout read another folder's config, and so run its commands. Every
-  `ravdo worker` command looks for it first and `worker watch` at each poll; your own git commands,
-  editor and prompt do not. A stray `index.lock` or `shallow` there is a nuisance, not an escape.
-- A plain `git status` or `git diff` that you run in a worker's worktree looks inside submodules, and
-  a nested repository the worker made has its own config, which can run commands. `ravdo worker`
-  commands do not look inside. Until you have read the diff, add `--ignore-submodules=dirty`, or
-  read it from the main checkout: `git diff <base>...<branch>`. A shell prompt or editor opened in
-  the worktree may run a plain `git status` too.
-- The worker can add, damage or delete objects in the shared `.git/objects`.
+- A plain `git status` or `git diff` in a worker's worktree, also one that your prompt or editor runs,
+  looks inside submodules, and a nested repository the worker made can run commands from its config.
+  `ravdo worker` commands do not look inside. Until you have read the diff, add
+  `--ignore-submodules=dirty`, or run `git diff <base>...<branch>` in the main checkout.
+- A single file is held only until something outside replaces it. When you commit, switch branches or
+  run `git gc` in the main checkout, a worker command that is already running can then write `index`,
+  `HEAD` or `packed-refs`, and so move a packed ref. The next command is held again. A replaced
+  credential file becomes readable the same way.
+- The worker can create new files at the top of the shared `.git`, such as a stray `index.lock`, and
+  add, damage or delete objects in `.git/objects`.
+- While a worker command runs, git cannot change the repository's config ("could not lock config
+  file"). Run it again.
 - The worker reads the rest of your home folder, other projects included. A credential file made
   after launch, or in a place not listed, is readable.
 - Signed commits fail in the sandbox: the keys and the agent socket are hidden. If your git config

@@ -249,13 +249,88 @@ class StateTest(unittest.TestCase):
         project = root / "tools" / "app"
         project.mkdir(parents=True)
         worker_state.guard(project)
-        (root / ".git" / "commondir").write_text(".\n")
+        (root / ".git" / "commondir").write_text("elsewhere\n")
         with self.assertRaises(worker_state.Refused):
             worker_state.guard(project)
 
     def test_no_git_is_no_record(self):
         with patch.object(worker_state.subprocess, "run", side_effect=OSError):
             self.assertIsNone(worker_state.for_worktree(support.mkdtemp(), support.mkdtemp()))
+
+
+class HeldCommondirTest(unittest.TestCase):
+    """The `commondir` file launch puts in the shared git directory, so that no worker can."""
+
+    def setUp(self):
+        self.root = support.mkdtemp()
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "b",
+            "--allow-empty")  # fmt: skip
+        self.file = self.root / ".git" / "commondir"
+
+    def record(self, name):
+        found = {"task": name, "branch": f"feat/{name}", "worktree": f"/none/{name}", "tip": "x"}
+        worker_state.register(self.root, found)
+        return found
+
+    def test_git_reads_the_same_repository_with_it(self):
+        before = git(self.root, "for-each-ref"), git(self.root, "worktree", "list")
+        self.record("a")
+        worker_state.guard(self.root)
+        self.assertEqual(
+            (git(self.root, "for-each-ref"), git(self.root, "worktree", "list")), before
+        )
+        self.assertEqual(worker_state.main_checkout(self.root), self.root.resolve())
+        wt = support.mkdtemp() / "wt"
+        git(self.root, "worktree", "add", "-q", "--detach", str(wt))
+        worker_state.guard(wt)
+        self.assertEqual(worker_state.main_checkout(wt), self.root.resolve())
+
+    def test_it_stays_until_the_last_worker_is_forgotten(self):
+        first, second = self.record("a"), self.record("b")
+        worker_state.forget(self.root, first)
+        self.assertTrue(self.file.is_file())
+        worker_state.forget(self.root, second)
+        self.assertFalse(self.file.exists())
+        worker_state.guard(self.root)
+
+    def test_a_damaged_record_counts_as_a_live_worker(self):
+        first, second = self.record("a"), self.record("b")
+        (worker_state.folder(self.root, second["branch"]) / worker_state.RECORD).write_text("{")
+        worker_state.forget(self.root, first)
+        self.assertTrue(self.file.is_file())
+
+    def test_anything_else_there_is_refused_and_left_alone(self):
+        same = self.root / "same"
+        same.write_text("./.\n")
+        for name, plant in {
+            "other folder": lambda: self.file.write_text("../evil\n"),
+            "empty": lambda: self.file.write_text(""),
+            "more lines": lambda: self.file.write_text("./.\n\n"),
+            "symlink to the same content": lambda: self.file.symlink_to(same),
+            "dangling symlink": lambda: self.file.symlink_to(self.root / "none"),
+            "folder": lambda: self.file.mkdir(),
+        }.items():
+            with self.subTest(name):
+                plant()
+                with self.assertRaisesRegex(worker_state.Refused, "commondir"):
+                    worker_state.guard(self.root)
+                with self.assertRaisesRegex(worker_state.Refused, "commondir"):
+                    worker_state.hold_commondir(self.root)
+                worker_state.release_commondir(self.root)
+                self.assertTrue(self.file.is_symlink() or self.file.exists())
+                self.file.rmdir() if name == "folder" else self.file.unlink()
+
+    def test_a_git_directory_kept_elsewhere_is_guarded_too(self):
+        root, kept = support.mkdtemp() / "project", support.mkdtemp() / "kept"
+        root.mkdir()
+        git(root, "init", "-q", "--separate-git-dir", str(kept))
+        worker_state.hold_commondir(root)
+        worker_state.guard(root)
+        git(root, "status")
+        (kept / "commondir").write_text("elsewhere\n")
+        with self.assertRaises(worker_state.Refused):
+            worker_state.guard(root)
 
 
 if __name__ == "__main__":

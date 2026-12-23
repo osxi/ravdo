@@ -6,16 +6,25 @@ in the main checkout's ignored `reports/workers/`, with the settings file the ag
 with. `tip` is the commit the coordinator side last put the branch on; `sync` moves it on.
 """
 
+import contextlib
 import json
+import os
 import shutil
+import stat
 import subprocess
+import tempfile
 from pathlib import Path
+
+from . import cpu_share
 
 FOLDER = "reports/workers"
 RECORD, SETTINGS = "worker.json", "settings.json"
 # Before a worktree's diff is read, git must not look for changes inside its submodules: it would
 # run a command from the nested repository's own config, which the worker can write.
 IGNORE = "--ignore-submodules=dirty"
+# The content of the held `commondir`: the folder it is in. Measured, and not to be respelled:
+# libgit2 finds no repository with ".", and Claude Code 2.1.357 moves "../.git" away.
+HELD = b"./.\n"
 KEYS = ("task", "branch", "worktree", "tip")
 
 
@@ -75,39 +84,102 @@ def for_worktree(root: Path, path: Path) -> dict | None:
     return None
 
 
+def register(root: Path, record: dict) -> None:
+    """Hold `commondir` and save a new worker's record, in one step for a `forget` meanwhile."""
+    with locked(root):
+        hold_commondir(root)
+        save(root, record)
+
+
 def forget(root: Path, record: dict) -> None:
-    """Drop the record, the settings file and the worker's own temp folder."""
+    """Drop the record, the settings file and the worker's own temp folder. Its agent has ended."""
     tmp = record.get("tmp")
     if isinstance(tmp, str) and Path(tmp).name.startswith("ravdo-"):
         shutil.rmtree(tmp, ignore_errors=True)
-    shutil.rmtree(folder(root, record["branch"]), ignore_errors=True)
+    with locked(root):
+        shutil.rmtree(folder(root, record["branch"]), ignore_errors=True)
+        # Any folder left, a damaged record's too, may be a live worker's.
+        if not any(p.is_dir() for p in (main_checkout(root) / FOLDER).glob("*")):
+            release_commondir(root)
+
+
+@contextlib.contextmanager
+def locked(root: Path):
+    where = main_checkout(root) / FOLDER
+    where.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = cpu_share.lock(where / ".lock", wait=True) if cpu_share.fcntl is not None else None
+    try:
+        yield
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def shared_git_dir(root: Path) -> Path | None:
+    """The shared git directory by plain file reads: no git runs before `guard` has looked."""
+    start = root.resolve()
+    dot = next((d / ".git" for d in (start, *start.parents) if (d / ".git").exists()), None)
+    if dot is None or dot.is_dir():
+        return dot
+    try:
+        own = Path(dot.read_text(encoding="utf-8").strip().removeprefix("gitdir: "))
+    except (OSError, ValueError):
+        return None
+    own = (dot.parent / own).resolve()
+    return own.parent.parent if own.parent.name == "worktrees" else own
+
+
+def harmless(path: Path) -> bool | None:
+    """Whether `path` is a regular file with exactly HELD; None when nothing is there."""
+    try:
+        info = path.lstat()
+        same_size = stat.S_ISREG(info.st_mode) and info.st_size == len(HELD)
+        return same_size and path.read_bytes() == HELD
+    except FileNotFoundError:
+        return None
+
+
+def hold_commondir(root: Path) -> None:
+    """Put a harmless `commondir` in the shared git directory, for the sandbox to deny.
+
+    Git reads its config, and so commands to run, from the folder that file names. A worker can
+    create new names at the top of that directory, but not touch a file that is there and denied.
+    """
+    common = shared_git_dir(root)
+    if common is None:
+        raise Refused(f"no git directory found for {root}")
+    if harmless(common / "commondir") is None:
+        # Linked in whole: git fails on an empty one. Made where no worker can write.
+        info = common / "objects" / "info"
+        info.mkdir(exist_ok=True)
+        fd, partial = tempfile.mkstemp(prefix="ravdo-", dir=info)
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(HELD)
+            with contextlib.suppress(FileExistsError):  # then guard judges what is there
+                os.link(partial, common / "commondir")
+        finally:
+            os.unlink(partial)
+    guard(root)
+
+
+def release_commondir(root: Path) -> None:
+    """Remove the harmless file; not while a worker lives, or its sandbox leaves an empty one."""
+    common = shared_git_dir(root)
+    if common is not None and harmless(common / "commondir"):
+        (common / "commondir").unlink(missing_ok=True)
 
 
 def guard(root: Path) -> None:
-    """Refuse to run git when the shared git directory holds a `commondir` file.
-
-    Git then reads its config, and so commands to run, from the folder that file names. Git never
-    writes one there, and a sandboxed worker can: new names at the top of the shared git
-    directory are writable for it (SECURITY.md). Plain file reads only.
-    """
-    start = root.resolve()
-    dot = next((d / ".git" for d in (start, *start.parents) if (d / ".git").exists()), None)
-    if dot is None:
-        return
-    try:
-        if dot.is_file():
-            own = Path(dot.read_text(encoding="utf-8").strip().removeprefix("gitdir: "))
-            dot = (dot.parent / own).resolve().parent.parent
-        planted = dot / "commondir"
-        if not planted.exists() and not planted.is_symlink():
-            return
-    except (OSError, ValueError):
-        return
-    raise Refused(
-        f"{planted} exists and git never puts it there: it redirects git to another folder's "
-        "config, which can run commands. A worker may have written it. Run no git command in "
-        "this repository; read the file, then delete it"
-    )
+    """Refuse to run git when the shared git directory's `commondir` is not the harmless one."""
+    common = shared_git_dir(root)
+    if common is not None and harmless(common / "commondir") is False:
+        raise Refused(
+            f"{common / 'commondir'} is not what ravdo puts there: it can redirect git to another "
+            "folder's config, which can run commands. Run no git command in this repository. Read "
+            f"it, then make it a plain file with the one line `{HELD.decode().strip()}` (or delete "
+            "it when no worker is running)"
+        )
 
 
 def detached_head(wt: Path) -> str:

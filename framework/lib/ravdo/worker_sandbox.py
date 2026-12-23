@@ -78,7 +78,9 @@ CREDENTIALS = (  # under the home folder; only those that exist can be denied
     ".config/op",
     ".config/rclone",
     ".local/share/keyrings",
+    ".claude.json",  # it can hold API keys, and the backups are copies of it
     ".claude/.credentials.json",
+    ".claude/backups",
 )
 # At the top of the shared git directory, and there to stay. A denied path that goes away while the
 # worker runs comes back as an empty placeholder, so MERGE_HEAD and other passing files, and other
@@ -88,6 +90,7 @@ GIT_HELD = (
     "HEAD",
     "ORIG_HEAD",
     "branches",
+    "commondir",
     "config",
     "config.worktree",
     "hooks",
@@ -221,9 +224,9 @@ def hidden_tokens(env) -> list[str]:
 def git_denies(common: Path, own: Path) -> list[Path]:
     """What the worker must not write in the shared git directory, which is open by default.
 
-    Only names that exist can be denied: for any other the sandbox leaves a placeholder
-    (worker_state.guard looks for the one that matters). So `packed-refs` and `objects/info`, which
-    git reads and which may be missing, are made first.
+    Only names that exist can be denied: for any other the sandbox leaves a placeholder. So
+    `packed-refs` and `objects/info`, which git reads and which may be missing, are made first, as
+    `commondir` was (worker_state.hold_commondir).
     """
     packed = common / "packed-refs"
     if not packed.exists():
@@ -331,7 +334,7 @@ def prepare(cfg: config.Config, args: list[str]) -> None:
     state = worker_state.folder(cfg.root, branch)
     tmp = Path(tempfile.mkdtemp(prefix=f"ravdo-{task.lower()}-")).resolve()
     record = {"task": task, "branch": branch, "worktree": str(wt), "tip": tip, "tmp": str(tmp)}
-    worker_state.save(cfg.root, record)
+    worker_state.register(cfg.root, record)
     text = json.dumps(settings(cfg, wt, state.resolve(), tmp), indent=2) + "\n"
     (state / worker_state.SETTINGS).write_text(text, encoding="utf-8")
 

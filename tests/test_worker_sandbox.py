@@ -44,7 +44,9 @@ class SandboxBase(base.WorkerTestBase):
         self.cfg = config.load(self.root)
         self.home = self.tmp / "home"
         (self.home / ".ssh").mkdir(parents=True)
-        (self.home / ".netrc").write_text("synthetic\n")
+        for name in (".netrc", ".claude.json"):
+            (self.home / name).write_text("synthetic\n")
+        (self.home / ".claude" / "backups").mkdir(parents=True)
         env = {"HOME": str(self.home), "RAVDO_CPU_DIR": str(self.tmp / "cpu"), "GH_TOKEN": "x"}
         env |= {"SYNTHETIC_API_KEY": "x", "ANTHROPIC_API_KEY": "x"}
         patcher = patch.dict(os.environ, env)
@@ -124,7 +126,9 @@ class SandboxLaunchTest(SandboxBase):
         self.assertEqual(self.launch()[0], 0)
         denied = self.settings()["sandbox"]["filesystem"]["denyWrite"]
         self.assertNotIn(str(common / "MERGE_MSG"), denied)
-        for name in ("refs", "logs", "packed-refs", "HEAD", "info", "hooks", "config", "index"):
+        self.assertEqual((common / "commondir").read_text(), "./.\n")
+        held = ("refs", "logs", "packed-refs", "HEAD", "info", "hooks", "config", "index")
+        for name in (*held, "commondir"):
             self.assertIn(str(common / name), denied)
         self.assertIn(str(common / "objects" / "info"), denied)
         own = Path(out_of(self.wt, "rev-parse", "--absolute-git-dir"))
@@ -141,7 +145,8 @@ class SandboxLaunchTest(SandboxBase):
         got = self.settings()
         box = got["sandbox"]
         reads = box["filesystem"]["denyRead"]
-        self.assertEqual(sorted(reads), [str(self.home / ".netrc"), str(self.home / ".ssh")])
+        hidden = (".claude.json", ".claude/backups", ".netrc", ".ssh")
+        self.assertEqual(sorted(reads), [str(self.home / name) for name in hidden])
         hidden = {e["name"] for e in box["credentials"]["envVars"]}
         self.assertLessEqual(
             {"GH_TOKEN", "SYNTHETIC_API_KEY", "CLAUDE_CODE_MESSAGING_TOKEN"}, hidden
@@ -207,7 +212,6 @@ class SandboxLaunchTest(SandboxBase):
         self.assertEqual(worker_state.records(self.root), [])
 
     def test_user_settings_that_leave_the_sandbox_are_named(self):
-        (self.home / ".claude").mkdir()
         user = {"sandbox": {"excludedCommands": ["docker *"]}}
         (self.home / ".claude" / "settings.json").write_text(json.dumps(user))
         rc, out, err = self.launch()

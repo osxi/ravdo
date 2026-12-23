@@ -8,6 +8,8 @@
 #           tests, which need the browser the app's test/application_system_test_case.rb drives)
 #   lint    rubocop
 #   format  rubocop -a (safe autocorrections; exits nonzero while offenses remain)
+#   doctor  for an rspec project, the test_full line to add, on stderr with exit 1 (`ravdo doctor`
+#           asks when commands.test_full is unset)
 # rspec is detected by .rspec, spec/rails_helper.rb or rspec-rails in Gemfile.lock.
 # rubocop is configured by bin/rubocop, .rubocop.yml or rubocop in Gemfile.lock; without any of
 # them lint and format are skipped with a note on stderr and exit 0.
@@ -19,9 +21,9 @@ cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
 
 case "$cmd" in
-setup | test | test-full | lint | format) ;;
+setup | test | test-full | lint | format | doctor) ;;
 *)
-	echo "usage: rails-tool setup|test|test-full|lint|format [args]" >&2
+	echo "usage: rails-tool setup|test|test-full|lint|format|doctor [args]" >&2
 	exit 2
 	;;
 esac
@@ -39,6 +41,12 @@ has_rspec() {
 has_rubocop() {
 	[ -f bin/rubocop ] || [ -f .rubocop.yml ] || locked rubocop
 }
+
+if [ "$cmd" = doctor ]; then
+	has_rspec || exit 0
+	echo 'commands.test_full: not set, so test --full and check --full leave out spec/system; add under [commands]: test_full = "sh .ravdo/presets/rails/rails-tool test-full"' >&2
+	exit 1
+fi
 
 go() {
 	if [ -n "${RAILS_TOOL_DRY:-}" ]; then

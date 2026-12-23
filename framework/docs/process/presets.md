@@ -182,6 +182,7 @@ out `spec/system` (`--exclude-pattern`) unless an argument names a path under it
 specs elsewhere under `spec/`, `test` says so on stderr. An existing project gets the full run by
 adding `test_full = "sh .ravdo/presets/rails/rails-tool test-full"` under `[commands]`; without
 that key `test --full` and `check --full` run `test`, so an rspec app's system specs do not run.
+`doctor` warns with that line while the key is missing and `test` is the preset's.
 
 The Rails preset sets `run = "bin/dev"` and no `shot`: its project rules give a Playwright
 screenshot command to run against the started app.

@@ -308,3 +308,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0251: RV-342: release v0.3.0 and the steps before the public flip](cir/0251-rv-342-release-v0-3-0-and-the-steps-before-the-public-flip.md)
 - [CIR-0252: RV-356: doctor reports an npx that does not run](cir/0252-rv-356-doctor-reports-an-npx-that-does-not-run.md)
 - [CIR-0253: RV-349: a live Codex worker runs the tests in the sandbox, but not uvx ruff](cir/0253-rv-349-a-live-codex-worker-runs-the-tests-in-the-sandbox-but-not-uvx-ruff.md)
+- [CIR-0254: RV-348: a finished, uncommitted Codex worktree is done, awaiting the coordinator's commit](cir/0254-rv-348-a-finished-uncommitted-codex-worktree-is-done-awaiting-the-coordinator-s-commit.md)

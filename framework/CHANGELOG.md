@@ -31,6 +31,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   The `python` and `node` helpers leave ravdo's own files out of `ruff format` and of the prettier
   run without a script, in `format` too. Upgrade adds no key to an existing project (`presets.md`,
   "Format check"). ravdo.toml key set by presets: `commands.format_check`.
+- Board: `ready`, `check`, `tasks` and `resume` now print advisory board warnings as one line with
+  their number, and the new `ready --warnings` lists each one. Board problems that fail `ready`
+  still print in full. No ravdo.toml key changed.
 
 ## 0.3.1
 

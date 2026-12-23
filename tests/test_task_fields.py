@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import support
-from ravdo import backlog_md, board, config, task_fields
+from ravdo import backlog_md, board, brief, check, config, task_fields
 
 
 class TaskFieldsTest(unittest.TestCase):
@@ -69,20 +69,87 @@ class TaskFieldsTest(unittest.TestCase):
             self.assertEqual(task_fields.create_args(args), args)
         self.assertEqual(task_fields.priority(["P3", "P1"]), "high")
 
-    def test_ready_reports_field_warnings_without_failing(self):
-        root, _ = self.project()
+    def run_on_board(self, command, argv, root):
+        """(exit code, stdout, stderr) of a board command on a fixture with no milestone files."""
         with (
             patch.object(board, "milestones", return_value={"m-1"}),
             patch.object(board.records, "proposed", return_value=[]),
-            contextlib.redirect_stdout(io.StringIO()),
+            patch.object(backlog_md, "milestones", return_value=[{"id": "m-1"}]),
+            contextlib.redirect_stdout(io.StringIO()) as out,
             contextlib.redirect_stderr(io.StringIO()) as errors,
         ):
-            # No milestone files in this fixture: omit that unrelated validation.
-            with patch.object(backlog_md, "milestones", return_value=[{"id": "m-1"}]):
-                self.assertEqual(board.main([], root), 0)
-        self.assertIn("AB-1", errors.getvalue())
-        self.assertIn("P1", errors.getvalue())
-        self.assertIn("type", errors.getvalue())
+            rc = command(argv, root)
+        return rc, out.getvalue(), errors.getvalue()
+
+    def test_ready_prints_the_warning_count_and_the_listing_command(self):
+        root, _ = self.project()
+        for argv in ([], ["--brief"]):
+            rc, _, errors = self.run_on_board(board.main, argv, root)
+            self.assertEqual(rc, 0)
+            self.assertEqual(
+                errors.splitlines(),
+                ["board warnings: 2 advisory (list them: .ravdo/ravdo ready --warnings)"],
+            )
+
+    def test_ready_warnings_prints_every_warning(self):
+        root, _ = self.project()
+        for argv in (["--warnings"], ["--brief", "--warnings"]):
+            rc, _, errors = self.run_on_board(board.main, argv, root)
+            self.assertEqual(rc, 0)
+            self.assertEqual(
+                errors.splitlines(),
+                [
+                    "board warning: AB-1 priority disagrees with P1 (expected high)",
+                    "board warning: AB-1 has no type",
+                ],
+            )
+
+    def test_tasks_prints_the_warning_count(self):
+        root, _ = self.project()
+        rc, _, errors = self.run_on_board(brief.tasks_main, [], root)
+        self.assertEqual(rc, 0)
+        self.assertIn("board warnings: 2 advisory", errors)
+        self.assertNotIn("AB-1", errors)
+
+    def test_no_warnings_print_nothing(self):
+        root, _ = self.project(priority="high", kind="feature")
+        for argv in ([], ["--warnings"]):
+            self.assertEqual(self.run_on_board(board.main, argv, root)[2], "")
+
+    def test_board_problems_print_in_full_beside_the_count(self):
+        root, _ = self.project(status="Blocked")
+        for argv in ([], ["--warnings"], ["--brief"]):
+            rc, out, _ = self.run_on_board(board.main, argv, root)
+            self.assertEqual(rc, 1)
+            self.assertIn("board problem: backlog/tasks/ab-1.md: status 'Blocked'", out)
+
+    def test_check_board_step_prints_the_warning_count(self):
+        root, cfg = self.project()
+        board_step = dict(check.quick_steps(cfg))["board"]
+        rc, _, errors = self.run_on_board(lambda _argv, _root: board_step(), [], root)
+        self.assertEqual(rc, 0)
+        self.assertIn("board warnings: 2 advisory", errors)
+        self.assertNotIn("AB-1", errors)
+
+    def test_a_backend_without_snapshot_counts_and_lists_the_same_way(self):
+        answers = {
+            "list": {"tasks": []},
+            "milestones": {"milestones": []},
+            "validate": {"problems": [], "warnings": ["AB-1 has no type"]},
+        }
+
+        def call(verb, *args):
+            if verb == "snapshot":
+                raise board.board_backend.BackendError("unknown verb")
+            return answers[verb]
+
+        with patch.object(board.board_backend, "for_root") as for_root:
+            for_root.return_value.call = call
+            for listed, expected in ((False, "board warnings: 1 advisory"), (True, "AB-1")):
+                with contextlib.redirect_stderr(io.StringIO()) as errors:
+                    board.snapshot(support.REPO, list_warnings=listed)
+                self.assertIn(expected, errors.getvalue())
+                self.assertEqual(len(errors.getvalue().splitlines()), 1)
 
     def test_done_warns_only_for_unchecked_dod_after_successful_edit(self):
         for checked in (False, True):

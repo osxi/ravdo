@@ -60,5 +60,7 @@ When claiming work, set status and assignee through `backlog task edit` and add 
 `--append-notes`; workers leave status In Progress for the coordinator.
 
 For Backlog.md boards, `ready` warns about priority/P-label mismatches and missing types.
-Setting Done warns when saved Definition of Done items remain unchecked. These warnings
-are advisory: the command still succeeds. Archived tasks are exempt from field warnings.
+`ready`, `check` and `tasks` print how many such warnings there are;
+`.ravdo/ravdo ready --warnings` lists each one. Setting Done warns when saved Definition of
+Done items remain unchecked. These warnings are advisory: the command still succeeds. Archived
+tasks are exempt from field warnings.

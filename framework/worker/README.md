@@ -3,7 +3,11 @@
 `ravdo worker launch` never answers an agent's folder-trust prompt. Installing ravdo
 or copying worker permission files does not grant agent trust. Trust is granted by
 the human in the agent's own interactive folder-trust dialog, after reviewing the
-project and the exact worktree. This applies to Claude and Codex.
+project and the exact worktree. This applies to Claude and Codex in Herdr.
+
+The headless launcher has no dialog: `claude -p` skips it. A sandboxed worker does not
+load the worktree's settings and hooks. With `[worker] sandbox = "off"` it does, and the
+launcher warns each time: launch one only on a base branch you trust.
 
 If Herdr reports `agent_not_ready` at startup or contract submission, launch stops
 without sending keys and closes only the newly created worker pane. The error

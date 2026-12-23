@@ -94,7 +94,7 @@ The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wa
 
 1. Pick disjoint ready tasks and get approval.
 2. Run `.ravdo/ravdo worker launch ...` for each one; it also claims the task. Each worker gets its
-   own Herdr worktree and branch, commits there and writes a handoff in the ignored `reports/`
+   own git worktree and branch, commits there and writes a handoff in the ignored `reports/`
    directory.
 3. Review with `.ravdo/ravdo handoff`, merge one slice at a time and run `check --full` after each.
 4. Write the task's Final Summary, and a CIR only when `.ravdo/docs/process/records.md` calls for

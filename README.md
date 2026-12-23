@@ -80,9 +80,10 @@ plus ravdo's checks:
 
 ## Your first wave
 
-A wave is one round of parallel work. Workers run in [Herdr](https://herdr.dev), an app for running
-coding agents side by side. Herdr is required for now; a headless launcher follows. Install it, open
-your project in it and start your agent there. Codex workers also need [one
+A wave is one round of parallel work. Workers run in the background, so your agent and git are all
+you need. To see them side by side, install [Herdr](https://herdr.dev), an app for running coding
+agents, open your project in it and start your agent there; ravdo then [uses
+it](docs/guide.md#with-or-without-herdr). Codex workers also need [one
 setting](docs/guide.md#codex-workers).
 
 **Approve.** Tell your agent "run a wave". It becomes the coordinator, picks tasks that do not

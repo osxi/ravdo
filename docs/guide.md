@@ -20,8 +20,8 @@ The detail behind the [README](../README.md).
 - Claude Code or Codex.
 - Node.js (`npx`), only for the default Backlog.md board. With asdf, set a default version before
   you install ravdo.
-- [Herdr](https://herdr.dev), only to run waves. It is the app that workers run in. The
-  kickoff does not need it.
+- [Herdr](https://herdr.dev) (optional), an app that shows each worker of a wave in its own pane.
+  Without it, workers run [in the background](#with-or-without-herdr).
 
 To work on ravdo itself, see [CONTRIBUTING](../CONTRIBUTING.md#set-up).
 
@@ -122,7 +122,7 @@ A wave is one round of parallel work. Say "run a wave" and your agent becomes th
 
 1. It picks ready tasks that do not overlap, shows you who would work on what, and waits for your
    yes.
-2. For each approved task it launches a worker in its own Herdr worktree, on a branch such as
+2. For each approved task it launches a worker in its own git worktree, on a branch such as
    `feat/<prefix>-3-parser`:
 
    ```sh
@@ -135,8 +135,24 @@ A wave is one round of parallel work. Say "run a wave" and your agent becomes th
 4. The coordinator reviews each handoff and diff, merges one slice at a time, runs `check --full`
    after each merge and records what was learned.
 
-Two startup prompts are left for you to answer: folder trust and an agent's own update prompt. See
-[Troubleshooting](#a-worker-did-not-start). The full playbook is `.ravdo/docs/process/wave.md`.
+In Herdr, two startup prompts are left for you to answer: folder trust and an agent's own update
+prompt. See [Troubleshooting](#a-worker-did-not-start). The full playbook is
+`.ravdo/docs/process/wave.md`.
+
+### With or without Herdr
+
+If Herdr is installed, each worker runs in a Herdr pane that you can watch and type in. If not, each
+worker runs as a background process with no window. `worker launch` says which one it picked and why.
+To choose yourself, set this in `ravdo.toml`:
+
+```toml
+[worker]
+launcher = "headless"   # or "herdr"
+```
+
+Without a window, `.ravdo/ravdo worker read 3` shows what a worker is doing, and
+`.ravdo/ravdo worker send 3 "<message>"` gives it a correction once it has stopped working. Its
+worktree is in `.ravdo-worktrees/` beside your project, and its log in `reports/workers/`.
 
 ### The worker sandbox
 
@@ -266,6 +282,11 @@ The upgrade's commit is safe. Run the repair command it printed; your other stag
 If git reports an `index.lock`, resolve that first, as git directs.
 
 ### A worker did not start
+
+Without Herdr, the failed launch prints the agent's last message and the path of its log. Fix the
+cause, such as a sign-in that has expired, and run the `resume with:` command it printed.
+
+With Herdr, a prompt is usually waiting for you:
 
 - **Folder trust.** The launch stops, closes the worker's pane and prints the checkout path. Open
   that checkout in a Herdr pane, start the agent with the same model and effort, and accept the

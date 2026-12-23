@@ -18,7 +18,15 @@ from unittest.mock import patch
 
 import support  # noqa: F401
 import test_worker as base
-from ravdo import config, doctor_checks, launcher_herdr, worker, worker_sandbox, worker_state
+from ravdo import (
+    config,
+    doctor_checks,
+    launcher,
+    launcher_herdr,
+    worker,
+    worker_sandbox,
+    worker_state,
+)
 
 git = base.git
 BRANCH = "feat/rv-8-worker-cmd"
@@ -196,7 +204,7 @@ class SandboxLaunchTest(SandboxBase):
         self.assertEqual(worker_state.records(self.root), before)
 
     def test_a_launcher_that_skips_the_preparation_is_not_a_launch(self):
-        with patch.object(launcher_herdr, "run_prepare", lambda cfg, req, wt: None):
+        with patch.object(launcher, "run_prepare", lambda cfg, req, wt: None):
             rc, out, err = self.launch()
         self.assertEqual(rc, 1)
         self.assertIn("prepare", err)

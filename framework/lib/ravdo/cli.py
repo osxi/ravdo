@@ -42,6 +42,8 @@ USAGE = """usage: ravdo <command> [args]
   telemetry conformance [name|path]   run the telemetry store conformance suite
   worker launch|resume|watch|finish|close|commit|refresh|conformance   watch, integrate,
                           close out, commit, rebase an idle worker's branch
+  worker read <ID>        show what a worker is doing, from its pane or its log
+  worker send <ID> "<message>"   give a worker a correction in the same session
   worker approve <agent> [--once|--always|--deny]   answer or escalate a worker approval prompt
   release plan|publish|conformance   plan a release / submit a human-authorized plan / test adapter
   preset conformance [name|path]   run the preset suite (default: the preset init used)

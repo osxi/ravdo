@@ -89,6 +89,6 @@ line and end the file with exactly one HANDOFF COMPLETE after the final commit.
   `policy.max_codex`.
 - A worker in ravdo's OS sandbox gets extra lines: HEAD is detached on purpose, there is no network, and
   the task text is in `reports/`. See [worker sandbox](worker-sandbox.md).
-- With Herdr the message is sent into the worker's pane; without it, paste it into the worker's
-  terminal. The contract is identical in both paths.
+- `worker launch` sends the message, into a Herdr pane or to a background process. A worker whose
+  process ends with its turn gets one extra line: finish everything, the handoff included, first.
 - If a worker hits a usage limit, apply the provider rules in `delegation.md`: wait and resume.

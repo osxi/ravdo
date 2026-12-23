@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import config, telemetry, worker, worker_finish
+from ravdo import config, launcher_herdr, telemetry, worker, worker_finish
 from ravdo.telemetry import report, store
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -624,8 +624,8 @@ class FinishTest(FinishBase):
         os.environ["FAKE_EXIT_DIALOG"] = screen
         self.merge_by_hand()
         with (
-            patch.object(worker_finish, "EXIT_WAIT_SECONDS", 3),
-            patch.object(worker_finish.time, "sleep", lambda _s: None),
+            patch.object(launcher_herdr, "EXIT_WAIT_SECONDS", 3),
+            patch.object(launcher_herdr.time, "sleep", lambda _s: None),
         ):
             return self.finish("RV-33", verb="close")
 
@@ -655,6 +655,38 @@ class FinishTest(FinishBase):
         self.assertIn("still running", err)
         self.assertNotIn("send-keys", [c[1] for c in self.herdr_calls() if len(c) > 1])
         self.assertTrue(self.wt.exists())
+
+    def adapter_exe(self, name, verbs, answer):
+        """A bring-your-own adapter that lists `verbs` and gives `answer` to all of them."""
+        exe = self.tmp / name
+        listed = {"protocol": 1, "name": name, "verbs": ["capabilities", *verbs]}
+        exe.write_text(
+            "#!/usr/bin/env python3\nimport json, sys\n"
+            f"print(json.dumps({listed!r} if sys.argv[1] == 'capabilities' else {answer!r}))\n"
+        )
+        exe.chmod(0o755)
+        return str(exe)
+
+    def test_a_launcher_without_stop_and_no_monitor_is_refused_before_the_merge(self):
+        self.cfg.data["worker"] = {"launcher": self.adapter_exe("byo", ["launch"], {})}
+        head = git(self.root, "rev-parse", "HEAD")
+        rc, _, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("byo does not list `stop`", err)
+        self.assertIn("[worker] monitor", err)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), head)
+        self.assertEqual(self.cli, [])
+        self.assertTrue(self.wt.exists())
+
+    def test_a_launcher_without_stop_needs_its_monitor_to_say_gone(self):
+        self.merge_by_hand()
+        byo = self.adapter_exe("byo", ["launch"], {})
+        for status, rc_wanted in (("idle", 1), ("gone", 0)):
+            probe = self.adapter_exe("probe", ["status"], {"status": status})
+            self.cfg.data["worker"] = {"launcher": byo, "monitor": probe}
+            rc, _, err = self.finish("RV-33", verb="close")
+            self.assertEqual((rc, self.wt.exists()), (rc_wanted, bool(rc_wanted)), err)
+        self.assertEqual(self.herdr_calls(), [])
 
     def test_close_deletes_the_merged_branch_only_with_the_flag(self):
         self.merge_by_hand()

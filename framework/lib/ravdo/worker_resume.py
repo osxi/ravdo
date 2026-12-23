@@ -1,41 +1,24 @@
-"""`ravdo worker resume`: finish a launch that stopped before the agent got its contract.
+"""`ravdo worker resume`, `read` and `send`: talk to a launched worker through its launcher.
 
-The human has cleared what blocked the start (an update or folder-trust prompt) and the agent runs
-in the retained worktree. This finds it there, gives it the launch's agent name, sends the rendered
-contract and claims the task. A prompt still on screen gets no input, and no pane is closed.
-Herdr only: the launcher profile has no verb for an already running agent.
+`resume` finishes a launch that stopped before the agent got its contract. The human has cleared
+what blocked the start; the launcher's `resume` verb then delivers the rendered contract in the
+retained worktree (Herdr: to the agent running there; headless: to a new process) and core claims
+the task. `read` prints a worker's progress and `send` gives it a correction.
 """
 
 import os
 import shlex
+import sys
 from pathlib import Path
 
-from . import adapter, config, launcher, launcher_herdr, worker, worker_sandbox, worker_state
-from .worker_finish import Stop, find_worker
+from . import adapter, config, launcher, worker, worker_sandbox, worker_state
+from .worker_finish import Stop, find_worker, git_run, parse_task
 
-READY = ("idle", "done")  # working: busy with something else; blocked: a dialog for the human
-
-
-def running_agent(wt: Path, kind: str, start: str) -> dict:
-    """The one `kind` agent Herdr shows in `wt`, named or not."""
-    found = [
-        item
-        for item in launcher_herdr.herdr_json("agent", "list")["agents"]
-        if item.get("agent") == kind
-        and any(
-            item.get(key) and Path(item[key]).resolve() == wt.resolve()
-            for key in ("foreground_cwd", "cwd")
-        )
-    ]
-    if not found:
-        raise Stop(
-            f"no running {kind} agent in {wt}; start it in a Herdr pane there with "
-            f"`{start}`, then resume again"
-        )
-    if len(found) > 1:
-        panes = ", ".join(item["pane_id"] for item in found)
-        raise Stop(f"{len(found)} {kind} agents run in {wt} (panes {panes}); keep only one")
-    return found[0]
+READ_USAGE = "usage: ravdo worker read <ID>   (what the worker is doing, from its pane or log)"
+SEND_USAGE = (
+    'usage: ravdo worker send <ID> "<message>"   '
+    "(a correction to the same session; a headless worker takes it once its turn has ended)"
+)
 
 
 def sandbox_settings(cfg: config.Config, wt: Path, kind: str) -> Path | None:
@@ -51,15 +34,13 @@ def sandbox_settings(cfg: config.Config, wt: Path, kind: str) -> Path | None:
     return path
 
 
-def check_sandboxed(pane: str, settings: Path, start: str) -> None:
-    """The human may have started the agent by hand: read its real command line."""
-    info = launcher_herdr.herdr_json("pane", "process-info", "--pane", pane)["process_info"]
-    running = [p.get("argv") or [] for p in info.get("foreground_processes", [])]
-    if not any(worker_sandbox.started_with(argv, settings) for argv in running):
+def able(cfg: config.Config, wt: Path, verb: str) -> launcher.Launcher:
+    selected = launcher.resolve(cfg, wt)
+    if not selected.has(verb):
         raise Stop(
-            f"the agent in pane {pane} runs without the sandbox flags; nothing was sent. Exit it "
-            f"and start it there with `{start}`"
+            f"launcher {selected.name} does not list `{verb}` (docs/process/worker-launchers.md)"
         )
+    return selected
 
 
 def resume(cfg: config.Config, args: list[str]) -> None:
@@ -67,9 +48,6 @@ def resume(cfg: config.Config, args: list[str]) -> None:
     refusal = worker.check_request(cfg, num, kind, model, effort)
     if refusal:
         raise Stop(refusal)
-    selected = cfg.get("worker", "launcher", default=launcher.DEFAULT)
-    if selected != launcher.DEFAULT:
-        raise Stop(f"resume needs the herdr launcher; [worker] launcher is {selected!r}")
     task_id = f"{cfg.prefix}-{num}"
     task = worker.fetch_task(cfg, task_id)
     title = worker.task_title(task)
@@ -81,6 +59,7 @@ def resume(cfg: config.Config, args: list[str]) -> None:
     if refusal:
         raise Stop(refusal)
     branch, wt = find_worker(cfg, task_id)
+    selected = able(cfg, wt, "resume")
     base = config.worker_base(cfg)
     settings = sandbox_settings(cfg, wt, kind)
     files = worker.sandbox_files(task_id, task) if settings else worker.permission_files(kind)
@@ -89,46 +68,64 @@ def resume(cfg: config.Config, args: list[str]) -> None:
         raise Stop(f"{wt} has no worker permissions ({', '.join(missing)}); nothing was sent")
     low = cfg.prefix.lower()
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
-    flags = worker_sandbox.agent_flags(settings) if settings else []
-    start = shlex.join([kind, *worker.agent_args(kind, model, effort), *flags])
-    agent = running_agent(wt, kind, start)
-    pane = agent["pane_id"]
-    if settings:
-        check_sandboxed(pane, settings, start)
-    if launcher_herdr.update_prompt(pane):
-        raise Stop(
-            f"pane {pane} still shows a startup update prompt; no keys sent. "
-            "Answer it there yourself, then resume again"
-        )
-    if agent.get("agent_status") not in READY:
-        raise Stop(
-            f"the agent in pane {pane} is {agent.get('agent_status')}, not waiting for input; "
-            "nothing was sent"
-        )
-    if agent.get("name") != name:
-        launcher_herdr.herdr_json("agent", "rename", pane, name)
     handoff = wt / "reports" / f"{low}-{num}-handoff.md"
     handoff.parent.mkdir(parents=True, exist_ok=True)
     text = worker.render_contract(
-        cfg, task_id, branch, handoff, title, refs, notes, kind, bool(settings)
-    )
-    done = launcher_herdr.herdr("agent", "prompt", name, text)
-    if done.returncode:
-        detail = (done.stderr or done.stdout).strip()
-        raise Stop(f"agent prompt failed, the pane is left open: {detail}")
-    rejected = launcher_herdr.rejection(name)
-    if rejected:
-        raise Stop(f"{name} rejected the contract (check the model and flags): {rejected}")
-    launcher_herdr.confirm_submitted(name, pane, wt, cfg.cli)
+        cfg, task_id, branch, handoff, title, refs, notes, kind, bool(settings),
+        worker.one_turn(selected),
+    )  # fmt: skip
+    flags = worker_sandbox.agent_flags(settings) if settings else []
+    req = {
+        "worker": name,
+        "worktree": str(wt.resolve()),
+        "task": task_id,
+        "branch": branch,
+        "kind": kind,
+        "model": model,
+        "effort": effort,
+        "agent_args": [*worker.agent_args(kind, model, effort), *flags],
+        "sandbox_settings": str(settings or ""),
+        "contract": text,
+    }
+    selected.call("resume", payload=req)
     provider, where = (kind, model, effort), (branch, str(wt), str(handoff), base)
     worker.launched(cfg, task_id, name, provider, where, "resumed")
 
 
-def main(cfg: config.Config, args: list[str]) -> int:
-    if len(args) != 6:
-        return worker.fail(worker.RESUME_USAGE)
+def read(cfg: config.Config, args: list[str]) -> None:
+    task, _, name = parse_task(cfg, args[0])
+    _, wt = find_worker(cfg, task)
+    req = {"worker": name, "worktree": str(wt.resolve())}
+    print(able(cfg, wt, "read").call("read", payload=req)["text"].rstrip())
+
+
+def send(cfg: config.Config, args: list[str]) -> None:
+    task, num, name = parse_task(cfg, args[0])
+    _, wt = find_worker(cfg, task)
+    req = {"worker": name, "worktree": str(wt.resolve()), "message": args[1]}
+    # Counted before the message: the worker may commit while this command still waits.
+    _, commits = git_run(wt, "rev-list", "--count", f"{config.worker_base(cfg)}..HEAD")
+    able(cfg, wt, "send").call("send", payload=req)
+    print(f"sent to {name}")
+    handoff = wt / "reports" / f"{cfg.prefix.lower()}-{num}-handoff.md"
+    watch = shlex.join([name, str(wt), str(handoff), commits, "Review fixes"])
+    print(f"watch: {cfg.cli} worker watch {watch}")
+
+
+COMMANDS = {  # verb: (function, its arguments, usage)
+    "resume": (resume, 6, worker.RESUME_USAGE),
+    "read": (read, 1, READ_USAGE),
+    "send": (send, 2, SEND_USAGE),
+}
+
+
+def main(cfg: config.Config, verb: str, args: list[str]) -> int:
+    run, count, usage = COMMANDS[verb]
+    if len(args) != count or not args[-1] and verb == "send":
+        print(f"ravdo: worker: {usage}", file=sys.stderr)
+        return 2
     try:
-        resume(cfg, args)
+        run(cfg, args)
     except (
         Stop,
         worker_state.Refused,
@@ -138,5 +135,5 @@ def main(cfg: config.Config, args: list[str]) -> int:
         KeyError,
         ValueError,
     ) as err:
-        return worker.fail(f"resume: {err}", 1)
+        return worker.fail(f"{verb}: {err}", 1)
     return 0

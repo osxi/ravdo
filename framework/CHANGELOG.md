@@ -5,6 +5,19 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: waves no longer need Herdr. A new bundled launcher, `headless`, runs each worker as a
+  background process (`claude -p` or `codex exec`) with the same worktree, permissions and sandbox.
+  With `sandbox = "off"` it warns that a Claude worker is not contained and loads the worktree's
+  settings and hooks without a folder-trust question.
+  New commands `worker read <ID>` and `worker send <ID> "<message>"` show a worker's progress and
+  give it a correction, with either launcher. `worker resume`, `finish` and `close` now work through
+  launcher verbs, so a custom launcher can list `resume`, `send`, `stop` and `close`
+  (`worker-launchers.md`). `worker conformance` exercises each optional verb a launcher lists and
+  says which it skipped. **Changed defaults:** without `worker.launcher`, ravdo uses Herdr when it
+  is installed and `headless` otherwise; without `worker.monitor`, the monitor follows the launcher.
+  A project that names either keeps it. **A custom launcher without `stop`:** `worker finish` and
+  `close` now refuse at once when `worker.monitor` is not set, and otherwise remove the worktree
+  only when that monitor says the worker is gone.
 - Board: the default Backlog.md version is now 2.0.5 (was 1.53.0). **Its first board command upgrades
   your board's files**, even `backlog task list`: commit your work, run
   `.ravdo/ravdo backlog task list`, review the diff and commit it. Finished tasks in

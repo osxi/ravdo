@@ -5,6 +5,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Records: the generated index now names its guide as `.ravdo/docs/process/records.md`, which
+  exists in installed projects. The header changed, so an existing project's index is stale after
+  upgrade: run `.ravdo/ravdo records sync` and commit it. No ravdo.toml key changed.
+- Install: `init` on a folder whose `.ravdo/` has no `.ravdo/ravdo` and no `ravdo.toml` no longer
+  says ravdo is installed; it refuses, deletes nothing and asks you to move or remove the folder.
+  When `init` skips the kickoff task, its closing message no longer says to run the kickoff.
+  No ravdo.toml key changed.
 - Workers: a Codex worker with a finished handoff and uncommitted changes now counts as done.
   `worker watch` says `DONE, awaiting your commit` and returns 0 (notifier event `dirty`), and
   `worker finish` refuses before merging, naming the diff to read and the commit step. A Claude

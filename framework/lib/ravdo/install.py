@@ -454,13 +454,16 @@ def preflight(target: Path, args: argparse.Namespace) -> tuple[bool, bool]:
     probe = target
     while not probe.exists():  # a missing target inside a repo would become a nested repo
         probe = probe.parent
-    if (
-        (target / ".ravdo").exists()
-        or (target / ".ravdo").is_symlink()
-        or (target / config.CONFIG_NAME).exists()
-    ):
+    if (target / ".ravdo" / "ravdo").exists() or (target / config.CONFIG_NAME).exists():
         raise Refused(
             f"ravdo is already installed in {target}; run `.ravdo/ravdo upgrade` there instead"
+        )
+    # Never delete what is there: it may not be ravdo's, and Undo removes .ravdo on a failure.
+    if (target / ".ravdo").exists() or (target / ".ravdo").is_symlink():
+        raise Refused(
+            f"{target / '.ravdo'} exists but is not a ravdo install (no .ravdo/ravdo, no "
+            f"{config.CONFIG_NAME}); init will not delete it: move or remove it, "
+            "then run init again"
         )
     if not (init.REPO / "scaffold").is_dir():
         raise Refused(
@@ -587,19 +590,21 @@ def credits_text(a: init_questions.Answers) -> str:
     )
 
 
-def seed_tasks(cfg: config.Config, existing: bool) -> list[str]:
-    """Create initial tasks through the backend. Failure warns without failing the install."""
-    warnings = []
+def seed_tasks(cfg: config.Config, existing: bool) -> tuple[list[str], bool]:
+    """Create initial tasks through the backend. Failure warns without failing the install.
+    Returns (warnings, whether the kickoff task was created)."""
+    warnings, kickoff = [], True
     backend = board_backend.resolve(cfg)
     for task in [KICKOFF] + ([MAKE_CHECK_GREEN] if existing else []):
         try:
             backend.call("create", payload={**task, "status": "To Do"})
         except board_backend.BackendError as err:
+            kickoff = kickoff and task is not KICKOFF
             warnings.append(
                 f"skipped {task['title']} ({err}); "
                 "create it with `.ravdo/ravdo backlog task create`"
             )
-    return warnings
+    return warnings, kickoff
 
 
 def install(target: Path, args: argparse.Namespace) -> int:
@@ -622,7 +627,9 @@ def install(target: Path, args: argparse.Namespace) -> int:
     undo = Undo(target, [*init.init_block_files(answers.agents), gitattributes.FILE])
     with termination_raises() as ignore_termination:
         try:
-            paths, warnings = write_and_commit(target, is_repo, existing, answers, preset, undo)
+            paths, warnings, kickoff = write_and_commit(
+                target, is_repo, existing, answers, preset, undo
+            )
         except BaseException:  # Ctrl-C, SIGTERM and SIGHUP too
             ignore_termination()
             undo.run()
@@ -635,10 +642,16 @@ def install(target: Path, args: argparse.Namespace) -> int:
         f"ravdo: installed v{init.version()} in {target} "
         f"({len(paths)} files, commit '{commit_message()}')"
     )
-    print(
-        'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
-        "the agent leads, you answer and accept"
-    )
+    if kickoff:
+        print(
+            'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
+            "the agent leads, you answer and accept"
+        )
+    else:
+        print(
+            "next: cd there and run `.ravdo/ravdo doctor`; the kickoff task was skipped, so "
+            "create it first (see the warning about it)"
+        )
     return 0
 
 
@@ -653,8 +666,9 @@ def write_and_commit(
     answers: init_questions.Answers,
     preset: presets.Preset,
     undo: Undo,
-) -> tuple[list[str], list[str]]:
-    """Everything the install writes, then its commit. Returns (committed paths, warnings)."""
+) -> tuple[list[str], list[str], bool]:
+    """Everything the install writes, then its commit. Returns (committed paths, warnings,
+    whether the kickoff task was created)."""
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:
         git(target, "init", "-q")
@@ -677,7 +691,7 @@ def write_and_commit(
     credits = cfg.get("licensing", "credits")
     if init.write_if_missing(target / credits, credits_text(answers)):
         written.append(credits)
-    warnings = seed_tasks(cfg, existing)
+    warnings, kickoff = seed_tasks(cfg, existing)
     if index_existed:
         warnings.append(
             f"kept the existing {index}; `.ravdo/ravdo records sync` replaces it with "
@@ -696,4 +710,4 @@ def write_and_commit(
     undo.created = set(changed_paths(target)) - set(before)
     paths = undo.paths = sorted(set(written) | undo.created)
     commit(target, paths, commit_message())
-    return paths, warnings
+    return paths, warnings, kickoff

@@ -1,9 +1,11 @@
 ---
 id: RV-195
 title: '[PRE-024] The fast test of an rspec Rails app leaves out system specs'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv195'
 created_date: '2026-11-26 20:11'
+updated_date: '2026-12-23 18:31'
 labels:
   - P3
   - size-S
@@ -33,3 +35,9 @@ Follow-up from RV-182.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv195: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

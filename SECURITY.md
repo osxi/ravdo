@@ -27,10 +27,10 @@ compromised machine, and a prompt-injected agent working around a permission rul
 
 ## What is and is not a boundary
 
-Until the OS sandbox lands (S1, task RV-343), **ravdo enforces no operating-system boundary on a
-worker**. Treat everything below as best effort.
-The sandbox is the boundary ravdo is built toward; permission rules and `worker approve` are
-convenience, and a way around them is a known limitation, not a vulnerability
+**ravdo enforces no operating-system boundary on a worker today.** Treat everything below as best
+effort. An OS sandbox for workers is planned (task RV-343 on the board) and will be the real
+boundary. Permission rules and `worker approve` are a convenience, and a way around them is a known
+limitation, not a vulnerability
 ([ADR-0008](docs/records/adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md)).
 
 | Mechanism | What it is | What it is not |
@@ -40,7 +40,7 @@ convenience, and a way around them is a known limitation, not a vulnerability
 | `check`, `scan` and the privacy scan | Catch accidental secrets, home paths and drift. | Not a security scanner, and not a gate on what a diff does when run. |
 | `worker approve` | Answers a worker's prompt from `[worker.approvals]` in `ravdo.toml`. | A convenience for a trusted worker, not a policy engine: it can answer yes to a command that runs code the worktree holds. |
 | Human gates (push, publish, release, `needs-decision`) | The coordinator stops and asks. | Only as strong as the coordinator following them. |
-| OS sandbox for workers (S1, RV-343) | **Planned, not shipped.** It will make the sandbox, not a rule list, the enforced boundary. | Not enforced today. |
+| OS sandbox for workers | **Planned, not shipped.** It will make the sandbox, not a rule list, the enforced boundary. | Not enforced today. |
 
 Practical consequences today:
 
@@ -48,7 +48,7 @@ Practical consequences today:
   not confine them. Run waves on a machine and account where a mistaken agent can do little harm.
 - **Codex commits go through the coordinator.** A Codex worker leaves its changes uncommitted. The
   coordinator reads the diff, then commits and runs the check outside the worker, because a Codex
-  `allow` rule would run the worktree's code outside Codex's sandbox (RV-340).
+  `allow` rule would run the worktree's code outside Codex's sandbox.
 - **A diff from outside is untrusted until read.** Read a contributor's branch, and a Codex
   worker's diff, before `worker finish`, `check`, `test` or a hook runs its code, and get a human
   yes before pushing it. See the "Outside diffs" gate in `framework/docs/process/delegation.md`.

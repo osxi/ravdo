@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in ravdo does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove secrets, names and home paths from anything you paste.
+        Report a vulnerability privately instead: see [SECURITY.md](https://github.com/osxi/ravdo/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `.ravdo/ravdo version` and `.ravdo/ravdo doctor`
+      description: If the install failed, paste the error and the output of `ravdo/framework/ravdo version` instead.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system
+      placeholder: Debian 13, macOS 26

@@ -161,6 +161,9 @@ Real interactive startup remains a separate smoke check with a human-approved wo
 - A headless worker that hangs reads as working. `worker read` shows the time since its last output;
   `worker close` stops it.
 - When a headless agent has ended by itself, processes it left behind are not stopped.
-- With `sandbox = "off"`, `claude -p` skips the folder-trust question and loads the worktree's
-  settings and hooks.
-- The `codex exec` flags are tested with a stand-in program, not with a real Codex.
+- With `sandbox = "off"`, a headless Claude worker is not contained: `claude -p` skips the
+  folder-trust question and loads the worktree's settings and hooks. This is allowed; launch,
+  `resume` and `send` print a warning each time.
+- The tests run `codex exec` as a stand-in program. A real `codex exec` has `--json`, `-c` and `-`
+  for stdin, and `codex exec resume` accepts `-c`, but its help marks `-c` as deprecated. If a later
+  Codex drops it, a headless Codex worker fails at the start.

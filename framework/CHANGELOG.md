@@ -7,6 +7,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 - Workers: waves no longer need Herdr. A new bundled launcher, `headless`, runs each worker as a
   background process (`claude -p` or `codex exec`) with the same worktree, permissions and sandbox.
+  With `sandbox = "off"` it warns that a Claude worker is not contained and loads the worktree's
+  settings and hooks without a folder-trust question.
   New commands `worker read <ID>` and `worker send <ID> "<message>"` show a worker's progress and
   give it a correction, with either launcher. `worker resume`, `finish` and `close` now work through
   launcher verbs, so a custom launcher can list `resume`, `send`, `stop` and `close`

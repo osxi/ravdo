@@ -10,6 +10,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -73,6 +74,17 @@ def need_program(kind: str) -> None:
         raise RuntimeError(f"{kind} is not on PATH; install it before launching a {kind} worker")
 
 
+def warn_uncontained(agent: dict) -> None:
+    """`claude -p` has no trust dialog; only the sandbox's flags keep the worktree's hooks out."""
+    if agent["kind"] == "claude" and "--settings" not in agent["agent_args"]:
+        print(
+            f"ravdo: worker: warning: {agent['worker']} is not contained: it runs without the OS "
+            "sandbox, with your permissions, and Claude Code loads the settings and hooks in "
+            f"{agent['worktree']} without asking for folder trust",
+            file=sys.stderr,
+        )
+
+
 def start(cfg, agent: dict, prompt: str, fresh: bool) -> None:
     """Start one turn and record its process; then wait until it is clear that it runs."""
     root, wt = cfg.root, Path(agent["worktree"])
@@ -82,6 +94,7 @@ def start(cfg, agent: dict, prompt: str, fresh: bool) -> None:
         now = worker_state.agent(root, wt)
         if now and headless.alive(now):
             raise RuntimeError(f"{agent['worker']} is still working; nothing was started")
+        warn_uncontained(agent)
         if fresh and agent["kind"] == "claude":
             agent["session"] = str(uuid.uuid4())  # Claude Code takes an id only once
         log = headless.log_path(root, agent)

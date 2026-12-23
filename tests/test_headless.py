@@ -159,6 +159,31 @@ class LaunchTest(HeadlessBase):
         )
         self.assertTrue((self.wt / worker.CODEX_PERMISSIONS).is_file())
 
+    def test_every_turn_of_an_unsandboxed_claude_worker_warns_once(self):
+        def warned(err):
+            self.assertEqual(err.count("not contained"), 1, err)
+            self.assertIn("settings and hooks", err)
+            self.assertIn("without asking for folder trust", err)
+            self.assertNotIn("launching without", err)  # the general note; one is enough
+
+        self.mode("reject")
+        rc, _, err = self.launch()
+        self.assertEqual(rc, 1)
+        warned(err)
+        self.mode("done")
+        rc, _, err = self.run_worker("resume", "8", "claude", "sonnet", "high", "none", "Note.")
+        self.assertEqual(rc, 0, err)
+        warned(err)
+        until(lambda: not headless.alive(self.agent()))
+        rc, _, err = self.run_worker("send", "RV-8", "fix")
+        self.assertEqual(rc, 0, err)
+        warned(err)
+
+    def test_a_codex_worker_has_its_own_sandbox_and_no_warning(self):
+        rc, _, err = self.launch("codex")
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn("not contained", err)
+
     def test_launch_returns_while_the_worker_runs(self):
         self.mode("work")
         rc, out, err = self.launch()
@@ -420,6 +445,7 @@ class SandboxedTest(HeadlessBase):
     def test_the_worker_gets_the_sandbox_and_keeps_it_in_a_correction(self):
         rc, out, err = self.launch()
         self.assertEqual(rc, 0, err)
+        self.assertNotIn("not contained", err)
         settings = worker_state.folder(self.root, BRANCH) / worker_state.SETTINGS
         self.assertTrue(settings.is_file())
         self.assertEqual(git(self.wt, "rev-parse", "--abbrev-ref", "HEAD").strip(), "HEAD")

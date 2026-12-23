@@ -373,6 +373,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         if why:
             chooses = "[worker] launcher in ravdo.toml chooses"
             print(f"launcher: {value} ({why}; {chooses})", flush=True)
+        # The headless launcher warns by itself, at every turn, and has more to say.
+        if kind == "claude" and not sandboxed and selected.name != launcher.HEADLESS:
+            print(
+                'ravdo: worker: launching without the OS sandbox ([worker] sandbox = "off"): '
+                "this worker runs with your permissions",
+                file=sys.stderr,
+            )
         handoff_path = f"reports/{label}-handoff.md"
         req = {
             "name": name,
@@ -426,11 +433,6 @@ def sandbox_preflight(cfg: config.Config, kind: str, branch: str) -> bool:
     if kind != "claude":
         return False
     if not worker_sandbox.enabled(cfg, kind):
-        print(
-            'ravdo: worker: launching without the OS sandbox ([worker] sandbox = "off"): this '
-            "worker runs with your permissions",
-            file=sys.stderr,
-        )
         return False
     reason = worker_sandbox.unavailable()
     if reason:

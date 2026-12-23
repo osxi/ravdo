@@ -9,6 +9,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `worker watch` says `DONE, awaiting your commit` and returns 0 (notifier event `dirty`), and
   `worker finish` refuses before merging, naming the diff to read and the commit step. A Claude
   worker's dirty worktree behaves as before. No ravdo.toml key changed.
+- Check: on macOS, and wherever there is no `/proc`, canceling or timing out a check now also kills a
+  job's children that started their own session, and `check conformance` now fails a runner that
+  leaves a timed-out job's child alive. Both list processes with `ps`. No ravdo.toml key changed.
 
 ## 0.3.1
 

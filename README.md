@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/github/license/osxi/ravdo)](LICENSE)
 [![Version](https://img.shields.io/github/v/tag/osxi/ravdo?sort=semver&label=version)](framework/CHANGELOG.md)
 
-**Run several coding agents at once, and still know what they did.**
+**Tickets, branches, code review and CI for your coding agents.**
 
 ravdo runs Claude Code or Codex the way you would run a small engineering team. Work is written down
 as tasks. Each worker takes one task in its own git worktree, and its branch merges only after a
@@ -28,8 +28,8 @@ flowchart LR
 ## Why
 
 Several agents working at once can edit the same files, drift from what you asked, and each report
-that all tests pass. Tickets, branches, code review and CI solve this for human teams. ravdo gives
-your agents that routine and keeps the tasks, decisions and results in git.
+that all tests pass. Human teams ran into the same problems and built a routine around them. ravdo
+gives your agents that routine and keeps the tasks, decisions and results in git.
 
 ## What you get
 

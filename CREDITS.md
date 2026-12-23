@@ -27,3 +27,7 @@ project's machine.
   https://github.com/MikeSchulze/gdUnit4
 - gdtoolkit (Godot preset, `lint` and `format`), by Pawel Lampe, MIT:
   https://github.com/Scony/godot-gdscript-toolkit
+
+## Art
+
+- Ravi, the ravdo mascot (`docs/assets/ravi.png`, `ravi-dark.png`): made for ravdo with AI tools.

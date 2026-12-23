@@ -1,9 +1,11 @@
 ---
 id: RV-353
 title: '[PRE-052] Presets set format_check so check stops on unformatted files'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv353'
 created_date: '2026-12-23 00:06'
+updated_date: '2026-12-23 15:56'
 labels:
   - P3
 milestone: m-11
@@ -32,3 +34,9 @@ Follow-up from RV-338.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv353: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

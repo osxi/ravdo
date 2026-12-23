@@ -14,6 +14,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [ADR-0006: The board backend is a plugin; Backlog.md is the default](adr/0006-the-board-backend-is-a-plugin-backlog-md-is-the-default.md) (accepted)
 - [ADR-0007: Common contract for swappable adapters](adr/0007-common-contract-for-swappable-adapters.md) (accepted)
 - [ADR-0008: The OS sandbox is the worker boundary; permission rules and worker approve are convenience](adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md) (accepted)
+- [ADR-0009: The workflow can live in a separate private repository](adr/0009-the-workflow-can-live-in-a-separate-private-repository.md) (proposed; waiting on the human)
 
 
 ## Change decisions

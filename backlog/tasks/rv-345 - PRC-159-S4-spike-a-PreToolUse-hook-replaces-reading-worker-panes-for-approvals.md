@@ -3,12 +3,15 @@ id: RV-345
 title: >-
   [PRC-159] S4 spike: a PreToolUse hook replaces reading worker panes for
   approvals
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv345'
 created_date: '2026-12-21T19:23:00Z'
-updated_date: '2026-12-23T23:31:24Z'
+updated_date: '2026-12-23T23:33:46Z'
 field_updated_at:
-  content: '2026-12-23T23:31:24.644Z'
+  content: '2026-12-23T23:33:46.599Z'
+  status: '2026-12-23T23:33:46.599Z'
+  assignee: '2026-12-23T23:33:46.599Z'
 labels:
   - P3
   - size-S
@@ -19,6 +22,10 @@ dependencies:
 priority: low
 type: spike
 ordinal: 342000
+workflow_history:
+  - at: '2026-12-23T23:33:46Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Acceptance Criteria
@@ -41,4 +48,6 @@ ordinal: 342000
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Batch 15, 2026-12-23: runs before RV-344, since the answer may change what worker approve still has to do. A sandboxed worker has no network: test the prototype on synthetic hook input and list the exact live checks for the coordinator to run.
+
+Launched rv345: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

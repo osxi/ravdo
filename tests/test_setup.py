@@ -75,6 +75,7 @@ def project(commands: str = "") -> Path:
 
 def ravdo(root: Path, *args: str) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if not k.startswith("RAVDO_")}
+    env.update(support.SHARE_OFF)
     return subprocess.run([str(LAUNCHER), *args], cwd=root, env=env, capture_output=True, text=True)
 
 

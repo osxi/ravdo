@@ -1,4 +1,4 @@
-"""`ravdo check`: quick framework steps in order, then the project's jobs in parallel."""
+"""`ravdo check`: quick framework steps in order, format and lint, then the other jobs."""
 
 import json
 import math
@@ -16,6 +16,7 @@ from . import (
     changelog_check,
     check_conformance,
     check_runner,
+    cpu_share,
     docs_budget,
     gitattributes,
     hotspots,
@@ -23,12 +24,14 @@ from . import (
     privacy_scan,
     records,
     spelling,
+    suite_limits,
     telemetry,
     time_budgets,
 )
 from .config import Config
 
 CHECK_LOGS = Path("reports/check")
+GATES = ("format_check", "format", "lint")  # cheap jobs: the others start only when these pass
 
 
 def command_for(cfg: Config, name: str, full: bool) -> str:
@@ -167,6 +170,35 @@ def execute(
     return results
 
 
+def stage(cfg: Config, specs: list[dict], timeout: int, jobs: int | None, full: bool) -> list[dict]:
+    """execute(), then time the jobs at once: telemetry reads a record's time as the run's end."""
+    results = execute(cfg, specs, timeout, jobs, full)
+    for r in results:
+        telemetry.record_timing(cfg, r["name"], r["secs"], r["rc"] == 0, full)
+    return results
+
+
+def caller_jobs() -> int | None:
+    """A RAVDO_JOBS the caller set, which the jobs inherit when there is no --jobs."""
+    value = os.environ.get("RAVDO_JOBS", "")
+    return int(value) if value.isdigit() and int(value) else None
+
+
+def share_cpus(specs: list[dict], active: int, jobs: int | None) -> tuple[list[dict], int | None]:
+    """(specs, the RAVDO_JOBS they get) when `active` checks run; alone, nothing changes.
+
+    The share travels in the command string, so any check runner passes it on.
+    """
+    width = jobs or caller_jobs()
+    if active < 2:
+        return specs, width
+    total = cpu_share.cpus()
+    part = cpu_share.split(active, total)
+    width = min(width or part, part)
+    print(f"{total} CPUs shared by {active} checks: RAVDO_JOBS={width}", flush=True)
+    return [{**s, "cmd": f"export RAVDO_JOBS={width}; {s['cmd']}"} for s in specs], width
+
+
 def run(
     cfg: Config,
     full: bool = False,
@@ -176,11 +208,16 @@ def run(
 ) -> int:
     start = time.monotonic()
     names = list(cfg.get("check", "jobs", default=[])) + list(cfg.get("check", "extra", default={}))
+    if cfg.get("commands", "format_check"):
+        names.insert(0, "format_check")
     budgeted = cfg.get("check", "time_budget", default={}) != {}
+    limited = cfg.get("check", "suite_limit", default={}) != {}
     steps = quick_steps(cfg)
+    has_test = "test" in names and bool(command_for(cfg, "test", full))
     if budgeted:
-        has_test = "test" in names and bool(command_for(cfg, "test", full))
         steps.append(("time budget", lambda: time_budgets.precheck(cfg, has_test)))
+    if limited:
+        steps.append(("suite limit", lambda: suite_limits.precheck(cfg, has_test)))
     for name, fn in steps:
         print(f"== {name}", flush=True)
         if fn() != 0:
@@ -201,20 +238,38 @@ def run(
             print(f"skip    {name} (no command in ravdo.toml)")
     cap = f", at most {jobs} at once" if jobs else " in parallel"
     print(f"== {len(specs)} job(s){cap} (logs in {CHECK_LOGS})", flush=True)
+    gates = sorted((s for s in specs if s["name"] in GATES), key=lambda s: GATES.index(s["name"]))
+    others = [s for s in specs if s["name"] not in GATES]
+    timeout = timeout or cfg.get("check", "timeout")
+    results, not_run = [], []
+    width = before = after = None
     try:
-        results = execute(cfg, specs, timeout or cfg.get("check", "timeout"), jobs, full)
+        if gates:
+            results += stage(cfg, gates, timeout, jobs, full)
+        if any(r["rc"] != 0 for r in results):
+            not_run = [s["name"] for s in others]
+        elif others:
+            with cpu_share.hold() as active:
+                others, width = share_cpus(others, active, jobs)
+                before = suite_limits.snapshot() if limited else None
+                results += stage(cfg, others, timeout, jobs, full)
+                after = suite_limits.snapshot() if limited else None
     except adapter.AdapterError as err:
         print(err)
         print("FAILED: check runner")
         record_result(cfg, ["check runner"], full)
         return 1
     failed = [r["name"] for r in results if r["rc"] != 0]
-    for r in results:
-        telemetry.record_timing(cfg, r["name"], r["secs"], r["rc"] == 0, full)
-    if budgeted and "test" not in failed:  # a failed run's report may be partial
+    if not_run:
+        print(f"not run: {', '.join(not_run)} (format and lint come first)")
+    test = next((r for r in results if r["name"] == "test" and r["rc"] == 0), None)
+    if budgeted and test:  # a failed run's report may be partial
         print("== time budget", flush=True)
         if time_budgets.judge(cfg, full, limits) != 0:
             failed.append("time budget")
+    if limited and test:
+        if suite_limits.judge(cfg, full, test["secs"], width, before, after) != 0:
+            failed.append("suite limit")
     for name in failed:
         print(f"FAILED: {name}")
     record_result(cfg, failed, full)

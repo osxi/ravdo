@@ -4,6 +4,15 @@ Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
+- Check: `check` now runs format and lint first and starts `test` and the other jobs only when both
+  pass. It runs a new optional `[commands] format_check` (a command that fails on unformatted files;
+  `check` never runs `format`, which rewrites them). A runner executable may now be called twice in
+  one check. New ravdo.toml key: `commands.format_check`.
+- Check: concurrent checks on one machine split its CPUs: while two or more run their tests, each
+  gets `RAVDO_JOBS` set to its part (`checks.md`, "Sharing CPUs"). No ravdo.toml key.
+- Check: optional `[check.suite_limit]` (off by default) caps the seconds of the whole `test` job,
+  `fast` and `full`. A run over its limit fails only when it was uncontended (`checks.md`, "Suite
+  time limits"). New ravdo.toml key: `check.suite_limit`.
 - Presets: Python `setup` now installs `requirements-dev.txt` in a virtual environment without
   pip (such as one from `uv venv`) with `uv pip install`, and makes a src-layout project's `src/`
   importable after installing that file. No ravdo.toml key changed.

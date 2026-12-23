@@ -61,6 +61,7 @@ class CliRun(unittest.TestCase):
         self, root: Path | None, *args: str, cwd: Path | None = None
     ) -> subprocess.CompletedProcess:
         env = {k: v for k, v in os.environ.items() if not k.startswith("RAVDO_")}
+        env.update(support.SHARE_OFF)
         env["PATH"] = f"{self.bin}{os.pathsep}{env.get('PATH', '')}"
         if root is not None:
             env["RAVDO_ROOT"] = str(root)

@@ -198,7 +198,10 @@ Run each `cmd` as a shell string in the project root (the runner calls the confi
 directly, not through `ravdo test` or a `[commands.override]`; `ravdo command conformance` pins this), writing stdout and stderr to the root-relative `log` path.
 At most `jobs` run at once (all when null); a non-null cap is also each job's `RAVDO_JOBS`. A job still running `timeout` seconds after it
 started is killed with its children, the log ends with `timed out after Ns`, and `rc` is nonzero.
-A job that fails does not stop the others. `ravdo` waits for the runner `timeout` seconds per
+A job that fails does not stop the others. One `check` calls `run` up to twice: format and lint,
+then, only when those pass, the other jobs ([checks.md](checks.md#format-and-lint-first)). The second
+call's `cmd` strings may start with `export RAVDO_JOBS=N;`, which wins over `jobs`
+([sharing CPUs](checks.md#sharing-cpus)). `ravdo` waits for the runner `timeout` seconds per
 wave of jobs plus a minute. A bundled runner prints each job as it ends; for a runner executable
 `ravdo` prints the jobs after it exits. `ravdo check conformance [name|path]` runs the suite;
 `tests/fixtures/ravdo-check-synthetic` is a stdlib-only example. `ravdo doctor` names the

@@ -116,4 +116,4 @@ class PythonToolTest(InstallTestCase):
 
     def test_ruff_on_path_selects_ruff(self):
         out = self.detect_only({"pyproject.toml": "[project]\n"}, "format", "python3", "ruff")
-        self.assertEqual(out.stdout.strip(), "ruff format")
+        self.assertEqual(out.stdout.strip(), "ruff format --config extend-exclude=['.ravdo']")

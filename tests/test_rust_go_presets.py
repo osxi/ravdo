@@ -29,6 +29,7 @@ class RustGoPresetsTest(InstallTestCase):
             {
                 "setup": "sh .ravdo/presets/rust/rust-tool setup",
                 "format": "cargo fmt --all",
+                "format_check": "cargo fmt --all --check",
                 "lint": "sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings",
                 "test": "sh .ravdo/presets/rust/rust-tool test",
             },
@@ -40,6 +41,7 @@ class RustGoPresetsTest(InstallTestCase):
             {
                 "setup": "go mod download",
                 "format": "gofmt -w .",
+                "format_check": "sh .ravdo/presets/go/go-tool format-check",
                 "lint": "go vet ./...",
                 "test": "go test ./...",
             },

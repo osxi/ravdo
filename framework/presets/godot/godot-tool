@@ -4,6 +4,7 @@
 #           (warnings only, such as orphan nodes) passes with a note on stderr
 #   lint    gdlint over the project's .gd files (addons/ and .godot/ left out)
 #   format  gdformat over the same files
+#   format-check  gdformat --check over the same files; fails on an unformatted one
 #   setup   download GdUnit4 6.2.3 (MIT license) into addons/gdUnit4; only when you run it, and an
 #           existing addons/gdUnit4 is never overwritten. Needs curl or wget, and tar
 #           Credit it in your project (see Prerequisites)
@@ -138,6 +139,9 @@ lint)
 format)
 	each_gd_file gdformat "$@"
 	;;
+format-check)
+	each_gd_file gdformat --check "$@"
+	;;
 shot)
 	import_project
 	mkdir -p reports/shot
@@ -170,7 +174,7 @@ run)
 	exec "$godot_bin" --path . "$@"
 	;;
 *)
-	echo "usage: godot-tool test|lint|format|setup|doctor|shot|smoke|run [args]" >&2
+	echo "usage: godot-tool test|lint|format|format-check|setup|doctor|shot|smoke|run [args]" >&2
 	exit 2
 	;;
 esac

@@ -16,6 +16,7 @@ gate_wording = "A change to what a command prints cannot be judged from tests al
 [commands]
 setup = "sh .ravdo/presets/python/python-tool setup"
 format = "sh .ravdo/presets/python/python-tool format"
+format_check = "sh .ravdo/presets/python/python-tool format-check"
 lint = "sh .ravdo/presets/python/python-tool lint"
 test = "sh .ravdo/presets/python/python-tool test"
 run = "sh .ravdo/presets/python/python-tool run"

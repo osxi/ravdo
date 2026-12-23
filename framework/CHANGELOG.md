@@ -12,6 +12,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Check: on macOS, and wherever there is no `/proc`, canceling or timing out a check now also kills a
   job's children that started their own session, and `check conformance` now fails a runner that
   leaves a timed-out job's child alive. Both list processes with `ps`. No ravdo.toml key changed.
+- Presets: the `go`, `godot`, `node`, `python` and `rust` presets now set `format_check`, so `check`
+  in a new project stops on unformatted files before `test`; `rails` already does through `lint`.
+  The `python` and `node` helpers leave ravdo's own files out of `ruff format` and of the prettier
+  run without a script, in `format` too. Upgrade adds no key to an existing project (`presets.md`,
+  "Format check"). ravdo.toml key set by presets: `commands.format_check`.
 
 ## 0.3.1
 

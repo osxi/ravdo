@@ -7,6 +7,12 @@
 #   test    the package.json "test" script; else configured vitest or jest
 #   lint    the "lint" script; else configured eslint
 #   format  the "format" script; else configured prettier
+#   format-check  the "format:check" script; else, when the "format" script is just prettier over
+#           "." or there is none and prettier is configured, prettier --check. Another "format"
+#           script is never run (it rewrites files) and not guessed at: a note and exit 0. Checking
+#           for a "format" script installs nothing (npm exec --no); under bun it is skipped too.
+# Prettier run by this wrapper leaves out ravdo's files (.ravdo/, backlog/, docs/records/, the
+# charter, AGENTS.md, CLAUDE.md).
 # Config files and top-level package.json keys (jest, eslintConfig, prettier) configure tools.
 # JSON parsing uses python3, already required by ravdo; scripts take precedence over configs.
 # A tool the project does not configure is skipped with a note on stderr and exit 0.
@@ -17,11 +23,12 @@ set -eu
 
 cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
+no_install="" # set where a missing tool must fail rather than be fetched
 
 case "$cmd" in
-setup | test | lint | format) ;;
+setup | test | lint | format | format-check) ;;
 *)
-	echo "usage: node-tool setup|test|lint|format [args]" >&2
+	echo "usage: node-tool setup|test|lint|format|format-check [args]" >&2
 	exit 2
 	;;
 esac
@@ -87,11 +94,37 @@ script() {
 # Run a tool the project's dependencies provide.
 tool() {
 	case "$pm" in
-	npm) go npm exec -- "$@" ;;
+	npm) go npm exec ${no_install:+--no} -- "$@" ;; # without a TTY npm installs unless told --no
 	pnpm) go pnpm exec "$@" ;;
 	yarn) go yarn "$@" ;;
 	bun) go bun x "$@" ;;
 	esac
+}
+
+has_prettier() {
+	has_file .prettierrc .prettierrc.json .prettierrc.yml .prettierrc.yaml .prettierrc.js .prettierrc.cjs .prettierrc.mjs prettier.config.js prettier.config.mjs prettier.config.cjs || has_package_entry prettier
+}
+
+# A "format" script whose check form is known: prettier over the whole project and nothing else.
+plain_prettier_script() {
+	python3 -c '
+import json
+import sys
+
+with open("package.json") as source:
+    script = json.load(source)["scripts"]["format"]
+plain = ("prettier --write .", "prettier . --write", "prettier -w .")
+sys.exit(script not in plain)
+'
+}
+
+# prettier --write or --check over the project's own files: ravdo's files are not the project's to
+# format, and the board and records tools write theirs their own way.
+prettier_project() {
+	mode="$1"
+	shift
+	tool prettier "$mode" . '!.ravdo/**' '!backlog/**' '!docs/records/**' \
+		'!docs/process/charter.md' '!AGENTS.md' '!CLAUDE.md' "$@"
 }
 
 skip() {
@@ -122,6 +155,25 @@ if [ "$cmd" = setup ]; then
 	esac
 fi
 
+if [ "$cmd" = format-check ]; then
+	if has_script format:check; then
+		script format:check "$@"
+	fi
+	if has_script format; then
+		# Like the script, install nothing. `bun x` would fetch a missing prettier, so bun skips.
+		if [ "$pm" != bun ] && plain_prettier_script; then
+			no_install=1
+			prettier_project --check "$@"
+		fi
+		echo "node-tool: the format script rewrites files; add a format:check script to have check see format. format-check skipped" >&2
+		exit 0
+	fi
+	if has_prettier; then
+		prettier_project --check "$@"
+	fi
+	skip
+fi
+
 if has_script "$cmd"; then
 	script "$cmd" "$@"
 fi
@@ -142,8 +194,8 @@ lint)
 	skip
 	;;
 format)
-	if has_file .prettierrc .prettierrc.json .prettierrc.yml .prettierrc.yaml .prettierrc.js .prettierrc.cjs .prettierrc.mjs prettier.config.js prettier.config.mjs prettier.config.cjs || has_package_entry prettier; then
-		tool prettier --write . "$@"
+	if has_prettier; then
+		prettier_project --write "$@"
 	fi
 	skip
 	;;

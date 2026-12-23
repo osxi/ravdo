@@ -13,6 +13,10 @@ HELPER = support.REPO / "framework" / "presets" / "node" / "node-tool"
 SCRIPTS = json.dumps(
     {"scripts": {"test": "vitest run", "lint": "eslint .", "format": "prettier ."}}
 )
+# ravdo's own and generated files, which prettier must not rewrite (RV-353).
+PRETTIER_PATHS = (
+    ". !.ravdo/** !backlog/** !docs/records/** !docs/process/charter.md !AGENTS.md !CLAUDE.md"
+)
 
 
 class NodePresetTest(InstallTestCase):
@@ -175,7 +179,7 @@ class NodeToolTest(InstallTestCase):
         files = {"package.json": "{}", "jest.config.js": "", "yarn.lock": ""}
         self.assertEqual(self.dry(files, "test"), "yarn jest")
         files = {"package.json": "{}", ".prettierrc": "", "pnpm-lock.yaml": ""}
-        self.assertEqual(self.dry(files, "format"), "pnpm exec prettier --write .")
+        self.assertEqual(self.dry(files, "format"), f"pnpm exec prettier --write {PRETTIER_PATHS}")
 
     def test_unconfigured_tools_are_skipped_with_a_message(self):
         for word in ("test", "lint", "format"):
@@ -187,7 +191,7 @@ class NodeToolTest(InstallTestCase):
     def test_inline_configs_stand_in_for_missing_scripts(self):
         cases = (
             ("eslintConfig", "lint", {}, "npm exec -- eslint ."),
-            ("prettier", "format", {}, "npm exec -- prettier --write ."),
+            ("prettier", "format", {}, f"npm exec -- prettier --write {PRETTIER_PATHS}"),
             ("jest", "test", {"test": "fixture"}, "npm exec -- jest"),
         )
         for key, word, config, expected in cases:

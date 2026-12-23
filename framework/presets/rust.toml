@@ -9,5 +9,6 @@ description = "Rust projects using Cargo, Clippy and rustfmt."
 [commands]
 setup = "sh .ravdo/presets/rust/rust-tool setup"
 format = "cargo fmt --all"
+format_check = "cargo fmt --all --check"
 lint = "sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings"
 test = "sh .ravdo/presets/rust/rust-tool test"

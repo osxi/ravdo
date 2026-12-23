@@ -5,6 +5,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Licensing: new command `ravdo licensing add <file> --license L --source S --author A` computes the
+  file's hash and writes its registry entry and credits line (`licensing.md`).
 - Workers: waves no longer need Herdr. A new bundled launcher, `headless`, runs each worker as a
   background process (`claude -p` or `codex exec`) with the same worktree, permissions and sandbox.
   With `sandbox = "off"` it warns that a Claude worker is not contained and loads the worktree's

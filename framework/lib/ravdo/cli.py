@@ -35,7 +35,9 @@ USAGE = """usage: ravdo <command> [args]
   changelog accept <version> [--file <path>]
                           record a reviewed correction of a released changelog section
                           (writes .ravdo-changelog.json; commit it)
-  setup                   run [commands].setup: install pinned tools and dev requirements
+  licensing add <file> --license L --source S --author A [--update]
+                          register a third-party file with its hash and credit it
+  setup                  run [commands].setup: install pinned tools and dev requirements
   format | lint | test [--full] [--jobs N] | run | shot | smoke   run the [commands] entry
   telemetry harvest|outcome|report|prices|suggest   worker telemetry (see `ravdo telemetry`)
   telemetry share [--yes]   copy this project's records to the user store ([telemetry] share)

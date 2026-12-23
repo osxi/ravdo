@@ -313,3 +313,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0255: RV-354: cancel and timeout kill own-session children on macOS](cir/0255-rv-354-cancel-and-timeout-kill-own-session-children-on-macos.md)
 - [CIR-0256: RV-353: presets set format_check so check stops on unformatted files](cir/0256-rv-353-presets-set-format-check-so-check-stops-on-unformatted-files.md)
 - [CIR-0257: RV-27: the project ravdo came from now runs on ravdo](cir/0257-rv-27-the-project-ravdo-came-from-now-runs-on-ravdo.md)
+- [CIR-0258: RV-83: telemetry report by role and date window, with plan quota](cir/0258-rv-83-telemetry-report-by-role-and-date-window-with-plan-quota.md)

@@ -2,6 +2,8 @@
 # Wrapper behind the Godot preset's commands: sh .ravdo/presets/godot/godot-tool <command> [args]
 #   test    GdUnit4 headless run (GODOT_TEST_DIR, default res://test); GdUnit4's exit 101
 #           (warnings only, such as orphan nodes) passes with a note on stderr
+#           test --shards (first argument): the suite files in RAVDO_JOBS parallel Godot runs
+#           (unset: all CPUs), through shards.py beside this file; needs python3
 #   lint    gdlint over the project's .gd files (addons/ and .godot/ left out)
 #   format  gdformat over the same files
 #   format-check  gdformat --check over the same files; fails on an unformatted one
@@ -117,7 +119,18 @@ import_project() {
 case "$cmd" in
 test)
 	require_gdunit || exit 1
+	sharded=""
+	if [ "${1:-}" = --shards ]; then
+		sharded=1
+		shift
+	fi
 	import_project
+	if [ -n "$sharded" ]; then
+		py="$(command -v python3 || command -v python || true)"
+		[ -z "$py" ] ||
+			exec "$py" "${0%/*}/shards.py" "$godot_bin" "${GODOT_TEST_DIR:-res://test}" "$@"
+		echo "godot-tool: tests not split into shards: python3 not found" >&2
+	fi
 	status=0
 	"$godot_bin" --headless --path . -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
 		--ignoreHeadlessMode -a "${GODOT_TEST_DIR:-res://test}" "$@" || status=$?

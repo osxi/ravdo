@@ -306,3 +306,4 @@ when to write one: `docs/process/records.md`.
 - [CIR-0249: RV-338: check fails fast, shares CPUs and caps the suite time](cir/0249-rv-338-check-fails-fast-shares-cpus-and-caps-the-suite-time.md)
 - [CIR-0250: RV-339: CI for outside contributors: hosted runners, macOS, pinned actions](cir/0250-rv-339-ci-for-outside-contributors-hosted-runners-macos-pinned-actions.md)
 - [CIR-0251: RV-342: release v0.3.0 and the steps before the public flip](cir/0251-rv-342-release-v0-3-0-and-the-steps-before-the-public-flip.md)
+- [CIR-0252: RV-356: doctor reports an npx that does not run](cir/0252-rv-356-doctor-reports-an-npx-that-does-not-run.md)

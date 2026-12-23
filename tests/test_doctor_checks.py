@@ -27,8 +27,9 @@ def installed(toml: str = "", source: str = lock.LOCAL, version: str = "0.1.0") 
     return root
 
 
-def run_doctor(root: Path, tools=None, args=()) -> tuple[int, str]:
-    """Doctor on `root`; `tools` maps a tool name to its path (default: everything is found)."""
+def run_doctor(root: Path, tools=None, args=(), npx_problem=lambda *_: "") -> tuple[int, str]:
+    """Doctor on `root`; `tools` maps a tool name to its path (default: everything is found).
+    The found npx is a fake name, so it is not run unless `npx_problem` is None."""
     cfg = config.load(root)
 
     def which(name, *args, **kwargs):
@@ -39,6 +40,7 @@ def run_doctor(root: Path, tools=None, args=()) -> tuple[int, str]:
         contextlib.redirect_stdout(buf),
         patch.object(doctor.shutil, "which", side_effect=which),
         patch.object(doctor.presets, "names", return_value=["generic"]),
+        patch.object(doctor, "npx_problem", npx_problem or doctor.npx_problem),
     ):
         rc = dispatch.dispatch("doctor", list(args), cfg)
     return rc, buf.getvalue()
@@ -217,6 +219,33 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("info    codex: not found", out)
         self.assertIn("info    herdr: not found", out)
         self.assertIn("info    backlog.md 1.53.0 (pinned; npx fetches it on first use)", out)
+
+
+class NpxProbeTest(unittest.TestCase):
+    """An asdf or mise shim is on PATH even when no Node.js version is set, and then fails."""
+
+    def doctor_with_npx(self, body: str) -> tuple[int, str]:
+        npx = support.mkdtemp(prefix="ravdo-npx-") / "npx"
+        npx.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        npx.chmod(0o755)
+        return run_doctor(installed(), tools={"git": "git", "npx": str(npx)}, npx_problem=None)
+
+    def test_an_npx_that_does_not_run_is_reported_with_its_reason(self):
+        rc, out = self.doctor_with_npx("echo 'No version is set for command npx' >&2\nexit 126\n")
+        self.assertEqual(rc, 0, out)  # like an npx that is not there: only the board CLI needs it
+        self.assertIn("missing npx is on PATH but does not run: No version is set", out)
+        self.assertIn("set a Node.js version", out)
+        self.assertNotIn("ok      npx", out)
+
+    def test_an_npx_that_runs_in_the_project_folder_is_ok(self):
+        rc, out = self.doctor_with_npx("test -f ravdo.toml && echo 10.0.0\n")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("ok      npx (Node.js", out)
+
+    def test_a_missing_npx_stays_optional(self):
+        rc, out = run_doctor(installed(), tools={"git": "git"})
+        self.assertEqual(rc, 0, out)
+        self.assertIn("missing npx (Node.js", out)
 
 
 def tagged_repo(*tags: str) -> str:

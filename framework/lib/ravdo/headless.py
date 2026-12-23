@@ -38,7 +38,7 @@ def identity(pid: int) -> dict:
             return {}
         fields = stat.rpartition(")")[2].split()  # the name before it can hold anything
         state, started = fields[0], f"{boot} {fields[19]}"
-    else:  # macOS: seconds since a fixed date, in one time zone
+    else:  # macOS: the start in whole seconds, in one time zone; no pid returns that soon
         done = subprocess.run(
             ["ps", "-o", "stat=", "-o", "lstart=", "-p", str(pid)],
             env={**os.environ, "LC_ALL": "C", "TZ": "UTC"},

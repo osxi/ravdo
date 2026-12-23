@@ -346,6 +346,8 @@ class StopTest(HeadlessBase):
     def test_a_reused_pid_is_never_signaled(self):
         self.assertEqual(self.launch()[0], 0)
         until(lambda: not headless.alive(self.agent()))
+        if not headless.STAT.exists():
+            time.sleep(1.1)  # macOS tells start times in whole seconds; a pid returns much later
         other = subprocess.Popen(["sleep", "30"], start_new_session=True)
         self.addCleanup(other.wait)
         self.addCleanup(other.kill)

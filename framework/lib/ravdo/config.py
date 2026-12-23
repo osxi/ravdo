@@ -55,7 +55,11 @@ DEFAULTS: dict = {
     "gates": {"debt_label": "review-debt", "threshold": 3},
     "hotspots": {"files": {}},
     "docs_budget": {"entry": 1200, "handoff": 1500, "cir": 1200, "task_description": 1500},
-    "spelling": {"scan_dirs": ["."]},  # git files under these paths; records and backlog are exempt
+    "spelling": {
+        "scan_dirs": ["."],  # git files under these paths; records and backlog are exempt
+        "words": {},  # British word = American word, added to the bundled list (spelling.py)
+        "exclude": [],  # path globs the lint skips
+    },
     "privacy": {"skip_prefixes": [], "allow_emails": []},
     "models": {
         "allowed": ["opus", "sonnet", "haiku"],

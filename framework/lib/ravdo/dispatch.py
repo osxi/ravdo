@@ -109,7 +109,7 @@ BUILTINS: dict[str, Builtin] = {
     "command": Builtin(lambda cfg, rest: command_conformance.main(cfg, rest)),
     "spelling": Builtin(lambda cfg, rest: spelling.main(cfg)),
     "hotspots": Builtin(lambda cfg, rest: hotspots.main(cfg)),
-    "docs-budget": Builtin(lambda cfg, rest: docs_budget.main(cfg)),
+    "docs-budget": Builtin(lambda cfg, rest: docs_budget.main(cfg, rest)),
     "worker": Builtin(lambda cfg, rest: worker.main(cfg, rest)),
     "test": Builtin(cmd_test),
     **{name: passthrough(name) for name in ("setup", "format", "lint", "run", "shot", "smoke")},

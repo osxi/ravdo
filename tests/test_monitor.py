@@ -155,6 +155,16 @@ else:
         self.assertEqual([r for r in results if not r[1]], [])
         self.assertGreaterEqual(len(results), 12)
 
+    def test_the_headless_monitor_passes_the_shared_suite(self):
+        from ravdo import monitor_conformance
+
+        results = monitor_conformance.run("headless")
+        self.assertEqual([r for r in results if not r[1]], [])
+        skipped = [name for name, _, told in results if told.startswith("skipped")]
+        self.assertEqual(
+            skipped, ["blocked once per stretch", "idle and done share idle accounting"]
+        )
+
     @support.slow
     def test_monitors_pass_shared_status_and_event_suite(self):
         from ravdo import monitor_conformance

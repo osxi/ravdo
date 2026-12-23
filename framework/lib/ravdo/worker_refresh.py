@@ -18,8 +18,8 @@ BUSY = ("working", "blocked")
 
 
 def agent_status(cfg: config.Config, name: str, wt: Path) -> str:
-    result = monitor.resolve(cfg).call("status", payload={"worker": name, "worktree": str(wt)})
-    return result["status"]
+    req = {"worker": name, "worktree": str(wt)}
+    return monitor.resolve(cfg, wt).call("status", payload=req)["status"]
 
 
 def dirt(wt: Path) -> list[str]:

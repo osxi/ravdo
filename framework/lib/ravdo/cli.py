@@ -42,6 +42,8 @@ USAGE = """usage: ravdo <command> [args]
   telemetry conformance [name|path]   run the telemetry store conformance suite
   worker launch|resume|watch|finish|close|commit|refresh|conformance   watch, integrate,
                           close out, commit, rebase an idle worker's branch
+  worker read <ID>        show what a worker is doing, from its pane or its log
+  worker send <ID> "<message>"   give a worker a correction in the same session
   worker approve <agent> [--once|--always|--deny]   answer or escalate a worker approval prompt
   release plan|publish|conformance   plan a release / submit a human-authorized plan / test adapter
   preset conformance [name|path]   run the preset suite (default: the preset init used)
@@ -49,7 +51,9 @@ USAGE = """usage: ravdo <command> [args]
   worker notifier conformance [name|path]  run the worker notifier conformance suite
   scan                    privacy scan
   spelling | hotspots     US wording lint or configured file line budgets
-  docs-budget             agent-facing document word budgets
+  docs-budget [--baseline]
+                          agent-facing document word budgets; --baseline accepts existing
+                          over-budget CIRs and tasks (writes .ravdo-docs-budget.json; commit it)
   version
   <name> [args]           a plugin: ravdo-<name> in .ravdo-plugins/, .ravdo/plugins/ or PATH
                           ([commands.override] replaces any command; see docs/process/plugins.md)

@@ -112,8 +112,9 @@ class LauncherConformanceTest(unittest.TestCase):
             adapter.locate(name_cfg, "launcher", "herdr")[1],
             plugins.BUNDLED / "ravdo-launcher-herdr",
         )
+        bundled = bundled_herdr_without_settle(self)
         for spec in (
-            bundled_herdr_without_settle(self),
+            bundled,
             str(fixtures / "ravdo-launcher-git"),
             str(fixtures / "ravdo-launcher-tmux"),
         ):
@@ -121,6 +122,38 @@ class LauncherConformanceTest(unittest.TestCase):
                 results = launcher_conformance.run(spec)
                 self.assertEqual([r for r in results if not r[1]], [])
                 self.assertGreaterEqual(len(results), 11)
+                skipped = {n.split()[0] for n, _, told in results if told.startswith("skipped")}
+                verbs = {"read", "answer", "send", "stop", "resume"}
+                self.assertEqual(skipped, {bundled: set()}.get(spec, verbs))
+
+    @support.slow
+    def test_the_headless_launcher_passes_the_same_suite(self):
+        from ravdo import launcher_conformance
+
+        results = launcher_conformance.run("headless")
+        self.assertEqual([r for r in results if not r[1]], [])
+        skipped = [n for n, _, told in results if told.startswith("skipped")]
+        self.assertEqual(skipped, ["answer presses the key"])  # it never waits for an answer
+
+    @support.slow
+    def test_suite_catches_optional_verbs_that_do_nothing(self):
+        from ravdo import launcher_conformance
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "broken"
+            path.write_text(f"""#!/usr/bin/env python3
+import sys
+sys.path.insert(0, {str(support.REPO / "framework/lib")!r})
+from ravdo import launcher, launcher_herdr as herdr
+herdr.SETTLE_SECONDS = 0
+nothing = {{"read": {{"text": ""}}, "resume": {{"resumed": True}}}}
+for verb, out in {{**nothing, "answer": {{"sent": True}}, "send": {{"sent": True}}}}.items():
+    herdr.HANDLERS[verb] = lambda cfg, req, out=out: out
+launcher.serve(herdr.handle)
+""")
+            path.chmod(0o755)
+            failed = {n.split()[0] for n, ok, _ in launcher_conformance.run(str(path)) if not ok}
+        self.assertEqual(failed, {"read", "answer", "send", "resume"})
 
     def test_suite_catches_a_launcher_that_ignores_prepare(self):
         from ravdo import launcher_conformance
@@ -191,7 +224,8 @@ class LauncherValidationTest(unittest.TestCase):
 
     def test_named_herdr_override_uses_the_executable(self):
         with tempfile.TemporaryDirectory() as tmp:
-            cfg = config.Config(Path(tmp), config.DEFAULTS)
+            data = config.merge(config.DEFAULTS, {"worker": {"launcher": "herdr"}})
+            cfg = config.Config(Path(tmp), data)
             plugin = Path(tmp) / ".ravdo-plugins/ravdo-launcher-herdr"
             plugin.parent.mkdir()
             plugin.write_text("#!/bin/sh\nexit 1\n")

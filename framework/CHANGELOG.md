@@ -5,6 +5,23 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: waves no longer need Herdr. A new bundled launcher, `headless`, runs each worker as a
+  background process (`claude -p` or `codex exec`) with the same worktree, permissions and sandbox.
+  With `sandbox = "off"` it warns that a Claude worker is not contained and loads the worktree's
+  settings and hooks without a folder-trust question.
+  New commands `worker read <ID>` and `worker send <ID> "<message>"` show a worker's progress and
+  give it a correction, with either launcher. `worker resume`, `finish` and `close` now work through
+  launcher verbs, so a custom launcher can list `resume`, `send`, `stop` and `close`
+  (`worker-launchers.md`). `worker conformance` exercises each optional verb a launcher lists and
+  says which it skipped. **Changed defaults:** without `worker.launcher`, ravdo uses Herdr when it
+  is installed and `headless` otherwise; without `worker.monitor`, the monitor follows the launcher.
+  A project that names either keeps it. **A custom launcher without `stop`:** `worker finish` and
+  `close` now refuse at once when `worker.monitor` is not set, and otherwise remove the worktree
+  only when that monitor says the worker is gone.
+- Presets: in a `node` project whose `format` or `format:check` script is just prettier over `.`
+  (such as `prettier --write .`), `.ravdo/ravdo format` and `format_check` now leave out ravdo's
+  files by appending patterns to the script; your `.prettierignore` is not touched. Running the
+  script directly still reads them. No ravdo.toml key changed.
 - Board: the default Backlog.md version is now 2.0.5 (was 1.53.0). **Its first board command upgrades
   your board's files**, even `backlog task list`: commit your work, run
   `.ravdo/ravdo backlog task list`, review the diff and commit it. Finished tasks in
@@ -13,6 +30,14 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   longer clears a list (use `--clear-assignees` and the like), and replacing another assignee needs
   the `--take-over` value it prints. Backlog.md no longer has an MCP server. To stay on the old
   version, set `backlog_version = "1.53.0"` under `[board]`. Changed default: `board.backlog_version`.
+- Spelling: two optional ravdo.toml keys, `spelling.words` (British word = American word, added
+  to the bundled list) and `spelling.exclude` (path globs the lint skips). The bundled list now
+  includes grey and artefact with their common forms, so **an existing `en-US` project may see new  <!-- spelling-ok -->
+  findings**; mark a proper name `spelling-ok` or exclude the file (`checks.md`).
+- Docs budgets: `docs-budget --baseline` records the CIRs and task descriptions that are already
+  over budget in `.ravdo-docs-budget.json`, which the project commits; each passes until it grows,
+  and new ones still have to fit. `docs-budget` now exits 2 on an unknown argument instead of
+  ignoring it (`checks.md`). No ravdo.toml key changed.
 - Records: a CIR is now written only when the work departed from its task or a decision, taught
   something surprising, accepted a risk or unverified result, or was a migration, release or
   incident (`records.md`); otherwise the task's Final Summary holds it. A handoff's `## CIR draft`

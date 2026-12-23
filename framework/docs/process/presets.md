@@ -100,7 +100,9 @@ same note.
 
 `.ravdo/` is left out by `ruff format` in the `python` helper. Prettier run by the `node` helper
 leaves out `.ravdo/`, `backlog/`, `docs/records/`, `docs/process/charter.md`, `AGENTS.md` and
-`CLAUDE.md`, in `format` and `format-check`.
+`CLAUDE.md`, in `format` and `format-check`. That includes a `format` or `format:check` script that is
+just prettier over `.` (`prettier --write .`, `prettier . --write`, `prettier -w .`; to check,
+`--check` or `-c`): the helper appends the same patterns to it. Any other script runs as written.
 
 Upgrade does not add the key. An existing project adds its preset's line from the table under
 `[commands]` in `ravdo.toml`, then runs `.ravdo/ravdo format` once.
@@ -229,8 +231,9 @@ proves the suite catches broken presets.
   in a member from a fresh install.
 - Node `test`, `lint`, `format` and `format_check` pick the package manager from the lockfile
   only: without one they use npm, whatever `packageManager` says, until setup's install writes one.
-- A Node `format` or `format:check` script runs as written: one over `.` also reads ravdo's files,
-  which `.prettierignore` can leave out.
+- A Node `format` or `format:check` script that is more than plain prettier over `.`, or any script
+  run directly (`npm run format`, an editor), also reads ravdo's files; `.prettierignore` can leave
+  them out.
 - Go `format` and `format_check` also read `vendor/`.
 - Python `format` and `format_check` pass inline TOML to `ruff --config`, which old ruff releases
   refuse.

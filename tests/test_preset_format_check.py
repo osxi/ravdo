@@ -163,6 +163,56 @@ class NodeFormatCheckTest(Project):
         self.assertIn("format:check", done.stderr)
 
 
+class NodePlainScriptTest(Project):
+    """RV-357: a script that is just prettier over "." gets the helper's exclusions appended."""
+
+    excluded = PRETTIER_PATHS.removeprefix(". ")
+
+    def dry(self, scripts: dict, command: str) -> str:
+        self.write("package.json", json.dumps({"scripts": scripts}))
+        done = self.sh(f"sh .ravdo/presets/node/node-tool {command}", NODE_TOOL_DRY="1")
+        return done.stdout.strip()
+
+    def test_a_plain_format_script_leaves_ravdo_out(self):
+        for script in ("prettier --write .", "prettier . --write", "prettier -w ."):
+            with self.subTest(script):
+                self.assertEqual(
+                    self.dry({"format": script}, "format"), f"npm run format -- {self.excluded}"
+                )
+
+    def test_a_plain_format_check_script_reads_the_same_files(self):
+        for script in ("prettier --check .", "prettier . --check", "prettier -c ."):
+            with self.subTest(script):
+                self.assertEqual(
+                    self.dry({"format:check": script}, "format-check"),
+                    f"npm run format:check -- {self.excluded}",
+                )
+
+    def test_the_callers_arguments_follow_the_exclusions(self):
+        self.assertEqual(
+            self.dry({"format": "prettier --write ."}, "format extra.js"),
+            f"npm run format -- {self.excluded} extra.js",
+        )
+
+    def test_the_other_package_managers_take_the_exclusions_without_a_separator(self):
+        for lock, pm in (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun")):
+            with self.subTest(pm):
+                self.write(lock)
+                self.assertEqual(
+                    self.dry({"format": "prettier --write ."}, "format"),
+                    f"{pm} run format {self.excluded}",
+                )
+            (self.root / lock).unlink()
+
+    def test_other_scripts_run_as_written(self):
+        for script in ("prettier --write src", "prettier --write . && eslint --fix ."):
+            with self.subTest(script):
+                self.assertEqual(self.dry({"format": script}, "format"), "npm run format")
+                self.assertEqual(
+                    self.dry({"format:check": script}, "format-check"), "npm run format:check"
+                )
+
+
 class PythonFormatCheckTest(Project):
     def test_ruff_leaves_ravdo_out_of_format_and_format_check(self):
         self.write("ruff.toml")
@@ -298,6 +348,43 @@ class FreshProjectTest(InstallTestCase):
 
     def test_rust(self):
         self.assert_check_stops_on_an_unformatted_file("rust", "format_check")
+
+
+@support.slow
+class NodeFormatLeavesRavdoTest(InstallTestCase):
+    """RV-357 AC 1: `ravdo format` in a new node project with a plain prettier script."""
+
+    def test_format_changes_no_file_under_ravdo(self):
+        target = self.box.base / "node"
+        target.mkdir()
+        scripts = {"format": "prettier --write ."}
+        (target / "package.json").write_text(json.dumps({"scripts": scripts}), encoding="utf-8")
+        (target / "app.js").write_text("ugly\n", encoding="utf-8")
+        self.install_ok(target, "--yes", "--allow-dirty", "--preset", "node")
+        bindir = self.box.base / "bin"
+        bindir.mkdir()
+        # Stands for `prettier --write .`: rewrites .ravdo/ too unless a pattern leaves it out.
+        fake(
+            bindir,
+            "npm",
+            '[ "$1 $2" = "run format" ] || exit 9\n'
+            "echo formatted >app.js\n"
+            'case " $* " in\n'
+            "*' !.ravdo/** '*) ;;\n"
+            "*) find .ravdo -name '*.md' | while read -r f; do echo formatted >>\"$f\"; done ;;\n"
+            "esac",
+        )
+        self.box.env["PATH"] = f"{bindir}{os.pathsep}{self.box.env['PATH']}"
+
+        def contents() -> dict:
+            return {path: path.read_bytes() for path in (target / ".ravdo").rglob("*.md")}
+
+        before = contents()
+        self.assertTrue(before)
+        done = self.box.ravdo(target, "format")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual((target / "app.js").read_text(encoding="utf-8"), "formatted\n")
+        self.assertEqual(contents(), before)
 
 
 if __name__ == "__main__":

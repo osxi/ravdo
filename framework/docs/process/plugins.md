@@ -212,6 +212,7 @@ effective runner and checks the file, without calling it.
 
 ## Worker launchers
 
-`[worker] launcher` selects `ravdo-launcher-<name>` or an executable path; Herdr is bundled.
+`[worker] launcher` selects `ravdo-launcher-<name>` or an executable path; `herdr` and `headless` are
+bundled, and without the key ravdo uses Herdr when it is installed.
 `ravdo worker conformance [name|path]` checks the same launch-result and failure profile against
 Herdr and BYO launchers. See the [profile, conformance fixtures and Git/tmux guide](worker-launchers.md).

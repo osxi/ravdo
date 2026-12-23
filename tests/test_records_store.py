@@ -172,6 +172,10 @@ class RecordsStoreTest(unittest.TestCase):
             self.assertEqual(docs_budget.main(cfg), 1)
         self.assertIn("CIR-0002", out.getvalue())
         self.assertNotIn("CIR-0001", out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):  # a baseline keys such records by label
+            self.assertEqual(docs_budget.main(cfg, ["--baseline"]), 0)
+            self.assertEqual(docs_budget.main(cfg), 0)
+        self.assertIn("CIR-0002", (self.root / ".ravdo-docs-budget.json").read_text())
         (self.root / "ravdo.toml").write_text('[records]\nstore = "missing-synthetic"\n')
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

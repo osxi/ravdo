@@ -36,6 +36,8 @@ LAUNCH_USAGE = (
     "  N      task number (<prefix>-N)      slug   branch suffix: feat/<prefix>-N-<slug>\n"
     '  refs   records to read, e.g. "ADR-0012, CIR-0073"\n'
     "  notes  one or two lines of slice notes not in the task (may be empty)\n"
+    "  runs in Herdr when it is installed, else as a background process; [worker] launcher in\n"
+    "  ravdo.toml chooses (herdr, headless or your own)\n"
     "  env    HERDR_WS: workspace to open from (default: the focused one)\n"
     "         AGENT_NAME: agent name (default <prefix>N; "
     "set it when two parts of one task run at once)\n"
@@ -44,8 +46,9 @@ LAUNCH_USAGE = (
 )
 RESUME_USAGE = (
     'usage: ravdo worker resume <N> <claude|codex> <model> <effort> "<refs>" "<notes>"\n'
-    "  sends the contract to the agent already running in the retained worktree and claims the\n"
-    "  task, after a launch that did not start; same arguments as that launch, without the slug"
+    "  sends the contract to the agent in the retained worktree (Herdr: the one you started\n"
+    "  there; headless: a new process) and claims the task, after a launch that did not start;\n"
+    "  same arguments as that launch, without the slug"
 )
 WATCH_USAGE = (
     "usage: ravdo worker watch <agent> <worktree> <handoff-file> [min-commits] [must-contain]\n"
@@ -54,7 +57,10 @@ WATCH_USAGE = (
     "  A Codex worker's finished handoff over uncommitted changes is DONE, awaiting your commit."
 )
 USAGE = (
-    f"{LAUNCH_USAGE}\n{RESUME_USAGE}\n{WATCH_USAGE}\n{approvals.USAGE}\n"
+    f"{LAUNCH_USAGE}\n{RESUME_USAGE}\n{WATCH_USAGE}\n"
+    "usage: ravdo worker read <ID>\n"
+    'usage: ravdo worker send <ID> "<message>"\n'
+    f"{approvals.USAGE}\n"
     "usage: ravdo worker finish <ID> [--delete-branch] [--changelog-reviewed]\n"
     "usage: ravdo worker close <ID> [--delete-branch]\n"
     "usage: ravdo worker commit <ID>\n"
@@ -75,6 +81,12 @@ CODEX_EXTRAS = (
 CODEX_GIT = (
     " The git directory is read-only in your sandbox: never rebase, merge or amend. "
     "The coordinator rebases, merges and amends your branch; if it is stale, say so in the handoff."
+)
+# For a launcher whose capabilities say `one_turn`: the agent's process ends with its turn.
+ONE_TURN = (
+    " You run in the background without a terminal: nobody can answer a question, and your process "
+    "ends with your turn. Run commands in the foreground, with a timeout long enough for the full "
+    "check, and do not end your turn before the handoff's last line is HANDOFF COMPLETE."
 )
 # Launch writes one of these into the worktree; the Codex one also marks a Codex worker.
 CLAUDE_PERMISSIONS = ".claude/settings.local.json"
@@ -129,6 +141,7 @@ def render_contract(
     notes: str,
     kind: str,
     sandboxed: bool = False,
+    alone: bool = False,
 ) -> str:
     prefix = cfg.prefix
     text = contract_template()
@@ -147,9 +160,14 @@ def render_contract(
     )
     if notes:
         extra += f"\n{notes}"
+    last = ONE_TURN if alone else ""
     if sandboxed:
-        return text + extra + "\n" + worker_sandbox.CONTRACT.strip()
-    return text + extra + (CODEX_EXTRAS + CODEX_GIT if kind == "codex" else "")
+        return text + extra + "\n" + worker_sandbox.CONTRACT.strip() + last
+    return text + extra + (CODEX_EXTRAS + CODEX_GIT if kind == "codex" else "") + last
+
+
+def one_turn(selected: launcher.Launcher) -> bool:
+    return selected.capabilities().get("one_turn") is True
 
 
 def task_file(task_id: str) -> str:
@@ -308,8 +326,7 @@ def launched(
     branch, wt, handoff, base = where
     if kind == "codex":
         record_codex_start(cfg)
-    label = f"{cfg.prefix.lower()}-{task_id.rsplit('-', 1)[1]}"
-    print(f"{verb} {name} ({kind} {model} {effort}) on {branch}, workspace {label}")
+    print(f"{verb} {name} ({kind} {model} {effort}) on {branch} in {wt}")
     record = f"Launched {name}: provider {kind}, model {model}, effort {effort}."
     problem = claim(cfg, task_id, name, base, record)
     if problem is None:
@@ -351,6 +368,18 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         return fail(str(err), 1)
     settings = worker_state.folder(cfg.root, branch) / worker_state.SETTINGS
     try:
+        value, why = launcher.choice(cfg)
+        selected = launcher.resolve(cfg)
+        if why:
+            chooses = "[worker] launcher in ravdo.toml chooses"
+            print(f"launcher: {value} ({why}; {chooses})", flush=True)
+        # The headless launcher warns by itself, at every turn, and has more to say.
+        if kind == "claude" and not sandboxed and selected.name != launcher.HEADLESS:
+            print(
+                'ravdo: worker: launching without the OS sandbox ([worker] sandbox = "off"): '
+                "this worker runs with your permissions",
+                file=sys.stderr,
+            )
         handoff_path = f"reports/{label}-handoff.md"
         req = {
             "name": name,
@@ -375,11 +404,11 @@ def launch(cfg: config.Config, args: list[str]) -> int:
                 notes,
                 kind,
                 sandboxed,
+                one_turn(selected),
             ),
         }
         if sandboxed:
             req["prepare"] = worker_sandbox.prepare_command(task_id, branch)
-        selected = launcher.resolve(cfg)
         result = selected.call("launch", payload=req)
         if sandboxed and not settings.is_file():
             raise RuntimeError(
@@ -404,11 +433,6 @@ def sandbox_preflight(cfg: config.Config, kind: str, branch: str) -> bool:
     if kind != "claude":
         return False
     if not worker_sandbox.enabled(cfg, kind):
-        print(
-            'ravdo: worker: launching without the OS sandbox ([worker] sandbox = "off"): this '
-            "worker runs with your permissions",
-            file=sys.stderr,
-        )
         return False
     reason = worker_sandbox.unavailable()
     if reason:
@@ -488,7 +512,7 @@ def watch(
     A Codex worker cannot commit: with the same finished handoff and a dirty worktree it is done,
     awaiting the coordinator's commit, whatever the commit count.
     """
-    selected, sink = monitor.resolve(cfg), notifier.resolve(cfg)
+    selected, sink = monitor.resolve(cfg, wt), notifier.resolve(cfg)
     base = base or config.worker_base(cfg, wt)
     min_commits = int(min_commits)
     idle = 0
@@ -529,7 +553,8 @@ def watch(
         if idle == idle_polls:
             emit(sink, "idle", agent, f"IDLE ~10 min without handoff (commits={commits})")
         if status == "gone":
-            emit(sink, "gone", agent, "agent gone")
+            hint = f" ({result['hint']})" if result.get("hint") else ""
+            emit(sink, "gone", agent, f"agent gone{hint}")
             return 1
         time.sleep(interval)
 
@@ -571,16 +596,16 @@ def main(cfg: config.Config, args: list[str]) -> int:
         return worker_sandbox.main(cfg, args[1:])
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
-    if args[:1] == ["resume"]:
+    if args[:1] and args[0] in ("resume", "read", "send"):
         from . import worker_resume
 
-        return worker_resume.main(cfg, args[1:])
+        return worker_resume.main(cfg, args[0], args[1:])
     if args[:1] == ["approve"]:
         return approvals.main(cfg, args[1:])
     if args[:1] == ["watch"] and 4 <= len(args) <= 6:
         try:
-            monitor.resolve(cfg)  # Fail a missing selection before probing Git or waiting.
-            notifier.resolve(cfg)
+            notifier.resolve(cfg)  # Fail a missing selection before probing Git or waiting.
+            monitor.resolve(cfg, Path(args[2]))
             base = config.worker_base(cfg, Path(args[2]))
             return watch(
                 cfg,

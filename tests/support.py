@@ -79,13 +79,14 @@ def fake_herdr(case: unittest.TestCase, source: str) -> None:
     """
     from unittest import mock
 
-    from ravdo import launcher_herdr, monitor_herdr, worker_finish
+    from ravdo import launcher_herdr, monitor_herdr
 
     real, code = launcher_herdr.herdr, compile(source, "fake-herdr", "exec")
 
     def herdr(*args: str) -> subprocess.CompletedProcess:
         found = shutil.which("herdr")
-        if not found or Path(found).read_text() != source:
+        # Bytes: the other `herdr` may be the installed binary, which is not text.
+        if not found or Path(found).read_bytes() != source.encode():
             return real(*args)
         out, err, rc = io.StringIO(), io.StringIO(), 0
         with (
@@ -104,7 +105,7 @@ def fake_herdr(case: unittest.TestCase, source: str) -> None:
                 rc = 1
         return subprocess.CompletedProcess(["herdr", *args], rc, out.getvalue(), err.getvalue())
 
-    for module in (launcher_herdr, monitor_herdr, worker_finish):
+    for module in (launcher_herdr, monitor_herdr):  # monitor_herdr imports the name
         patcher = mock.patch.object(module, "herdr", herdr)
         patcher.start()
         case.addCleanup(patcher.stop)

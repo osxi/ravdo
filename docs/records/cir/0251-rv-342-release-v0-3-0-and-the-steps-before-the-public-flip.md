@@ -22,7 +22,7 @@ Status: released 2026-12-23, the flip is open · Tasks: RV-342 (RV-229 folded in
 - No secrets, artifacts or caches in Actions. Three open pull requests, all from Dependabot, are not in the history scan.
 
 **Human steps, in this order.**
-1. Unregister both self-hosted runners, `4u-runner-01` and `4u-runner-02`. This must come first: on a public repository a fork's pull request could target them.
+1. Unregister both self-hosted runners. This must come first: on a public repository a fork's pull request could target them.
 2. Delete the `CI_RUNNER` variable; nothing reads it now.
 3. Make the repository public.
 4. Right after, because GitHub does not offer these on this private repository: protect `main` and require the check named `check`, with administrator bypass left on (the coordinator pushes to `main` directly, and a push that changes only `backlog/` or `docs/` never gets a check); turn on private vulnerability reporting, which `SECURITY.md` promises; require approval before workflows run for outside contributors.

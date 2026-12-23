@@ -5,6 +5,8 @@ Reading tier: worker reference (on demand).
 `ravdo worker launch` runs a Claude worker's shell commands in Claude Code's OS sandbox
 (bubblewrap, Linux). The operating system then limits what the worker writes, reads and reaches,
 whatever a command's text says. Codex workers use Codex's own sandbox and are not changed by this.
+It is the same in a Herdr pane and with the [headless
+launcher](worker-launchers.md#the-headless-launcher), also when a correction continues the session.
 
 ## Requirements and opting out
 

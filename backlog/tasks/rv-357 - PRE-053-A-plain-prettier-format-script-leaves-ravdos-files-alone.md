@@ -1,9 +1,15 @@
 ---
 id: RV-357
 title: '[PRE-053] A plain prettier format script leaves ravdo''s files alone'
-status: To Do
-assignee: []
-created_date: '2026-12-23 17:09'
+status: In Progress
+assignee:
+  - '@rv357'
+created_date: '2026-12-23T17:09:00Z'
+updated_date: '2026-12-23T19:58:24Z'
+field_updated_at:
+  status: '2026-12-23T19:58:24.354Z'
+  assignee: '2026-12-23T19:58:24.354Z'
+  content: '2026-12-23T19:58:24.354Z'
 labels:
   - P3
 milestone: m-11
@@ -11,6 +17,10 @@ dependencies: []
 priority: low
 type: feature
 ordinal: 354000
+workflow_history:
+  - at: '2026-12-23T19:58:24Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -32,3 +42,9 @@ Follow-up from RV-353.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv357: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

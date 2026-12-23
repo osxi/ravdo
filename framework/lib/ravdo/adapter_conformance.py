@@ -96,6 +96,13 @@ def last(s: Suite) -> None:
     s.check("unknown verb", unknown_verb)
 
 
+def show(results) -> None:
+    """One line per check; the detail of a failure, and why an optional part was skipped."""
+    for name, ok, detail in results:
+        told = f": {detail}" if not ok or detail.startswith("skipped") else ""
+        print(f"{'ok      ' if ok else 'FAILED  '}{name}{told}")
+
+
 def run(
     seam: str, spec: str, cfg: config.Config | None = None, required: tuple[str, ...] = ()
 ) -> list[tuple[str, bool, str]]:

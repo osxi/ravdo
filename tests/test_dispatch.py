@@ -364,9 +364,10 @@ class DoctorPluginLineTest(unittest.TestCase):
         # Doctor only inspects selected executables; it must not invoke them.
         write_exe(bundled / "ravdo-records-markdown-files", "#!/bin/sh\nexit 1\n")
         write_exe(bundled / "ravdo-telemetry-jsonl", "#!/bin/sh\nexit 1\n")
-        write_exe(bundled / "ravdo-launcher-herdr", "#!/bin/sh\nexit 1\n")
         write_exe(bundled / "ravdo-release-local", "#!/bin/sh\nexit 1\n")
-        write_exe(bundled / "ravdo-monitor-herdr", "#!/bin/sh\nexit 1\n")
+        for name in ("herdr", "headless"):  # which one is picked depends on this machine
+            write_exe(bundled / f"ravdo-launcher-{name}", "#!/bin/sh\nexit 1\n")
+            write_exe(bundled / f"ravdo-monitor-{name}", "#!/bin/sh\nexit 1\n")
         write_exe(bundled / "ravdo-notifier-stdout", "#!/bin/sh\nexit 1\n")
         with (
             contextlib.redirect_stdout(buf),

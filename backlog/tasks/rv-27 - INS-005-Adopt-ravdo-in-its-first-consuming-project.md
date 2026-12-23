@@ -1,17 +1,16 @@
 ---
 id: RV-27
 title: '[INS-005] Adopt ravdo in its first consuming project'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-30 03:22'
-updated_date: '2026-12-21 19:23'
+updated_date: '2026-12-23 17:40'
 labels:
   - P1
   - size-L
   - lane-install
 milestone: m-1
-dependencies:
-  - RV-342
+dependencies: []
 priority: high
 type: chore
 ordinal: 27000
@@ -38,19 +37,19 @@ The project's full check gives the same result before and after; ready/records/b
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The consuming project's full check passes before and after adoption with the same set of checks
-- [ ] #2 Existing records, tasks and task ids are unchanged and its generic rules come from the managed blocks
-- [ ] #3 Stack-specific tools stay in the project and run as check jobs
-- [ ] #4 No project-specific content is added to the ravdo repo
+- [x] #1 The consuming project's full check passes before and after adoption with the same set of checks
+- [x] #2 Existing records, tasks and task ids are unchanged and its generic rules come from the managed blocks
+- [x] #3 Stack-specific tools stay in the project and run as check jobs
+- [x] #4 No project-specific content is added to the ravdo repo
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -62,3 +61,9 @@ Approved 2026-11-12: claude opus high (ask-first opus-high-on-size-L). Consuming
 
 2026-11-25: left out of the batch of 12 again; the human drives it in the consuming project.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CIR-0257. The human did this in the consuming project; the evidence is its report. No worker or handoff here.
+<!-- SECTION:FINAL_SUMMARY:END -->

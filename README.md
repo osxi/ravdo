@@ -7,8 +7,8 @@
 **Run several coding agents at once, and still know what they did.**
 
 ravdo runs Claude Code or Codex the way you would run a small engineering team. Work is written down
-as tasks. Each worker takes one task in its own git worktree, and its branch merges only after a review and a
-passing check. You approve every round before it starts.
+as tasks. Each worker takes one task in its own git worktree, and its branch merges only after a
+review and a passing check. You approve every round before it starts.
 
 ravdo is built this way itself. Its board of more than 300 tasks, its
 [decisions](docs/records/README.md) and a record of what each change did are all in this repo.

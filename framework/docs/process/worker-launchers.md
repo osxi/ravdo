@@ -87,8 +87,8 @@ absolute `worktree`.
 - `stop` ends the agent and succeeds when it has already ended. `resource` is any text that names
   what is left to close, such as a window; ravdo passes it to `close` unchanged. Neither removes the
   worktree.
-- Without `stop`, `worker finish` and `close` go on only when a configured monitor says the worker
-  is gone, because they remove its worktree.
+- Without `stop`, `worker finish` and `close` refuse at once when `[worker] monitor` is not set.
+  Otherwise they remove the worktree only when that monitor says the worker is gone.
 
 A launcher whose agent process ends with its turn adds `one_turn: true` to `capabilities`. The
 contract then tells the worker to finish everything, handoff included, before it stops.

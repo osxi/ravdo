@@ -137,11 +137,20 @@ def keep_handoff(cfg: config.Config, task: str, wt: Path) -> None:
 
 
 def worker_launcher(cfg: config.Config, wt: Path) -> launcher.Launcher:
-    """The launcher that holds this worker, found before anything changes."""
+    """The launcher that holds this worker, found before anything changes, and refused when neither
+    it nor a monitor the project chose could tell that the agent has ended."""
     try:
-        return launcher.resolve(cfg, wt)
+        selected = launcher.resolve(cfg, wt)
+        known = selected.has("stop") or cfg.get("worker", "monitor") is not None
     except adapter.AdapterError as err:
         raise Stop(str(err)) from None
+    if not known:
+        raise Stop(
+            f"launcher {selected.name} does not list `stop` and no [worker] monitor is set, so "
+            "nothing can tell that the agent has ended. Add one of them "
+            "(.ravdo/docs/process/worker-launchers.md); nothing was changed"
+        )
+    return selected
 
 
 def exit_agent(cfg: config.Config, selected, task: str, name: str, wt: Path) -> str:
@@ -157,15 +166,13 @@ def exit_agent(cfg: config.Config, selected, task: str, name: str, wt: Path) -> 
             resource = selected.call("stop", payload=req).get("resource", "")
             step(label, 0)
             return resource
-        chosen = cfg.get("worker", "monitor") is not None
-        status = monitor.resolve(cfg, wt).call("status", payload=req)["status"] if chosen else ""
+        status = monitor.resolve(cfg, wt).call("status", payload=req)["status"]
     except adapter.AdapterError as err:
         raise Stop(f"{label} failed: {err}") from None
     if status != "gone":
-        seen = f"[worker] monitor says {name} is {status}" if chosen else "no [worker] monitor"
         raise Stop(
-            f"{label} failed: launcher {selected.name} does not list `stop` and {seen}. End the "
-            f"agent yourself, have a monitor report it gone, then run `worker close {task}`"
+            f"{label} failed: launcher {selected.name} does not list `stop` and the monitor says "
+            f"{name} is {status}. End the agent yourself, then run `worker close {task}`"
         )
     step(f"{label} (already gone)", 0)
     return ""

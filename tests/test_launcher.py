@@ -99,6 +99,7 @@ class LauncherConformanceTest(unittest.TestCase):
                 verbs = {"read", "answer", "send", "stop", "resume"}
                 self.assertEqual(skipped, {"herdr": set()}.get(spec, verbs))
 
+    @support.slow
     def test_the_headless_launcher_passes_the_same_suite(self):
         from ravdo import launcher_conformance
 
@@ -107,6 +108,7 @@ class LauncherConformanceTest(unittest.TestCase):
         skipped = [n for n, _, told in results if told.startswith("skipped")]
         self.assertEqual(skipped, ["answer presses the key"])  # it never waits for an answer
 
+    @support.slow
     def test_suite_catches_optional_verbs_that_do_nothing(self):
         from ravdo import launcher_conformance
 

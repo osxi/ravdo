@@ -1,20 +1,20 @@
 # Vision
 
-> Status: **provisional**. This is the design intent; the authoritative plan is the board
-> (`.ravdo/ravdo backlog board`).
+This is the design intent. The current plan is on the board (`.ravdo/ravdo backlog board`).
 
 ## Purpose
-ravdo (Reusable Agent Verification & Development Orchestration) is a boilerplate for building
-software with AI coding agents the way a small engineering team would: a backlog where each task is
-the contract, decision and implementation records, one `check` gate, a coordinator who delegates
-slices to workers, human gates where only a person can judge, and lessons written down as they
+ravdo (Reusable Agent Verification & Development Orchestration) is for building software with AI
+coding agents the way a small engineering team would. Each task on the backlog is a contract, and one
+`check` command decides whether work is sound. A coordinator hands slices to workers, and a person
+makes the calls only a person can make. Decisions, changes and lessons are written down as they
 happen. It works for games, CLIs, web apps and libraries.
 
 ## Users and their jobs
 - **A person starting or inheriting a project** who wants an agent-ready repo in one command: an
   empty directory, a fresh `git init`, or an existing codebase.
 - **A person running agents day to day** who wants to fill a backlog, run waves of work with
-  Claude or Codex workers (Herdr worktrees optional), and keep a green main.
+  Claude or Codex workers, and keep a green main. Workers run in Herdr for now; a headless launcher
+  is planned.
 - **A person with several projects** who wants framework fixes and process lessons to reach all of
   them, and model/effort choices that improve with evidence instead of habit.
 

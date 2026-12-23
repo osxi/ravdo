@@ -1,8 +1,14 @@
 # Contributing
 
-ravdo develops itself. This repository is a ravdo project in *self mode*: `.ravdo` is a symlink to
-`framework/`, the board is in `backlog/`, and ravdo's own decisions are in `docs/records/`. You
-contribute the way ravdo users work, so you also test the process.
+ravdo is built with ravdo. This repository runs in *self mode*: `.ravdo` is a symlink to
+`framework/`, the board is in `backlog/`, and decisions are in `docs/records/`. When you contribute
+you use the same process ravdo's users do, so rough edges you hit are worth reporting.
+
+## Report a bug or suggest something
+
+Open a [GitHub issue](https://github.com/osxi/ravdo/issues). For a bug, include the output of
+`.ravdo/ravdo version` and `.ravdo/ravdo doctor`, what you ran and what happened. Remove anything
+private first. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Fork and open a pull request
 
@@ -81,13 +87,18 @@ Commit on your branch with a clear message. Do not push to the main branch direc
 
 ## Run waves on this repo
 
-This section is for the maintainer; a pull request needs none of it. The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wave.md`: pick
-disjoint ready tasks, get approval, claim each (`.ravdo/ravdo backlog task edit RV-N -s "In
-Progress" -a @name`), then `.ravdo/ravdo worker launch ...`. Each worker gets its own Herdr
-worktree and branch, writes a handoff in the ignored `reports/` directory, and commits. The
-coordinator reviews with `.ravdo/ravdo handoff`, runs `check --full`, merges one slice at a time
-and writes a CIR with `.ravdo/ravdo records new cir "Title"`. Delegation rules are in
-`.ravdo/docs/process/delegation.md`.
+This section is for the maintainer; a pull request needs none of it.
+
+The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wave.md`:
+
+1. Pick disjoint ready tasks and get approval.
+2. Claim each one (`.ravdo/ravdo backlog task edit RV-N -s "In Progress" -a @name`), then run
+   `.ravdo/ravdo worker launch ...`. Each worker gets its own Herdr worktree and branch, commits
+   there and writes a handoff in the ignored `reports/` directory.
+3. Review with `.ravdo/ravdo handoff`, run `check --full` and merge one slice at a time.
+4. Write a CIR with `.ravdo/ravdo records new cir "Title"`.
+
+Delegation rules are in `.ravdo/docs/process/delegation.md`.
 
 ## Decisions and records
 
@@ -103,35 +114,30 @@ the README's sections and length. When you add or rename a command, update both.
 
 ## Checks and CI
 
-`format` uses Ruff's formatter; `lint` and the check gate run Ruff's E/F/W/I/B/UP rules.
-To apply safe lint fixes, run `.ravdo/ravdo lint --fix`, then format again.
-Both run `uvx ruff@<version>`, pinned in `ravdo.toml [commands]`; to move the pin, change it in
-`setup`, `format`, `format_check` and `lint` together (a test holds them equal). Consuming projects choose their own
+**Lint and format.** `format` uses Ruff's formatter; `lint` and `check` run Ruff's E/F/W/I/B/UP
+rules. To apply safe fixes, run `.ravdo/ravdo lint --fix`, then format again. Both run
+`uvx ruff@<version>`. To move that pin, change it in `setup`, `format`, `format_check` and `lint`
+together in `ravdo.toml [commands]`; a test holds them equal. Consuming projects choose their own
 lint and format commands. A missing development tool does not make `doctor` fail.
 
-GitHub Actions runs the full check on GitHub-hosted runners: Linux with Python 3.11 (the floor)
-and 3.14 (the newest), and macOS with 3.14. Every pull request runs it, docs-only ones too; a push
-that changes only `backlog/` or `docs/` does not. The `check` job reports success only when all of
-them pass, so it is the one status branch protection requires. Actions are pinned by commit SHA
-with the release in a comment, and Dependabot proposes updates. The
-configured test command is `python3 tests/run.py` (`[commands] test`): it runs the test modules in
-parallel and skips the slow tests, among them the install and upgrade e2e tests. `check --full` runs `[commands] test_full`, `python3 tests/run.py --full`,
-which also runs the slow tests. The check also runs the privacy scan and the repository leak gate.
+**Tests.** The configured test command is `python3 tests/run.py`. It runs the test modules in
+parallel and skips the slow ones, such as the install and upgrade e2e tests. `check --full` runs
+`python3 tests/run.py --full`, which includes them. `check` also runs the privacy scan and the leak
+gate.
 
-git merges `framework/CHANGELOG.md` with `merge=union`: a release that renames `## Unreleased`
-while another branch adds an entry merges without a conflict and keeps both lines. `check` guards
-it once here, with the `changelog` job in `[check.extra]`, which also fails when the file is
-missing. `changelog_guard = false` turns off the built-in `changelog` step, which installed
-projects get by default and which applies the same heading and tag rules. The job fails on a second
-`## Unreleased` heading, on one that is not the first `## ` section, and on a `## ` heading with no
-blank line above it. Some bad merges leave headings that look normal, so it also fails when a
-`## <version>` section has a line that its release tag (`v<version>` or `<version>`) does not: move
-the entry under `## Unreleased`. Tag a release commit before merging anything else; without the tag,
-check by hand that each entry is in the right section. For a deliberate, reviewed correction of a
-released section, run `.ravdo/ravdo changelog accept <version>` and commit `.ravdo-changelog.json`.
-For another file that `changelog_check.py <path>` guards, add `--file <path>`. When that record
-exists, the built-in `acceptance record` step, which `changelog_guard` does not turn off, fails on
-an entry whose file is missing.
+**CI.** GitHub Actions runs the full check on GitHub-hosted runners: Linux with Python 3.11 (the
+floor) and 3.14 (the newest), and macOS with 3.14. Every pull request runs it, docs-only ones too; a
+push that changes only `backlog/` or `docs/` does not. The `check` job succeeds only when all of them
+pass, so it is the one status branch protection requires. Actions are pinned by commit SHA with the
+release in a comment, and Dependabot proposes updates.
+
+**Changelog.** Add your entry under `## Unreleased` in `framework/CHANGELOG.md`. The file merges with
+`merge=union`, so parallel entries do not conflict, but a bad merge can leave a duplicate heading or
+put an entry in a released section. The `changelog` job in `[check.extra]` catches both, and fails if
+the file is missing. It replaces the built-in step, which `changelog_guard = false` turns off here.
+It compares released sections with their git tags, so without the tag, check by hand that each entry
+is in the right section. The rules, and how to correct a released section on purpose, are in
+[checks.md](framework/docs/process/checks.md#changelog-headings-and-released-sections).
 
 ### Releasing
 

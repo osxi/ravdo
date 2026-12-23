@@ -132,6 +132,11 @@ class ProcessDocsTest(unittest.TestCase):
         ):
             self.assertIn(phrase, body)
 
+    def test_delegation_says_a_codex_worker_leaves_the_commit_to_the_coordinator(self):
+        body = " ".join(text("delegation.md").split())
+        self.assertNotIn("a worker can commit", body)
+        self.assertIn("a worker cannot commit, rebase, merge or amend", body)
+
     def test_delegation_has_parity_sections(self):
         body = text("delegation.md")
         for key in (

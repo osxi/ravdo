@@ -5,6 +5,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Docs: `delegation.md` no longer says that a Codex worker can commit; the coordinator commits its
+  changes. The guide in ravdo's repository says how to replace existing workflow tooling. No
+  ravdo.toml key changed.
 - Telemetry: `telemetry harvest` tags each attempt `worker` or `planner` (a session in the main
   checkout), and `telemetry report` now shows workers only unless `--role planner|all` is given.
   New `--since YYYY-MM-DD`; a `quota` section shows the peak plan quota used per window where the

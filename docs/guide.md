@@ -5,6 +5,7 @@ The detail behind the [README](../README.md).
 - [What you need](#what-you-need)
 - [Install](#install)
 - [Kickoff](#kickoff)
+- [Replace existing tooling](#replace-existing-tooling)
 - [A wave](#a-wave)
 - [Day to day](#day-to-day)
 - [Changelog merges](#changelog-merges)
@@ -78,6 +79,39 @@ Then open your agent in the project and say **"run the kickoff"**. It interviews
 rounds, writes the vision and charter, drafts the stack decision (ADR-0001) and adds the first
 tasks. You answer and accept. The kickoff is over when `.ravdo/ravdo ready` lists real work. The
 agent's script is `.ravdo/docs/process/kickoff.md`.
+
+## Replace existing tooling
+
+A project may already have its own check script, task board or decision records. Move it to ravdo in
+these steps.
+
+1. **Baseline.** Get the old full check green first, and pin the versions of your tools. Save the
+   result, the list of test ids and the task list, so you have something to compare with.
+2. **Map.** Decide where each old command and rule goes: `[commands]`, `[check.extra]` or a plugin in
+   `ravdo.toml` and its folders, your own part of `AGENTS.md`, or nowhere.
+3. **Rehearse.** Do the next three steps in a throwaway clone first.
+4. **Install.** Run `init` as in [Install](#install), on a clean tree at the repository root. Then set
+   `[commands]` and `[check.extra]` from your map.
+5. **Sync records.** If you already had a records index, `init` keeps it, and `check` reports it
+   stale until you run `.ravdo/ravdo records sync`. Read what sync changed, then commit it.
+6. **Compare.** Run the old check and `.ravdo/ravdo check --full`. Compare the test ids, the task
+   list and the records with your baseline. An old tool may reject ravdo's records index.
+7. **Delete.** Remove the old tooling in its own commit, so you can revert it alone. Then run the
+   full check and your CI again.
+
+**The kickoff.** Skip it when your project already has its vision, working agreements, decisions and
+a board with real work. `init` still tries to add a kickoff task. Archive it with
+`.ravdo/ravdo backlog task archive <id>`.
+
+**Board warnings.** Old tasks often have no type, or a priority that disagrees with their `P` label.
+These are warnings and do not fail anything. `ready` and `check` print how many there are, and
+`.ravdo/ravdo ready --warnings` lists them. A `board problem` line is different: it fails `ready`,
+so fix it.
+
+**Old records and word budgets.** `check` also measures the CIRs and task descriptions you already
+have, finished ones included. If they are too long, raise `cir` or `task_description` under
+`[docs_budget]` in `ravdo.toml`. The new limit applies to new ones too. The
+[defaults](../framework/docs/process/checks.md) are listed with the other checks.
 
 ## A wave
 

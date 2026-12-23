@@ -18,7 +18,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | E-04 | Read the decision records the task cites; never silently contradict an accepted one | done: managed block, `docs/process/records.md` |
 | E-05 | Human-lane tasks are never claimed by an agent | done: managed block, `lane-human` skipped by wave playbook |
 | E-06 | Test first, show the failing run, say so when it was not captured | done: managed block, handoff template |
-| E-07 | Fast tier test time limit per test | RV-81: per-test time budgets with full-only exceptions |
+| E-07 | Fast tier test time limit per test | done: per-test time budgets with full-only exceptions (RV-81) |
 | E-08 | Layering, determinism, public-API and data-driven-content rules of the product code | dropped: product rules; a consuming project writes them under its own heading in `AGENTS.md` |
 | E-09 | Single source for colors and for the product display name | dropped: product rules for the consuming project |
 | E-10 | Language and import conventions of one engine | dropped: stack-specific; RV-17 for the engine preset |
@@ -75,7 +75,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | R-08 | Candidate decisions reviewed and accepted by the human | done: `docs/process/decisions.md` |
 | R-09 | Spike task template | done: `ravdo records template spike`, RV-37 |
 | R-10 | Research notes convention | done: kickoff.md, RV-39 |
-| R-11 | Records store is a replaceable part | RV-60 |
+| R-11 | Records store is a replaceable part | done: RV-60 |
 
 ## Commands and flags
 
@@ -85,7 +85,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | C-02 | `run`, `editor`, `import` for the engine | dropped: stack-specific; `[commands] run` exists, engine import in RV-17 |
 | C-03 | `test` with path, timeout, full tier and job cap | done: `ravdo test [--full] [--jobs]`; path and timeout belong to the configured command |
 | C-04 | `check` with full tier, job cap and per-step timeout | done: `ravdo check [--full] [--timeout] [--jobs]` |
-| C-05 | `check` skips time limits on slow hosted machines | RV-81 |
+| C-05 | `check` skips time limits on slow hosted machines | done: `check --no-time-budgets`; `CI` set (RV-81) |
 | C-06 | Quick steps stop at the first failure; jobs then run in parallel | done: `check.py` |
 | C-07 | One line per job, full log only for failures, logs kept | done: `reports/check/` |
 | C-08 | `FAILED: <step>` line for every failure | done: `check.py` |
@@ -120,18 +120,18 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | T-07 | Outcome flags for attempt, note and failed jobs | done: `--attempt`, `--note`, `--jobs` (RV-82) |
 | T-08 | Outcomes derived from git: merge, post-merge fixes, subsystems, hotspots | done: `telemetry harvest` (RV-82) |
 | T-09 | Timed check and test runs recorded per checkout | done: `record_timing` |
-| T-10 | Timings from worktrees imported at harvest | RV-84 |
-| T-11 | Store directory override by environment variable | RV-84 |
-| T-12 | Wall time split excludes idle time | RV-30 |
+| T-10 | Timings from worktrees imported at harvest | done: RV-84 |
+| T-11 | Store directory override by environment variable | done: RV-84 |
+| T-12 | Wall time split excludes idle time | done: RV-30 |
 | T-13 | Report grouped by provider, model, effort, category, size, period | done: `telemetry report --by` |
-| T-14 | Report date window, role filter, plan quota and stage cells | RV-83 |
+| T-14 | Report date window, role filter, plan quota and stage cells | done: `telemetry report --since`, `--role`, quota section (RV-83); stage cells left out |
 | T-15 | API-equivalent cost from a prices file; dated rates kept | done: RV-13; cost per attempt group incl. advisor (RV-110); RV-74 per slice |
-| T-16 | Long-context price tier | RV-83 |
+| T-16 | Long-context price tier | dropped: left out of RV-83 (CIR-0258) |
 | T-17 | Refresh prices as a reviewed diff, applied only by a human | done: `telemetry prices [--apply]`; RV-76 survives upgrade |
-| T-18 | Session model ids mapped to price keys | RV-75 |
-| T-19 | Context size and cache measures per attempt | RV-44 |
+| T-18 | Session model ids mapped to price keys | done: RV-75 |
+| T-19 | Context size and cache measures per attempt | done: RV-44 |
 | T-20 | Telemetry informs choices and never routes work | done: telemetry docs; RV-15 keeps a human approval |
-| T-21 | Telemetry store is a replaceable part | RV-61 |
+| T-21 | Telemetry store is a replaceable part | done: RV-61 |
 
 ## Worker launch and watch
 
@@ -147,7 +147,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | W-08 | Codex gets the entry essentials because it reads no Claude file | done: `CODEX_EXTRAS` |
 | W-09 | Workspace and agent name overrides | done: `HERDR_WS`, `AGENT_NAME` |
 | W-10 | First-launch trust prompt handled | done: `TRUST_WAIT_MS`, delegation.md |
-| W-11 | Rejected model detected after start | RV-53 |
+| W-11 | Rejected model detected after start | done: RV-53 |
 | W-12 | Handoff path in ignored `reports/`; contract text from one template | done: `worker-contract.md` |
 | W-13 | Contract standing rules: scope, TDD, no push, command only, no pattern kills, full suites near changes, reachability, format and fast check, budget-only failures hand off | done: `worker-contract.md` template |
 | W-14 | Correction round text with Review fixes | done: worker-contract.md |
@@ -159,9 +159,9 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | W-20 | Untracked sandbox placeholder is not dirt | done: `worker.py` |
 | W-21 | Task title read for the contract | done: RV-57 |
 | W-22 | Close-out: exit worker, harvest, remove worktree and workspace | done: `worker finish` (RV-33), `worker close` (RV-71) |
-| W-23 | Launcher and monitor are replaceable parts | RV-64, RV-65 |
-| W-24 | Codex git metadata read-only in the sandbox | RV-69 |
-| W-25 | Codex start rate cap | RV-70 |
+| W-23 | Launcher and monitor are replaceable parts | done: RV-64, RV-65 |
+| W-24 | Codex git metadata read-only in the sandbox | done: RV-69 |
+| W-25 | Codex start rate cap | done: RV-70 |
 
 ## Process docs
 
@@ -177,9 +177,9 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | D-08 | Work without Herdr | done: delegation.md |
 | D-09 | Optional second provider rules, mapping, limits, capacity and usage-limit handling | done: delegation.md Codex workers |
 | D-10 | Integration order: merge, conflict check, format, full check, outcomes, reachability, Done, record | done: integration.md |
-| D-11 | Exit the worker, harvest, remove worktree | RV-71 |
+| D-11 | Exit the worker, harvest, remove worktree | done: RV-71 |
 | D-12 | Push after a green full check | done: delegation.md Pushing |
-| D-13 | Read the hosted CI run after each push | RV-80 |
+| D-13 | Read the hosted CI run after each push | done: RV-80 |
 | D-14 | Human gates: conditions, tasks, resuming, waivers | done: gates.md |
 | D-15 | Gate checklist items give the exact path from a fresh start | done: gates.md |
 | D-16 | Keeping coordinator context small | done: delegation.md Context, lessons.md |
@@ -212,9 +212,9 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | L-15 | Environment-variable prefix misses allowlist rules | done: lessons.md |
 | L-16 | Shared cache poisoned by a test that mutates a resource | dropped: stack-specific (RV-17) |
 | L-17 | Force-added handoff makes the watcher see a dirty file | done: integration.md step 1 |
-| L-18 | Hosted CI failed unread for several pushes | RV-80 |
+| L-18 | Hosted CI failed unread for several pushes | done: RV-80 |
 | L-19 | Never kill processes by pattern | done: lessons.md |
-| L-20 | Keep full-check merges off the busiest machine stretch | RV-80 |
+| L-20 | Keep full-check merges off the busiest machine stretch | done: RV-80 |
 
 ## Checks, privacy and CI
 
@@ -230,7 +230,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | K-08 | Shard planning from recorded timings | dropped: stack-specific; RV-17 for engine sharding, RV-81 for time limits |
 | K-09 | Ignored local-file pattern for permission files | done: `*.local.*` in the ignore block |
 | K-10 | Hosted workflow runs check and export on push to main, skipped for backlog and docs paths | RV-22, RV-80 |
-| K-11 | Leak check against source-project words | RV-22 |
+| K-11 | Leak check against source-project words | done: RV-22 |
 | K-12 | Tool versions and dev requirements pinned | done: `.tool-versions`, `uvx ruff@<version>` in `ravdo.toml [commands]`, backlog pin |
 
 ## Replaceable parts (added beyond the source)

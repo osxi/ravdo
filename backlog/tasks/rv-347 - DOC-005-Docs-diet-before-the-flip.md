@@ -1,12 +1,15 @@
 ---
 id: RV-347
 title: '[DOC-005] Docs diet before the flip'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv347'
 created_date: '2026-12-21T19:23:00Z'
-updated_date: '2026-12-23T22:08:54Z'
+updated_date: '2026-12-23T22:09:06Z'
 field_updated_at:
-  content: '2026-12-23T22:08:54.314Z'
+  content: '2026-12-23T22:09:06.960Z'
+  status: '2026-12-23T22:09:06.960Z'
+  assignee: '2026-12-23T22:09:06.960Z'
 labels:
   - P3
   - size-M
@@ -16,6 +19,10 @@ dependencies: []
 priority: low
 type: docs
 ordinal: 344000
+workflow_history:
+  - at: '2026-12-23T22:09:06Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Acceptance Criteria
@@ -41,4 +48,6 @@ ordinal: 344000
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
 
 Moved before the flip (human, 2026-12-23: finish the backlog first). It does not need RV-344.
+
+Launched rv347: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

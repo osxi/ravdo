@@ -50,7 +50,8 @@ class SetupCase(InstallTestCase):
         target = self.box.base / name
         if fixture:
             flags = (*flags, "--yes", "--allow-dirty")
-        self.install_copy(target, *flags, fixture=fixture)
+        # Not warmed: few of these tests start ravdo, and compiling each template costs more.
+        self.install_copy(target, *flags, fixture=fixture, warm=False)
         for rel, text in (files or {}).items():
             (target / rel).write_text(text)
         return target

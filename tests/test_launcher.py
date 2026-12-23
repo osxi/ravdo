@@ -3,13 +3,14 @@
 import contextlib
 import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import support  # noqa: F401
-from ravdo import adapter, config, doctor, launcher, launcher_herdr, worker, worker_sandbox
+import support
+from ravdo import adapter, config, doctor, launcher, launcher_herdr, plugins, worker, worker_sandbox
 
 
 class LauncherSelectionTest(unittest.TestCase):
@@ -81,13 +82,32 @@ else:
         self.assertIn("no ravdo-launcher-missing", out.getvalue())
 
 
+def bundled_herdr_without_settle(case) -> str:
+    """The bundled herdr launcher script, run with no wait for an agent's startup rejection.
+
+    The fake agent prints one at once, so the 5s per launch was idle time (RV-352).
+    """
+    tmp = tempfile.TemporaryDirectory()
+    case.addCleanup(tmp.cleanup)
+    path = Path(tmp.name) / "ravdo-launcher-herdr"
+    path.write_text(f"""#!{sys.executable}
+import runpy, sys
+sys.path.insert(0, {str(support.REPO / "framework" / "lib")!r})
+from ravdo import launcher_herdr
+launcher_herdr.SETTLE_SECONDS = 0
+runpy.run_path({str(plugins.BUNDLED / "ravdo-launcher-herdr")!r}, run_name="__main__")
+""")
+    path.chmod(0o755)
+    return str(path)
+
+
 class LauncherConformanceTest(unittest.TestCase):
     def test_launchers_pass_the_same_suite(self):
         from ravdo import launcher_conformance
 
         fixtures = Path(__file__).parent / "fixtures"
         for spec in (
-            "herdr",
+            bundled_herdr_without_settle(self),
             str(fixtures / "ravdo-launcher-git"),
             str(fixtures / "ravdo-launcher-tmux"),
         ):

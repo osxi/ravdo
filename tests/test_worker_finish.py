@@ -13,7 +13,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-import support  # noqa: F401
+import support
 from ravdo import config, telemetry, worker, worker_finish
 from ravdo.telemetry import report, store
 
@@ -119,6 +119,7 @@ class FinishBase(unittest.TestCase):
         herdr = bin_dir / "herdr"
         herdr.write_text(FAKE_HERDR)
         herdr.chmod(herdr.stat().st_mode | stat.S_IXUSR)
+        support.fake_herdr(self, FAKE_HERDR)
         self.root, self.wt = self.tmp / "repo", self.tmp / "wt"
         self.root.mkdir()
         git(self.root, "init", "-q", "-b", "main")

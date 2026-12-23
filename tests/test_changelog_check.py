@@ -1156,6 +1156,7 @@ def project_template(*flags: str):
         box = Sandbox()
         done = box.install(box.base / "fresh", "--yes", *flags)
         assert done.returncode == 0, done.stdout + done.stderr
+        box.git(box.base / "fresh", "repack", "-adq")  # fewer files for each test to copy
         TEMPLATES[flags] = box
     return TEMPLATES[flags].base / "fresh"
 

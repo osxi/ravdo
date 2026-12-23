@@ -4,7 +4,7 @@ title: '[INS-035] Release v0.3.0 and flip the repo public'
 status: In Progress
 assignee: []
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-23 15:52'
+updated_date: '2026-12-23 15:56'
 labels:
   - P1
   - size-S
@@ -19,6 +19,13 @@ dependencies:
   - RV-340
   - RV-341
   - RV-321
+  - RV-343
+  - RV-348
+  - RV-351
+  - RV-353
+  - RV-354
+  - RV-191
+  - RV-195
 priority: high
 type: chore
 ordinal: 339000
@@ -63,4 +70,6 @@ Folded in from RV-229 (RV-336): the release playbook or release plan output name
 2026-12-23: the human accepted that the maintainer's first name stays as the author name in the public history. They also approved one force-push of main that replaced the first version of this record, whose text broke the leak check; the v0.3.0 tag did not move.
 
 2026-12-23: v0.3.1 released (172d792) before the flip: the doctor npx notice, the wave playbook fix and the rewritten README and guide. check --full and hosted CI passed; a new install and an upgrade from v0.3.0 were tested from a clone. CI_RUNNER is deleted. Both self-hosted runners were unregistered but registered themselves again: they must be stopped or pointed at another repository on their machine before the flip.
+
+2026-12-23: the human added RV-343 and six small slices (RV-353, 354, 348, then 351, 191, 195) and a new release before the flip.
 <!-- SECTION:NOTES:END -->

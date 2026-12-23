@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-21 19:23'
+updated_date: '2026-12-23 15:56'
 labels:
   - P1
   - size-L
   - lane-core
 milestone: m-11
-dependencies:
-  - RV-342
+dependencies: []
 priority: high
 type: feature
 ordinal: 340000
@@ -50,4 +50,6 @@ Lands shortly after the flip. Starts with a spike: bubblewrap and socat are not 
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+
+2026-12-23: the human moved this ahead of the public flip. bubblewrap 0.12.0 and socat 1.8.0.3 are installed here and a first bwrap probe ran.
 <!-- SECTION:NOTES:END -->

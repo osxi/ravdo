@@ -106,7 +106,7 @@ the README's sections and length. When you add or rename a command, update both.
 `format` uses Ruff's formatter; `lint` and the check gate run Ruff's E/F/W/I/B/UP rules.
 To apply safe lint fixes, run `.ravdo/ravdo lint --fix`, then format again.
 Both run `uvx ruff@<version>`, pinned in `ravdo.toml [commands]`; to move the pin, change it in
-`setup`, `format` and `lint` together (a test holds them equal). Consuming projects choose their own
+`setup`, `format`, `format_check` and `lint` together (a test holds them equal). Consuming projects choose their own
 lint and format commands. A missing development tool does not make `doctor` fail.
 
 GitHub Actions runs the full check on GitHub-hosted runners: Linux with Python 3.11 (the floor)

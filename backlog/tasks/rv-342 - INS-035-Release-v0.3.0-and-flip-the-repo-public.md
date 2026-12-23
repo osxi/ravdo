@@ -1,14 +1,15 @@
 ---
 id: RV-342
 title: '[INS-035] Release v0.3.0 and flip the repo public'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-21 19:23'
-updated_date: '2026-12-22 23:19'
+updated_date: '2026-12-23 13:20'
 labels:
   - P1
   - size-S
   - lane-install
+  - lane-human
 milestone: m-10
 dependencies:
   - RV-335
@@ -32,18 +33,18 @@ The last step before going public. RV-229 folds in here.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The damaged Unreleased bullet in framework/CHANGELOG.md is fixed
-- [ ] #2 Full git history is scanned for secrets and personal data, with the result recorded
-- [ ] #3 v0.3.0 is tagged and released (RV-229 criteria met)
+- [x] #2 Full git history is scanned for secrets and personal data, with the result recorded
+- [x] #3 v0.3.0 is tagged and released (RV-229 criteria met)
 - [ ] #4 The human flips the repository to public
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
 - [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -56,4 +57,6 @@ Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. Coo
 Folded in from RV-229 (RV-336): the release playbook or release plan output names the tag step before any further merge
 
 2026-12-22 coordinator: criterion #1 done (a union merge had cut the last words of two Unreleased entries). First history scan for #2: gitleaks 8.30.1 (MIT, checksum verified) over 862 commits, all refs: no leaks. The project's private patterns over every diff, path, commit message and tag: no hits. No home paths of this machine; every author and committer email is GitHub noreply. Rescan just before the tag.
+
+2026-12-23: v0.3.0 released (f599f7a). Only criterion #4 is open: the human's flip, with the ordered steps in CIR-0251 (docs/records/cir/0251-rv-342-release-v0-3-0-and-the-steps-before-the-public-flip.md). Correction to the 2026-12-22 scan note: the maintainer's first name is on every commit as author and committer; only the emails are noreply.
 <!-- SECTION:NOTES:END -->

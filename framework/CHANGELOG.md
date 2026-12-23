@@ -5,6 +5,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Docs: `worker-approvals.md` is rewritten and a third as long. It says first that the OS sandbox is
+  the worker's boundary and that permission rules and `worker approve` are convenience, and then which
+  workers prompt at all. No ravdo.toml key changed.
 - License: an installed copy now carries ravdo's MIT license as `.ravdo/LICENSE`; it covers the
   files in `.ravdo/`, not your project. No ravdo.toml key changed.
 - Licensing: new command `ravdo licensing add <file> --license L --source S --author A` computes the

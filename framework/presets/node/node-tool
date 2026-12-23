@@ -2,8 +2,9 @@
 # Wrapper behind the Node/TypeScript preset's commands: sh .ravdo/presets/node/node-tool <command> [args]
 #   setup   the package manager's frozen install when its lockfile exists, so the lockfile is never
 #           rewritten: npm ci, pnpm or bun install --frozen-lockfile, yarn install --immutable
-#           (yarn 2 and newer) or --frozen-lockfile (classic). Without a lockfile: npm install.
-#           A package.json "setup" script is not used.
+#           (yarn 2 and newer) or --frozen-lockfile (classic). Without a lockfile: the plain install
+#           of the tool package.json "packageManager" names (pnpm, yarn or bun), which must be on
+#           PATH; else npm install. A package.json "setup" script is not used.
 #   test    the package.json "test" script; else configured vitest or jest
 #   lint    the "lint" script; else configured eslint
 #   format  the "format" script; else configured prettier
@@ -17,7 +18,8 @@
 # JSON parsing uses python3, already required by ravdo; scripts take precedence over configs.
 # A tool the project does not configure is skipped with a note on stderr and exit 0.
 # Package manager from the lockfile: pnpm-lock.yaml, yarn.lock, bun.lock or bun.lockb, else npm
-# (whose lockfiles are package-lock.json and npm-shrinkwrap.json).
+# (whose lockfiles are package-lock.json and npm-shrinkwrap.json). Only setup reads
+# "packageManager".
 # NODE_TOOL_DRY=1 prints the command instead of running it. Extra arguments go to the tool.
 set -eu
 
@@ -142,11 +144,35 @@ yarn_frozen() {
 	esac
 }
 
+# The pnpm, yarn or bun that package.json "packageManager" (name@version) names; else nothing.
+named_manager() {
+	python3 -c '
+import json
+
+try:
+    with open("package.json") as source:
+        name = json.load(source)["packageManager"].split("@")[0]
+except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    name = ""
+if name in ("pnpm", "yarn", "bun"):
+    print(name)
+'
+}
+
 if [ "$cmd" = setup ]; then
 	case "$pm" in
 	npm)
 		if has_file package-lock.json npm-shrinkwrap.json; then
 			go npm ci "$@"
+		fi
+		named="$(named_manager)"
+		if [ -n "$named" ]; then
+			# Falling back to npm would write a package-lock.json the project does not want.
+			if [ -z "${NODE_TOOL_DRY:-}" ] && ! command -v "$named" >/dev/null; then
+				echo "node-tool: package.json packageManager names $named, which is not on PATH; install it (or enable Corepack) and run setup again" >&2
+				exit 2
+			fi
+			go "$named" install "$@"
 		fi
 		go npm install "$@"
 		;;

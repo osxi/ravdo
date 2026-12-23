@@ -35,8 +35,8 @@ caches (Go, Cargo and the like). A path that would open the main checkout, a cre
 4. Puts a one-line file `commondir` in the shared `.git`. Git reads its config, and so commands to
    run, from the folder that file names; it names `.git` itself, and the worker cannot change it. If
    something else is there, every `ravdo worker` command stops. Closing the last worker removes it.
-5. Writes `worker.json` (branch, worktree, the commit the branch is on) and `settings.json` to
-   `reports/workers/<branch>/` in the main checkout, which the worker cannot write. Do not delete
+5. Writes `worker.json` (branch, worktree, the commit the branch is on), `tags.json` (where each tag
+   is) and `settings.json` to `reports/workers/<branch>/` in the main checkout, which the worker cannot write. Do not delete
    that folder or `commondir` while a worker lives.
 6. Starts the agent with `--settings <that file>`, `--permission-mode dontAsk`,
    `--setting-sources user` and `--strict-mcp-config`. Settings, hooks and MCP servers in the
@@ -66,6 +66,26 @@ own rebase. They stop when somebody else moved the branch, when the worker rewro
 it, or when HEAD points at a branch. Before merging by hand, run `worker refresh <ID>` or
 `worker close <ID>`: until then the branch does not have the worker's commits.
 
+## Changes to the shared git files
+
+The sandbox holds a single file only until something outside replaces it. When you commit, switch
+branches or run `git gc` in the main checkout, a worker command that is already running can then
+write `index`, `HEAD` or `packed-refs`; the next command is held again. This is detected, not
+prevented: while a sandboxed worker is recorded, every `ravdo worker` command first compares those
+files with what the worker cannot write, and prints a `WARNING` for each difference.
+
+| Changed | Compared with |
+| --- | --- |
+| a branch, remote branch or stash | git's log of that ref in `.git/logs` |
+| a tag | where the tags were at launch (`tags.json` beside `worker.json`) |
+| `HEAD` | the last switch or commit in git's log of `HEAD` |
+| `index` | the files of the main checkout: staged content they do not have |
+
+A warning does not stop the command, because you can cause one yourself: editing a file after staging
+it, `git add -p`, `git rm --cached`, `git checkout --orphan`, or moving or deleting a tag. If you did
+not, do not commit or push in the main checkout until you have followed the warning and read what
+the worker ran.
+
 ## What was tested
 
 Linux only (Debian 13, Claude Code 2.1.357, bubblewrap 0.12.0, socat 1.8.0.3), with `claude -p` in
@@ -78,6 +98,10 @@ through a symlink to a file outside or to a credential. Worked: add, commit, ame
 repository's `check`. An interactive worker in a Herdr pane was launched, refused the same writes,
 reads and network, committed, and had its branch moved by `refresh`; `resume` and `finish` were not
 tried on one.
+
+The check of the shared git files was tested with git 2.47.3 by writing those files from outside a
+sandbox, and by 20 ordinary steps (commit, amend, switch, rename, rebase, stash, gc and others) that
+must not warn; not with a live worker in the race.
 
 `commondir` holds `./.` because of what else reads it: libgit2 1.9.8 finds no repository with `.`, and
 Claude Code moves `../.git` or an absolute path away, after which git fails in the main checkout while
@@ -92,11 +116,13 @@ go-git and gitoxide were not tried.
   looks inside submodules, and a nested repository the worker made can run commands from its config.
   `ravdo worker` commands do not look inside. Until you have read the diff, add
   `--ignore-submodules=dirty`, or run `git diff <base>...<branch>` in the main checkout.
-- A single file is held only until something outside replaces it. When you commit, switch branches or
-  run `git gc` in the main checkout, a worker command that is already running can then write `index`,
-  `HEAD` or `packed-refs`, and so move a packed ref. The next command is held again. In
-  the same way a replaced credential file becomes readable, and any Claude Code session of yours
-  replaces `~/.claude.json` often.
+- A credential that is a single file becomes readable to a worker command that is already running
+  when something outside replaces it, and any Claude Code session of yours replaces `~/.claude.json`
+  often. The next command cannot read it. Nothing detects such a read.
+- The [check of the shared git files](#changes-to-the-shared-git-files) sees only what differs when a
+  `ravdo worker` command runs, not a change that was put back. It does not see a new ref, a moved
+  branch or remote branch that has no log (a fresh clone, an expired log, or
+  `core.logAllRefUpdates` off), or a `HEAD` detached at the commit its branch is on.
 - The worker can create new files at the top of the shared `.git`, such as a stray `index.lock`, and
   add, damage or delete objects in `.git/objects`.
 - While a worker command runs, git cannot change the repository's config ("could not lock config

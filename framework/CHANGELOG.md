@@ -5,6 +5,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: while a sandboxed Claude worker exists, `ravdo worker` commands warn when `HEAD`, the index
+  or a ref of the main checkout is not where git's own logs, the tags recorded at launch or your files
+  say it should be. A worker command that was running while you used git there could have changed it
+  (`worker-sandbox.md`). A worker launched before this version has no tag record, so its tags are not
+  checked. No ravdo.toml key changed.
+
 ## 0.4.0
 
 - Licensing: a preset can report dependency licenses to the `licensing` check through the new

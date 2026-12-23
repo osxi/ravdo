@@ -21,7 +21,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import config, cpu_share, worker_state
+from . import config, cpu_share, worker_state, worker_traces
 from .worker_state import Refused, git
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
@@ -354,6 +354,7 @@ def prepare(cfg: config.Config, args: list[str]) -> None:
     tmp = Path(tempfile.mkdtemp(prefix=f"ravdo-{task.lower()}-")).resolve()
     record = {"task": task, "branch": branch, "worktree": str(wt), "tip": tip, "tmp": str(tmp)}
     worker_state.register(cfg.root, record)
+    worker_traces.record_tags(cfg.root, branch)
     text = json.dumps(settings(cfg, wt, state.resolve(), tmp), indent=2) + "\n"
     (state / worker_state.SETTINGS).write_text(text, encoding="utf-8")
 

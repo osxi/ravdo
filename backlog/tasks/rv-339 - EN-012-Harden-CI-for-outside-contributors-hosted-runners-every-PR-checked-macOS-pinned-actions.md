@@ -31,7 +31,7 @@ ci.yml has paths-ignore on pull_request (a required status check never reports o
 - [x] #2 paths-ignore is dropped from pull_request (kept on push), so every PR runs the full check and privacy scan
 - [x] #3 A macOS job runs the check; RV-150 closes
 - [x] #4 Every action is pinned by commit SHA with the tag in a comment; Dependabot updates actions
-- [x] #5 Human steps listed in the handoff and done before the flip: unregister the self-hosted runner, delete CI_RUNNER, branch protection requiring check
+- [ ] #5 Human steps listed in the handoff and done before the flip: unregister the self-hosted runner, delete CI_RUNNER, branch protection requiring check
 <!-- AC:END -->
 
 ## Definition of Done
@@ -53,6 +53,8 @@ Batch 13 (approved 2026-12-21, AskUserQuestion): Claude workers only, max 3. W4,
 RV-150 (macOS check of install.sh) closes when this adds macOS to CI (RV-336).
 
 Launched rv339: provider claude, model sonnet, effort medium.
+
+Criterion #5 stays open here: the steps are listed, but the human does them before the flip (RV-342).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

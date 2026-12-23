@@ -133,6 +133,21 @@ For another file that `changelog_check.py <path>` guards, add `--file <path>`. W
 exists, the built-in `acceptance record` step, which `changelog_guard` does not turn off, fails on
 an entry whose file is missing.
 
+### Releasing
+
+A release is the maintainer's decision. With no worker running and no branch waiting to merge:
+
+1. Rename `## Unreleased` in `framework/CHANGELOG.md` to `## X.Y.Z`, and set the same version in
+   `framework/VERSION`, `framework/data/config_shape.json` and the pin example in `docs/guide.md`.
+   Refresh the managed blocks with `.ravdo/ravdo init --self`.
+2. Run `check --full`, commit, push and wait for hosted CI.
+3. Test a clone of that commit: a new install, and an upgrade from the previous release.
+4. Tag that commit `vX.Y.Z` and push the tag **before any further merge**. The changelog guard
+   compares released sections with their tag, so an entry merged earlier would go unnoticed.
+5. Create the GitHub release from the tag, then add a new `## Unreleased` heading with the next entry.
+
+### Leak gate
+
 For the leak gate, put one Python regular expression per line in `leak-patterns.local.txt`.
 Blank lines are ignored; use inline flags such as `(?i)` for case-insensitive matches.
 The existing `*.local.*` ignore rule keeps this file local. Never commit it or its identifying

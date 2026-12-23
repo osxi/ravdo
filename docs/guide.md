@@ -132,7 +132,7 @@ stays.
 
 ## Upgrade
 
-ravdo is pre-1.0: pin a release with `upgrade --to v0.2.0`, and see the
+ravdo is pre-1.0: pin a release with `upgrade --to v0.3.0`, and see the
 [changelog](../framework/CHANGELOG.md) for what each release changes.
 
 ```sh

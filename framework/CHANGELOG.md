@@ -3,7 +3,22 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
-## Unreleased
+## 0.3.0
+The first release meant for public use. The main changes since 0.2.0:
+
+- Check: format and lint run before the tests, concurrent checks share the machine's CPUs, and
+  optional time limits cover single tests (`check.time_budget`) and the whole suite
+  (`check.suite_limit`).
+- Presets: a new `rails` preset; the `godot` preset was run against Godot 4.7.2; `setup` in the
+  `python`, `node` and `rust` presets honors lockfiles.
+- Security: `SECURITY.md` says what is and is not a boundary. The permission rules for workers are a
+  convenience, not a sandbox; `worker approve` is much stricter about what it allows by itself.
+- Install and upgrade: a failed or interrupted run cleans up or names the command that restores the
+  project, and the changelog merges without conflicts between parallel branches.
+- Boards: a bundled `sqlite` backend.
+
+Every change:
+
 - Check: `check` now runs format and lint first and starts `test` and the other jobs only when both
   pass. It runs a new optional `[commands] format_check` (a command that fails on unformatted files;
   `check` never runs `format`, which rewrites them). A runner executable may now be called twice in

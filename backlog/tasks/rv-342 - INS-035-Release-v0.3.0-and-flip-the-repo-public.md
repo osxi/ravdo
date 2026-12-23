@@ -1,10 +1,13 @@
 ---
 id: RV-342
 title: '[INS-035] Release v0.3.0 and flip the repo public'
-status: In Progress
+status: Done
 assignee: []
-created_date: '2026-12-21 19:23'
-updated_date: '2026-12-23 17:10'
+created_date: '2026-12-21T19:23:00Z'
+updated_date: '2026-12-23T23:05:12Z'
+field_updated_at:
+  status: '2026-12-23T23:05:12.941Z'
+  content: '2026-12-23T23:05:12.941Z'
 labels:
   - P1
   - size-S
@@ -33,6 +36,11 @@ dependencies:
 priority: high
 type: chore
 ordinal: 339000
+workflow_history:
+  - at: '2026-12-23T23:05:12Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [4], dod: [3]}
 ---
 
 ## Description
@@ -46,14 +54,14 @@ The last step before going public. RV-229 folds in here.
 - [x] #1 The damaged Unreleased bullet in framework/CHANGELOG.md is fixed
 - [x] #2 Full git history is scanned for secrets and personal data, with the result recorded
 - [x] #3 v0.3.0 is tagged and released (RV-229 criteria met)
-- [ ] #4 The human flips the repository to public
+- [x] #4 The human flips the repository to public
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [x] #1 check --full is green
 - [x] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #3 Worker handoff read and CIR linked in Final Summary
 - [x] #4 Docs updated if behavior changed
 - [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
@@ -78,4 +86,12 @@ Folded in from RV-229 (RV-336): the release playbook or release plan output name
 2026-12-23: the human added RV-343 and six small slices (RV-353, 354, 348, then 351, 191, 195) and a new release before the flip.
 
 2026-12-23: from the RV-27 migration report the human added RV-83, RV-358, RV-359 and RV-360 before the release. After the flip the human uploads the social preview image (GitHub allows it only on a public repo).
+
+2026-12-23: the human made the repository public; v0.4.0 released right after (CIR-0262).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ravdo is public. v0.3.0, v0.3.1 and v0.4.0 are released; the pre-flip steps are in CIR-0251, the flip, settings and v0.4.0 in CIR-0262. The hosted macOS job had not run on the v0.4.0 commit when it was published.
+<!-- SECTION:FINAL_SUMMARY:END -->

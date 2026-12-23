@@ -105,6 +105,24 @@ class AddTest(unittest.TestCase):
         self.assertEqual(check(root), [])
         self.assertEqual(len(entries(root)), 1)
 
+    def test_missing_fields_of_a_matching_entry_are_filled_in(self):
+        root = project()
+        add(root, "third_party/lib.txt", *STATED)
+        registry = root / REGISTRY
+        kept = [
+            line
+            for line in registry.read_text().splitlines(keepends=True)
+            if not line.startswith(("date", "modification"))
+        ]
+        registry.write_text("".join(kept))
+        rc, out = add(root, "third_party/lib.txt", *STATED)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(check(root), [])
+        self.assertEqual(len(entries(root)), 1)
+        first = state(root)
+        add(root, "third_party/lib.txt", *STATED)
+        self.assertEqual(state(root), first)
+
     def test_update_replaces_one_entry_and_its_credits_line(self):
         root = project(("third_party/lib.txt", "third_party/other.txt"))
         add(root, "third_party/lib.txt", *STATED, "--date", "2026-01-02", "--modification", "cut")
@@ -194,10 +212,10 @@ class RefusalTest(unittest.TestCase):
         self.refused(root, "CREDITS.md", *STATED, says="CREDITS.md")
 
     def test_a_registry_that_cannot_be_read_or_extended(self):
-        for text in ("[[file]\n", "file = []\n"):
+        for data in (b"[[file]\n", b"file = []\n", b"\xff"):
             root = project()
             (root / "licenses").mkdir()
-            (root / REGISTRY).write_text(text)
+            (root / REGISTRY).write_bytes(data)
             self.refused(root, "third_party/lib.txt", *STATED, says="registry")
 
     def test_a_failed_credits_write_leaves_the_registry_unchanged(self):

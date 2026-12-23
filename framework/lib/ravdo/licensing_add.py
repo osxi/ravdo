@@ -112,11 +112,14 @@ def add(root: Path, lic: dict, opts: argparse.Namespace) -> None:
     registry, credits = root / lic["registry"], root / lic["credits"]
     if target in (registry.resolve(), credits.resolve()):
         raise Refused(f"{rel} is the registry or the credits file")
+    old_registry, old_credits = read(registry), read(credits)
     errs = licensing.load_registry(registry)[1]
     if errs:
         raise Refused(errs[0])
-    old_registry, old_credits = read(registry), read(credits)
-    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    try:
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    except OSError as err:
+        raise Refused(f"cannot read {rel} ({type(err).__name__})") from None
     new_registry, entry, previous = registered(old_registry or "", rel, digest, given, opts.update)
     changed = previous is not None and any(
         previous.get(f) != entry[f] for f in ("author", "license")
@@ -165,9 +168,10 @@ def registered(
             else str(previous.get(k, "")) == v
             for k, v in given.items()
         )
-        if same:
+        # A matching entry that lacks a field is filled in, or the check would still fail.
+        if same and all(str(previous.get(f, "")).strip() for f in licensing.FIELDS):
             return text, previous, previous
-        if not update:
+        if not same and not update:
             raise Refused(
                 f"{rel} is already registered with another hash or statement; "
                 "pass --update to replace its entry"

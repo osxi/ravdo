@@ -3,13 +3,16 @@ id: RV-364
 title: >-
   [CORE-094] Files the worker sandbox holds stay held when the host replaces
   them
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv364'
 created_date: '2026-12-23T18:05:00Z'
-updated_date: '2026-12-23T23:31:23Z'
+updated_date: '2026-12-23T23:33:23Z'
 field_updated_at:
   labels: '2026-12-23T23:31:23.203Z'
-  content: '2026-12-23T23:31:23.203Z'
+  content: '2026-12-23T23:33:23.608Z'
+  status: '2026-12-23T23:33:23.607Z'
+  assignee: '2026-12-23T23:33:23.607Z'
 labels:
   - security
   - P2
@@ -20,6 +23,10 @@ dependencies: []
 priority: medium
 type: bug
 ordinal: 361000
+workflow_history:
+  - at: '2026-12-23T23:33:23Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -47,4 +54,6 @@ From RV-343. The sandbox holds a single file only until the host replaces it; th
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 15, 2026-12-23: CDR-0035 passed over a separate clone per worker as too large a redesign; do not reopen that here. Criterion 1 may be met by detection, criterion 2 may not. If criterion 2 cannot be met inside the scope, say so with evidence in the handoff and leave it open.
+
+Launched rv364: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

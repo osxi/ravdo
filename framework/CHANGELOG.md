@@ -5,6 +5,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Docs budgets: `docs-budget --baseline` records the CIRs and task descriptions that are already
+  over budget in `.ravdo-docs-budget.json`, which the project commits; each passes until it grows,
+  and new ones still have to fit. `docs-budget` now exits 2 on an unknown argument instead of
+  ignoring it (`checks.md`). No ravdo.toml key changed.
 - Records: a CIR is now written only when the work departed from its task or a decision, taught
   something surprising, accepted a risk or unverified result, or was a migration, release or
   incident (`records.md`); otherwise the task's Final Summary holds it. A handoff's `## CIR draft`

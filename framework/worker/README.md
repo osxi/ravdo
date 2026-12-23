@@ -29,6 +29,14 @@ keys and leaves that pane open: answer it there, then run `ravdo worker resume`.
 Ravdo has no install-time human-trust record, so it does not infer permission to
 select Yes from project configuration, repository identity, or permission files.
 
+## Claude worker settings
+
+A sandboxed Claude worker (the default) starts with a generated settings file outside its worktree;
+`docs/process/worker-sandbox.md` describes it. The worktree's `.claude/settings.local.json` then holds
+only the deny rules. `claude-settings.json` here is copied whole only with `[worker] sandbox = "off"`.
+If you start the agent by hand after a trust prompt, use the exact command `worker resume` prints:
+it refuses an agent that runs without the sandbox flags.
+
 ## Codex worker rules
 
 The shipped Codex worker rules hold only `forbidden` rules: `git push`, `remote`, `fetch`,

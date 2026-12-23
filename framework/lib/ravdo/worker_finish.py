@@ -1,6 +1,7 @@
 """`ravdo worker finish <ID>`: the mechanical half of integration (docs/process/integration.md).
 
-Order: stop when the branch changes the changelog acceptance record and --changelog-reviewed is
+Order: fast-forward a sandboxed worker's branch to its detached HEAD (worker_state.py), stop
+when the branch changes the changelog acceptance record and --changelog-reviewed is
 not given (RV-263), merge --no-ff, unmerged-path check, format, check --full, record the
 check_full outcome, exit the agent, harvest telemetry (and share it when [telemetry] share =
 auto), copy the handoff to the main checkout's reports/ (printing its path), remove the worktree,
@@ -34,7 +35,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import adapter, board_backend, config, records_store, recordshape, worker
+from . import adapter, board_backend, config, records_store, recordshape, worker, worker_state
 from .changelog_check import RECORD
 from .launcher_herdr import herdr
 
@@ -75,15 +76,23 @@ def run_cli(cfg: config.Config, *args: str) -> int:
 
 
 def find_worker(cfg: config.Config, task: str) -> tuple[str, Path]:
-    """The task's branch and linked worktree, from `git worktree list`."""
+    """The task's branch and linked worktree, from `git worktree list`.
+
+    A sandboxed worker's worktree is detached: launch's record names its branch, and whatever its
+    HEAD says is ignored, because that worker can write it.
+    """
     code, text = git_run(cfg.root, "worktree", "list", "--porcelain")
-    stem = f"refs/heads/feat/{task.lower()}-"
-    path = None
-    for line in text.splitlines():
-        if line.startswith("worktree "):
-            path = Path(line[9:])
-        elif line.startswith("branch ") and line[7:].startswith(stem) and path != cfg.root:
-            return line[7:].removeprefix("refs/heads/"), path
+    stem = f"feat/{task.lower()}-"
+    recorded = {Path(r["worktree"]).resolve(): r["branch"] for r in worker_state.records(cfg.root)}
+    for block in text.split("\n\n"):
+        facts = dict(line.partition(" ")[::2] for line in block.splitlines())
+        path = Path(facts.get("worktree", ""))
+        if "worktree" not in facts or path == cfg.root:
+            continue
+        branch = facts.get("branch", "").removeprefix("refs/heads/")
+        branch = recorded.get(path.resolve(), branch)
+        if branch.startswith(stem):
+            return branch, path
     raise Stop(f"no worktree on a feat/{task.lower()}-* branch (already cleaned up?)")
 
 
@@ -197,8 +206,11 @@ def close_out(
         step("telemetry share", run_cli(cfg, "telemetry", "share"))
     workspace = workspace_for(cfg.root, wt)  # look it up while the worktree still exists
     keep_handoff(cfg, task, wt)
+    record = worker_state.for_worktree(cfg.root, wt)
     code, text = git_run(cfg.root, "worktree", "remove", str(wt))
     step("remove worktree", code, text)
+    if record:
+        worker_state.forget(cfg.root, record)
     if delete_branch:
         code, text = git_run(cfg.root, "branch", "-d", branch)
         step(f"delete merged branch {branch}", code, text)
@@ -351,6 +363,7 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     task, _num, name = parse_task(cfg, task)
     branch, wt = find_worker(cfg, task)
     paths = board_paths(cfg)
+    worker_state.sync(cfg.root, wt)  # else commits only on a detached HEAD would look merged
     code, text = git_run(cfg.root, "merge-base", "--is-ancestor", branch, "HEAD")
     if code:
         raise Stop(f"{branch} is not merged into the main checkout's HEAD; merge it first")
@@ -429,6 +442,7 @@ def finish(
             raise Stop(codex_uncommitted(wt))
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
     paths = board_paths(cfg)
+    worker_state.sync(cfg.root, wt)  # before anything reads the branch
     check_changelog_record(cfg, branch, changelog_reviewed)
 
     code, text = git_run(cfg.root, "merge", "--no-ff", "--no-edit", branch)
@@ -479,7 +493,15 @@ def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:
             close(cfg, ids[0], delete)
         else:
             finish(cfg, ids[0], delete, reviewed)
-    except (Stop, OSError, subprocess.SubprocessError, RuntimeError, KeyError, ValueError) as err:
+    except (
+        Stop,
+        worker_state.Refused,
+        OSError,
+        subprocess.SubprocessError,
+        RuntimeError,
+        KeyError,
+        ValueError,
+    ) as err:
         print(f"ravdo: worker {mode}: {err}; nothing after this step ran", file=sys.stderr)
         return 1
     return 0

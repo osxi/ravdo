@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import adapter, config, launcher
+from . import adapter, config, launcher, worker_sandbox
 
 SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
 SUBMIT_WAIT_MS = 10000  # one wait per attempt; `herdr()` stops a call at 15s
@@ -205,6 +205,29 @@ def git_out(wt: Path, *args: str) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 
+def run_prepare(cfg, req, wt: Path) -> None:
+    """The host's preparation of the new checkout; the agent must not start when it fails."""
+    if not req.get("prepare"):
+        return
+    done = subprocess.run(
+        [*req["prepare"], str(wt)],
+        cwd=cfg.root,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=worker_sandbox.PREPARE_SECONDS,
+    )
+    said = done.stderr.strip()
+    if done.returncode:
+        raise RuntimeError(
+            f"preparing {wt} failed, so no agent was started: {said or done.returncode}. "
+            f"Remove the worktree and its branch {req['branch']} before launching again"
+        )
+    if said:
+        print(said, file=sys.stderr)
+
+
 def launch(cfg, req):
     name, branch, label, kind = (req[k] for k in ("name", "branch", "label", "kind"))
     selected = os.environ.get("HERDR_WS")
@@ -246,6 +269,7 @@ def launch(cfg, req):
         target = wt / item["path"]
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(item["content"], encoding="utf-8")
+    run_prepare(cfg, req, wt)
     started = herdr(
         "agent",
         "start",

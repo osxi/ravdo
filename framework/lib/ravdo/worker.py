@@ -22,6 +22,8 @@ from . import (
     monitor,
     notifier,
     open_questions,
+    worker_sandbox,
+    worker_state,
 )
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
@@ -57,6 +59,7 @@ USAGE = (
     "usage: ravdo worker close <ID> [--delete-branch]\n"
     "usage: ravdo worker commit <ID>\n"
     "usage: ravdo worker refresh <ID>\n"
+    "usage: ravdo worker prepare <ID> <branch> <worktree>   (a launcher runs it)\n"
     "usage: ravdo worker conformance [name|path]\n"
     "usage: ravdo worker monitor conformance [name|path]\n"
     "usage: ravdo worker notifier conformance [name|path]"
@@ -125,6 +128,7 @@ def render_contract(
     refs: str,
     notes: str,
     kind: str,
+    sandboxed: bool = False,
 ) -> str:
     prefix = cfg.prefix
     text = contract_template()
@@ -135,14 +139,33 @@ def render_contract(
         .replace("{handoff}", str(handoff))
     )
     text = text.replace(f"task {task_id} in", f"task {task_id} ({title}) in", 1)
+    task = f"`{cfg.cli} backlog task {task_id} --plain`"
+    if sandboxed:
+        task = f"read {task_file(task_id)} (the board command may need the network)"
     extra = (
-        f"\nThe task: `{cfg.cli} backlog task {task_id} --plain`. "
-        f"Records to read: {refs or 'none'}. "
-        f"Check: `{cfg.cli} check --jobs 4`."
+        f"\nThe task: {task}. Records to read: {refs or 'none'}. Check: `{cfg.cli} check --jobs 4`."
     )
     if notes:
         extra += f"\n{notes}"
+    if sandboxed:
+        return text + extra + "\n" + worker_sandbox.CONTRACT.strip()
     return text + extra + (CODEX_EXTRAS + CODEX_GIT if kind == "codex" else "")
+
+
+def task_file(task_id: str) -> str:
+    return f"reports/{task_id.lower()}-task.md"
+
+
+def sandbox_files(task_id: str, task: dict) -> list[dict]:
+    """A sandboxed worker's files in the worktree. Its real settings lie outside it; the deny
+    rules here are for a human who opens the agent there without them."""
+    shipped = json.loads((FILES / "claude-settings.json").read_text(encoding="utf-8"))
+    denies = {"permissions": {"deny": shipped["permissions"]["deny"]}}
+    body = task.get("body") if isinstance(task.get("body"), str) else ""
+    return [
+        {"path": CLAUDE_PERMISSIONS, "content": json.dumps(denies, indent=2) + "\n"},
+        {"path": task_file(task_id), "content": f"# {task_id}: {task_title(task)}\n\n{body}\n"},
+    ]
 
 
 def permission_files(kind: str) -> list[dict]:
@@ -171,17 +194,7 @@ def agent_args(kind: str, model: str, effort: str) -> list[str]:
 
 def starts_path(cfg: config.Config) -> Path:
     """The start record lives in the main checkout, so every linked worktree shares one cap."""
-    done = subprocess.run(
-        ["git", "-C", str(cfg.root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=10,
-    )
-    common = Path(done.stdout.strip()) if done.returncode == 0 and done.stdout.strip() else None
-    if common is not None and common.name == ".git":
-        return common.parent / STARTS_FILE
-    return cfg.root / STARTS_FILE
+    return worker_state.main_checkout(cfg.root) / STARTS_FILE
 
 
 def recent_codex_starts(cfg: config.Config) -> list[float]:
@@ -329,6 +342,11 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     branch, label = f"feat/{low}-{num}-{slug}", f"{low}-{num}"
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
     try:
+        sandboxed = sandbox_preflight(cfg, kind, branch)
+    except (worker_state.Refused, OSError) as err:
+        return fail(str(err), 1)
+    settings = worker_state.folder(cfg.root, branch) / worker_state.SETTINGS
+    try:
         handoff_path = f"reports/{label}-handoff.md"
         req = {
             "name": name,
@@ -338,15 +356,33 @@ def launch(cfg: config.Config, args: list[str]) -> int:
             "kind": kind,
             "model": model,
             "effort": effort,
-            "agent_args": agent_args(kind, model, effort),
+            "agent_args": agent_args(kind, model, effort)
+            + (worker_sandbox.agent_flags(settings) if sandboxed else []),
             "allow_repo_mismatch": allow_mismatch,
             "handoff": handoff_path,
-            "permissions": permission_files(kind),
+            "permissions": sandbox_files(task_id, task) if sandboxed else permission_files(kind),
             "contract": render_contract(
-                cfg, task_id, branch, Path("{worktree}") / handoff_path, title, refs, notes, kind
+                cfg,
+                task_id,
+                branch,
+                Path("{worktree}") / handoff_path,
+                title,
+                refs,
+                notes,
+                kind,
+                sandboxed,
             ),
         }
-        result = launcher.resolve(cfg).call("launch", payload=req)
+        if sandboxed:
+            req["prepare"] = worker_sandbox.prepare_command(task_id, branch)
+        selected = launcher.resolve(cfg)
+        result = selected.call("launch", payload=req)
+        if sandboxed and not settings.is_file():
+            raise RuntimeError(
+                f"launcher {selected.name} did not run the request's `prepare` command, so "
+                f"{name} has no sandbox settings; stop it. A launcher must run it before the "
+                "agent starts (.ravdo/docs/process/worker-launchers.md)"
+            )
         wt, handoff, base = (result[k] for k in ("worktree", "handoff", "base"))
     except (adapter.AdapterError, OSError, RuntimeError) as err:
         rc = fail(str(err), 1)
@@ -357,6 +393,32 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     provider, where = (kind, model, effort), (branch, wt, handoff, base)
     launched(cfg, task_id, name, provider, where, "launched")
     return 0
+
+
+def sandbox_preflight(cfg: config.Config, kind: str, branch: str) -> bool:
+    """True for a sandboxed launch; refuses one that cannot be, before anything is created."""
+    if kind != "claude":
+        return False
+    if not worker_sandbox.enabled(cfg, kind):
+        print(
+            'ravdo: worker: launching without the OS sandbox ([worker] sandbox = "off"): this '
+            "worker runs with your permissions",
+            file=sys.stderr,
+        )
+        return False
+    reason = worker_sandbox.unavailable()
+    if reason:
+        raise worker_state.Refused(f"{reason}. {worker_sandbox.OPT_OUT}")
+    worker_sandbox.extra_writes(cfg)
+    worker_sandbox.clear_stale(cfg, branch)
+    outside = worker_sandbox.leaks_in_user_settings()
+    if outside:
+        print(
+            "ravdo: worker: your own Claude Code settings run these outside the sandbox "
+            f"(sandbox.excludedCommands): {', '.join(outside)}",
+            file=sys.stderr,
+        )
+    return True
 
 
 def is_codex_worktree(wt: Path) -> bool:
@@ -429,6 +491,7 @@ def watch(
     blocked = dirty_said = False
     time.sleep(delay)
     while True:
+        worker_state.guard(cfg.root)
         result = selected.call("status", payload={"worker": agent, "worktree": str(wt.resolve())})
         status = result["status"]
         if status == "blocked":
@@ -468,6 +531,10 @@ def watch(
 
 
 def main(cfg: config.Config, args: list[str]) -> int:
+    try:
+        worker_state.guard(cfg.root)
+    except worker_state.Refused as err:
+        return fail(str(err), 1)
     if args[:2] == ["notifier", "conformance"]:
         from . import notifier_conformance
 
@@ -496,6 +563,8 @@ def main(cfg: config.Config, args: list[str]) -> int:
         from . import worker_refresh
 
         return worker_refresh.main(cfg, args[1:])
+    if args[:1] == ["prepare"]:
+        return worker_sandbox.main(cfg, args[1:])
     if args[:1] == ["launch"]:
         return launch(cfg, args[1:])
     if args[:1] == ["resume"]:
@@ -520,6 +589,7 @@ def main(cfg: config.Config, args: list[str]) -> int:
             )
         except (
             adapter.AdapterError,
+            worker_state.Refused,
             RuntimeError,
             OSError,
             ValueError,

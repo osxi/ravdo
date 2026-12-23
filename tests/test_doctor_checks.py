@@ -274,11 +274,18 @@ def tagged_repo(*tags: str) -> str:
 class NewerTagTest(unittest.TestCase):
     def test_offline_skips_the_network_and_only_removes_the_release_line(self):
         root = installed(source="https://example.invalid/ravdo.git")
-        with patch("ravdo.doctor_checks.newest_release", return_value="0.2.0") as newest:
+        self.sandbox = lambda: None  # its bubblewrap run is local, not the network
+        with (
+            patch("ravdo.doctor_checks.newest_release", return_value="0.2.0") as newest,
+            patch("ravdo.worker_sandbox.unavailable", self.sandbox),
+        ):
             rc, online = run_doctor(root)
             self.assertEqual(rc, 0, online)
             newest.assert_called_once_with("https://example.invalid/ravdo.git")
-        with patch("ravdo.doctor_checks.subprocess.run") as network:
+        with (
+            patch("ravdo.doctor_checks.subprocess.run") as network,
+            patch("ravdo.worker_sandbox.unavailable", self.sandbox),
+        ):
             rc, offline = run_doctor(root, args=["--offline"])
             self.assertEqual(network.call_count, 0, "offline must not launch a network probe")
         self.assertEqual(rc, 0, offline)

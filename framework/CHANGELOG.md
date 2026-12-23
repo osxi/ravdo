@@ -5,6 +5,15 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: on Linux, `worker launch` now runs a Claude worker in the OS sandbox (bubblewrap). It
+  writes only in its worktree, has no network after `setup`, cannot move a git ref or change git's
+  config and hooks, and cannot read common credential folders. **Launch refuses when the sandbox
+  cannot run**: install `bubblewrap` and `socat`, or opt out with `[worker] sandbox = "off"` (macOS
+  needs that). The worker commits on a detached HEAD, and `worker finish`, `close` and `refresh`
+  move its branch, so run `worker refresh <ID>` before merging by hand. `doctor` runs a bubblewrap
+  probe. Workers already running are not affected. A custom launcher must run the new `prepare`
+  command of the launch request, and `worker conformance` checks it. See `worker-sandbox.md`. New
+  optional ravdo.toml keys: `worker.sandbox`, `worker.sandbox_write`.
 - Workers: a Codex worker with a finished handoff and uncommitted changes now counts as done.
   `worker watch` says `DONE, awaiting your commit` and returns 0 (notifier event `dirty`), and
   `worker finish` refuses before merging, naming the diff to read and the commit step. A Claude

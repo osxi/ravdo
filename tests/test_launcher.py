@@ -93,7 +93,21 @@ class LauncherConformanceTest(unittest.TestCase):
             with self.subTest(launcher=spec):
                 results = launcher_conformance.run(spec)
                 self.assertEqual([r for r in results if not r[1]], [])
-                self.assertGreaterEqual(len(results), 9)
+                self.assertGreaterEqual(len(results), 11)
+
+    def test_suite_catches_a_launcher_that_ignores_prepare(self):
+        from ravdo import launcher_conformance
+
+        spec = Path(__file__).parent / "fixtures/ravdo-launcher-git"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "broken"
+            path.write_text(spec.read_text().replace('req.get("prepare")', "None"))
+            path.chmod(0o755)
+            failed = {n for n, ok, _ in launcher_conformance.run(str(path)) if not ok}
+        self.assertEqual(
+            failed,
+            {"prepare runs before the agent starts", "a failed prepare starts no agent"},
+        )
 
     def test_suite_catches_a_launcher_that_drops_permissions(self):
         from ravdo import launcher_conformance

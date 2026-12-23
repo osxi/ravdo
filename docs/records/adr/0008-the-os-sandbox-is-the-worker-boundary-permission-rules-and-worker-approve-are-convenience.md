@@ -46,6 +46,10 @@ rule sees inside a redirect target (accepted risk, RV-310, in `worker-approvals.
   it lands, ravdo enforces no OS boundary on them: the permission layer is all there is, it has
   known gaps, and new gaps are still recorded as limitations. Accepting this record accepts that
   risk.
+  *Update 2026-12-23 (RV-343):* the sandbox is built for Claude Code workers on Linux and on by
+  default. A launch refuses when it cannot run; `[worker] sandbox = "off"` opts a project out, which
+  leaves the permission layer as described above. Tested limits and known gaps:
+  `framework/docs/process/worker-sandbox.md`.
 - Codex workers already run in the `workspace-write` sandbox. It is not total: it allows writes
   in the worktree and `/tmp` and does not limit what a script reads (`worker-approvals.md`).
 - RV-343 and its probe target Linux (bubblewrap). This record claims nothing for other

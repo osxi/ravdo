@@ -57,9 +57,10 @@ the `.ravdo/` copy, the agents' settings and rules files, test files). The gate:
    `git diff <base>...<branch> --stat`, then every changed file under `ravdo.toml`, `.githooks/`
    or `hooks`, `.github/`, `.ravdo/`, the agents' settings directories, build and package files, and
    scripts. A change you do not understand is a stop: ask the human.
-2. **Run it only inside the boundary you have.** Until the OS sandbox lands (RV-343) nothing
-   enforces one on a worker or on your own check; see `SECURITY.md`. Prefer a throwaway
-   checkout or machine for a contributor's code you have not fully read.
+2. **Know that you are outside the boundary.** The OS sandbox holds a worker, not you: your check,
+   hooks and `worker finish` run the diff's code with your permissions
+   ([worker sandbox](worker-sandbox.md)). Prefer a throwaway checkout or machine for a
+   contributor's code you have not fully read.
 3. **A human gate before pushing contributed work.** Never push, or merge to the pushed branch,
    a contributor's or a Codex worker's changes on your own judgment: show the human the diff
    summary and your reading of it, and wait for a yes. This holds even when
@@ -167,7 +168,7 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 `.ravdo/ravdo worker launch <N> <slug> <kind> <model> <effort> "<refs>" "<notes>"` creates the
 worktree and branch (`feat/<prefix>-N-slug`, label `<prefix>-N`), installs the worker permissions
 (a local settings file, or for Codex `.codex/rules/worker.local.rules`, which only forbids; push, remote and `gh` denied;
-the settings file also asks before `.ravdo/ravdo changelog`), starts
+an unsandboxed worker's file also asks before `.ravdo/ravdo changelog`), starts
 the agent (the kinds are in the command's usage) with an explicit model and effort, and sends the filled contract. The model must be in
 `models.allowed`. It claims the task and prints the watch line to arm a Monitor with; see
 [Claiming after launch](#claiming-after-launch). Env overrides: `HERDR_WS` (the workspace to open from; without it, launch uses the
@@ -179,6 +180,12 @@ sat unsent, it presses Enter once, then reports `agent_not_ready` and leaves the
 agent is never sent a key.
 The human must review and grant folder trust manually in the retained worktree; installing ravdo
 does not grant trust. See [worker folder trust](../../worker/README.md) for recovery steps.
+
+**Sandbox.** A worker runs in the OS sandbox (Codex in its own): launch refuses when it cannot run, unless
+`[worker] sandbox = "off"`. The worktree's HEAD is then detached, and `finish`, `close` and `refresh`
+move the branch to it, so before a merge by hand run `worker refresh <ID>`. Nothing prompts: a
+refused command shows up in the handoff, not as BLOCKED. Resume also checks that the running agent
+has the sandbox flags. Details: [worker sandbox](worker-sandbox.md).
 
 A startup update prompt (Codex) is named as such, not as folder trust. Launch sends no keys and
 leaves the pane open: the human chooses there.
@@ -229,7 +236,7 @@ below. Both run through the command table, so a project can replace either with 
 Herdr's CLI output is not a stable API. The launcher and watcher rely only on: `workspace list`
 (`result.workspaces[].workspace_id`, `focused`), `worktree list --workspace`
 (`result.source.repo_root` and `source_workspace_id`, Herdr 0.9.5+), `worktree create` (`result.worktree.path`,
-`result.root_pane.pane_id`), `agent start|prompt|read|wait`, `agent send-keys` (`enter`), `pane close`, `agent exit` (0.9.5: an `/exit`
+`result.root_pane.pane_id`), `pane process-info` (`result.process_info.foreground_processes[].argv`, resume), `agent start|prompt|read|wait`, `agent send-keys` (`enter`), `pane close`, `agent exit` (0.9.5: an `/exit`
 prompt, then `agent get` until `agent_not_found`; an agent's "Background work is running" dialog is answered
 with Enter on its default "Exit and stop tasks", read from the visible pane, and no other screen gets a key), `workspace close <id> --group` (finish; the workspace is matched by
 `worktree.path` in `workspace list`, or 0.9.5 `worktree list` `worktrees[].path`/`open_workspace_id`), and `agent get`
@@ -251,7 +258,8 @@ keeps the old handoff from counting.
 ## Workflow without Herdr
 
 Same steps with plain git: `git worktree add ../<prefix>-N-slug -b feat/<prefix>-N-slug`, start the
-worker in that directory in its own terminal (or sequentially), paste the rendered contract, and
+worker in that directory in its own terminal (or sequentially), paste the rendered contract (nothing
+sandboxes a worker started this way), and
 integrate from the main checkout when the handoff arrives. Parallelism is then your own terminals;
 the `policy.max_workers` limit still applies.
 

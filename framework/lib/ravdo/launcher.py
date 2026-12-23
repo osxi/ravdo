@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import adapter, plugins
+from . import adapter, plugins, worker_sandbox
 
 DEFAULT = "herdr"
 TIMEOUT = 120
@@ -50,6 +50,9 @@ def problems(req):
             or not isinstance(item.get("content"), str)
         ):
             return "permissions require worktree-relative path and text content"
+    prepare = req.get("prepare", [])
+    if not isinstance(prepare, list) or not all(isinstance(a, str) and a for a in prepare):
+        return "prepare must be a list of strings"
     return ""
 
 
@@ -91,6 +94,8 @@ class Launcher(adapter.Adapter):
         bad = check(payload or {}) if check else ""
         if bad or (verb in OPTIONAL_VERBS and args):
             raise self.fail(verb, bad or f"{verb} takes no arguments", "invalid-input")
+        if verb == "launch" and payload.get("prepare"):  # it runs the project's setup
+            self.timeout = TIMEOUT + worker_sandbox.PREPARE_SECONDS
         out = super().call(verb, *args, payload=payload)
         if verb == "answer" and not out["sent"]:
             raise self.fail(verb, "answer was not sent")

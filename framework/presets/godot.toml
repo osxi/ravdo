@@ -17,6 +17,7 @@ gate_wording = "A change to feel, look or sound cannot be judged from tests: tak
 
 [commands]
 format = "sh .ravdo/presets/godot/godot-tool format"
+format_check = "sh .ravdo/presets/godot/godot-tool format-check"
 lint = "sh .ravdo/presets/godot/godot-tool lint"
 test = "sh .ravdo/presets/godot/godot-tool test"
 run = "sh .ravdo/presets/godot/godot-tool run"

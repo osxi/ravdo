@@ -63,17 +63,45 @@ matches the manifest it fails. After changing dependencies, run the package mana
 (`uv lock` for uv, any build such as `cargo build` for Cargo) and commit the lockfile. A `frozen`
 setting in a project's own `.bundle/config` outranks `BUNDLE_FROZEN`.
 
-The `python` preset's `test`, `lint`, `format`, `run` and `shot` (with `uv.lock` and uv) and the
-`rust` preset's `test` and `lint` (with `Cargo.lock`) are locked the same way: a stale lockfile
-fails them and stays unchanged. In a uv or Cargo workspace member whose lockfile is at the
-workspace root, they run locked against that one (uv needs the member's `pyproject.toml`). With a
-`uv.lock` but no uv, the `python` preset's `test`, `lint`, `format`, `run` and `shot` run the tool
-directly and say on stderr that `uv.lock` was not used; the exit status is the tool's.
+The `python` preset's `test`, `lint`, `format`, `format_check`, `run` and `shot` (with `uv.lock`
+and uv) and the `rust` preset's `test` and `lint` (with `Cargo.lock`) are locked the same way: a
+stale lockfile fails them and stays unchanged. In a uv or Cargo workspace member whose lockfile is
+at the workspace root, they run locked against that one (uv needs the member's `pyproject.toml`).
+With a `uv.lock` but no uv, the `python` preset's `test`, `lint`, `format`, `format_check`, `run`
+and `shot` run the tool directly and say on stderr that `uv.lock` was not used; the exit status is the tool's.
 
 Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
 An existing Rust project keeps plain `cargo test` and `cargo clippy` until it sets
 `test = "sh .ravdo/presets/rust/rust-tool test"` and
 `lint = "sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings"` under `[commands]`.
+
+## Format check
+
+`[commands].format_check` fails on an unformatted file, and `check` runs it before `test`
+([checks.md](checks.md), "Format and lint first"). It never rewrites a file, and a missing
+formatter ends it as it ends `format`.
+
+| Preset | `format_check` |
+| --- | --- |
+| `go` | `sh .ravdo/presets/go/go-tool format-check`: fails when `gofmt -l .` lists a file |
+| `godot` | `sh .ravdo/presets/godot/godot-tool format-check`: `gdformat --check` |
+| `node` | `sh .ravdo/presets/node/node-tool format-check`, described below |
+| `python` | `sh .ravdo/presets/python/python-tool format-check`: `ruff format --check`; skips without ruff |
+| `rust` | `cargo fmt --all --check` |
+| `rails`, `generic` | unset. The Rails check form is plain `rubocop`, which is `lint`, and `lint` already runs before `test` |
+
+The Node `format-check` never runs the `format` script, which rewrites files. It runs a
+`format:check` script when there is one. Else, when the `format` script is exactly
+`prettier --write .`, `prettier . --write` or `prettier -w .`, or there is no `format` script and
+prettier is configured, it runs `prettier --check`. With any other `format` script it prints a
+note and passes: add `format:check`.
+
+`.ravdo/` is left out by `ruff format` in the `python` helper. Prettier run by the `node` helper
+leaves out `.ravdo/`, `backlog/`, `docs/records/`, `docs/process/charter.md`, `AGENTS.md` and
+`CLAUDE.md`, in `format` and `format-check`.
+
+Upgrade does not add the key. An existing project adds its preset's line from the table under
+`[commands]` in `ravdo.toml`, then runs `.ravdo/ravdo format` once.
 
 ## Selection
 
@@ -180,5 +208,8 @@ proves the suite catches broken presets.
 - Python, in a uv workspace member: without uv on PATH, setup does not say that the `uv.lock` at the
   workspace root was not used; a failing `uv workspace dir` is not reported; and no test runs setup
   in a member from a fresh install.
+- A Node `format` or `format:check` script runs as written: one over `.` also reads ravdo's files,
+  which `.prettierignore` can leave out.
+- Go `format` and `format_check` also read `vendor/`.
 - Godot `smoke` exits 0 when a script extends a type its node is not, or when a scene names a missing
   resource that is not a scene or script, such as a texture or `.tres`.

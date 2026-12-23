@@ -306,7 +306,8 @@ short and moving coordinator instructions into their marked playbooks.
 ## Known limitations
 
 - Time budgets and suite limits cover only the job named `test`.
-- No bundled preset sets `format_check`, so until a project does, `check` does not see format.
+- Without `format_check` (an existing project, or the `generic` preset), `check` does not see
+  format. The bundled stack presets set it or cover it with `lint` (`presets.md`, "Format check").
 - The first check to start keeps its wider `RAVDO_JOBS` when others arrive, and the rounding up
   can put a little more work on the machine than it has CPUs.
 - `ravdo test` takes no share and is not limited; checks do not see it, except as other load.

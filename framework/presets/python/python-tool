@@ -16,15 +16,16 @@
 #   test    pytest when the project configures it, else python -m unittest discover
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
 #           or on PATH; otherwise a note on stderr and exit 0
-#   format  ruff format, with the same rule
+#   format  ruff format, with the same rule; .ravdo/ is left out
+#   format-check  ruff format --check over the same files; fails on an unformatted one
 #   run     run the project's command, given by PYTHON_CLI (for example "mycli --help")
 #   shot    run PYTHON_CLI and capture its output to reports/shot/output.txt
 # Detection: pytest if pyproject.toml has [tool.pytest, or pytest.ini, tox.ini or conftest.py exists.
 # uv if uv.lock exists (here or at the uv workspace root) and uv is on PATH (commands run as
 # `uv run ...`); otherwise the active
-# environment, so activate .venv first. test, lint, format, run and shot add --locked, so a stale
+# environment, so activate .venv first. test, lint, format, format-check, run and shot add --locked, so a stale
 # uv.lock fails them and stays unchanged.
-# Without uv on PATH, test, lint, format, run and shot run the tool directly and say on stderr
+# Without uv on PATH, test, lint, format, format-check, run and shot run the tool directly and say on stderr
 # that uv.lock was not used; the exit status is the tool's.
 # The interpreter is python3 when on PATH, else python.
 # PYTHON_TOOL_DRY=1 prints the command instead of running it.
@@ -103,14 +104,17 @@ go() {
 	exec "$@"
 }
 
+# .ravdo/ is ravdo's code, formatted by ravdo's settings; this adds to the project's own excludes.
+skip_ravdo="extend-exclude=['.ravdo']"
+
 locked=""
 case "$cmd" in
-test | lint | format | run | shot) locked=--locked ;;
+test | lint | format | format-check | run | shot) locked=--locked ;;
 esac
 
 # A uv.lock with no uv: the tool runs directly, so say the lockfile was not used (stderr only).
 case "$cmd" in
-test | lint | format | run | shot)
+test | lint | format | format-check | run | shot)
 	if [ -z "$runner" ] && [ -f uv.lock ]; then
 		echo "python-tool: uv is not on PATH, so uv.lock was not used; running $cmd without uv" >&2
 	fi
@@ -160,7 +164,11 @@ lint)
 	;;
 format)
 	has_ruff || { echo "python-tool: ruff not configured; format skipped" >&2; exit 0; }
-	launch ruff format "$@"
+	launch ruff format --config "$skip_ravdo" "$@"
+	;;
+format-check)
+	has_ruff || { echo "python-tool: ruff not configured; format-check skipped" >&2; exit 0; }
+	launch ruff format --check --config "$skip_ravdo" "$@"
 	;;
 run)
 	[ -n "${PYTHON_CLI:-}" ] || { echo "python-tool: set PYTHON_CLI to the command to run" >&2; exit 2; }
@@ -180,7 +188,7 @@ shot)
 	exit "${rc:-0}"
 	;;
 *)
-	echo "usage: python-tool setup|test|lint|format|run|shot [args]" >&2
+	echo "usage: python-tool setup|test|lint|format|format-check|run|shot [args]" >&2
 	exit 2
 	;;
 esac

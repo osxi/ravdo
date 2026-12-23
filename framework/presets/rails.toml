@@ -1,7 +1,7 @@
 # Format and authoring notes: .ravdo/docs/process/presets.md
 # setup, test, lint and format go through a small wrapper (.ravdo/presets/rails/rails-tool); see its
 # header for the frozen install, how it picks rspec or minitest and finds rubocop. Needs Ruby and
-# Bundler.
+# Bundler. No format_check: its command would be plain `rubocop`, which `lint` runs before `test`.
 
 [preset]
 name = "rails"

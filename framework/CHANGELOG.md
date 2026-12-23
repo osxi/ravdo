@@ -3,6 +3,14 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
+- Presets: the `go`, `godot`, `node`, `python` and `rust` presets now set `format_check`, so `check`
+  in a new project stops on unformatted files before `test`; `rails` already does through `lint`.
+  The `python` and `node` helpers leave ravdo's own files out of `ruff format` and of the prettier
+  run without a script, in `format` too. Upgrade adds no key to an existing project (`presets.md`,
+  "Format check"). ravdo.toml key set by presets: `commands.format_check`.
+
 ## 0.3.1
 
 - Doctor: when `npx` is on `PATH` but does not run, as with an asdf shim and no Node.js version set,

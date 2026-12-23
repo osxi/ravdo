@@ -25,7 +25,8 @@ echo "stub-uv $*"
 UV_CALLS = (
     ("test", "python -m unittest discover"),
     ("lint", "ruff check"),
-    ("format", "ruff format"),
+    ("format", "ruff format --config extend-exclude=['.ravdo']"),
+    ("format_check", "ruff format --check --config extend-exclude=['.ravdo']"),
     ("run", "mycli"),
     ("shot", "mycli"),
 )
@@ -67,6 +68,12 @@ class PythonStubLockedCommandsTest(SetupCase):
 
 
 class PythonLockedCommandsTest(SetupCase):
+    def run_command(self, folder, command):
+        """format_check is a [commands] entry that `check` runs; it has no ravdo command."""
+        if command == "format_check":
+            return self.run_configured(folder, command)
+        return self.box.ravdo(folder, command)
+
     @support.slow
     @unittest.skipUnless(shutil.which("uv"), "uv is not available")
     def test_real_uv_commands_run_with_a_matching_lockfile(self):
@@ -92,10 +99,10 @@ class PythonLockedCommandsTest(SetupCase):
         (target / "ruff.toml").write_text("")
         self.make_stale(target)
         self.box.env["PYTHON_CLI"] = "python -c pass"
-        for command in ("test", "lint", "format", "run", "shot"):
+        for command in ("test", "lint", "format", "format_check", "run", "shot"):
             with self.subTest(command):
                 (target / "uv.lock").write_bytes(lock)  # each command meets the stale one
-                done = self.box.ravdo(target, command)
+                done = self.run_command(target, command)
                 self.assertEqual((target / "uv.lock").read_bytes(), lock)
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn("`--locked`", done.stdout + done.stderr)  # shot prints both on stdout
@@ -107,9 +114,9 @@ class PythonLockedCommandsTest(SetupCase):
         (member / "ruff.toml").write_text("")
         self.make_stale(member)  # the member's manifest now asks for a dependency the root lacks
         self.box.env["PYTHON_CLI"] = "python -c pass"
-        for command in ("test", "lint", "format", "run", "shot"):
+        for command in ("test", "lint", "format", "format_check", "run", "shot"):
             with self.subTest(command):
-                done = self.box.ravdo(member, command)
+                done = self.run_command(member, command)
                 self.assertEqual((root / "uv.lock").read_bytes(), lock)
                 self.assertFalse((member / "uv.lock").exists())
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -215,7 +222,7 @@ if __name__ == "__main__":
 class PythonLockNoticeTest(SetupCase):
     """RV-215: without uv, commands run the tool directly and say uv.lock was not used."""
 
-    COMMANDS = ("test", "lint", "format", "run", "shot")
+    COMMANDS = ("test", "lint", "format", "format-check", "run", "shot")
 
     def run_without_uv(self, target, command):
         tools = self.box.base / "only-bin"

@@ -15,6 +15,7 @@ project_rules = """\
 [commands]
 setup = "sh .ravdo/presets/node/node-tool setup"
 format = "sh .ravdo/presets/node/node-tool format"
+format_check = "sh .ravdo/presets/node/node-tool format-check"
 lint = "sh .ravdo/presets/node/node-tool lint"
 test = "sh .ravdo/presets/node/node-tool test"
 

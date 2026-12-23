@@ -61,6 +61,15 @@ detected Git default as launch. A completed handoff over dirt emits one dirty ev
 `.aws` placeholder retains its existing exemption. Git probe errors fail the watch; they cannot
 prove that a worktree is clean. These checks run in core for every selected monitor.
 
+A Codex worktree (it holds `.codex/rules/worker.local.rules`) differs, because its worker cannot
+commit: a completed handoff over dirt is done, whatever the commit count. The watch says
+`DONE, awaiting your commit: ...`, emits it as a `dirty` event and returns 0.
+
+## Known limitations
+
+- A Codex worker that finishes without changing any file gets no done signal; the watch reports
+  it as idle.
+
 An `idle` or `done` run emits IDLE at 40 polls (about ten minutes); other statuses reset that
 counter. The default startup delay is 20 seconds and polling interval is 15 seconds. READY returns
 0; gone or a probe error returns 1. Existing precedence is preserved: a blocked or gone worker

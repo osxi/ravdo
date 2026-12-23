@@ -48,7 +48,8 @@ RESUME_USAGE = (
 WATCH_USAGE = (
     "usage: ravdo worker watch <agent> <worktree> <handoff-file> [min-commits] [must-contain]\n"
     "  Speaks only on BLOCKED, READY, a finished handoff over a dirty worktree, "
-    "~10 min idle, and gone."
+    "~10 min idle, and gone.\n"
+    "  A Codex worker's finished handoff over uncommitted changes is DONE, awaiting your commit."
 )
 USAGE = (
     f"{LAUNCH_USAGE}\n{RESUME_USAGE}\n{WATCH_USAGE}\n{approvals.USAGE}\n"
@@ -72,6 +73,9 @@ CODEX_GIT = (
     " The git directory is read-only in your sandbox: never rebase, merge or amend. "
     "The coordinator rebases, merges and amends your branch; if it is stale, say so in the handoff."
 )
+# Launch writes one of these into the worktree; the Codex one also marks a Codex worker.
+CLAUDE_PERMISSIONS = ".claude/settings.local.json"
+CODEX_PERMISSIONS = ".codex/rules/worker.local.rules"
 STARTS_FILE = "reports/codex-starts.json"  # Codex launch times (epoch seconds), gitignored
 POLL_SECONDS = 15
 IDLE_POLLS = 40  # 40 polls of 15 s: about 10 minutes
@@ -143,9 +147,9 @@ def render_contract(
 
 def permission_files(kind: str) -> list[dict]:
     path, source = (
-        (".claude/settings.local.json", "claude-settings.json")
+        (CLAUDE_PERMISSIONS, "claude-settings.json")
         if kind == "claude"
-        else (".codex/rules/worker.local.rules", "codex-worker.rules")
+        else (CODEX_PERMISSIONS, "codex-worker.rules")
     )
     return [{"path": path, "content": (FILES / source).read_text(encoding="utf-8")}]
 
@@ -355,6 +359,16 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     return 0
 
 
+def is_codex_worktree(wt: Path) -> bool:
+    """A Codex worker cannot commit, so its finished work stays uncommitted (RV-340)."""
+    return (wt / CODEX_PERMISSIONS).is_file()
+
+
+def dirty_entries(porcelain: str) -> list[str]:
+    """`git status --porcelain` lines, without the placeholder Codex's sandbox leaves."""
+    return [line for line in porcelain.splitlines() if line != "?? .aws"]
+
+
 def git_out(wt: Path, *args: str) -> str:
     done = subprocess.run(
         ["git", "-C", str(wt), *args], capture_output=True, text=True, check=False, timeout=10
@@ -397,13 +411,16 @@ def watch(
     idle_polls: int = IDLE_POLLS,
     delay: float = 0,
 ) -> int:
-    """One line per event worth acting on. 0 when ready, 1 when the agent is gone.
+    """One line per event worth acting on. 0 when ready or done, 1 when the agent is gone.
 
     Ready: agent not working, the handoff's last line is HANDOFF COMPLETE, more than `min_commits`
     commits on the branch, a clean worktree and (if given) `must` in the handoff. Codex's sandbox
     leaves an empty read-only `.aws` placeholder; an untracked `.aws` is not dirt. Each line is
     also routed to the selected notifier (docs/process/worker-notifiers.md); that never changes
     the outcome.
+
+    A Codex worker cannot commit: with the same finished handoff and a dirty worktree it is done,
+    awaiting the coordinator's commit, whatever the commit count.
     """
     selected, sink = monitor.resolve(cfg), notifier.resolve(cfg)
     base = base or config.worker_base(cfg, wt)
@@ -424,14 +441,16 @@ def watch(
             blocked = False
         count = git_out(wt, "rev-list", "--count", f"{base}..HEAD").strip()
         commits = int(count) if count.isdigit() else 0
-        dirt = [
-            line for line in git_out(wt, "status", "--porcelain").splitlines() if line != "?? .aws"
-        ]
+        dirt = dirty_entries(git_out(wt, "status", "--porcelain"))
         done_line = last_line(handoff) == "HANDOFF COMPLETE"
         has_phrase = not must or must in (
             handoff.read_text(encoding="utf-8", errors="replace") if handoff.is_file() else ""
         )
-        if status != "working" and done_line and commits > min_commits and has_phrase:
+        finished = status != "working" and done_line and has_phrase
+        if finished and dirt and is_codex_worktree(wt):
+            emit(sink, "dirty", agent, f"DONE, awaiting your commit: {' '.join(dirt[:3])}")
+            return 0
+        if finished and commits > min_commits:
             if not dirt:
                 emit(sink, "ready", agent, f"READY: {commits} commits")
                 return 0

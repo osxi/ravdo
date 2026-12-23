@@ -559,6 +559,25 @@ class FinishTest(unittest.TestCase):
         self.assertEqual((self.cli, self.herdr_calls()), ([], []))
         self.assertTrue(self.wt.exists())
 
+    def test_finish_tells_the_coordinator_to_read_and_commit_codex_changes(self):
+        (self.root / ".git" / "info" / "exclude").write_text("*.local.*\n")
+        rules = self.wt / ".codex" / "rules" / "worker.local.rules"
+        rules.parent.mkdir(parents=True)
+        rules.write_text("")
+        (self.wt / "stray.txt").write_text("x\n")
+        head = git(self.root, "rev-parse", "HEAD")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        read, commit = err.find("diff HEAD"), err.find(" commit`")
+        self.assertTrue(0 <= read < commit, err)
+        self.assertIn("status --short -uall", err)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), head)
+        self.assertEqual((self.cli, self.herdr_calls()), ([], []))
+        git(self.wt, "add", "-A")
+        git(self.wt, "commit", "-qm", "coordinator commits the Codex work")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+
     def test_close_refuses_a_dirty_worktree(self):
         self.merge_by_hand()
         (self.wt / "stray.txt").write_text("x\n")

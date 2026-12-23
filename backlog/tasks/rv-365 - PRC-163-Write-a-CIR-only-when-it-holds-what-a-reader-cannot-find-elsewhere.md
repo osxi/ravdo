@@ -1,9 +1,11 @@
 ---
 id: RV-365
 title: '[PRC-163] Write a CIR only when it holds what a reader cannot find elsewhere'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv365'
 created_date: '2026-12-23 18:16'
+updated_date: '2026-12-23 18:16'
 labels:
   - docs
 milestone: m-10
@@ -33,3 +35,9 @@ Decision: CDR-0038. The human asked for fewer, more useful records.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv365: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

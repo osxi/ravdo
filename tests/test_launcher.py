@@ -106,6 +106,12 @@ class LauncherConformanceTest(unittest.TestCase):
         from ravdo import launcher_conformance
 
         fixtures = Path(__file__).parent / "fixtures"
+        # The first spec stands in for the name "herdr", which must still find the bundled script.
+        name_cfg = config.Config(fixtures, config.DEFAULTS)
+        self.assertEqual(
+            adapter.locate(name_cfg, "launcher", "herdr")[1],
+            plugins.BUNDLED / "ravdo-launcher-herdr",
+        )
         for spec in (
             bundled_herdr_without_settle(self),
             str(fixtures / "ravdo-launcher-git"),

@@ -1,6 +1,9 @@
 """Word budgets bound the documents workers carry in context."""
 
+import io
+import json
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 import support
@@ -140,6 +143,120 @@ class DocsBudgetTest(unittest.TestCase):
             init.template("agents.md"), version="0.0.1", prefix="AB", debt_label="review-debt"
         )
         self.assertLessEqual(len(generated.split()), config.DEFAULTS["docs_budget"]["entry"])
+
+    def over_budget(self, *, cir="a b c d e f", tasks=None):
+        """A project with cir = 10 (a CIR's frontmatter is 7 words) and task_description = 3."""
+        cfg = project("[docs_budget]\ncir = 10\ntask_description = 3\n")
+        self.cir(cfg, 1, cir)
+        self.tasks = {"AB-1": "one two three four five"} if tasks is None else tasks
+        return cfg
+
+    def cir(self, cfg, number, body):
+        head = f"---\nid: doc-cir-{number}\ntitle: 'CIR-{number:04d}: Example'\n---\n"
+        self.write(cfg, f"docs/records/cir/{number:04d}-example.md", head + body)
+
+    def budget(self, cfg, *args):
+        from ravdo import dispatch, docs_budget
+
+        tasks = {key: {"body": body} for key, body in self.tasks.items()}
+        with patch.object(docs_budget.board, "load", return_value=tasks):
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                rc = dispatch.dispatch("docs-budget", list(args), cfg)
+        return rc, out.getvalue() + err.getvalue()
+
+    def baseline(self, cfg):
+        return json.loads((cfg.root / ".ravdo-docs-budget.json").read_text())
+
+    def test_the_baseline_accepts_existing_documents_until_they_grow(self):
+        cfg = self.over_budget()
+        rc, out = self.budget(cfg)
+        self.assertEqual(rc, 1, out)
+        self.assertIn(".ravdo/ravdo docs-budget --baseline", out)
+        rc, out = self.budget(cfg, "--baseline")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("commit", out)
+        self.assertEqual(
+            self.baseline(cfg), {"cir": {"CIR-0001": 13}, "task_description": {"AB-1": 5}}
+        )
+        self.assertEqual(self.budget(cfg), (0, "docs budget: clean\n"))
+
+        self.tasks["AB-1"] += " six"
+        self.cir(cfg, 1, "a b c d e f g")
+        rc, out = self.budget(cfg)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("AB-1: 6 words exceeds task_description budget 3 (baseline allows 5)", out)
+        self.assertIn("14 words exceeds cir budget 10 (baseline allows 13)", out)
+        self.assertIn("docs-budget --baseline", out)
+
+    def test_new_documents_still_fail_and_are_not_offered_the_baseline(self):
+        cfg = self.over_budget()
+        self.budget(cfg, "--baseline")
+        self.tasks["AB-2"] = "one two three four"
+        self.cir(cfg, 2, "a b c d")
+        rc, out = self.budget(cfg)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("AB-2: 4 words exceeds task_description budget 3", out)
+        self.assertIn("0002-example.md: 11 words exceeds cir budget 10", out)
+        self.assertNotIn("AB-1:", out)
+        self.assertNotIn("--baseline", out)
+
+    def test_a_refresh_drops_and_lowers_entries_and_reports_what_it_accepts(self):
+        cfg = self.over_budget(tasks={"AB-1": "a b c d e", "AB-2": "a b c d e"})
+        self.budget(cfg, "--baseline")
+        self.cir(cfg, 1, "a")
+        self.tasks = {"AB-1": "a b c d", "AB-3": "a b c d"}
+        rc, out = self.budget(cfg, "--baseline")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(
+            self.baseline(cfg), {"cir": {}, "task_description": {"AB-1": 4, "AB-3": 4}}
+        )
+        self.assertIn("accepted AB-3: 4 words", out)
+        self.assertNotIn("accepted AB-1", out)
+        self.tasks["AB-1"] = "a b c d e f"
+        self.assertIn("accepted AB-1: 6 words (was 4)", self.budget(cfg, "--baseline")[1])
+
+    def test_entry_docs_and_handoffs_are_never_baselined(self):
+        cfg = project("[docs_budget]\nentry = 0\nhandoff = 0\n")
+        self.tasks = {}
+        self.write(cfg, "AGENTS.md", "too long")
+        self.write(cfg, "reports/rv-1-handoff.md", "too long")
+        self.assertEqual(self.budget(cfg, "--baseline")[0], 0)
+        self.assertEqual(self.baseline(cfg), {"cir": {}, "task_description": {}})
+        rc, out = self.budget(cfg)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("docs budget: 2 issue(s)", out)
+        self.assertNotIn("--baseline", out)
+
+    def test_a_refresh_that_cannot_read_everything_writes_nothing(self):
+        from ravdo import board_backend, dispatch, docs_budget
+
+        cfg = self.over_budget()
+        self.budget(cfg, "--baseline")
+        record = cfg.root / ".ravdo-docs-budget.json"
+        before = record.read_bytes()
+        with patch.object(
+            docs_budget.board, "load", side_effect=board_backend.BackendError("unavailable")
+        ):
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(dispatch.dispatch("docs-budget", ["--baseline"], cfg), 1)
+        self.assertIn("nothing written", out.getvalue())
+        self.assertEqual(record.read_bytes(), before)
+        (cfg.root / "docs/records/cir/0001-example.md").write_bytes(b"\xff")
+        self.assertEqual(self.budget(cfg, "--baseline")[0], 1)
+        self.assertEqual(record.read_bytes(), before)
+
+    def test_an_unusable_baseline_and_an_unknown_argument_fail_clearly(self):
+        cfg = self.over_budget()
+        record = cfg.root / ".ravdo-docs-budget.json"
+        for text in ("{", "[]", '{"cir": []}', '{"cir": {"CIR-0001": true}}', '{"entry": {}}'):
+            with self.subTest(text=text):
+                record.write_text(text)
+                rc, out = self.budget(cfg)
+                self.assertEqual(rc, 1, out)
+                self.assertIn(".ravdo-docs-budget.json: cannot use", out)
+        rc, out = self.budget(cfg, "--bogus")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("usage: ravdo docs-budget [--baseline]", out)
 
     def test_reading_tiers_are_explicit(self):
         docs = support.REPO / "framework/docs/process"

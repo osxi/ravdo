@@ -66,6 +66,7 @@ if mode == "work":
 if mode == "limit":
     say({"type": "result", "subtype": "success", "is_error": True, "result": "usage limit"}
         if tool == "claude" else {"type": "turn.failed", "error": {"message": "usage limit"}})
+    time.sleep(0.5)  # an agent may take a moment to end after its error
     sys.exit(1)
 say({"type": "result", "subtype": "success", "is_error": False, "result": "All done"}
     if tool == "claude" else {"type": "turn.completed", "usage": {}})
@@ -214,6 +215,10 @@ class LaunchTest(HeadlessBase):
         self.assertIn("resumed rv8", out)
 
     def test_an_error_result_at_startup_fails(self):
+        # Long enough for a loaded machine to log the error; the agent's exit comes later still.
+        patcher = patch.object(launcher_headless, "SETTLE_SECONDS", 0.4)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         for kind in ("claude", "codex"):
             with self.subTest(kind=kind):
                 self.mode("limit")

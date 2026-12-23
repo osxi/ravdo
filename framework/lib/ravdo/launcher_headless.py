@@ -122,20 +122,23 @@ def start(cfg, agent: dict, prompt: str, fresh: bool) -> None:
 
 def watch_start(cfg, agent: dict, proc: subprocess.Popen) -> None:
     deadline = time.monotonic() + START_SECONDS
-    settled = False
+    settled = None  # when a start that got an answer counts as good
     while time.monotonic() < deadline:
         code = proc.poll()
         found = headless.events(cfg.root, agent)
+        ok, said = headless.outcome(found)
         if code is not None:
-            ok, said = headless.outcome(found)
             if code or ok is False:
                 raise RuntimeError(
                     f"{agent['worker']} ended at once (exit {code}): {said}. "
                     f"Its log is {headless.log_path(cfg.root, agent)}"
                 )
             return
-        if not settled and headless.replied(found):
-            settled, deadline = True, time.monotonic() + SETTLE_SECONDS
+        if settled is None and headless.replied(found):
+            settled = time.monotonic() + SETTLE_SECONDS
+        # After a logged error, wait for the exit that follows: it can take longer than settling.
+        if settled is not None and ok is not False and time.monotonic() >= settled:
+            return
         time.sleep(0.05)
 
 

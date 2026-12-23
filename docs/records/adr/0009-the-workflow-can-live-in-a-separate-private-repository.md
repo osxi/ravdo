@@ -13,7 +13,8 @@ Status: proposed
 repository, so everyone who can read the code can read how it is made (RV-368). On 2026-12-23 the
 human decided: an option moves them out, in two steps (a private repository for the workflow, then
 ravdo fetched by version and checksum), and the code repository may show only small neutral stubs,
-not `ravdo.toml`. The default stays as it is.
+not `ravdo.toml`. The default stays as it is, and so does ravdo's own repository: it keeps its board,
+records and configuration in place (self mode, ADR-0004), and the option is tested in scratch projects.
 
 **Decision.** With the option on, a project is two repositories: the *code* and the *workflow*.
 
@@ -71,5 +72,5 @@ not `ravdo.toml`. The default stays as it is.
 - Work follows in four slices: the two roots and stores; the wave across two repositories; the stubs,
   guard, `init`, switching and guide; the launcher, cache and pin.
 
-**Links.** RV-368, ADR-0002, ADR-0006, ADR-0007, ADR-0008
+**Links.** RV-368, ADR-0002, ADR-0004, ADR-0006, ADR-0007, ADR-0008
 **Acceptance.** Pending human review.

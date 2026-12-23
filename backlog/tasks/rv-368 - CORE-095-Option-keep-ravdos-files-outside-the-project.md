@@ -4,9 +4,9 @@ title: '[CORE-095] Option: keep ravdo''s files outside the project'
 status: To Do
 assignee: []
 created_date: '2026-12-23T20:50:58Z'
-updated_date: '2026-12-23T23:31:25Z'
+updated_date: '2026-12-23T23:48:47Z'
 field_updated_at:
-  content: '2026-12-23T23:31:25.364Z'
+  content: '2026-12-23T23:48:47.268Z'
 labels:
   - P2
   - size-L
@@ -63,4 +63,6 @@ Review notes passed on by the human, 2026-12-23. They add a second reading of ex
 - Switching: one command each way, with a warning that switching does not remove old copies from Git history.
 
 Human decisions 2026-12-23, input for the ADR: (1) outside covers both readings, in two steps: first a separate private repository for the board, records and process docs, then ravdo itself fetched by pinned version and checksum. (2) The code repository may show only small neutral stubs (AGENTS.md, CLAUDE.md, a pinned launcher), none naming the private repository; ravdo.toml does not stay there. The implementation slices are filed after the ADR is accepted and need their own approval.
+
+Human, 2026-12-23: this is an option for other projects. ravdo's own repository keeps its current configuration; never switch it.
 <!-- SECTION:NOTES:END -->

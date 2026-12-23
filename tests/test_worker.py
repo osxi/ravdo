@@ -981,13 +981,46 @@ class ResumeTest(WorkerTestBase):
         self.assertFalse(any(c[:2] == ["pane", "close"] for c in self.calls()))
         self.assertFalse((self.state / "claims.log").exists())
 
-    def test_resume_needs_the_herdr_launcher(self):
-        (self.root / "ravdo.toml").write_text(TOML + '[worker]\nlauncher = "git-tmux"\n')
-        self.cfg = config.load(self.root)
-        rc, out, err = self.resume(self.agent())
+    def test_resume_works_with_a_bring_your_own_launcher_that_lists_the_verb(self):
+        exe = self.root / "byo"
+        exe.write_text("""#!/usr/bin/env python3
+import json, os, sys
+req = json.load(sys.stdin)
+if sys.argv[1] == "capabilities":
+    verbs = ["capabilities", "launch"] + os.environ["BYO_VERBS"].split()
+    print(json.dumps({"protocol": 1, "name": "byo", "verbs": verbs}))
+else:
+    with open(os.environ["FAKE_DIR"] + "/request.json", "w") as fh:
+        json.dump([sys.argv[1:], req], fh)
+    print('{"resumed": true}')
+""")
+        exe.chmod(0o755)
+        self.cfg.data["worker"] = {"launcher": "./byo"}
+        request = self.state / "request.json"
+        with patch.dict(os.environ, {"BYO_VERBS": ""}):
+            rc, out, err = self.resume(self.agent())
         self.assertEqual(rc, 1)
-        self.assertIn("git-tmux", err)
-        self.assertEqual(self.calls(), [])
+        self.assertIn("launcher ./byo does not list `resume`", err)
+        self.assertFalse(request.exists())
+        with patch.dict(os.environ, {"BYO_VERBS": "resume"}):
+            rc, out, err = self.resume(self.agent())
+        self.assertEqual(rc, 0, err)
+        verb, req = json.loads(request.read_text())
+        self.assertEqual(verb, ["resume"])
+        self.assertEqual((req["worker"], req["worktree"]), ("rv8", str(self.wt)))
+        self.assertEqual(req["agent_args"], worker.agent_args("codex", "gpt-x", "high"))
+        self.assertIn("Worker launch and watch", req["contract"])
+        self.assertIn("claimed RV-8 on main for @rv8", out)
+        self.assertEqual(self.calls(), [])  # nothing went to Herdr
+
+    def test_read_and_send_reach_the_herdr_pane(self):
+        rc, out, err = self.run_worker("read", "RV-8")
+        self.assertEqual((rc, out), (0, "Do you trust the files in this folder?\n"), err)
+        rc, out, err = self.run_worker("send", "RV-8", "Fix the test")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.sent(), [["agent", "prompt", "rv8", "Fix the test"]])
+        self.assertIn(f"worker watch rv8 {self.wt}", out)
+        self.assertFalse(any(c[:2] == ["agent", "send-keys"] for c in self.calls()))
 
 
 class WatchTest(WorkerTestBase):

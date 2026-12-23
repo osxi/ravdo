@@ -172,10 +172,12 @@ class ReadmeCommandsTest(unittest.TestCase):
         for phrase in ("`doctor`", "newer release", "`--offline`", "`npx`"):
             self.assertIn(phrase, non_goals)
 
-    def test_readme_says_herdr_is_required_for_now(self):
+    def test_readme_says_a_wave_does_not_need_herdr(self):
         wave = flat("README.md").split("## Your first wave", 1)[1].split("## Learn more", 1)[0]
-        self.assertIn("Herdr is required for now", wave)
-        self.assertIn("a headless launcher follows", wave)
+        self.assertNotIn("required for now", wave)
+        self.assertIn("your agent and git are all you need", wave)
+        needs = flat("docs/guide.md").split("## What you need", 1)[1].split("## Install", 1)[0]
+        self.assertIn("(optional)", needs)
 
 
 if __name__ == "__main__":

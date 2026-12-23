@@ -154,6 +154,9 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 
 ## Workflow with Herdr
 
+Launch picks Herdr when it is installed, else the [headless launcher](#workflow-without-herdr), and
+prints which one and why. `[worker] launcher` in `ravdo.toml` forces either.
+
 1. One worktree per task: `herdr` creates a worktree and branch (`feat/<prefix>-N-slug`) and a pane.
 2. Render the contract from `worker-contract.md` with the task's values and send it as the first
    message to the worker in its pane.
@@ -203,7 +206,20 @@ sends the rendered contract, records a Codex start and claims the task. It sends
 why when the agent is missing, busy or blocked, an update prompt is still shown, the worker
 permission files are gone or the task is already In Progress. If the agent is gone, the refusal
 prints the start command with the launch's flags. If the contract already sits unsent in the input
-box, submit it there and claim by hand instead of resuming. Resume needs the Herdr launcher.
+box, submit it there and claim by hand instead of resuming. A headless worker needs no waiting
+agent: resume starts a new process there. The launcher must list the `resume` verb
+([worker launchers](worker-launchers.md#optional-verbs)).
+
+### Reading and correcting a worker
+
+- `.ravdo/ravdo worker read <ID>` prints what the worker is doing: its pane, or the last lines of
+  its log with the time since the last output.
+- `.ravdo/ravdo worker send <ID> "<findings>"` gives a correction to the same session and prints the
+  `worker watch` line for the round, with the current commit count and `Review fixes`. A headless
+  worker takes a message only when its turn has ended, and refuses while it works.
+
+After a usage limit, `worker send <ID> "continue from where you left off"` goes on in the same
+session on the same model.
 
 ### Claiming after launch
 
@@ -257,11 +273,19 @@ keeps the old handoff from counting.
 
 ## Workflow without Herdr
 
-Same steps with plain git: `git worktree add ../<prefix>-N-slug -b feat/<prefix>-N-slug`, start the
-worker in that directory in its own terminal (or sequentially), paste the rendered contract (nothing
-sandboxes a worker started this way), and
-integrate from the main checkout when the handoff arrives. Parallelism is then your own terminals;
-the `policy.max_workers` limit still applies.
+The same commands work: `worker launch`, `watch`, `read`, `send`, `finish` and `close`. The bundled
+headless launcher runs each worker as a background process, with the same worktree, permissions and [sandbox](worker-sandbox.md) as in Herdr. What differs:
+
+- The process ends with its turn. `worker watch` says READY when the handoff is complete, else
+  `agent gone` with the worker's last word and the command that continues it.
+- Nobody can answer a prompt, so what is not allowed is refused and BLOCKED never appears.
+- Start workers from a shell that outlives them, not from one inside a container or a sandbox that
+  ends with the command.
+
+Details: [headless launcher](worker-launchers.md#the-headless-launcher).
+
+A worker you start by hand in its own `git worktree` works too: paste the rendered contract and
+integrate from the main checkout. Nothing sandboxes it, and `policy.max_workers` still applies.
 
 ## Integration
 

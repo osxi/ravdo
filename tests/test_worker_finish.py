@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import config, telemetry, worker, worker_finish
+from ravdo import config, launcher_herdr, telemetry, worker, worker_finish
 from ravdo.telemetry import report, store
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -624,8 +624,8 @@ class FinishTest(FinishBase):
         os.environ["FAKE_EXIT_DIALOG"] = screen
         self.merge_by_hand()
         with (
-            patch.object(worker_finish, "EXIT_WAIT_SECONDS", 3),
-            patch.object(worker_finish.time, "sleep", lambda _s: None),
+            patch.object(launcher_herdr, "EXIT_WAIT_SECONDS", 3),
+            patch.object(launcher_herdr.time, "sleep", lambda _s: None),
         ):
             return self.finish("RV-33", verb="close")
 

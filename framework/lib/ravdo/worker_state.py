@@ -19,6 +19,7 @@ from . import cpu_share
 
 FOLDER = "reports/workers"
 RECORD, SETTINGS = "worker.json", "settings.json"
+AGENT = "agent.json"  # the headless launcher's process record, for any worker (headless.py)
 # Before a worktree's diff is read, git must not look for changes inside its submodules: it would
 # run a command from the nested repository's own config, which the worker can write.
 IGNORE = "--ignore-submodules=dirty"
@@ -53,31 +54,44 @@ def folder(root: Path, branch: str) -> Path:
     return main_checkout(root) / FOLDER / branch.replace("/", "-")
 
 
-def save(root: Path, record: dict) -> None:
+def save(root: Path, record: dict, name: str = RECORD) -> None:
     where = folder(root, record["branch"])
     where.mkdir(mode=0o700, parents=True, exist_ok=True)
-    partial = where / f"{RECORD}.partial"
+    partial = where / f"{name}.partial"
     partial.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    partial.replace(where / RECORD)
+    partial.replace(where / name)
 
 
-def records(root: Path) -> list[dict]:
+def records(root: Path, name: str = RECORD, keys: tuple = KEYS) -> list[dict]:
     """Every readable record; a damaged one is skipped, so its worker counts as unknown."""
     out = []
-    for path in sorted((main_checkout(root) / FOLDER).glob(f"*/{RECORD}")):
+    for path in sorted((main_checkout(root) / FOLDER).glob(f"*/{name}")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if isinstance(data, dict) and all(isinstance(data.get(k), str) for k in KEYS):
+        if isinstance(data, dict) and all(isinstance(data.get(k), str) for k in keys):
             out.append(data)
     return out
 
 
 def for_worktree(root: Path, path: Path) -> dict | None:
     """The record of the worker whose worktree is `path` or holds it."""
+    return _holding(records(root), path)
+
+
+def save_agent(root: Path, agent: dict) -> None:
+    save(root, agent, AGENT)
+
+
+def agent(root: Path, path: Path) -> dict | None:
+    """The headless process record of the worker in the worktree `path`; None for any other."""
+    return _holding(records(root, AGENT, ("worker", "branch", "worktree")), path)
+
+
+def _holding(found: list[dict], path: Path) -> dict | None:
     here = Path(path).resolve()
-    for record in records(root):
+    for record in found:
         tree = Path(record["worktree"]).resolve()
         if here == tree or tree in here.parents:
             return record
@@ -96,8 +110,15 @@ def forget(root: Path, record: dict) -> None:
     tmp = record.get("tmp")
     if isinstance(tmp, str) and Path(tmp).name.startswith("ravdo-"):
         shutil.rmtree(tmp, ignore_errors=True)
+    drop(root, record["branch"])
+
+
+def drop(root: Path, branch: str) -> None:
+    """Remove a worker's folder, if it has one, and what is held only while workers live."""
+    if not folder(root, branch).is_dir():
+        return
     with locked(root):
-        shutil.rmtree(folder(root, record["branch"]), ignore_errors=True)
+        shutil.rmtree(folder(root, branch), ignore_errors=True)
         # Any folder left, a damaged record's too, may be a live worker's.
         if not any(p.is_dir() for p in (main_checkout(root) / FOLDER).glob("*")):
             release_commondir(root)

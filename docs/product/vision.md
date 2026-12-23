@@ -13,8 +13,8 @@ lessons are written down as they happen. It works for games, CLIs, web apps and 
 - **A person starting or inheriting a project** who wants an agent-ready repo in one command: an
   empty directory, a fresh `git init`, or an existing codebase.
 - **A person running agents day to day** who wants to fill a backlog, run waves of work with
-  Claude or Codex workers, and keep a green main. Workers run in Herdr for now; a headless launcher
-  is planned.
+  Claude or Codex workers, and keep a green main. Workers run in Herdr panes or, without Herdr, as
+  background processes.
 - **A person with several projects** who wants framework fixes and process lessons to reach all of
   them, and model/effort choices that improve with evidence instead of habit.
 

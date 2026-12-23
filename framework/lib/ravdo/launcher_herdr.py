@@ -1,15 +1,21 @@
-"""Bundled Herdr launcher: worktree, permissions, agent startup and contract delivery."""
+"""Bundled Herdr launcher: worktree, permissions, agent startup and contract delivery, then resume,
+corrections and the end of the agent and its workspace."""
 
 import json
 import os
 import re
+import shlex
 import subprocess
-import sys
 import time
 from pathlib import Path
 
 from . import adapter, config, launcher, worker_sandbox
 
+READY = ("idle", "done")  # working: busy with something else; blocked: a dialog for the human
+EXIT_WAIT_SECONDS = 30
+# Claude's /exit asks first while a background monitor runs; option 1 is the default one.
+BACKGROUND_DIALOG = "Background work is running"
+EXIT_AND_STOP = re.compile(r"^\s*❯\s*1\.\s*Exit and stop tasks\s*$", re.M)
 SETTLE_SECONDS = 5  # after the contract is sent, let the agent print a startup rejection
 SUBMIT_WAIT_MS = 10000  # one wait per attempt; `herdr()` stops a call at 15s
 UNBLOCK_WAIT_MS = 5000  # after an answer key, before the message
@@ -205,29 +211,6 @@ def git_out(wt: Path, *args: str) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 
-def run_prepare(cfg, req, wt: Path) -> None:
-    """The host's preparation of the new checkout; the agent must not start when it fails."""
-    if not req.get("prepare"):
-        return
-    done = subprocess.run(
-        [*req["prepare"], str(wt)],
-        cwd=cfg.root,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=worker_sandbox.PREPARE_SECONDS,
-    )
-    said = done.stderr.strip()
-    if done.returncode:
-        raise RuntimeError(
-            f"preparing {wt} failed, so no agent was started: {said or done.returncode}. "
-            f"Remove the worktree and its branch {req['branch']} before launching again"
-        )
-    if said:
-        print(said, file=sys.stderr)
-
-
 def launch(cfg, req):
     name, branch, label, kind = (req[k] for k in ("name", "branch", "label", "kind"))
     selected = os.environ.get("HERDR_WS")
@@ -264,12 +247,8 @@ def launch(cfg, req):
         label,
     )
     wt, pane = Path(made["worktree"]["path"]), made["root_pane"]["pane_id"]
-    (wt / "reports").mkdir(parents=True, exist_ok=True)
-    for item in req["permissions"]:
-        target = wt / item["path"]
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(item["content"], encoding="utf-8")
-    run_prepare(cfg, req, wt)
+    launcher.write_permissions(req, wt)
+    launcher.run_prepare(cfg, req, wt)
     started = herdr(
         "agent",
         "start",
@@ -348,47 +327,167 @@ def answer(req):
     return {"sent": True}
 
 
+def running_agent(wt: Path, kind: str, start: str) -> dict:
+    """The one `kind` agent Herdr shows in `wt`, named or not."""
+    found = [
+        item
+        for item in herdr_json("agent", "list")["agents"]
+        if item.get("agent") == kind
+        and any(
+            item.get(key) and Path(item[key]).resolve() == wt.resolve()
+            for key in ("foreground_cwd", "cwd")
+        )
+    ]
+    if not found:
+        raise RuntimeError(
+            f"no running {kind} agent in {wt}; start it in a Herdr pane there with "
+            f"`{start}`, then resume again"
+        )
+    if len(found) > 1:
+        panes = ", ".join(item["pane_id"] for item in found)
+        raise RuntimeError(f"{len(found)} {kind} agents run in {wt} (panes {panes}); keep only one")
+    return found[0]
+
+
+def check_sandboxed(pane: str, settings: Path, start: str) -> None:
+    """The human may have started the agent by hand: read its real command line."""
+    info = herdr_json("pane", "process-info", "--pane", pane)["process_info"]
+    running = [p.get("argv") or [] for p in info.get("foreground_processes", [])]
+    if not any(worker_sandbox.started_with(argv, settings) for argv in running):
+        raise RuntimeError(
+            f"the agent in pane {pane} runs without the sandbox flags; nothing was sent. Exit it "
+            f"and start it there with `{start}`"
+        )
+
+
+def resume(cfg, req):
+    """The contract to the agent the human started, or unblocked, in the retained worktree."""
+    name, kind, wt = req["worker"], req["kind"], Path(req["worktree"])
+    start = shlex.join([kind, *req["agent_args"]])
+    agent = running_agent(wt, kind, start)
+    pane = agent["pane_id"]
+    if req.get("sandbox_settings"):
+        check_sandboxed(pane, Path(req["sandbox_settings"]), start)
+    if update_prompt(pane):
+        raise RuntimeError(
+            f"pane {pane} still shows a startup update prompt; no keys sent. "
+            "Answer it there yourself, then resume again"
+        )
+    if agent.get("agent_status") not in READY:
+        raise RuntimeError(
+            f"the agent in pane {pane} is {agent.get('agent_status')}, not waiting for input; "
+            "nothing was sent"
+        )
+    if agent.get("name") != name:
+        herdr_json("agent", "rename", pane, name)
+    done = herdr("agent", "prompt", name, req["contract"])
+    if done.returncode:
+        detail = (done.stderr or done.stdout).strip()
+        raise RuntimeError(f"agent prompt failed, the pane is left open: {detail}")
+    rejected = rejection(name)
+    if rejected:
+        raise RuntimeError(f"{name} rejected the contract (check the model and flags): {rejected}")
+    confirm_submitted(name, pane, wt, cfg.cli)
+    return {"resumed": True}
+
+
+def send(req):
+    """A correction as the next prompt. No key follows it: the pane may show a dialog by then."""
+    name = req["worker"]
+    done = herdr("agent", "prompt", name, req["message"])
+    if done.returncode:
+        raise RuntimeError(f"agent prompt failed: {(done.stderr or done.stdout).strip()}")
+    if not left_idle(name):
+        raise RuntimeError(
+            f"{name} stayed idle after the message; look at its pane, where it may sit unsent"
+        )
+    return {"sent": True}
+
+
+def answer_background_dialog(name: str) -> bool:
+    """Press Enter once when the visible pane is Claude's background-work dialog on option 1.
+
+    "Exit and stop tasks" is right for a finished worker whose worktree is about to go. Any
+    other screen (a permission or trust prompt, the cursor on another option) gets no key.
+    """
+    shown = herdr("agent", "read", name, "--source", "visible")
+    if shown.returncode or BACKGROUND_DIALOG not in shown.stdout:
+        return False
+    if not EXIT_AND_STOP.search(shown.stdout):
+        return False
+    return herdr("agent", "send-keys", name, "enter").returncode == 0
+
+
+def workspace_for(root: Path, wt: Path) -> str | None:
+    """The Herdr workspace whose worktree is `wt`; None when Herdr shows none.
+
+    Herdr before 0.9.5 puts the path on `workspace list`; 0.9.5 only on `worktree list`.
+    """
+    done = herdr("workspace", "list")
+    if done.returncode:
+        raise RuntimeError(f"herdr workspace list failed: {(done.stderr or done.stdout).strip()}")
+    target = wt.resolve()
+    for item in json.loads(done.stdout)["result"]["workspaces"]:
+        path = (item.get("worktree") or {}).get("path")
+        if path and Path(path).resolve() == target:
+            return item["workspace_id"]
+    done = herdr("worktree", "list", "--cwd", str(root))
+    if done.returncode:
+        return None
+    for item in json.loads(done.stdout)["result"].get("worktrees", []):
+        if item.get("path") and Path(item["path"]).resolve() == target:
+            return item.get("open_workspace_id")
+    return None
+
+
+def exit_agent(name: str) -> subprocess.CompletedProcess:
+    """`agent exit`; Herdr 0.9.5 dropped it, so send /exit and wait for the agent to go."""
+    done = herdr("agent", "exit", name)
+    if not done.returncode or "herdr agent commands" not in done.stdout + done.stderr:
+        return done
+    gone = subprocess.CompletedProcess(done.args, 0, "", "")
+    done = herdr("agent", "prompt", name, "/exit")
+    if done.returncode:  # already gone counts as exited
+        return gone if "agent_not_found" in done.stdout + done.stderr else done
+    answered = False
+    for _ in range(EXIT_WAIT_SECONDS):
+        got = herdr("agent", "get", name)
+        if got.returncode and "agent_not_found" in got.stdout + got.stderr:
+            return gone
+        if not answered:
+            answered = answer_background_dialog(name)
+        time.sleep(1)
+    return subprocess.CompletedProcess(
+        done.args, 1, "", f"still running {EXIT_WAIT_SECONDS}s after /exit"
+    )
+
+
+def stop(cfg, req):
+    """End the agent. The workspace is looked up now, while its worktree still exists."""
+    done = exit_agent(req["worker"])
+    if done.returncode:
+        raise RuntimeError((done.stderr or done.stdout).strip() or "herdr agent exit failed")
+    workspace = workspace_for(cfg.root, Path(req["worktree"]))
+    return {"stopped": True, **({"resource": f"workspace {workspace}"} if workspace else {})}
+
+
+def close(req):
+    done = herdr("workspace", "close", req["resource"].removeprefix("workspace "), "--group")
+    if done.returncode:
+        raise RuntimeError((done.stderr or done.stdout).strip() or "herdr workspace close failed")
+    return {"closed": True}
+
+
 HANDLERS = {
-    "launch": (launcher.problems, launch),
-    "read": (launcher.read_problems, lambda cfg, req: read(req)),
-    "answer": (launcher.answer_problems, lambda cfg, req: answer(req)),
+    "launch": launch,
+    "read": lambda cfg, req: read(req),
+    "answer": lambda cfg, req: answer(req),
+    "resume": resume,
+    "send": lambda cfg, req: send(req),
+    "stop": stop,
+    "close": lambda cfg, req: close(req),
 }
 
 
 def handle(cfg, verb, args, payload):
-    if verb == "capabilities":
-        verbs = [*launcher.VERBS, *launcher.OPTIONAL_VERBS]
-        return 0, {"protocol": 1, "name": "herdr", "verbs": verbs}
-    if verb not in HANDLERS:
-        return 1, {"error": f"unknown verb {verb!r}", "code": "unsupported-verb"}
-    problems, run = HANDLERS[verb]
-    bad = problems(payload)
-    if bad or args:
-        return 1, {"error": bad or f"{verb} takes no arguments", "code": "invalid-input"}
-    try:
-        return 0, run(cfg, payload)
-    except (
-        RuntimeError,
-        OSError,
-        KeyError,
-        TypeError,
-        ValueError,
-        subprocess.SubprocessError,
-    ) as err:
-        return 1, {
-            "error": str(err) or "Herdr launch failed; inspect retained worktrees before retrying"
-        }
-
-
-def serve():
-    try:
-        cfg = config.Config(
-            Path(os.environ["RAVDO_ROOT"]), json.loads(Path(os.environ["RAVDO_CONFIG"]).read_text())
-        )
-        rc, out = handle(
-            cfg, sys.argv[1] if len(sys.argv) > 1 else "", sys.argv[2:], json.load(sys.stdin)
-        )
-    except (OSError, ValueError, TypeError) as err:
-        rc, out = 1, {"error": str(err), "code": "invalid-input"}
-    print(json.dumps(out))
-    sys.exit(rc)
+    return launcher.dispatch("herdr", HANDLERS, cfg, verb, args, payload)

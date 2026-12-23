@@ -5,6 +5,17 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: waves no longer need Herdr. A new bundled launcher, `headless`, runs each worker as a
+  background process (`claude -p` or `codex exec`) with the same worktree, permissions and sandbox.
+  New commands `worker read <ID>` and `worker send <ID> "<message>"` show a worker's progress and
+  give it a correction, with either launcher. `worker resume`, `finish` and `close` now work through
+  launcher verbs, so a custom launcher can list `resume`, `send`, `stop` and `close`
+  (`worker-launchers.md`). `worker conformance` exercises each optional verb a launcher lists and
+  says which it skipped. **Changed defaults:** without `worker.launcher`, ravdo uses Herdr when it
+  is installed and `headless` otherwise; without `worker.monitor`, the monitor follows the launcher.
+  A project that names either keeps it. **A custom launcher without `stop`:** `worker finish` (after
+  the merge) and `close` now stop before removing the worktree, unless the configured monitor says
+  the worker is gone.
 - Records: a CIR is now written only when the work departed from its task or a decision, taught
   something surprising, accepted a risk or unverified result, or was a migration, release or
   incident (`records.md`); otherwise the task's Final Summary holds it. A handoff's `## CIR draft`

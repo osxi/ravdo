@@ -175,12 +175,13 @@ def telemetry_lines(cfg, line):
 
 
 def launcher_text(cfg):
-    value = cfg.get("worker", "launcher", default=launcher.DEFAULT)
+    value, why = launcher.choice(cfg)
     try:
         selected = launcher.resolve(cfg)
-        return f"{value} (bundled)" if selected.in_process else f"{value} ({selected.path})"
+        shown = f"{value} (bundled)" if selected.in_process else f"{value} ({selected.path})"
     except adapter.AdapterError:
-        return f"{value} (not found)"
+        shown = f"{value} (not found)"
+    return f"{shown}, picked: {why}" if why else shown
 
 
 def launcher_lines(cfg, line):
@@ -191,10 +192,16 @@ def launcher_lines(cfg, line):
         )
     except adapter.AdapterError as err:
         line(False, str(err))
+        return
+    if selected.in_process and selected.name == launcher.HERDR and not launcher.herdr_installed():
+        text = (
+            'herdr, which [worker] launcher names; remove the key or set "headless" to do without'
+        )
+        line(False, text, required=False)
 
 
 def monitor_text(cfg):
-    value = cfg.get("worker", "monitor", default=monitor.DEFAULT)
+    value = monitor.choice(cfg)
     try:
         selected = monitor.resolve(cfg)
         return f"{value} (bundled)" if selected.in_process else f"{value} ({selected.path})"

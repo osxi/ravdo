@@ -5,7 +5,7 @@ when the branch changes the changelog acceptance record and --changelog-reviewed
 not given (RV-263), merge --no-ff, unmerged-path check, format, check --full, record the
 check_full outcome, exit the agent, harvest telemetry (and share it when [telemetry] share =
 auto), copy the handoff to the main checkout's reports/ (printing its path), remove the worktree,
-close the Herdr workspace, commit the board and records changes, then push only when
+have the launcher close its workspace, commit the board and records changes, then push only when
 policy.push_after_integrate is true. Deleting the merged branch needs --delete-branch. The first
 failure stops the command with everything after it untouched. After a push it reads the hosted
 CI run for the pushed
@@ -27,7 +27,6 @@ that lists none falls back to FALLBACK_PATHS. They are resolved before anything 
 
 import json
 import os
-import re
 import shlex
 import shutil
 import subprocess
@@ -35,9 +34,18 @@ import sys
 import time
 from pathlib import Path
 
-from . import adapter, board_backend, config, records_store, recordshape, worker, worker_state
+from . import (
+    adapter,
+    board_backend,
+    config,
+    launcher,
+    monitor,
+    records_store,
+    recordshape,
+    worker,
+    worker_state,
+)
 from .changelog_check import RECORD
-from .launcher_herdr import herdr
 
 USAGE = (
     "usage: ravdo worker finish <ID> [--delete-branch] [--changelog-reviewed]   "
@@ -96,70 +104,6 @@ def find_worker(cfg: config.Config, task: str) -> tuple[str, Path]:
     raise Stop(f"no worktree on a feat/{task.lower()}-* branch (already cleaned up?)")
 
 
-EXIT_WAIT_SECONDS = 30
-# Claude's /exit asks first while a background monitor runs; option 1 is the default one.
-BACKGROUND_DIALOG = "Background work is running"
-EXIT_AND_STOP = re.compile(r"^\s*❯\s*1\.\s*Exit and stop tasks\s*$", re.M)
-
-
-def answer_background_dialog(name: str) -> bool:
-    """Press Enter once when the visible pane is Claude's background-work dialog on option 1.
-
-    "Exit and stop tasks" is right for a finished worker whose worktree is about to go. Any
-    other screen (a permission or trust prompt, the cursor on another option) gets no key.
-    """
-    shown = herdr("agent", "read", name, "--source", "visible")
-    if shown.returncode or BACKGROUND_DIALOG not in shown.stdout:
-        return False
-    if not EXIT_AND_STOP.search(shown.stdout):
-        return False
-    return herdr("agent", "send-keys", name, "enter").returncode == 0
-
-
-def workspace_for(root: Path, wt: Path) -> str | None:
-    """The Herdr workspace whose worktree is `wt`; None when Herdr shows none.
-
-    Herdr before 0.9.5 puts the path on `workspace list`; 0.9.5 only on `worktree list`.
-    """
-    done = herdr("workspace", "list")
-    if done.returncode:
-        raise Stop(f"herdr workspace list failed: {(done.stderr or done.stdout).strip()}")
-    target = wt.resolve()
-    for item in json.loads(done.stdout)["result"]["workspaces"]:
-        path = (item.get("worktree") or {}).get("path")
-        if path and Path(path).resolve() == target:
-            return item["workspace_id"]
-    done = herdr("worktree", "list", "--cwd", str(root))
-    if done.returncode:
-        return None
-    for item in json.loads(done.stdout)["result"].get("worktrees", []):
-        if item.get("path") and Path(item["path"]).resolve() == target:
-            return item.get("open_workspace_id")
-    return None
-
-
-def exit_agent(name: str) -> subprocess.CompletedProcess:
-    """`agent exit`; Herdr 0.9.5 dropped it, so send /exit and wait for the agent to go."""
-    done = herdr("agent", "exit", name)
-    if not done.returncode or "herdr agent commands" not in done.stdout + done.stderr:
-        return done
-    gone = subprocess.CompletedProcess(done.args, 0, "", "")
-    done = herdr("agent", "prompt", name, "/exit")
-    if done.returncode:  # already gone counts as exited
-        return gone if "agent_not_found" in done.stdout + done.stderr else done
-    answered = False
-    for _ in range(EXIT_WAIT_SECONDS):
-        got = herdr("agent", "get", name)
-        if got.returncode and "agent_not_found" in got.stdout + got.stderr:
-            return gone
-        if not answered:
-            answered = answer_background_dialog(name)
-        time.sleep(1)
-    return subprocess.CompletedProcess(
-        done.args, 1, "", f"still running {EXIT_WAIT_SECONDS}s after /exit"
-    )
-
-
 def parse_task(cfg: config.Config, task: str) -> tuple[str, str, str]:
     """(upper-case id, number, agent name) for a `<prefix>-N` id."""
     task = task.upper()
@@ -192,35 +136,74 @@ def keep_handoff(cfg: config.Config, task: str, wt: Path) -> None:
     print(f"ok: kept the handoff at {dest}", flush=True)
 
 
+def worker_launcher(cfg: config.Config, wt: Path) -> launcher.Launcher:
+    """The launcher that holds this worker, found before anything changes."""
+    try:
+        return launcher.resolve(cfg, wt)
+    except adapter.AdapterError as err:
+        raise Stop(str(err)) from None
+
+
+def exit_agent(cfg: config.Config, selected, task: str, name: str, wt: Path) -> str:
+    """End the agent through its launcher; returns what that launcher must close afterwards.
+
+    A launcher without `stop` cannot say that its agent ended, so only a monitor the project chose
+    for it can: a worktree is never removed under an agent that may still work in it.
+    """
+    req = {"worker": name, "worktree": str(wt.resolve())}
+    label = f"exit agent {name}"
+    try:
+        if selected.has("stop"):
+            resource = selected.call("stop", payload=req).get("resource", "")
+            step(label, 0)
+            return resource
+        chosen = cfg.get("worker", "monitor") is not None
+        status = monitor.resolve(cfg, wt).call("status", payload=req)["status"] if chosen else ""
+    except adapter.AdapterError as err:
+        raise Stop(f"{label} failed: {err}") from None
+    if status != "gone":
+        seen = f"[worker] monitor says {name} is {status}" if chosen else "no [worker] monitor"
+        raise Stop(
+            f"{label} failed: launcher {selected.name} does not list `stop` and {seen}. End the "
+            f"agent yourself, have a monitor report it gone, then run `worker close {task}`"
+        )
+    step(f"{label} (already gone)", 0)
+    return ""
+
+
 def close_out(
-    cfg: config.Config, task: str, branch: str, wt: Path, name: str, delete_branch: bool
+    cfg: config.Config, task: str, branch: str, wt: Path, name: str, delete_branch: bool, selected
 ) -> None:
-    """Exit the agent, harvest, keep the handoff, remove the worktree, close the workspace.
+    """Exit the agent, harvest, keep the handoff, remove the worktree, close what the launcher
+    left open (a Herdr workspace).
 
     The branch is deleted only on request.
     """
-    done = exit_agent(name)
-    step(f"exit agent {name}", done.returncode, (done.stderr or done.stdout).strip())
+    resource = exit_agent(cfg, selected, task, name, wt)
     step("telemetry harvest", run_cli(cfg, "telemetry", "harvest", task))
     if cfg.get("telemetry", "share") == "auto":
         step("telemetry share", run_cli(cfg, "telemetry", "share"))
-    workspace = workspace_for(cfg.root, wt)  # look it up while the worktree still exists
     keep_handoff(cfg, task, wt)
+    req = {"worker": name, "worktree": str(wt.resolve()), "resource": resource}
     record = worker_state.for_worktree(cfg.root, wt)
     code, text = git_run(cfg.root, "worktree", "remove", str(wt))
     step("remove worktree", code, text)
     if record:
         worker_state.forget(cfg.root, record)
+    worker_state.drop(cfg.root, branch)  # an unsandboxed headless worker has only this folder
     if delete_branch:
         code, text = git_run(cfg.root, "branch", "-d", branch)
         step(f"delete merged branch {branch}", code, text)
     else:
         print(f"kept branch {branch} (pass --delete-branch to delete it)")
-    if workspace:
-        done = herdr("workspace", "close", workspace, "--group")
-        step(f"close workspace {workspace}", done.returncode, (done.stderr or done.stdout).strip())
+    if resource and selected.has("close"):
+        try:
+            selected.call("close", payload=req)
+        except adapter.AdapterError as err:
+            raise Stop(f"close {resource} failed: {err}") from None
+        step(f"close {resource}", 0)
     else:
-        print("note: no Herdr workspace matched the worktree; nothing to close")
+        print(f"note: launcher {selected.name} left nothing open to close")
 
 
 def board_paths(cfg: config.Config) -> list[str]:
@@ -362,7 +345,7 @@ def commit(cfg: config.Config, task: str) -> None:
 def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     task, _num, name = parse_task(cfg, task)
     branch, wt = find_worker(cfg, task)
-    paths = board_paths(cfg)
+    paths, selected = board_paths(cfg), worker_launcher(cfg, wt)
     worker_state.sync(cfg.root, wt)  # else commits only on a detached HEAD would look merged
     code, text = git_run(cfg.root, "merge-base", "--is-ancestor", branch, "HEAD")
     if code:
@@ -370,7 +353,7 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     code, dirt = git_run(wt, "status", "--porcelain", worker_state.IGNORE)
     if dirt:
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
-    close_out(cfg, task, branch, wt, name, delete_branch)
+    close_out(cfg, task, branch, wt, name, delete_branch, selected)
     commit_board(cfg, task, paths)
 
 
@@ -442,7 +425,7 @@ def finish(
         if worker.is_codex_worktree(wt) and worker.dirty_entries(dirt):
             raise Stop(codex_uncommitted(wt))
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
-    paths = board_paths(cfg)
+    paths, selected = board_paths(cfg), worker_launcher(cfg, wt)
     worker_state.sync(cfg.root, wt)  # before anything reads the branch
     check_changelog_record(cfg, branch, changelog_reviewed)
 
@@ -462,7 +445,7 @@ def finish(
         "telemetry outcome check_full",
         run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),
     )
-    close_out(cfg, task, branch, wt, name, delete_branch)
+    close_out(cfg, task, branch, wt, name, delete_branch, selected)
     commit_board(cfg, task, paths)
     state = ""
     if cfg.get("policy", "push_after_integrate") is True:

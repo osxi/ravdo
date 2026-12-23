@@ -16,9 +16,9 @@ from . import adapter, adapter_conformance, config, launcher, worker
 
 # Installed under each tool name on the scratch PATH. Git itself is real.
 TOOL = r"""#!/usr/bin/env python3
-import json, os, shlex, subprocess, sys
+import json, shlex, subprocess, sys
 from pathlib import Path
-root = Path(os.environ["RAVDO_ROOT"])
+root = Path(sys.argv[0]).resolve().parents[1]  # an agent does not get the caller's RAVDO_ROOT
 args = sys.argv[1:]
 tool = Path(sys.argv[0]).name
 mode = (root / "failure").read_text() if (root / "failure").exists() else ""
@@ -26,6 +26,8 @@ def output(result):
     print(json.dumps({"result": result}))
 def received(wt, contract):
     (wt / "reports/received-contract.txt").write_text(contract)
+def pressed(key):
+    (root / "pressed-key").write_text(key)
 if tool == "herdr":
     with (root / "tool-calls.jsonl").open("a") as fh:
         fh.write(json.dumps(args) + "\n")
@@ -42,6 +44,7 @@ if tool == "herdr":
     elif args[:2] == ["agent", "start"]:
         wt = Path((root / "current-worktree").read_text())
         kind = args[args.index("--kind") + 1]
+        (root / "current-kind").write_text(kind)
         permission = (".claude/settings.local.json" if kind == "claude"
             else ".codex/rules/worker.local.rules")
         assert (wt / permission).is_file(), "permissions missing at agent start"
@@ -57,12 +60,24 @@ if tool == "herdr":
         print("unsupported model: synthetic rejection" if mode == "reject" else "working")
     elif args[:2] == ["pane", "read"]:
         print("$ ")
-    elif args[:2] == ["agent", "wait"]:
+    elif args[:2] == ["agent", "send-keys"]:
+        pressed(args[3])
         output({})
-    elif args[:2] == ["pane", "close"]:
+    elif args[:2] == ["agent", "list"]:
+        output({"agents": [{"agent": (root / "current-kind").read_text(), "agent_status": "idle",
+            "pane_id": "fixture-pane", "cwd": (root / "current-worktree").read_text()}]})
+    elif args[:2] == ["worktree", "list"]:
+        output({"worktrees": [{"path": (root / "current-worktree").read_text(),
+            "open_workspace_id": "fixture-workspace"}]})
+    elif args[:2] in (["agent", "wait"], ["pane", "close"], ["agent", "rename"],
+                      ["agent", "exit"], ["workspace", "close"]):
         output({})
     else:
         sys.exit("unexpected Herdr command")
+elif tool == "tmux" and args[0] == "capture-pane":
+    print("synthetic pane")
+elif tool == "tmux" and args[0] == "send-keys":
+    pressed(args[-1])
 elif tool == "tmux":
     assert args[:2] == ["new-session", "-d"]
     done = subprocess.run(shlex.split(args[-1]), cwd=args[args.index("-c") + 1])
@@ -75,7 +90,9 @@ else:
         else ".codex/rules/worker.local.rules")
     assert Path(permission).is_file(), "permissions missing at agent start"
     Path("reports/agent-started").touch()
-    received(Path.cwd(), args[-1])
+    alone = args[0] in ("-p", "exec")  # without a terminal the prompt comes on stdin
+    received(Path.cwd(), sys.stdin.read() if alone else args[-1])
+    print("synthetic agent output")
 """
 
 
@@ -141,6 +158,7 @@ def checks(s):
         req = request(kind, kind)
         out = s.call("launch", payload=req)
         wt = Path(out["worktree"])
+        s.made.setdefault("worker", {"worker": out["worker"], "worktree": out["worktree"]})
         assert wt.is_dir() and (wt / "reports").is_dir(), "no checkout/reports directory"
         for item in req["permissions"]:
             assert (wt / item["path"]).is_file(), "permissions missing"
@@ -192,7 +210,7 @@ def checks(s):
         req = request("claude", "unprepared")
         req["prepare"] = [sys.executable, "-c", PREPARE, "1", str(root)]
         assert s.fails("launch", payload=req), "no actionable failure"
-        started = list(root.parent.glob("*/reports/agent-started"))
+        started = list(root.parent.rglob("reports/agent-started"))
         assert not [p for p in started if "unprepared" in str(p)], (
             "the agent started although its preparation failed"
         )
@@ -205,8 +223,83 @@ def checks(s):
 
         adapter_conformance.unchanged(s, refuse)
 
-    for kind in ("claude", "codex"):
-        s.check(f"{kind} worktree, permissions and contract", lambda k=kind: successful(k))
+    def launched():
+        """What an optional verb gets, and the checkout: the first worker, for all of them. They
+        run right after its launch, because the fixtures know only the newest worktree."""
+        assert "worker" in s.made, "the first launch failed"
+        return dict(s.made["worker"]), Path(s.made["worker"]["worktree"])
+
+    def refuses(verb):
+        rc, out = s.backend.exchange(verb, [], {})
+        assert rc == 1 and out.get("code") == "invalid-input" and out.get("error"), out
+
+    def got(wt, text):
+        path = wt / "reports/received-contract.txt"
+        assert path.is_file() and path.read_text() == text, "text not delivered"
+
+    def read():
+        live, _ = launched()
+        for payload in ({"worker": live["worker"]}, live):
+            assert s.call("read", payload=payload)["text"].strip(), "no text for a live worker"
+        refuses("read")
+
+    def answer():
+        live, _ = launched()
+        key = root / "pressed-key"
+        key.unlink(missing_ok=True)
+        s.call("answer", payload={"worker": live["worker"], "key": "1"})
+        assert key.is_file() and key.read_text() == "1", "the key was not pressed"
+        refuses("answer")
+
+    def send():
+        live, wt = launched()
+        message = "- Synthetic correction with 'quotes' and $literal"
+        s.call("send", payload={**live, "message": message})
+        got(wt, message)
+        refuses("send")
+
+    def resume():
+        req = request("claude", "resume")
+        (root / "failure").write_text("start")
+        try:
+            s.fails("launch", payload=req)
+        finally:
+            (root / "failure").unlink()
+        listed = subprocess.run(
+            ["git", "-C", str(root), "worktree", "list", "--porcelain"],
+            capture_output=True, text=True, check=True,
+        ).stdout  # fmt: skip
+        kept = [b for b in listed.split("\n\n") if f"refs/heads/{req['branch']}\n" in b + "\n"]
+        assert kept, "the failed launch did not keep its worktree"
+        wt = Path(kept[0].splitlines()[0].removeprefix("worktree "))
+        keys = ("task", "branch", "kind", "model", "effort", "agent_args")
+        text = "Synthetic contract after a failed start"
+        again = {"worker": req["name"], "worktree": str(wt), "contract": text}
+        s.call("resume", payload={**again, **{key: req[key] for key in keys}})
+        got(wt, text)
+        refuses("resume")
+
+    def stop():
+        live, wt = launched()
+        resource = s.call("stop", payload=live).get("resource")
+        s.call("stop", payload=live)  # already ended is not a failure
+        assert wt.is_dir(), "stop removed the worktree, which is the host's to remove"
+        refuses("stop")
+        if resource and s.backend.has("close"):
+            s.call("close", payload={**live, "resource": resource})
+            refuses("close")
+
+    def optional(verb, name, test):
+        absent = f"skipped: `{verb}` is not listed"
+        s.check(name, test if s.backend.has(verb) else lambda: absent)
+
+    s.check("claude worktree, permissions and contract", lambda: successful("claude"))
+    optional("read", "read shows a launched worker", read)
+    optional("answer", "answer presses the key", answer)
+    optional("send", "send delivers a correction", send)
+    optional("stop", "stop ends the agent and close what it left", stop)
+    optional("resume", "resume delivers the contract after a failed start", resume)
+    s.check("codex worktree, permissions and contract", lambda: successful("codex"))
     for mode in ("start", "trust", "reject"):
         s.check(f"{mode} failure is visible without retry", lambda m=mode: failure(m))
     s.check("prepare runs before the agent starts", prepared)
@@ -252,14 +345,13 @@ def main(cfg, args):
     if len(args) > 1:
         print("usage: ravdo worker conformance [name|path]", file=sys.stderr)
         return 2
-    value = args[0] if args else cfg.get("worker", "launcher", default=launcher.DEFAULT)
+    value = args[0] if args else launcher.choice(cfg)[0]
     try:
         results = run(value, cfg)
     except (adapter.AdapterError, OSError, subprocess.SubprocessError) as err:
         print(f"ravdo: {err}", file=sys.stderr)
         return 1
-    for name, ok, detail in results:
-        print(f"{'ok      ' if ok else 'FAILED  '}{name}" + (f": {detail}" if not ok else ""))
+    adapter_conformance.show(results)
     passed = sum(ok for _, ok, _ in results)
     print(f"worker launcher conformance: {passed} of {len(results)} passed")
     return int(passed != len(results))

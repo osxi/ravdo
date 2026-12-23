@@ -3,8 +3,10 @@ id: RV-298
 title: '[PRC-131] Launcher profile verb for resume so non-Herdr launchers can resume'
 status: Done
 assignee: []
-created_date: '2026-12-14 00:03'
-updated_date: '2026-12-22 17:05'
+created_date: '2026-12-14T00:03:00Z'
+updated_date: '2026-12-23T21:25:24Z'
+field_updated_at:
+  content: '2026-12-23T21:25:24.813Z'
 labels:
   - P3
   - size-S
@@ -13,6 +15,9 @@ dependencies: []
 priority: low
 type: feature
 ordinal: 295000
+workflow_history:
+  - at: '2026-12-23T21:25:24Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -23,7 +28,7 @@ Follow-up from RV-290.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `worker resume` works with a BYO launcher that lists the verb
+- [x] #1 `worker resume` works with a BYO launcher that lists the verb
 <!-- AC:END -->
 
 ## Definition of Done
@@ -34,6 +39,12 @@ Follow-up from RV-290.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Criterion met by RV-346 (merge 6de3384).
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

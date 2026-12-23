@@ -59,6 +59,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0039: Existing over-budget records are accepted at their recorded size](cdr/0039-existing-over-budget-records-are-accepted-at-their-recorded-size.md) (accepted)
 - [CDR-0040: The node helper leaves ravdo's files out of a plain prettier script](cdr/0040-the-node-helper-leaves-ravdo-s-files-out-of-a-plain-prettier-script.md) (accepted)
 - [CDR-0041: Workers run without Herdr as one background process per turn](cdr/0041-workers-run-without-herdr-as-one-background-process-per-turn.md) (accepted)
+- [CDR-0042: Godot test shards are off until a project asks](cdr/0042-godot-test-shards-are-off-until-a-project-asks.md) (accepted)
 
 
 ## Change implementation records
@@ -322,3 +323,4 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CIR-0257: RV-27: the project ravdo came from now runs on ravdo](cir/0257-rv-27-the-project-ravdo-came-from-now-runs-on-ravdo.md)
 - [CIR-0258: RV-83: telemetry report by role and date window, with plan quota](cir/0258-rv-83-telemetry-report-by-role-and-date-window-with-plan-quota.md)
 - [CIR-0259: RV-343: Claude workers run in the OS sandbox on Linux](cir/0259-rv-343-claude-workers-run-in-the-os-sandbox-on-linux.md)
+- [CIR-0260: RV-346: real workers ran without Herdr, and what was not tried](cir/0260-rv-346-real-workers-ran-without-herdr-and-what-was-not-tried.md)

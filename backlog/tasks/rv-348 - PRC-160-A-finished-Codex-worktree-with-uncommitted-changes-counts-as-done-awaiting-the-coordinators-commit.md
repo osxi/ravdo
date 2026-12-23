@@ -3,9 +3,11 @@ id: RV-348
 title: >-
   [PRC-160] A finished Codex worktree with uncommitted changes counts as done,
   awaiting the coordinator's commit
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv348'
 created_date: '2026-12-22 16:36'
+updated_date: '2026-12-23 15:57'
 labels:
   - P2
   - size-S
@@ -37,3 +39,9 @@ Follow-up from RV-340.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv348: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

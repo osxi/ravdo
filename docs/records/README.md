@@ -52,6 +52,9 @@ when to write one: `docs/process/records.md`.
 - [CDR-0032: Suite time limits fail only an uncontended run](cdr/0032-suite-time-limits-fail-only-an-uncontended-run.md) (accepted)
 - [CDR-0033: check runs format_check and lint in a first runner call](cdr/0033-check-runs-format-check-and-lint-in-a-first-runner-call.md) (accepted)
 - [CDR-0034: Preset format checks never run a rewriting script and skip ravdo's own files](cdr/0034-preset-format-checks-never-run-a-rewriting-script-and-skip-ravdo-s-own-files.md) (accepted)
+- [CDR-0035: The worker sandbox ships with known gaps in the shared git folder](cdr/0035-the-worker-sandbox-ships-with-known-gaps-in-the-shared-git-folder.md) (accepted)
+- [CDR-0036: Launch holds a harmless commondir file in the shared git folder while workers live](cdr/0036-launch-holds-a-harmless-commondir-file-in-the-shared-git-folder-while-workers-live.md) (accepted)
+- [CDR-0037: Sandboxed workers commit on a detached HEAD and ravdo moves the branch](cdr/0037-sandboxed-workers-commit-on-a-detached-head-and-ravdo-moves-the-branch.md) (accepted)
 
 
 ## Change implementation records

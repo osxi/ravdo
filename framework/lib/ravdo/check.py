@@ -64,7 +64,11 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     if (root / changelog_check.RECORD).exists():  # judged whatever the two settings above say
         steps.append(("acceptance record", lambda: changelog_check.record_step(root)))
     if cfg.get("licensing", "check"):
-        steps.append(("licensing", lambda: licensing.main(root, cfg.get("licensing"))))
+        found_by = cfg.get("commands", "licenses", default="")  # dependencies, from the preset
+        limit = cfg.get("check", "timeout")
+        steps.append(
+            ("licensing", lambda: licensing.main(root, cfg.get("licensing"), found_by, limit))
+        )
     if cfg.get("project", "spelling") == "en-US":
         steps.append(("spelling", lambda: spelling.main(cfg)))
     if cfg.get("hotspots", "files"):

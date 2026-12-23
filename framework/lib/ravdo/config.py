@@ -79,7 +79,7 @@ DEFAULTS: dict = {
     },
     "licensing": {
         "mode": "open",  # open | closed: how the project itself ships (docs/process/licensing.md)
-        "allowlist": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"],
+        "allowlist": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"],
         "check": False,  # true adds the licensing step to `ravdo check`
         "registry": "licenses/registry.toml",
         "credits": "CREDITS.md",

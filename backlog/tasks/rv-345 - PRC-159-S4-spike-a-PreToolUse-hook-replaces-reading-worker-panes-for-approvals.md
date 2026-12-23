@@ -5,7 +5,10 @@ title: >-
   approvals
 status: To Do
 assignee: []
-created_date: '2026-12-21 19:23'
+created_date: '2026-12-21T19:23:00Z'
+updated_date: '2026-12-23T23:31:24Z'
+field_updated_at:
+  content: '2026-12-23T23:31:24.644Z'
 labels:
   - P3
   - size-S
@@ -36,4 +39,6 @@ ordinal: 342000
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed 2026-12-21 from the reviewed go-public plan (human decisions 2026-12-21: accept contributions, keep full history, OS sandbox is the worker boundary, Herdr optional with a headless fallback, long-tail tasks close as won't-fix with a documented limit, S1 lands shortly after the flip).
+
+Batch 15, 2026-12-23: runs before RV-344, since the answer may change what worker approve still has to do. A sandboxed worker has no network: test the prototype on synthetic hook input and list the exact live checks for the coordinator to run.
 <!-- SECTION:NOTES:END -->

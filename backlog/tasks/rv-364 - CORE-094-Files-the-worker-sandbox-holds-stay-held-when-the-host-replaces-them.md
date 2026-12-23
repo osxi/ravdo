@@ -5,11 +5,20 @@ title: >-
   them
 status: To Do
 assignee: []
-created_date: '2026-12-23 18:05'
+created_date: '2026-12-23T18:05:00Z'
+updated_date: '2026-12-23T23:31:23Z'
+field_updated_at:
+  labels: '2026-12-23T23:31:23.203Z'
+  content: '2026-12-23T23:31:23.203Z'
 labels:
   - security
+  - P2
+  - size-M
+  - lane-process
 milestone: m-11
 dependencies: []
+priority: medium
+type: bug
 ordinal: 361000
 ---
 
@@ -33,3 +42,9 @@ From RV-343. The sandbox holds a single file only until the host replaces it; th
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 15, 2026-12-23: CDR-0035 passed over a separate clone per worker as too large a redesign; do not reopen that here. Criterion 1 may be met by detection, criterion 2 may not. If criterion 2 cannot be met inside the scope, say so with evidence in the handoff and leave it open.
+<!-- SECTION:NOTES:END -->

@@ -1,19 +1,22 @@
 ---
 id: RV-344
-title: >-
-  [PRC-158] S2 and S3: shrink the permission layer once the sandbox is the
-  boundary
+title: '[PRC-158] S3: worker approve judges only a single simple command'
 status: To Do
 assignee: []
-created_date: '2026-12-21 19:23'
-updated_date: '2026-12-22 17:05'
+created_date: '2026-12-21T19:23:00Z'
+updated_date: '2026-12-23T23:31:30Z'
+field_updated_at:
+  labels: '2026-12-23T23:31:21.753Z'
+  content: '2026-12-23T23:31:30.222Z'
 labels:
   - P2
-  - size-L
+  - size-M
   - lane-process
 milestone: m-11
 dependencies:
   - RV-343
+  - RV-370
+  - RV-345
 priority: medium
 type: feature
 ordinal: 341000
@@ -22,14 +25,13 @@ ordinal: 341000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-With S1 enforced, shipped settings and worker approve stop trying to be a parser-level boundary.
+With S1 enforced, worker approve stops trying to be a parser-level boundary. S2 (short shipped settings) was split into RV-370 on 2026-12-23.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 S2: shipped settings are short; the 198 ask patterns are gone
-- [ ] #2 S3: worker approve escalates anything but a single simple command (about 900 lines out of approvals.py)
-- [ ] #3 The criteria of the tasks closed as superseded in RV-336 are must-escalate tests
+- [ ] #1 S3: worker approve escalates anything but a single simple command (about 900 lines out of approvals.py)
+- [ ] #2 The criteria of the tasks closed as superseded in RV-336 are must-escalate tests
 <!-- AC:END -->
 
 ## Definition of Done
@@ -62,4 +64,6 @@ Criteria of the tasks closed as superseded in RV-336. Turn them into must-escala
 - RV-328: `git add -nvAf x` and `git status -sbzv` prompt in a live worker while `git add -nv x` and `git status -sb` do not
 - RV-331: `python3 scripts/x.py '--cmd=rm /etc/x'` escalates under `allow = ["python3 scripts/*"]`
 - RV-334: with default rules `git status !"'"'; rm x \'` and `git status #!"'"'; rm x \'` are not allowed
+
+Human decisions 2026-12-23 (batch 15): split into RV-370 (settings, first) and this task (approvals.py, after it). ADR-0008 already supersedes the approvals CDRs, so no new record is needed. A noted criterion that asks for a deny is met by an escalate, unless a plain deny rule still matches the simple command.
 <!-- SECTION:NOTES:END -->

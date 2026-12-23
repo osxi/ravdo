@@ -3,6 +3,8 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
 ## 0.4.0
 
 - Licensing: a preset can report dependency licenses to the `licensing` check through the new

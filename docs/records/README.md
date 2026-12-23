@@ -57,6 +57,8 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0037: Sandboxed workers commit on a detached HEAD and ravdo moves the branch](cdr/0037-sandboxed-workers-commit-on-a-detached-head-and-ravdo-moves-the-branch.md) (accepted)
 - [CDR-0038: A CIR is written only when it holds what a reader cannot find elsewhere](cdr/0038-a-cir-is-written-only-when-it-holds-what-a-reader-cannot-find-elsewhere.md) (accepted)
 - [CDR-0039: Existing over-budget records are accepted at their recorded size](cdr/0039-existing-over-budget-records-are-accepted-at-their-recorded-size.md) (accepted)
+- [CDR-0040: The node helper leaves ravdo's files out of a plain prettier script](cdr/0040-the-node-helper-leaves-ravdo-s-files-out-of-a-plain-prettier-script.md) (accepted)
+- [CDR-0041: Workers run without Herdr as one background process per turn](cdr/0041-workers-run-without-herdr-as-one-background-process-per-turn.md) (accepted)
 
 
 ## Change implementation records

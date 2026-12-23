@@ -1,9 +1,15 @@
 ---
 id: RV-367
 title: '[PRE-056] Doctor warns when an rspec Rails project has no test_full'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv367'
 created_date: '2026-12-23T19:53:33Z'
+updated_date: '2026-12-23T20:27:53Z'
+field_updated_at:
+  status: '2026-12-23T20:27:53.167Z'
+  assignee: '2026-12-23T20:27:53.167Z'
+  content: '2026-12-23T20:27:53.167Z'
 labels:
   - P2
   - size-S
@@ -16,6 +22,9 @@ ordinal: 364000
 workflow_history:
   - at: '2026-12-23T19:53:33Z'
     status: To Do
+  - at: '2026-12-23T20:27:53Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -37,3 +46,9 @@ Follow-up from RV-195: without commands.test_full, --full falls back to test, wh
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv367: provider claude, model sonnet, effort medium, headless launcher (live pilot of RV-346).
+<!-- SECTION:NOTES:END -->

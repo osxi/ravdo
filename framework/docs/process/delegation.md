@@ -75,7 +75,7 @@ When `policy.approval_table` is true, show the human a table before spawning and
 
 One row per worker, models resolved from `models.tiers`. Fill Open questions from `ready`
 (it lists each unanswered one under its task), or write `none`. Record the provider, model and effort in
-the task notes when you claim it, and again in the CIR. Skip the table only when the config turns it
+the task notes when you claim it, and again in any CIR. Skip the table only when the config turns it
 off.
 
 ## Questions are asked up front
@@ -160,7 +160,7 @@ already carries the command and verdict. Details: [worker approvals](worker-appr
 3. Watch the panes. Answer questions; do not edit a worker's worktree while it runs.
 4. When a worker reports done, read its handoff (and, for Codex, its uncommitted diff: [Outside
    diffs](#outside-diffs)), run the full check yourself, then integrate (merge
-   to the main branch, mark the task Done, commit the CIR draft from the handoff).
+   to the main branch, mark the task Done, commit a CIR if one is needed).
 5. Close the pane and remove the worktree.
 
 ### Launching and watching

@@ -33,7 +33,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | E-19 | Full check by the coordinator before every merge | done: `ravdo check --full`, integration.md |
 | E-20 | Small commits; workers never push, add remotes or publish | done: managed block, worker deny rules |
 | E-21 | Coordinator pushes the main branch after a green full check, never forces | done: `policy.push_after_integrate`, delegation.md Pushing |
-| E-22 | Write a CIR per meaningful slice; workers draft it in the handoff | done: managed block, handoff template |
+| E-22 | Write a CIR when a slice needs one; workers draft it in the handoff | done: managed block, handoff template |
 | E-23 | Say whether a user can reach the work from a fresh start | done: handoff section, integration.md step 7 |
 | E-24 | Update the task: check off criteria, add notes | done: managed block |
 | E-25 | Synthetic data only; never commit saves, screenshots or diagnostics | done: managed block, `reports/` and `telemetry/` ignored |

@@ -5,6 +5,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Records: a CIR is now written only when the work departed from its task or a decision, taught
+  something surprising, accepted a risk or unverified result, or was a migration, release or
+  incident (`records.md`); otherwise the task's Final Summary holds it. A handoff's `## CIR draft`
+  says `Not needed.` or `Needed: <reason>` plus the draft, and `records new cir --from-handoff`
+  refuses `Not needed`. Existing CIRs stay. **Existing projects:** if `definition_of_done` in your
+  `backlog/config.yml` asks for a CIR, edit it yourself. No ravdo.toml key changed.
 - Telemetry: `telemetry harvest` tags each attempt `worker` or `planner` (a session in the main
   checkout), and `telemetry report` now shows workers only unless `--role planner|all` is given.
   New `--since YYYY-MM-DD`; a `quota` section shows the peak plan quota used per window where the

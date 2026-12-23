@@ -30,8 +30,8 @@ Everything runs through `.ravdo/ravdo` (project settings: `ravdo.toml`).
 - Read the result line before committing: never chain `check ... | tail && git commit`.
 - Small commits with meaningful messages. Workers never push, add remotes or publish; the
   coordinator pushes according to `ravdo.toml [policy]`.
-- Write a CIR for a meaningful completed slice: `.ravdo/ravdo records new cir "Title"` (workers put
-  the CIR *draft* in the handoff file instead; the coordinator commits it).
+- Write a CIR only when `.ravdo/docs/process/records.md` calls for one; otherwise the task's Final
+  Summary is enough (workers answer under `## CIR draft` in the handoff).
 - Say whether a user can reach your work from a fresh start in normal use; if not, why, and the
   follow-up that makes it reachable.
 - Update the task: check off acceptance criteria and add notes; the coordinator marks it Done.

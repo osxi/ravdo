@@ -1,5 +1,6 @@
 """Records commands and internal callers, routed through the selected records store."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -72,9 +73,15 @@ def handoff_draft(path: str) -> str:
     draft = brief.handoff_section(text, "CIR draft")
     if draft is None:
         raise ValueError(f"{path} has no non-empty '## CIR draft' section")
+    if re.match(r"\W*not needed\b", draft, re.IGNORECASE):
+        raise ValueError(f"{path} says no CIR is needed ('## CIR draft'); write the Final Summary")
+    reason = ""
+    if draft.startswith("Needed:"):
+        reason, _, draft = draft.partition("\n")
+        reason, draft = f"{reason}\n\n", draft.strip()
     if draft.startswith("# "):
         draft = draft.partition("\n")[2].strip()
-    return f"\n{draft}\n"
+    return f"\n{reason}{draft}\n"
 
 
 def main(argv: list[str], root: Path, prefix: str = "AB") -> int:

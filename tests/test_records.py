@@ -157,6 +157,33 @@ class RecordsTest(unittest.TestCase):
         self.assertNotIn("Reachable.", body)
         self.assertEqual(records.validate(d), [])
 
+    def test_new_cir_from_handoff_refuses_a_not_needed_draft(self):
+        for draft in ("Not needed.", "**Not needed**: plain task.\n\nHANDOFF COMPLETE"):
+            d = tree()
+            handoff = d / "h.md"
+            handoff.write_text(f"## CIR draft\n\n{draft}\n", encoding="utf-8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rc = records.main(["new", "cir", "Slice", "--from-handoff", str(handoff)], d)
+            self.assertEqual(rc, 1)
+            self.assertIn("says no CIR is needed", err.getvalue())
+            self.assertEqual(list((d / "docs/records/cir").glob("0*.md")), [])
+
+    def test_new_cir_from_handoff_drops_a_title_after_the_reason(self):
+        d = tree()
+        handoff = d / "h.md"
+        handoff.write_text(
+            "## CIR draft\n\nNeeded: a risk.\n\n# CIR: Draft title\n\nDid it.\n",
+            encoding="utf-8",
+        )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = records.main(["new", "cir", "Slice", "--from-handoff", str(handoff)], d)
+        self.assertEqual(rc, 0)
+        _, body = parse((d / out.getvalue().strip()).read_text())
+        self.assertIn("# CIR-0001: Slice\n\nNeeded: a risk.\n\nDid it.", body)
+        self.assertNotIn("Draft title", body)
+
     def test_from_handoff_only_applies_to_cir(self):
         d = tree()
         with contextlib.redirect_stderr(io.StringIO()):

@@ -165,6 +165,26 @@ def godot_lines(cfg: config.Config, line) -> None:
         line(False, done.stderr.strip().removeprefix("godot-tool: "), required=False)
 
 
+RAILS_TOOL = ".ravdo/presets/rails/rails-tool"
+
+
+def rails_lines(cfg: config.Config, line) -> None:
+    """Without test_full, --full runs the fast test, which leaves out rspec system specs; the
+    preset's wrapper detects rspec and words the finding."""
+    if cfg.get("commands", "test_full"):
+        return
+    test = str(cfg.get("commands", "test"))
+    if not re.search(rf"{re.escape(RAILS_TOOL)} test(?![\w-])", test):
+        return
+    if not (cfg.root / RAILS_TOOL).is_file():
+        return
+    done = subprocess.run(
+        ["sh", RAILS_TOOL, "doctor"], cwd=cfg.root, capture_output=True, text=True, check=False
+    )
+    if done.returncode == 1:
+        line(False, done.stderr.strip(), required=False)
+
+
 def sandbox_lines(cfg: config.Config, line) -> None:
     """Run bubblewrap once. Not a doctor failure: a launch refuses by itself, and a machine that
     launches no workers (CI) needs none of it."""

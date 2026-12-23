@@ -65,6 +65,7 @@ def main(
     notifier_lines(cfg, line)
     doctor_checks.sandbox_lines(cfg, line)
     doctor_checks.godot_lines(cfg, line)
+    doctor_checks.rails_lines(cfg, line)
     backend_lines(cfg)
     plugin_lines(cfg, line, builtins)
     integrity_report(cfg, line, offline=offline)

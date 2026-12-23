@@ -104,6 +104,37 @@ class RailsPresetTest(SetupCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(done.stdout.strip(), call)
 
+    def test_doctor_warns_when_an_rspec_project_has_no_test_full(self):
+        target = self.project("doctor", fixture="rails", files={".rspec": ""})
+        toml = target / "ravdo.toml"
+        installed = toml.read_text()
+        fast = f'test = "{TOOL} test"\n'
+        full = f'test_full = "{TOOL} test-full"\n'
+        self.assertIn(fast, installed)
+        self.assertIn(full, installed)
+        warning = "missing commands.test_full: "
+
+        def doctor(text):
+            toml.write_text(text)
+            return self.box.ravdo(target, "doctor", "--offline")
+
+        complete = doctor(installed)
+        self.assertNotIn(warning, complete.stdout)
+        for case, line in (("absent", ""), ("empty", 'test_full = ""\n')):
+            with self.subTest(warns=case):
+                done = doctor(installed.replace(full, line))
+                self.assertEqual(done.returncode, complete.returncode, done.stdout)
+                self.assertIn(warning, done.stdout)
+                self.assertIn(f"add under [commands]: {full}", done.stdout)
+        without = installed.replace(full, "")
+        for case, command in (("custom", "bin/ci"), ("test-full", f"{TOOL} test-full")):
+            with self.subTest(silent=case):
+                done = doctor(without.replace(fast, f'test = "{command}"\n'))
+                self.assertNotIn(warning, done.stdout)
+        with self.subTest(silent="no rspec"):
+            (target / ".rspec").unlink()
+            self.assertNotIn(warning, doctor(without).stdout)
+
     def test_a_failing_test_command_fails_check(self):
         target = self.project("red", fixture="rails")
         self.stub("bundle", code=1)
@@ -253,4 +284,4 @@ class RailsToolTest(SetupCase):
     def test_unknown_command_prints_usage(self):
         out = self.run_helper({"Gemfile": ""}, "deploy")
         self.assertEqual(out.returncode, 2)
-        self.assertIn("usage: rails-tool setup|test|test-full|lint|format", out.stderr)
+        self.assertIn("usage: rails-tool setup|test|test-full|lint|format|doctor", out.stderr)

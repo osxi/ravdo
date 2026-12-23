@@ -4,14 +4,14 @@
 [![License: MIT](https://img.shields.io/github/license/osxi/ravdo)](LICENSE)
 [![Version](https://img.shields.io/github/v/tag/osxi/ravdo?sort=semver&label=version)](framework/CHANGELOG.md)
 
-**Tickets, branches, code review and CI for your coding agents.**
+**Tickets, branches, code review and checks for your coding agents.**
 
 ravdo runs Claude Code or Codex the way you would run a small engineering team. Work is written down
 as tasks. Each worker takes one task in its own git worktree, and its branch merges only after a
 review and a passing check. You approve every round before it starts.
 
-ravdo is built this way itself. Its board of more than 300 tasks, its
-[decisions](docs/records/README.md) and a record of what each change did are all in this repo.
+ravdo is built with ravdo. Its board of more than 300 tasks, its [decisions](docs/records/README.md)
+and its change records are all in this repo.
 
 ```mermaid
 flowchart LR
@@ -28,8 +28,9 @@ flowchart LR
 ## Why
 
 Several agents working at once can edit the same files, drift from what you asked, and each report
-that all tests pass. Human teams ran into the same problems and built a routine around them. ravdo
-gives your agents that routine and keeps the tasks, decisions and results in git.
+that all tests pass. Engineering teams handle this with tickets, branches, review and a shared set
+of checks. ravdo has your agents work the same way, and keeps the tasks, decisions and results in
+git.
 
 ## What you get
 
@@ -42,8 +43,9 @@ gives your agents that routine and keeps the tasks, decisions and results in git
 
 ## Quickstart
 
-You need Python 3.11+, git, and Claude Code or Codex. The default board also needs Node.js. If you
-manage Node.js with asdf, set a default version first, or the board starts empty.
+You need Linux or macOS, Python 3.11+, git, and Claude Code or Codex. The default board also needs a
+working Node.js: if `npx --version` fails, the board starts empty. With asdf, set a default Node.js
+version first.
 
 Clone ravdo once, then install it into a new or existing project:
 
@@ -54,8 +56,8 @@ cd my-project
 .ravdo/ravdo doctor
 ```
 
-`doctor` should end with `doctor: clean`. Inside the project the command is always `.ravdo/ravdo`; it
-is not on your `PATH`.
+`doctor` should end with `doctor: clean`. Inside the project the command is always `.ravdo/ravdo`;
+it is not on your `PATH`.
 
 Now open your agent in the project and say **"run the kickoff"**. It interviews you in short rounds,
 drafts the vision and the stack decision, and fills the board with small tasks for you to accept.
@@ -67,9 +69,10 @@ plus ravdo's checks:
 
 ## Your first wave
 
-A wave is one round of parallel work. Workers run in [Herdr](https://herdr.dev), a terminal
-workspace manager for coding agents, so install that first. Herdr is required for now; a headless
-launcher follows.
+A wave is one round of parallel work. Workers run in [Herdr](https://herdr.dev), an app for running
+coding agents side by side. Herdr is required for now; a headless launcher follows. Install it, open
+your project in it and start your agent there. Codex workers also need [one
+setting](docs/guide.md#codex-workers).
 
 **Approve.** Tell your agent "run a wave". It becomes the coordinator, picks tasks that do not
 overlap, and waits for your yes on a table like this:
@@ -81,7 +84,8 @@ overlap, and waits for your yes on a table like this:
 | AC-4 CI | cheap | haiku | low | claude | no history: guideline pick | none |
 
 **Work.** Each worker reads its task, writes a failing test, makes it pass and runs `check`. It
-leaves a handoff that says what it did and what it could not verify.
+leaves a handoff that says what it did and what it could not verify. If a worker does not start, it
+is probably waiting at a trust prompt; see [the fix](docs/guide.md#a-worker-did-not-start).
 
 **Merge.** The coordinator reads each handoff and diff, then merges one task at a time and runs the
 full check on each. ravdo pushes nothing unless you turn that on.

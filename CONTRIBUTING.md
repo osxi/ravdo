@@ -2,7 +2,7 @@
 
 ravdo is built with ravdo. This repository runs in *self mode*: `.ravdo` is a symlink to
 `framework/`, the board is in `backlog/`, and decisions are in `docs/records/`. When you contribute
-you use the same process ravdo's users do, so rough edges you hit are worth reporting.
+you use the same process as ravdo's users.
 
 ## Report a bug or suggest something
 
@@ -25,10 +25,9 @@ to install the right tool versions.
 
 You need git, a shell, Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node.js (for the board,
 which runs through `npx`). `.tool-versions` pins the Python and Node.js versions the maintainer
-uses. A new machine's system `python3` is often too old (ravdo says so instead of crashing).
-Install uv with
-[Astral's standalone installer](https://docs.astral.sh/uv/getting-started/installation/), which puts
-`uv` and `uvx` in `~/.local/bin`; that folder must be on `PATH`. Then run:
+uses. A new machine's system `python3` is often too old (ravdo says so instead of crashing). Install
+uv with [Astral's standalone installer](https://docs.astral.sh/uv/getting-started/installation/),
+which puts `uv` and `uvx` in `~/.local/bin`; that folder must be on `PATH`. Then run:
 
 ```sh
 .ravdo/ravdo doctor
@@ -63,8 +62,9 @@ runtime, and consuming projects never need uv. Credits are in `CREDITS.md`.
 
 The task is the contract: objective, scope, acceptance criteria. Stay inside it. The maintainer
 looks after the board, so name anything else you found in your pull request instead of adding a
-task. Tasks labeled `lane-human` and `needs-decision` wait for the maintainer. Read `AGENTS.md` and any decision record the task names (`docs/records/README.md`).
-Do not contradict an accepted ADR or CDR; propose a superseding one.
+task. Tasks labeled `lane-human` and `needs-decision` wait for the maintainer. Read `AGENTS.md` and
+any decision record the task names (`docs/records/README.md`). Do not contradict an accepted ADR or
+CDR; propose a superseding one.
 
 ## Change something
 
@@ -78,7 +78,7 @@ Do not contradict an accepted ADR or CDR; propose a superseding one.
    ```
 
    Read the last line; it must be `All checks passed.` The coordinator runs `check --full`
-   before every merge.
+   after every merge, before pushing.
 4. Use synthetic data only: no secrets, emails, personal names or home paths. `.ravdo/ravdo scan`
    runs inside `check`.
 5. Third-party code or dependencies need a license on the allowlist in `ravdo.toml [licensing]`.
@@ -92,10 +92,10 @@ This section is for the maintainer; a pull request needs none of it.
 The maintainer's session acts as coordinator and follows `.ravdo/docs/process/wave.md`:
 
 1. Pick disjoint ready tasks and get approval.
-2. Claim each one (`.ravdo/ravdo backlog task edit RV-N -s "In Progress" -a @name`), then run
-   `.ravdo/ravdo worker launch ...`. Each worker gets its own Herdr worktree and branch, commits
-   there and writes a handoff in the ignored `reports/` directory.
-3. Review with `.ravdo/ravdo handoff`, run `check --full` and merge one slice at a time.
+2. Run `.ravdo/ravdo worker launch ...` for each one; it also claims the task. Each worker gets its
+   own Herdr worktree and branch, commits there and writes a handoff in the ignored `reports/`
+   directory.
+3. Review with `.ravdo/ravdo handoff`, merge one slice at a time and run `check --full` after each.
 4. Write a CIR with `.ravdo/ravdo records new cir "Title"`.
 
 Delegation rules are in `.ravdo/docs/process/delegation.md`.
@@ -127,17 +127,17 @@ gate.
 
 **CI.** GitHub Actions runs the full check on GitHub-hosted runners: Linux with Python 3.11 (the
 floor) and 3.14 (the newest), and macOS with 3.14. Every pull request runs it, docs-only ones too; a
-push that changes only `backlog/` or `docs/` does not. The `check` job succeeds only when all of them
-pass, so it is the one status branch protection requires. Actions are pinned by commit SHA with the
-release in a comment, and Dependabot proposes updates.
+push that changes only `backlog/` or `docs/` does not. The `check` job succeeds only when all of
+them pass, so it is the one status branch protection requires. Actions are pinned by commit SHA with
+the release in a comment, and Dependabot proposes updates.
 
-**Changelog.** Add your entry under `## Unreleased` in `framework/CHANGELOG.md`; add that
-heading above the newest release if it is missing. The file merges with
-`merge=union`, so parallel entries do not conflict, but a bad merge can leave a duplicate heading or
-put an entry in a released section. The `changelog` job in `[check.extra]` catches both, and fails if
-the file is missing. It replaces the built-in step, which `changelog_guard = false` turns off here.
-It compares released sections with their git tags, so without the tag, check by hand that each entry
-is in the right section. The rules, and how to correct a released section on purpose, are in
+**Changelog.** Add your entry under `## Unreleased` in `framework/CHANGELOG.md`; add that heading
+above the newest release if it is missing. The file merges with `merge=union`, so parallel entries
+do not conflict, but a bad merge can leave a duplicate heading or put an entry in a released
+section. The `changelog` job in `[check.extra]` catches both, and fails if the file is missing. It
+replaces the built-in step, which `changelog_guard = false` turns off here. It compares released
+sections with their git tags, so without the tag, check by hand that each entry is in the right
+section. The rules, and how to correct a released section on purpose, are in
 [checks.md](framework/docs/process/checks.md#changelog-headings-and-released-sections).
 
 ### Releasing
@@ -151,7 +151,8 @@ A release is the maintainer's decision. With no worker running and no branch wai
 3. Test a clone of that commit: a new install, and an upgrade from the previous release.
 4. Tag that commit `vX.Y.Z` and push the tag **before any further merge**. The changelog guard
    compares released sections with their tag, so an entry merged earlier would go unnoticed.
-5. Create the GitHub release from the tag, then add a new `## Unreleased` heading with the next entry.
+5. Create the GitHub release from the tag, then add a new `## Unreleased` heading with the next
+   entry.
 
 ### Leak gate
 

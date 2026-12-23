@@ -18,6 +18,7 @@ body:
     id: doctor
     attributes:
       label: Output of `.ravdo/ravdo version` and `.ravdo/ravdo doctor`
+      description: If the install failed, paste the error and the output of `ravdo/framework/ravdo version` instead.
       render: text
     validations:
       required: true

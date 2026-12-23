@@ -28,9 +28,9 @@ compromised machine, and a prompt-injected agent working around a permission rul
 ## What is and is not a boundary
 
 **ravdo enforces no operating-system boundary on a worker today.** Treat everything below as best
-effort. An OS sandbox for workers is planned ([task RV-343](backlog/tasks/rv-343%20-%20CORE-089-S1-workers-run-inside-the-OS-sandbox-bubblewrap-the-enforced-boundary.md)) and will be
-the real boundary. Permission rules and `worker approve` are a convenience, and a way around them is
-a known limitation, not a vulnerability
+effort. An OS sandbox for workers is planned (task RV-343 on the board) and will be the real
+boundary. Permission rules and `worker approve` are a convenience, and a way around them is a known
+limitation, not a vulnerability
 ([ADR-0008](docs/records/adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md)).
 
 | Mechanism | What it is | What it is not |

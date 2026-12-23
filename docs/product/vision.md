@@ -4,10 +4,10 @@ This is the design intent. The current plan is on the board (`.ravdo/ravdo backl
 
 ## Purpose
 ravdo (Reusable Agent Verification & Development Orchestration) is for building software with AI
-coding agents the way a small engineering team would. Each task on the backlog is a contract, and one
-`check` command decides whether work is sound. A coordinator hands slices to workers, and a person
-makes the calls only a person can make. Decisions, changes and lessons are written down as they
-happen. It works for games, CLIs, web apps and libraries.
+coding agents the way a small engineering team would. Each task on the backlog is a contract, and
+every change has to pass the same `check` command. A coordinator hands slices to workers, and a
+person approves the plan, the cost and anything that is a matter of taste. Decisions, changes and
+lessons are written down as they happen. It works for games, CLIs, web apps and libraries.
 
 ## Users and their jobs
 - **A person starting or inheriting a project** who wants an agent-ready repo in one command: an

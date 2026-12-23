@@ -19,8 +19,8 @@ The detail behind the [README](../README.md).
 - Claude Code or Codex.
 - Node.js (`npx`), only for the default Backlog.md board. With asdf, set a default version before
   you install ravdo.
-- [Herdr](https://herdr.dev), only to run waves. It is the terminal workspace manager that workers
-  run in. The kickoff does not need it.
+- [Herdr](https://herdr.dev), only to run waves. It is the app that workers run in. The
+  kickoff does not need it.
 
 To work on ravdo itself, see [CONTRIBUTING](../CONTRIBUTING.md#set-up).
 
@@ -41,19 +41,19 @@ cd my-project
 - adds `ravdo.toml`, a starter board, and a managed block in `AGENTS.md` and `CLAUDE.md`;
 - commits it all as `Install ravdo`.
 
-It never overwrites a file you have. Leave out `--yes` to be asked about the name, task prefix, stack
-and agents.
+It never overwrites a file you have. Leave out `--yes` to be asked about the name, task prefix,
+stack and agents.
 
 The detected stack picks a preset (Python, Node, Rails, Rust, Go, Godot 4, or a generic fallback)
 that fills in `[commands]` in `ravdo.toml`. To test a preset of your own, run
 `.ravdo/ravdo preset conformance`.
 
 `ravdo/install.sh my-project --yes` does the same install, but first checks for Python 3.11+ and git
-and names what is missing. You can symlink to it, for example
-`ln -s "$PWD/ravdo/install.sh" ~/bin/ravdo-install`.
+and names what is missing. You can symlink to it, for example `ln -s "$PWD/ravdo/install.sh"
+~/bin/ravdo-install`.
 
-Inside the project, the command is always `.ravdo/ravdo`. There is no bare `ravdo` command unless you
-add `.ravdo` to your `PATH` yourself.
+Inside the project, the command is always `.ravdo/ravdo`. There is no bare `ravdo` command unless
+you add `.ravdo` to your `PATH` yourself.
 
 ## Kickoff
 
@@ -65,19 +65,19 @@ Run these in order:
 .ravdo/ravdo check
 ```
 
-- `doctor` checks your tools, configuration, plugins and board, and that nobody has edited `.ravdo/`.
-  It also reports a newer release; `doctor --offline` skips that lookup. It should end with
-  `doctor: clean`. Missing tools from `[commands]` and `[check.extra]` are reported but do not fail
-  it.
+- `doctor` checks your tools, configuration, plugins and board, and that nobody has edited
+  `.ravdo/`. It also reports a newer release; `doctor --offline` skips that lookup. It should end
+  with `doctor: clean`. A missing or broken `npx` is reported too, but does not fail it. Missing
+  tools from `[commands]` and `[check.extra]` are reported but do not fail it.
 - `ready` shows the tasks you can start. A new project has one, the kickoff.
 - `check` runs your lint and tests plus ravdo's own checks. Until `ravdo.toml [commands]` has real
-  commands it passes without testing your code; the seeded `[EN-001] Make check green` task covers
-  that.
+  commands it passes without testing your code. In an existing project, the seeded
+  `[EN-001] Make check green` task covers that; in a new one, the kickoff does.
 
-Then open your agent in the project and say **"run the kickoff"**. It interviews you in short rounds,
-writes the vision and charter, drafts the stack decision (ADR-0001) and adds the first tasks. You
-answer and accept. The kickoff is over when `.ravdo/ravdo ready` lists real work. The agent's script
-is `.ravdo/docs/process/kickoff.md`.
+Then open your agent in the project and say **"run the kickoff"**. It interviews you in short
+rounds, writes the vision and charter, drafts the stack decision (ADR-0001) and adds the first
+tasks. You answer and accept. The kickoff is over when `.ravdo/ravdo ready` lists real work. The
+agent's script is `.ravdo/docs/process/kickoff.md`.
 
 ## A wave
 
@@ -95,13 +95,28 @@ A wave is one round of parallel work. Say "run a wave" and your agent becomes th
 3. Workers write tests first, run `.ravdo/ravdo check --jobs 4`, commit and write a handoff, which
    you can read with `.ravdo/ravdo handoff reports/<file>.md`. Codex workers leave the commit to the
    coordinator, who reads the diff first.
-4. The coordinator reviews, runs `check --full`, merges one slice at a time and records what was
-   learned.
+4. The coordinator reviews each handoff and diff, merges one slice at a time, runs `check --full`
+   after each merge and records what was learned.
 
 Two startup prompts are left for you to answer: folder trust and an agent's own update prompt. See
 [Troubleshooting](#a-worker-did-not-start). The full playbook is `.ravdo/docs/process/wave.md`.
 
-**Base branch.** `init` records the branch that workers start from in `[policy].base_branch`. Without
+### Codex workers
+
+The default settings allow only Claude models. To use Codex workers, add your Codex model to
+`ravdo.toml`, commit it, and name the tasks you want Codex to take:
+
+```toml
+[models]
+allowed = ["opus", "sonnet", "haiku", "<your-codex-model>"]
+```
+
+Codex runs its workers in a sandbox with no network, so expect one to ask before a command that
+downloads something, such as the first use of the board through `npx`.
+
+### Base branch
+
+`init` records the branch that workers start from in `[policy].base_branch`. Without
 it, ravdo tries origin's default branch as your local Git knows it, then a local `main` or `master`,
 then the primary worktree's current branch. If your default branch has another name, set the policy
 before you launch from a feature branch.
@@ -120,10 +135,10 @@ Parallel branches that each add a changelog entry would normally conflict. `init
 managed block in `.gitattributes` that sets `merge=union` on `CHANGELOG.md`, which keeps both sides.
 Your own rules stay, and one below the block wins over it.
 
-A union merge can also leave a duplicate heading or put a new entry in a released section, so `check`
-looks for both. It compares each released section with its git tag: tag a release before you merge
-anything else. A passing check does not prove that every entry is in the right section, so read the
-file after a merge that edited old lines.
+A union merge can also leave a duplicate heading or put a new entry in a released section, so
+`check` looks for both. It compares each released section with its git tag: tag a release before you
+merge anything else. A passing check does not prove that every entry is in the right section, so
+read the file after a merge that edited old lines.
 
 | To | Do this |
 | --- | --- |
@@ -132,8 +147,8 @@ file after a merge that edited old lines.
 | Turn off only the guard | Set `changelog_guard = false` under `[check]` |
 | Correct a released section | Review the edit, run `.ravdo/ravdo changelog accept 1.2.0` and commit `.ravdo-changelog.json` |
 
-In an installed project, commit a change to `[project] changelog` and run
-`.ravdo/ravdo upgrade --sync-agents` to update `.gitattributes`. The exact rules are in
+In an installed project, commit a change to `[project] changelog` and run `.ravdo/ravdo upgrade
+--sync-agents` to update `.gitattributes`. The exact rules are in
 [checks.md](../framework/docs/process/checks.md#changelog-headings-and-released-sections).
 
 ## Upgrade
@@ -160,12 +175,13 @@ contents are in the commit before the upgrade.
 ### Change which agents a project uses
 
 Edit `[project] agents` in `ravdo.toml`, commit it and run `upgrade --sync-agents`. Add `--from` if
-you installed from a local checkout. This adds files for the agents you selected, removes the others'
-worker files and commits `Sync ravdo agent files`.
+you installed from a local checkout, and `--to` with your installed version if a newer release is
+out. This adds files for the agents you selected, removes the others' worker files and commits `Sync
+ravdo agent files`.
 
-Without Claude, ravdo's block is removed from `CLAUDE.md`, and the file too if nothing else is in it.
-Your own text stays. If `CLAUDE.md` and `AGENTS.md` are the same file through a link, the block for
-`AGENTS.md` is kept.
+Without Claude, ravdo's block is removed from `CLAUDE.md`, and the file too if nothing else is in
+it. Your own text stays. If `CLAUDE.md` and `AGENTS.md` are the same file through a link, the block
+for `AGENTS.md` is kept.
 
 ## Troubleshooting
 
@@ -178,11 +194,12 @@ date.
 ### An upgrade failed
 
 If an upgrade or `--sync-agents` stops before its commit, it does not restore your files itself. It
-prints a `git` command that does. The command also removes files created since the upgrade began. Run
-it from any directory, then upgrade again.
+prints a `git` command that does. The command also removes files created since the upgrade began.
+Run it from any directory, then upgrade again.
 
 If you missed the message, for example because the terminal closed, run `.ravdo/ravdo doctor`. It
-prints the command again while the tree is still half-upgraded and HEAD has not moved.
+prints the command again while the tree is still half-upgraded and HEAD has not moved. If
+`.ravdo/ravdo` itself is gone, run `git restore --staged --worktree .ravdo` first.
 
 ### The git index is out of date after an upgrade
 
@@ -191,14 +208,20 @@ If git reports an `index.lock`, resolve that first, as git directs.
 
 ### A worker did not start
 
-- **Folder trust.** The launch stops, closes the worker's pane and prints the checkout path. Open that
-  checkout in a Herdr pane, start the agent with the same model and effort, and accept the trust
-  dialog if you trust the files.
+- **Folder trust.** The launch stops, closes the worker's pane and prints the checkout path. Open
+  that checkout in a Herdr pane, start the agent with the same model and effort, and accept the
+  trust dialog if you trust the files.
 - **An update prompt.** The pane stays open. Answer the prompt there.
 
-Once the agent is waiting for input, run `.ravdo/ravdo worker resume` with the launch's arguments,
-minus the slug. It sends the task and claims it. Do not repeat `worker launch` with the same slug.
-More detail: [worker folder trust](../framework/worker/README.md).
+Once the agent is waiting for input, go back to your main checkout and run the `resume with:`
+command that the failed launch printed. It sends the task and claims it. Do not repeat `worker
+launch` with the same slug.
+
+If the task text is already in the agent's input box but was not sent, submit it there and claim the
+task by hand. `worker resume` would send it twice.
+
+More detail: [worker folder trust](../framework/worker/README.md) and [resuming a
+launch](../framework/docs/process/delegation.md#resuming-a-launch-that-did-not-start).
 
 ## Known limitations
 
@@ -227,6 +250,7 @@ was tested. Set the commands.
 
 **Is anything sent anywhere?** ravdo does not send your data anywhere by default. Worker telemetry
 stays in your project, and `reports/` is ignored by git. A few commands do reach the network, for
-example to look for a newer release or fetch the board tool; the [vision](product/vision.md#non-goals)
-lists them. Your agents talk to their own providers as usual. `check` also runs `.ravdo/ravdo scan`,
-which looks for secrets and personal data before they reach the repo.
+example to look for a newer release or fetch the board tool; the
+[vision](product/vision.md#non-goals) lists them. Your agents talk to their own providers as usual.
+`check` also runs `.ravdo/ravdo scan`, which looks for secrets and personal data before they reach
+the repo.

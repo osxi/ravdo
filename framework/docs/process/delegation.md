@@ -125,11 +125,13 @@ weigh waits for the next up-front confirmation.
   `.ravdo/ravdo changelog accept 1.0.0 2>&1` (RV-330): no rule sees it, so it runs in the sandbox,
   where the push cannot reach the network and `worker finish` stops on a changed changelog
   record until you review it.
-- **A Codex worker leaves its changes uncommitted.** It writes the handoff and ends. You read its
-  diff (see [Outside diffs](#outside-diffs)), then commit in the worktree yourself
-  (`git -C <worktree> add -A`, `git -C <worktree> commit -m ...`), run the check outside the
-  worker, and only then `worker finish`. The worktree is dirty until you commit, so it is not
-  the done-signal another provider's worker's clean one is.
+- **A Codex worker leaves its changes uncommitted.** It writes the handoff and ends, and
+  `worker watch` then says `DONE, awaiting your commit` and returns 0. You read its diff (see
+  [Outside diffs](#outside-diffs); untracked files are not in `git diff`), then commit in the
+  worktree yourself (`git -C <worktree> add <files>`, `git -C <worktree> commit -m ...`), run the
+  check outside the worker, and only then `worker finish`, which refuses before merging while
+  the changes are uncommitted. Delete an untracked `.aws` (the sandbox's placeholder) instead
+  of committing it.
 - Codex does not read the other tool-specific agent file. Restate the essentials in the first
   message, including that `git status` and `git diff` are allowed and that it does not commit.
 - A command with an environment-variable prefix may miss the rules file and ask for approval;
@@ -240,6 +242,11 @@ The monitor speaks only on: BLOCKED, READY, a finished handoff over a dirty work
 is the last line of the handoff, commits exist on the branch, and the worktree is clean. After a
 correction round, give the monitor the current commit count and "Review fixes" so it does not
 report READY on the old handoff.
+
+A Codex worker (its worktree holds `.codex/rules/worker.local.rules`) cannot commit. With the
+agent not working, a finished handoff and a dirty worktree, the monitor says `DONE, awaiting your
+commit` whatever the commit count, and returns 0. In a correction round "Review fixes" is what
+keeps the old handoff from counting.
 
 ## Workflow without Herdr
 

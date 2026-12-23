@@ -1045,6 +1045,43 @@ class WatchTest(WorkerTestBase):
         self.assertTrue(lines[0].startswith("HANDOFF COMPLETE but worktree dirty: ?? stray.txt"))
         self.assertEqual(lines[1], "agent gone")
 
+    def codex_worktree(self):
+        """What launch leaves in a Codex worktree: the rules file, ignored by `*.local.*`."""
+        (self.wt / ".gitignore").write_text("reports/\n*.local.*\n")
+        git(self.wt, "commit", "-q", "-am", "ignore local files")
+        git(self.wt, "branch", "-f", "main")
+        rules = self.wt / ".codex" / "rules" / "worker.local.rules"
+        rules.parent.mkdir(parents=True)
+        rules.write_text("")
+
+    def test_codex_finished_and_uncommitted_is_done_awaiting_commit(self):
+        self.codex_worktree()  # no commit: a Codex worker cannot make one
+        self.handoff.write_text("HANDOFF COMPLETE\n")
+        (self.wt / "b.txt").write_text("work")
+        self.status("working", "idle", "idle")
+        rc, lines = self.watch(idle_polls=2)
+        self.assertEqual((rc, lines), (0, ["DONE, awaiting your commit: ?? b.txt"]))
+
+    def test_codex_correction_round_waits_for_the_phrase(self):
+        self.codex_worktree()
+        self.commit("one.txt")  # the coordinator's commit of the first round
+        self.handoff.write_text("old\nHANDOFF COMPLETE\n")
+        (self.wt / "two.txt").write_text("fix")
+        self.status("idle")
+        rc, lines = self.watch("1", "Review fixes")
+        self.assertEqual((rc, lines), (1, ["agent gone"]))
+        self.handoff.write_text("Review fixes\nHANDOFF COMPLETE\n")
+        self.status("idle")
+        rc, lines = self.watch("1", "Review fixes")
+        self.assertEqual((rc, lines), (0, ["DONE, awaiting your commit: ?? two.txt"]))
+
+    def test_claude_dirty_worktree_without_commits_is_not_done(self):
+        self.handoff.write_text("HANDOFF COMPLETE\n")
+        (self.wt / "b.txt").write_text("work")
+        self.status("idle", "idle")
+        rc, lines = self.watch()
+        self.assertEqual((rc, lines), (1, ["agent gone"]))
+
     def test_codex_aws_placeholder_is_not_dirt(self):
         self.commit()
         self.handoff.write_text("HANDOFF COMPLETE\n")

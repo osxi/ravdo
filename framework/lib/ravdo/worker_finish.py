@@ -27,13 +27,14 @@ that lists none falls back to FALLBACK_PATHS. They are resolved before anything 
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-from . import adapter, board_backend, config, records_store, recordshape
+from . import adapter, board_backend, config, records_store, recordshape, worker
 from .changelog_check import RECORD
 from .launcher_herdr import herdr
 
@@ -402,6 +403,18 @@ def check_changelog_record(cfg: config.Config, branch: str, reviewed: bool) -> N
     print(f"ok: {RECORD} change reviewed (--changelog-reviewed)", flush=True)
 
 
+def codex_uncommitted(wt: Path) -> str:
+    """Why finish waits on a Codex worktree: read the diff, then commit (delegation.md)."""
+    git = f"git -C {shlex.quote(str(wt))}"
+    return (
+        "the Codex worker left its changes uncommitted. First read the diff before anything runs "
+        f"it: `{git} status --short -uall`, `{git} diff HEAD` and every untracked file "
+        "(.ravdo/docs/process/delegation.md, Outside diffs). Then commit: "
+        f"`{git} add <the files you read>`, `{git} commit`, and rerun finish. Delete an untracked "
+        "`.aws` (the Codex sandbox's placeholder) rather than committing it"
+    )
+
+
 def finish(
     cfg: config.Config, task: str, delete_branch: bool = False, changelog_reviewed: bool = False
 ) -> None:
@@ -412,6 +425,8 @@ def finish(
         raise Stop("the main checkout has uncommitted changes; commit or stash them first")
     code, dirt = git_run(wt, "status", "--porcelain")
     if dirt:
+        if worker.is_codex_worktree(wt) and worker.dirty_entries(dirt):
+            raise Stop(codex_uncommitted(wt))
         raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
     paths = board_paths(cfg)
     check_changelog_record(cfg, branch, changelog_reviewed)

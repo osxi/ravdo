@@ -3,6 +3,13 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
+- Workers: a Codex worker with a finished handoff and uncommitted changes now counts as done.
+  `worker watch` says `DONE, awaiting your commit` and returns 0 (notifier event `dirty`), and
+  `worker finish` refuses before merging, naming the diff to read and the commit step. A Claude
+  worker's dirty worktree behaves as before. No ravdo.toml key changed.
+
 ## 0.3.1
 
 - Doctor: when `npx` is on `PATH` but does not run, as with an asdf shim and no Node.js version set,

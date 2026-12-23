@@ -59,7 +59,7 @@ spawn before the go, and do not carry one wave's approval to the next. See
 ## 4. Watch
 
 Answer questions; never edit a running worker's worktree. A usage limit is a pause. React to
-the monitor's BLOCKED, READY, dirty-worktree, idle and pane-gone events as in
+the monitor's BLOCKED, READY, Codex awaiting-commit, dirty-worktree, idle and pane-gone events as in
 [delegation](delegation.md#herdr-monitor).
 
 ## 5. Review and correct

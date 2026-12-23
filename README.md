@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/ravi.png" width="240" height="240" title="Ravi" alt="Ravi, the ravdo mascot: a pixel-art crow cawing, with a git fork drawn on its wing">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ravi-dark.png">
+    <img src="docs/assets/ravi.png" width="240" height="240" title="Ravi" alt="Ravi, the ravdo mascot: a pixel-art crow cawing, with a git fork drawn on its wing">
+  </picture>
 </p>
 
 # ravdo

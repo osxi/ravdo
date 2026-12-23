@@ -30,4 +30,4 @@ project's machine.
 
 ## Art
 
-- Ravi, the ravdo mascot (`docs/assets/ravi.png`): made for ravdo with AI tools.
+- Ravi, the ravdo mascot (`docs/assets/ravi.png`, `ravi-dark.png`): made for ravdo with AI tools.

@@ -3,7 +3,7 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
-## Unreleased
+## 0.3.1
 
 - Doctor: when `npx` is on `PATH` but does not run, as with an asdf shim and no Node.js version set,
   `doctor` now says so with the reason instead of `ok`. Like a missing `npx`, it does not fail

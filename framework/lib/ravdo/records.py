@@ -76,9 +76,8 @@ def handoff_draft(path: str) -> str:
     if re.match(r"\W*not needed\b", draft, re.IGNORECASE):
         raise ValueError(f"{path} says no CIR is needed ('## CIR draft'); write the Final Summary")
     reason = ""
-    if draft.startswith("Needed:"):
-        reason, _, draft = draft.partition("\n")
-        reason, draft = f"{reason}\n\n", draft.strip()
+    if m := re.match(r"Needed:.*?(?=\n\s*\n|\n# |\Z)", draft, re.DOTALL):
+        reason, draft = f"{m.group().strip()}\n\n", draft[m.end() :].strip()
     if draft.startswith("# "):
         draft = draft.partition("\n")[2].strip()
     return f"\n{reason}{draft}\n"

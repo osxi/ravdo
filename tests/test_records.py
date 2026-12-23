@@ -173,7 +173,7 @@ class RecordsTest(unittest.TestCase):
         d = tree()
         handoff = d / "h.md"
         handoff.write_text(
-            "## CIR draft\n\nNeeded: a risk.\n\n# CIR: Draft title\n\nDid it.\n",
+            "## CIR draft\n\nNeeded: a\nrisk.\n\n# CIR: Draft title\n\nDid it.\n",
             encoding="utf-8",
         )
         out = io.StringIO()
@@ -181,7 +181,7 @@ class RecordsTest(unittest.TestCase):
             rc = records.main(["new", "cir", "Slice", "--from-handoff", str(handoff)], d)
         self.assertEqual(rc, 0)
         _, body = parse((d / out.getvalue().strip()).read_text())
-        self.assertIn("# CIR-0001: Slice\n\nNeeded: a risk.\n\nDid it.", body)
+        self.assertIn("# CIR-0001: Slice\n\nNeeded: a\nrisk.\n\nDid it.", body)
         self.assertNotIn("Draft title", body)
 
     def test_from_handoff_only_applies_to_cir(self):

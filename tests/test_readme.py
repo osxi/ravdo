@@ -101,7 +101,7 @@ class ReadmeCommandsTest(unittest.TestCase):
 
     def test_readme_opens_with_badges_and_shows_the_flow(self):
         opening = README.split("\n## ", 1)[0]
-        for badge in ("actions/workflows/ci.yml/badge.svg", "/license/", "/v/tag/"):
+        for badge in ("actions/workflows/ci.yml/badge.svg", "/license/"):
             self.assertIn(badge, opening)
         self.assertTrue((support.REPO / ".github/workflows/ci.yml").is_file())
         self.assertIn("```mermaid\n", README)

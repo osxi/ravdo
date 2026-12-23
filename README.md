@@ -1,17 +1,20 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ravi-dark.png">
-    <img src="docs/assets/ravi.png" width="240" height="240" title="Ravi" alt="Ravi, the ravdo mascot: a pixel-art crow cawing, with a git fork drawn on its wing">
+    <img src="docs/assets/ravi.png" width="192" height="192" title="Ravi" alt="Ravi, the ravdo mascot: a pixel-art crow cawing, with a git fork drawn on its wing">
   </picture>
 </p>
 
-# ravdo
+<h1 align="center">ravdo</h1>
 
-[![CI](https://github.com/osxi/ravdo/actions/workflows/ci.yml/badge.svg)](https://github.com/osxi/ravdo/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/osxi/ravdo)](LICENSE)
-[![Version](https://img.shields.io/github/v/tag/osxi/ravdo?sort=semver&label=version)](framework/CHANGELOG.md)
+<p align="center"><strong>Run your coding agents like an engineering team.</strong></p>
 
-**Run your coding agents like an engineering team.**
+<p align="center">
+  <a href="https://github.com/osxi/ravdo/actions/workflows/ci.yml"><img src="https://github.com/osxi/ravdo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/osxi/ravdo" alt="License: MIT"></a>
+</p>
+
+---
 
 With ravdo, Claude Code and Codex work from written tasks that live in your repo. Each worker takes
 one task in its own git worktree, and its branch merges only after a review and a passing check. You

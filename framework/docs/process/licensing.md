@@ -89,6 +89,11 @@ unless you pass `--update`. A refusal writes nothing, and running it again adds 
 
 - `licensing add` keeps an existing `- path:` credits line when it first registers a file, and
   rewrites it only when `--update` changes the author or license. Check a line you wrote by hand.
+- A dependency's license is matched as written, ignoring case: allow `(MIT OR Apache-2.0)` as that
+  whole string. There is no per-dependency exception.
+- The Node command reports the older `license` object and `licenses` list forms as unknown. It does
+  not report a linked folder (`file:` or workspace) itself, and notices a lockfile that is behind
+  `package.json` only when a root dependency's name is absent from it.
 
 ## The check
 
@@ -101,6 +106,10 @@ fails on:
 - a registered file not named in the credits file,
 - a file under a `third_party` prefix with no registry entry,
 - a `mode` other than `open` or `closed`.
+
+With `[commands].licenses` set (the `node` preset does; [presets.md](presets.md), "Dependency
+licenses"), it also fails on a dependency whose license is unknown or not on the allowlist, and
+when that command exits non-zero, times out or prints something it cannot read.
 
 ## What ships with a release
 

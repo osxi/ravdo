@@ -42,7 +42,7 @@ ANSWERED = {
     "licensing.mode",
 }
 COMMAND_TABLES = {"commands", "commands.override", "check.extra"}  # values are command strings
-OPTIONAL_KEYS = ["commands.setup"]  # a preset may set these; DEFAULTS leaves them out (RV-119)
+OPTIONAL_KEYS = ["commands.setup", "commands.licenses"]  # preset-settable, not in DEFAULTS
 
 
 class PresetError(Exception):

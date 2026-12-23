@@ -18,6 +18,7 @@ format = "sh .ravdo/presets/node/node-tool format"
 format_check = "sh .ravdo/presets/node/node-tool format-check"
 lint = "sh .ravdo/presets/node/node-tool lint"
 test = "sh .ravdo/presets/node/node-tool test"
+licenses = "sh .ravdo/presets/node/node-tool licenses" # runs only with [licensing] check = true
 
 [board.roadmap_categories]
 EN = "engineering"

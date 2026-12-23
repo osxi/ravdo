@@ -93,6 +93,12 @@ class ValidationTest(unittest.TestCase):
                 out = presets.problems({"commands": {"setup": value}})
                 self.assertTrue(any("commands.setup: a command must be" in p for p in out), out)
 
+    def test_a_preset_may_name_a_licenses_command(self):
+        self.assertEqual(presets.problems({"commands": {"licenses": "widget licenses"}}), [])
+        out = presets.problems({"commands": {"licenses": " "}})
+        self.assertTrue(any("commands.licenses: a command must be" in p for p in out), out)
+        self.assertNotIn("licenses", config.DEFAULTS["commands"])  # upgrade changes nothing
+
     def test_values_must_match_the_default_type(self):
         for data in (
             {"check": {"jobs": "lint"}},

@@ -3,6 +3,9 @@
 import contextlib
 import hashlib
 import io
+import json
+import shlex
+import sys
 import unittest
 from pathlib import Path
 
@@ -45,7 +48,7 @@ def project(
     return root
 
 
-def run(root: Path, **over) -> tuple[int, str]:
+def run(root: Path, command: str = "", timeout: int = 60, **over) -> tuple[int, str]:
     lic = {
         "mode": "open",
         "allowlist": ALLOW,
@@ -56,7 +59,7 @@ def run(root: Path, **over) -> tuple[int, str]:
         **over,
     }
     with contextlib.redirect_stdout(io.StringIO()) as out:
-        rc = licensing.main(root, lic)
+        rc = licensing.main(root, lic, command, timeout)
     return rc, out.getvalue()
 
 
@@ -119,6 +122,94 @@ class LicensingTest(unittest.TestCase):
         self.assertEqual(run(project(entry(license="mit")))[0], 0)
 
 
+def printing(text: str, rc: int = 0) -> str:
+    """A command that prints `text` on stdout and exits `rc`."""
+    code = f"import sys; sys.stdout.write({text!r}); sys.exit({rc})"
+    return shlex.join([sys.executable, "-c", code])
+
+
+def reporting(*licenses) -> str:
+    deps = [{"name": f"dep{i}", "version": "1.0.0", "license": x} for i, x in enumerate(licenses)]
+    return printing(json.dumps({"dependencies": deps}))
+
+
+class DependencyFindingsTest(unittest.TestCase):
+    """[commands].licenses: a preset's command reports dependencies, the check judges them."""
+
+    def judge(self, command: str, **over) -> tuple[int, str]:
+        return run(project(None, files={}), command, **over)
+
+    def test_allowed_licenses_pass_whatever_their_case(self):
+        self.assertEqual(self.judge(reporting("MIT", "apache-2.0")), (0, ""))
+
+    def test_no_dependencies_pass(self):
+        self.assertEqual(self.judge(reporting()), (0, ""))
+
+    def test_an_unlisted_license_fails_and_names_the_dependency(self):
+        rc, out = self.judge(reporting("MIT", "GPL-3.0-only"))
+        self.assertEqual(rc, 1)
+        self.assertIn("dependency dep1@1.0.0: license GPL-3.0-only is not on the allowlist", out)
+        self.assertNotIn("dep0", out)
+
+    def test_an_unknown_license_is_reported_as_unknown(self):
+        for value in (None, "", "  "):
+            with self.subTest(value):
+                rc, out = self.judge(reporting(value))
+                self.assertEqual(rc, 1)
+                self.assertIn("dependency dep0@1.0.0: license unknown", out)
+
+    def test_an_expression_is_matched_as_written(self):
+        command = reporting("(MIT OR Apache-2.0)")
+        self.assertEqual(self.judge(command)[0], 1)
+        self.assertEqual(self.judge(command, allowlist=["(MIT OR Apache-2.0)"])[0], 0)
+
+    def test_a_failing_command_fails_even_when_it_printed_a_clean_list(self):
+        rc, out = self.judge(printing('{"dependencies": []}', rc=3))
+        self.assertEqual(rc, 1)
+        self.assertIn("[commands].licenses failed (exit 3)", out)
+
+    def test_a_failing_command_shows_what_it_said(self):
+        rc, out = self.judge("echo widget-is-broken >&2; exit 2")
+        self.assertEqual(rc, 1)
+        self.assertIn("widget-is-broken", out)
+
+    def test_output_it_cannot_read_fails(self):
+        cases = (
+            "",
+            "all good",
+            "[]",
+            "{}",
+            '{"dependencies": {}}',
+            '{"dependencies": ["left-pad"]}',
+            '{"dependencies": [{"version": "1", "license": "MIT"}]}',
+            '{"dependencies": [{"name": "", "version": "1", "license": "MIT"}]}',
+            '{"dependencies": [{"name": "a", "license": "MIT"}]}',
+            '{"dependencies": [{"name": "a", "version": "1"}]}',
+            '{"dependencies": [{"name": "a", "version": "1", "license": ["MIT"]}]}',
+        )
+        for text in cases:
+            with self.subTest(text):
+                rc, out = self.judge(printing(text))
+                self.assertEqual(rc, 1)
+                self.assertIn("[commands].licenses printed unreadable output", out)
+
+    def test_bytes_that_are_not_utf8_are_unreadable(self):
+        rc, out = self.judge("printf 'caf\\351'")
+        self.assertEqual(rc, 1)
+        self.assertIn("unreadable output", out)
+
+    def test_a_command_that_hangs_fails(self):
+        rc, out = self.judge("sleep 30", timeout=1)
+        self.assertEqual(rc, 1)
+        self.assertIn("timed out after 1s", out)
+
+    def test_registry_problems_are_still_reported(self):
+        rc, out = run(project(entry(license="GPL-2.0")), reporting("AGPL-3.0"))
+        self.assertEqual(rc, 1)
+        self.assertIn("GPL-2.0", out)
+        self.assertIn("AGPL-3.0", out)
+
+
 class WiringTest(unittest.TestCase):
     def test_defaults_leave_the_check_off(self):
         self.assertIs(config.DEFAULTS["licensing"]["check"], False)
@@ -133,6 +224,21 @@ class WiringTest(unittest.TestCase):
 
     def test_the_step_runs_when_enabled(self):
         self.assertIn("licensing", self._steps("[licensing]\ncheck = true\n"))
+
+    def _licensing_step(self, check_on: str) -> tuple[Path, int]:
+        root = support.mkdtemp()
+        (root / "ravdo.toml").write_text(
+            f'[licensing]\ncheck = {check_on}\n[commands]\nlicenses = "touch ran; exit 1"\n'
+        )
+        steps = dict(check.quick_steps(config.load(root)))
+        with contextlib.redirect_stdout(io.StringIO()):
+            return root, steps["licensing"]() if "licensing" in steps else 0
+
+    def test_the_command_runs_only_when_the_check_is_on(self):
+        root, rc = self._licensing_step("false")
+        self.assertEqual((rc, (root / "ran").exists()), (0, False))
+        root, rc = self._licensing_step("true")
+        self.assertEqual((rc, (root / "ran").exists()), (1, True))
 
 
 if __name__ == "__main__":

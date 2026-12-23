@@ -5,6 +5,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Licensing: a preset can report dependency licenses to the `licensing` check through the new
+  optional key `[commands].licenses`. The `node` preset sets it (npm lockfiles only): with
+  `[licensing] check = true`, a dependency with an unknown or unlisted license now fails a new
+  install's check. It does nothing with the check off, and `upgrade` does not add the key; an
+  existing Node project adds `licenses = "sh .ravdo/presets/node/node-tool licenses"`.
 - License: an installed copy now carries ravdo's MIT license as `.ravdo/LICENSE`; it covers the
   files in `.ravdo/`, not your project. No ravdo.toml key changed.
 - Licensing: new command `ravdo licensing add <file> --license L --source S --author A` computes the

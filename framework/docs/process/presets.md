@@ -35,7 +35,7 @@ EN = "engineering"
 
 Rules, enforced by `presets.problems` on load and by `tests/test_presets.py` for every bundled preset:
 
-- Only keys from `config.DEFAULTS` and `commands.setup` (plus any key under
+- Only keys from `config.DEFAULTS`, `commands.setup` and `commands.licenses` (plus any key under
   `board.roadmap_categories`, `hotspots.files`, `check.extra`, `commands.override` and the other
   free-form tables). Values match the default's type.
 - Command strings (`[commands]`, `[check.extra]`) are non-empty or absent.
@@ -107,6 +107,26 @@ just prettier over `.` (`prettier --write .`, `prettier . --write`, `prettier -w
 Upgrade does not add the key. An existing project adds its preset's line from the table under
 `[commands]` in `ravdo.toml`, then runs `.ravdo/ravdo format` once.
 
+## Dependency licenses
+
+A preset may set `[commands].licenses`. Only the `licensing` check step runs it, so only with
+`[licensing] check = true`. It runs in the project root with `[check].timeout` and prints only this
+JSON on stdout:
+
+```json
+{"dependencies": [{"name": "left-pad", "version": "1.3.0", "license": "MIT"}]}
+```
+
+`license` is `null` when the command cannot tell; it reads what is installed or locked on disk,
+never the network, and never guesses. ravdo applies the allowlist
+([licensing.md](licensing.md), "The check"). A command that cannot list every dependency exits
+non-zero and says why on stderr.
+
+Only the `node` preset sets it (`sh .ravdo/presets/node/node-tool licenses`, npm lockfiles only).
+`python`, `rust`, `go`, `rails`, `godot` and `generic` do not report dependency licenses, and the
+`node` command fails with a pnpm, yarn or bun lockfile. Upgrade does not add the key: an existing
+Node project adds that line under `[commands]`.
+
 ## Selection
 
 `--preset <value>`, resolved before init writes anything (any failure refuses the install):
@@ -132,7 +152,7 @@ that does not exist yet, describe runs in an empty scratch directory. No verb ta
 `presets` (required) lists the names the adapter describes, first the default. `describe` is
 read-only. The host validates every result as it validates a TOML file: `preset.name` equals the
 requested name, `config` holds no `preset` table and passes the rules above. Unknown result fields
-are ignored (license findings are planned as one, RV-56). Errors are `{error, code?}` with exit 1:
+are ignored. Errors are `{error, code?}` with exit 1:
 `not-found` for a name it does not describe, `unsupported-verb`, `invalid-input`.
 
 The bundled TOML presets are served by `ravdo-preset-toml` (in process when bundled; the executable

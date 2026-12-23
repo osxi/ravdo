@@ -9,7 +9,8 @@
 #   format  the "format" script; else configured prettier
 #   format-check  the "format:check" script; else, when the "format" script is just prettier over
 #           "." or there is none and prettier is configured, prettier --check. Another "format"
-#           script is never run (it rewrites files) and not guessed at: a note and exit 0.
+#           script is never run (it rewrites files) and not guessed at: a note and exit 0. Checking
+#           for a "format" script installs nothing (npm exec --no); under bun it is skipped too.
 # Prettier run by this wrapper leaves out ravdo's files (.ravdo/, backlog/, docs/records/, the
 # charter, AGENTS.md, CLAUDE.md).
 # Config files and top-level package.json keys (jest, eslintConfig, prettier) configure tools.
@@ -22,6 +23,7 @@ set -eu
 
 cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
+no_install="" # set where a missing tool must fail rather than be fetched
 
 case "$cmd" in
 setup | test | lint | format | format-check) ;;
@@ -92,7 +94,7 @@ script() {
 # Run a tool the project's dependencies provide.
 tool() {
 	case "$pm" in
-	npm) go npm exec -- "$@" ;;
+	npm) go npm exec ${no_install:+--no} -- "$@" ;; # without a TTY npm installs unless told --no
 	pnpm) go pnpm exec "$@" ;;
 	yarn) go yarn "$@" ;;
 	bun) go bun x "$@" ;;
@@ -158,7 +160,9 @@ if [ "$cmd" = format-check ]; then
 		script format:check "$@"
 	fi
 	if has_script format; then
-		if plain_prettier_script; then
+		# Like the script, install nothing. `bun x` would fetch a missing prettier, so bun skips.
+		if [ "$pm" != bun ] && plain_prettier_script; then
+			no_install=1
 			prettier_project --check "$@"
 		fi
 		echo "node-tool: the format script rewrites files; add a format:check script to have check see format. format-check skipped" >&2

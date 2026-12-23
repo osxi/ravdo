@@ -94,7 +94,9 @@ The Node `format-check` never runs the `format` script, which rewrites files. It
 `format:check` script when there is one. Else, when the `format` script is exactly
 `prettier --write .`, `prettier . --write` or `prettier -w .`, or there is no `format` script and
 prettier is configured, it runs `prettier --check`. With any other `format` script it prints a
-note and passes: add `format:check`.
+note and passes: add `format:check`. In place of a `format` script it installs nothing
+(`npm exec --no`), and under bun, where `bun x` would fetch a missing prettier, it skips with the
+same note.
 
 `.ravdo/` is left out by `ruff format` in the `python` helper. Prettier run by the `node` helper
 leaves out `.ravdo/`, `backlog/`, `docs/records/`, `docs/process/charter.md`, `AGENTS.md` and
@@ -211,5 +213,7 @@ proves the suite catches broken presets.
 - A Node `format` or `format:check` script runs as written: one over `.` also reads ravdo's files,
   which `.prettierignore` can leave out.
 - Go `format` and `format_check` also read `vendor/`.
+- Python `format` and `format_check` pass inline TOML to `ruff --config`, which old ruff releases
+  refuse.
 - Godot `smoke` exits 0 when a script extends a type its node is not, or when a scene names a missing
   resource that is not a scene or script, such as a texture or `.tres`.

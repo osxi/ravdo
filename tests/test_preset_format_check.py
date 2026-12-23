@@ -146,9 +146,16 @@ class NodeFormatCheckTest(Project):
         for script in ("prettier --write .", "prettier . --write", "prettier -w ."):
             with self.subTest(script):
                 done = self.dry({"scripts": {"format": script}})
+                # --no: `npm run format` installs nothing, so neither may its check form.
                 self.assertEqual(
-                    done.stdout.strip(), f"npm exec -- prettier --check {PRETTIER_PATHS}"
+                    done.stdout.strip(), f"npm exec --no -- prettier --check {PRETTIER_PATHS}"
                 )
+
+    def test_a_plain_prettier_script_under_bun_skips_rather_than_auto_install(self):
+        self.write("bun.lock")
+        done = self.dry({"scripts": {"format": "prettier --write ."}})
+        self.assertEqual((done.returncode, done.stdout), (0, ""))
+        self.assertIn("format:check", done.stderr)
 
     def test_another_format_script_is_never_run_and_skips_with_the_way_out(self):
         done = self.dry({"scripts": {"format": "prettier --write src"}, "prettier": {}})

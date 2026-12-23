@@ -122,10 +122,18 @@ never the network, and never guesses. ravdo applies the allowlist
 ([licensing.md](licensing.md), "The check"). A command that cannot list every dependency exits
 non-zero and says why on stderr.
 
-Only the `node` preset sets it (`sh .ravdo/presets/node/node-tool licenses`, npm lockfiles only).
-`python`, `rust`, `go`, `rails`, `godot` and `generic` do not report dependency licenses, and the
-`node` command fails with a pnpm, yarn or bun lockfile. Upgrade does not add the key: an existing
-Node project adds that line under `[commands]`.
+Only the `node` preset sets it (`sh .ravdo/presets/node/node-tool licenses`); `python`, `rust`,
+`go`, `rails`, `godot` and `generic` do not report dependency licenses. Upgrade does not add the
+key: an existing Node project adds that line under `[commands]`.
+
+| Node lockfile | Where the license comes from |
+| --- | --- |
+| `package-lock.json`, `npm-shrinkwrap.json` | the lockfile; the installed package where it names none |
+| `pnpm-lock.yaml` (versions 5, 6 and 9), `yarn.lock` (yarn 1, and 2 and newer), `bun.lock` | the installed `package.json` of the locked name and version: these lockfiles name no license, so run `.ravdo/ravdo setup` first |
+
+The command fails with nothing installed, a Plug'n'Play install (`.pnp.cjs`), a binary `bun.lockb`
+(`bun install --save-text-lockfile` writes the text one), a lockfile it cannot read in full, or one
+that misses a dependency `package.json` declares.
 
 ## Selection
 

@@ -1,14 +1,19 @@
-"""`node-tool licenses`: the license each dependency locked by npm declares (RV-56).
+"""`node-tool licenses`: the license each locked dependency declares (RV-56, RV-369).
 
 Prints {"dependencies": [{"name", "version", "license"}]} for the licensing check, which applies
-the allowlist. Reads npm-shrinkwrap.json or package-lock.json, and an installed package.json only
-where the lock entry names no license and the versions match. A license it cannot read is null:
-never guessed from LICENSE text, never fetched. Exits 2 when it cannot list every dependency.
+the allowlist. The argument is the package manager node-tool picked. For npm, reads
+npm-shrinkwrap.json or package-lock.json, and an installed package.json only where the lock entry
+names no license and the versions match. pnpm, yarn and bun lockfiles name no license, so there it
+is always the installed package.json of the locked name and version. A license it cannot read is
+null: never guessed from LICENSE text, never fetched. Exits 2 when it cannot list every dependency.
 """
 
+import glob
 import json
 import os
 import sys
+
+from other_lockfiles import READERS
 
 LOCKS = ("npm-shrinkwrap.json", "package-lock.json")  # the first present wins, as in npm
 INSTALLED = ("dependencies", "devDependencies", "optionalDependencies")  # locked by name
@@ -52,14 +57,125 @@ def locked(lockfile: str, packages: dict) -> list[dict]:
         version = str(entry.get("version") or "")
         license = entry["license"] if "license" in entry else installed_license(key, version)
         found.add((name, version, license if isinstance(license, str) else ""))
+    return report(found)
+
+
+def report(found: set[tuple[str, str, str]]) -> list[dict]:
     return [{"name": n, "version": v, "license": x or None} for n, v, x in sorted(found)]
 
 
-def dependencies() -> list[dict]:
+class Installed:
+    """Every package in the project's node_modules folders, also those of its workspaces."""
+
+    def __init__(self):
+        self.any = False
+        self.licenses: dict[tuple, set[str]] = {}  # by (name, version); "" is unknown
+        self.bundled: dict[tuple, set[tuple]] = {}  # what a package ships in its own node_modules
+        for root, folders, _ in os.walk("."):
+            if "node_modules" in folders:
+                self.scan(f"{root}/node_modules")
+            folders[:] = [f for f in folders if f != "node_modules" and not f.startswith(".")]
+
+    def scan(self, node_modules: str) -> set[tuple]:
+        """Index the packages in a node_modules folder; the (name, version, license) of each."""
+        found = set()
+        for folder in subfolders(node_modules):
+            path = f"{node_modules}/{folder}"
+            if folder in (".pnpm", ".bun"):  # their stores: <store>/<id>/node_modules/<name>
+                for package in subfolders(path):
+                    if "node_modules" in subfolders(f"{path}/{package}"):
+                        found |= self.scan(f"{path}/{package}/node_modules")
+            elif folder.startswith("@"):
+                for name in subfolders(path):
+                    found |= self.package(f"{path}/{name}", f"{folder}/{name}")
+            elif not folder.startswith("."):
+                found |= self.package(path, folder)
+        return found
+
+    def package(self, path: str, folder: str) -> set[tuple]:
+        try:
+            with open(f"{path}/package.json", encoding="utf-8-sig") as source:
+                package = json.load(source)
+        except (OSError, ValueError):
+            package = {}
+        if not isinstance(package, dict):
+            package = {}
+        name, version, license = (package.get(key) for key in ("name", "version", "license"))
+        if not (isinstance(name, str) and isinstance(version, str)):
+            name, version, license = folder, "", ""
+        license = license if isinstance(license, str) else ""
+        self.any = True
+        self.licenses.setdefault((name, version), set()).add(license)
+        inner = set()
+        if "node_modules" in subfolders(path):
+            inner = self.scan(f"{path}/node_modules")
+        if package.get("bundledDependencies") or package.get("bundleDependencies"):
+            self.bundled.setdefault((name, version), set()).update(inner)
+        return {(name, version, license), *inner}
+
+
+def subfolders(path: str) -> list[str]:
+    """The folders in `path`, without links: they point at a workspace or into a store."""
+    try:
+        with os.scandir(path) as entries:
+            return [entry.name for entry in entries if entry.is_dir(follow_symlinks=False)]
+    except OSError as err:
+        fail(f"cannot read {path}: {err}")
+
+
+def workspace_names(manifest: dict) -> set[str]:
+    """The packages of the project's own workspaces, which a yarn 1 lockfile does not list."""
+    patterns = manifest.get("workspaces")
+    if isinstance(patterns, dict):
+        patterns = patterns.get("packages")
+    names = set()
+    for pattern in patterns if isinstance(patterns, list) else []:
+        for path in glob.glob(f"{pattern}/package.json", recursive=True):
+            names.add(str(read_object(path).get("name")))
+    return names
+
+
+def installed_dependencies(manager: str, manifest: dict) -> list[dict]:
+    """The dependencies in a lockfile that names no licenses, with those of the installed copies."""
+    lockfile, read = READERS[manager]
+    if not os.path.isfile(lockfile):
+        fail("bun.lockb is binary and cannot be read; run bun install --save-text-lockfile")
+    try:
+        with open(lockfile, encoding="utf-8-sig") as source:
+            packages, listed = read(source.read())
+    except (OSError, ValueError) as err:
+        fail(f"cannot read {lockfile}: {err}")
+    declared = {name for key in INSTALLED for name in manifest.get(key, {})}
+    missing = declared - listed
+    if missing:
+        missing -= workspace_names(manifest)
+    if missing:
+        fail(f"{lockfile} does not list {', '.join(sorted(missing))}; run {manager} install")
+    if not packages:
+        return []
+    if any(os.path.exists(path) for path in (".pnp.cjs", ".pnp.js")):
+        fail(
+            "Plug'n'Play installs have no node_modules folder to read licenses from; install with "
+            "nodeLinker: node-modules (yarn) or node-linker=isolated (pnpm), or remove "
+            "[commands].licenses from ravdo.toml to check registered files only"
+        )
+    installed = Installed()
+    if not installed.any:
+        fail(f"{lockfile} names no licenses and nothing is installed here; run {manager} install")
+    found = set()
+    for package in packages:
+        found |= {(*package, license) for license in installed.licenses.get(package, {""})}
+        found |= installed.bundled.get(package, set())
+    return report(found)
+
+
+def dependencies(manager: str) -> list[dict]:
     manifest = read_object("package.json")
     for key in DECLARED:
         if not isinstance(manifest.get(key, {}), dict):
             fail(f"cannot read package.json: {key} is not an object")
+    if manager in READERS:
+        return installed_dependencies(manager, manifest)
     lockfile = next((path for path in LOCKS if os.path.isfile(path)), None)
     if lockfile is None:
         if manifest.get("workspaces") or any(manifest.get(key) for key in DECLARED):
@@ -82,4 +198,4 @@ def dependencies() -> list[dict]:
     return locked(lockfile, packages)
 
 
-print(json.dumps({"dependencies": dependencies()}))
+print(json.dumps({"dependencies": dependencies(sys.argv[1])}))

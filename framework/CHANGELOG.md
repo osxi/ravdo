@@ -5,6 +5,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Licensing: the `node` preset's `[commands].licenses` command now covers pnpm, yarn and bun
+  lockfiles; it used to fail with them. They name no licenses, so it reads the installed packages:
+  run `ravdo setup` before `check`. A locked package that is not installed, such as an optional one
+  for another system, has an unknown license and fails the check. Plug'n'Play installs and
+  `bun.lockb` are refused with a message (`presets.md`, `licensing.md`). No ravdo.toml key changed.
+
 ## 0.4.0
 
 - Licensing: a preset can report dependency licenses to the `licensing` check through the new

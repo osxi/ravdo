@@ -25,7 +25,7 @@ KINDS = ("game", "app", "cli", "library")
 AGENTS = ("claude", "codex")
 SPELLINGS = ("off", "en-US")
 LICENSES = ("open", "closed")
-ALLOWLIST = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"]
+ALLOWLIST = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"]
 YES = ("yes", "y", "true", "on")
 NO = ("no", "n", "false", "off")
 

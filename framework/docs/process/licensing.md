@@ -38,6 +38,7 @@ The default allowlist is below. Your `ravdo.toml` wins; keep this table in step 
 | Apache-2.0 | Keep the license text and any NOTICE file; state significant changes. |
 | BSD-2-Clause | Keep the copyright notice and conditions in source and binary distributions. |
 | BSD-3-Clause | As BSD-2-Clause, and do not use the author's name to endorse your product. |
+| ISC | Keep the copyright and permission notice with the material, as for MIT. |
 
 Anything not on the allowlist is refused until a human adds it, deliberately, with the obligation
 written down here.

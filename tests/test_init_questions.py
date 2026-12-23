@@ -91,7 +91,7 @@ class CollectTest(unittest.TestCase):
         self.assertEqual((answers.spelling, answers.license), ("off", "open"))
         self.assertEqual(
             (answers.license_check, answers.allowlist),
-            (False, ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause"]),
+            (False, ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"]),
         )
         self.assertEqual(answers.backend, "backlog-md")
         self.assertEqual(answers.prefix, iq.default_prefix(target.name))

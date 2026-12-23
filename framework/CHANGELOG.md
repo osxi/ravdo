@@ -10,6 +10,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `[licensing] check = true`, a dependency with an unknown or unlisted license now fails a new
   install's check. It does nothing with the check off, and `upgrade` does not add the key; an
   existing Node project adds `licenses = "sh .ravdo/presets/node/node-tool licenses"`.
+- Licensing: the default `[licensing] allowlist` now includes ISC, a permissive license common in npm
+  packages. A list already in your `ravdo.toml` is not changed; add `"ISC"` there if you want it.
 - License: an installed copy now carries ravdo's MIT license as `.ravdo/LICENSE`; it covers the
   files in `.ravdo/`, not your project. No ravdo.toml key changed.
 - Licensing: new command `ravdo licensing add <file> --license L --source S --author A` computes the

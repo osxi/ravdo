@@ -4,11 +4,11 @@
 [![License: MIT](https://img.shields.io/github/license/osxi/ravdo)](LICENSE)
 [![Version](https://img.shields.io/github/v/tag/osxi/ravdo?sort=semver&label=version)](framework/CHANGELOG.md)
 
-**Tickets, branches, code review and checks for your coding agents.**
+**Run your coding agents like an engineering team.**
 
-ravdo runs Claude Code or Codex the way you would run a small engineering team. Work is written down
-as tasks. Each worker takes one task in its own git worktree, and its branch merges only after a
-review and a passing check. You approve every round before it starts.
+With ravdo, Claude Code and Codex work from written tasks that live in your repo. Each worker takes
+one task in its own git worktree, and its branch merges only after a review and a passing check. You
+approve every round before it starts.
 
 ravdo is built with ravdo. Its board of more than 300 tasks, its [decisions](docs/records/README.md)
 and its change records are all in this repo.

@@ -8,6 +8,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Doctor: when `npx` is on `PATH` but does not run, as with an asdf shim and no Node.js version set,
   `doctor` now says so with the reason instead of `ok`. Like a missing `npx`, it does not fail
   doctor. No ravdo.toml key changed.
+- Process docs: `wave.md` no longer says to claim a task before `worker launch`, which claims it
+  itself. No ravdo.toml key changed.
 
 ## 0.3.0
 The first release meant for public use. The main changes since 0.2.0:

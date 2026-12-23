@@ -13,30 +13,70 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from . import plugins
 
+PROC = Path("/proc")
+# One -o per field: in a comma list, some `ps` read all after the first "=" as its header.
+PS = ["ps", "-A", "-ww", "-o", "pid=", "-o", "ppid=", "-o", "state=", "-o", "lstart="]
 
-def descendants(pid: int) -> list[int]:
-    """Pids below `pid` in the process tree (Linux /proc; empty elsewhere)."""
-    children: dict[int, list[int]] = {}
+
+class Process(NamedTuple):
+    ppid: int
+    state: str  # "Z..." is a zombie
+    started: str  # opaque; with the pid it tells one process from a later one
+
+
+def _from_proc() -> dict[int, Process]:
+    found: dict[int, Process] = {}
     try:
-        entries = os.listdir("/proc")
+        entries = os.listdir(PROC)
     except OSError:
-        return []
+        return found
     for entry in entries:
         if not entry.isdigit():
             continue
         try:
-            with open(f"/proc/{entry}/stat", encoding="utf-8") as fh:
-                ppid = int(fh.read().rsplit(")", 1)[1].split()[1])
+            with open(PROC / entry / "stat", encoding="utf-8", errors="replace") as fh:
+                rest = fh.read().rsplit(")", 1)[1].split()  # from field 3, past the name
+            found[int(entry)] = Process(int(rest[1]), rest[0], rest[19])
         except (OSError, ValueError, IndexError):
             continue
-        children.setdefault(ppid, []).append(int(entry))
-    found, todo = [], [pid]
+    return found
+
+
+def _from_ps() -> dict[int, Process]:
+    found: dict[int, Process] = {}
+    env = {**os.environ, "LC_ALL": "C"}  # one date format for every `lstart`
+    try:
+        out = subprocess.run(PS, capture_output=True, text=True, env=env, timeout=10, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return found
+    for line in out.stdout.splitlines():
+        try:
+            pid, ppid, state, started = line.split(None, 3)
+            found[int(pid)] = Process(int(ppid), state, started)
+        except ValueError:
+            continue
+    return found
+
+
+def processes() -> dict[int, Process]:
+    """Every process by pid, from /proc or else `ps` (macOS); empty when neither can tell."""
+    return _from_proc() or _from_ps()
+
+
+def descendants(pid: int) -> dict[int, str]:
+    """The processes below `pid` in the process tree, each pid with its start time."""
+    table = processes()
+    children: dict[int, list[int]] = {}
+    for child, process in table.items():
+        children.setdefault(process.ppid, []).append(child)
+    found, todo = {}, [pid]
     while todo:
         for child in children.get(todo.pop(), []):
-            found.append(child)
+            found[child] = table[child].started
             todo.append(child)
     return found
 
@@ -68,7 +108,8 @@ class Job:
 
     def kill(self) -> None:
         # Descendants first: one that started its own session is outside the process group.
-        strays = descendants(self.proc.pid)
+        # A reaped shell's pid may be someone else's by now, so it has no tree to walk.
+        strays = descendants(self.proc.pid) if self.proc.returncode is None else {}
         try:
             if os.name == "posix":
                 os.killpg(self.proc.pid, 9)
@@ -76,9 +117,12 @@ class Job:
                 self.proc.kill()
         except OSError:
             pass
-        for pid in strays:
-            with contextlib.suppress(OSError):
-                os.kill(pid, 9)
+        # Look again: a stray may have exited since, and its pid gone to an unrelated process.
+        now = processes() if strays else {}
+        for pid, started in strays.items():
+            if pid in now and now[pid].started == started:
+                with contextlib.suppress(OSError):
+                    os.kill(pid, 9)
         self.proc.wait()
 
     def close(self) -> None:

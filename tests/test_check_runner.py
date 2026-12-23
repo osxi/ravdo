@@ -3,8 +3,15 @@ synthetic BYO runner written without ravdo's code (ADR-0007)."""
 
 import contextlib
 import io
+import os
+import shlex
+import signal
+import subprocess
+import sys
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import support  # noqa: F401
 from ravdo import check, check_conformance, check_runner, config, doctor
@@ -14,6 +21,28 @@ from test_check import project, run
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "ravdo-check-synthetic"
 LOCK = check_conformance.LOCK
 BARRIER = check_conformance.BARRIER
+# A child that leaves the job's process group (no `setsid` binary: macOS has none) and only then
+# writes its pid, so a test that waits for the file cannot pass on the group kill alone.
+OWN_SESSION = (
+    "import os, pathlib, time; os.setsid(); pathlib.Path('tmp').write_text(str(os.getpid())); "
+    "os.replace('tmp', 'child.pid'); time.sleep(600)"
+)
+
+
+def no_proc():
+    """Force the path of a system without /proc (macOS)."""
+    return mock.patch.object(check_runner, "PROC", Path("/nonexistent/proc"))
+
+
+def both_ways():
+    return (("/proc", contextlib.nullcontext()), ("no /proc", no_proc()))
+
+
+def kill_left(pid: int) -> None:
+    """Cleanup for a failing test: kill the one process it started, if it is still there."""
+    if check_conformance.alive(pid):
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
 
 
 def runners() -> dict[str, str]:
@@ -99,7 +128,7 @@ class EveryRunner(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("FAILED: lint", out)
             self.assertIn("timed out", (cfg.root / "reports/check/lint.log").read_text())
-            self.assertFalse(check_conformance.alive(int((cfg.root / "child.pid").read_text())))
+            self.assertTrue(gone(int((cfg.root / "child.pid").read_text())))
 
     @slow
     def test_the_timeout_counts_from_the_job_start(self):
@@ -170,6 +199,18 @@ class ConformanceTest(unittest.TestCase):
         names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
         self.assertEqual(names, {"job cap"})
 
+    def test_without_proc_a_runner_that_leaves_the_child_alive_fails_it(self):
+        tmp = support.mkdtemp()
+        broken, group = tmp / "ravdo-check-leaky", tmp / "group"
+        kill_shell_only = f"open({str(group)!r}, 'w').write(str(proc.pid)); proc.kill()"
+        broken.write_text(FIXTURE.read_text().replace("os.killpg(proc.pid, 9)", kill_shell_only))
+        broken.chmod(0o755)
+        # The sleeper the broken runner leaves behind, in the group of the one job it timed out.
+        self.addCleanup(lambda: os.killpg(int(group.read_text()), signal.SIGKILL))
+        with no_proc():
+            names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
+        self.assertEqual(names, {"timeout kills the job's children"})
+
     def test_the_command_reports_and_exits_nonzero_on_a_missing_runner(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(check_conformance.main(self.cfg(), []), 0)
@@ -199,47 +240,94 @@ class DoctorTest(unittest.TestCase):
         self.assertIn("MISSING check adapter 'nope': no ravdo-check-nope", out)
 
 
-class CancelKillsJobs(unittest.TestCase):
-    @slow
-    def test_ctrl_c_kills_jobs_including_ones_that_start_their_own_session(self):
-        import time
-        from unittest import mock
+class StoppedJobs(unittest.TestCase):
+    """A canceled or timed-out job takes its whole tree, a child in its own session included."""
 
+    def stop(self, cancel: bool):
         cfg = project('[commands]\nlint = "true"\ntest = "true"\n')
-        script = "setsid sleep 600 & echo $! > child.pid; sleep 600 & echo $! > plain.pid; wait"
+        own = f"{shlex.quote(sys.executable)} -c {shlex.quote(OWN_SESSION)}"
+        script = f"{own} & sleep 600 & echo $! > plain.pid; wait"
         job = check_runner.Job(cfg.root, "lint", script, "reports/check/lint.log")
-        calls = {"n": 0}
-        real_sleep = time.sleep
+        files = [cfg.root / "child.pid", cfg.root / "plain.pid"]
+        real_sleep, stopped = time.sleep, []
 
-        def interrupt(secs):
-            calls["n"] += 1
-            if calls["n"] > 15 and (cfg.root / "plain.pid").exists():
-                raise KeyboardInterrupt
+        def sleep(secs):  # once: subprocess may sleep again while the job is being killed
+            if not stopped and all(f.is_file() and f.read_text().strip() for f in files):
+                stopped.append(True)
+                if cancel:
+                    raise KeyboardInterrupt
+                job.started -= 1000  # now past its timeout
             real_sleep(secs)
 
-        with mock.patch.object(check_runner.time, "sleep", interrupt):
-            with self.assertRaises(KeyboardInterrupt):
-                check_runner.wait_jobs([job], 60)
-        for name in ("child.pid", "plain.pid"):
-            self.assertTrue(gone(int((cfg.root / name).read_text())), name)
+        with mock.patch.object(check_runner.time, "sleep", sleep):
+            if cancel:
+                with self.assertRaises(KeyboardInterrupt):
+                    check_runner.wait_jobs([job], 60)
+            else:
+                self.assertEqual(check_runner.wait_jobs([job], 60), [job])
+                self.assertIn("timed out", job.log.read_text())
+        pids = {f.name: int(f.read_text()) for f in files}
+        for pid in pids.values():
+            self.addCleanup(kill_left, pid)
+        return pids
+
+    @slow
+    def test_the_whole_tree_dies_on_cancel_and_on_timeout(self):
+        for cancel in (True, False):
+            for label, ways in both_ways():
+                with self.subTest(cancel=cancel, list_from=label):
+                    with ways:
+                        pids = self.stop(cancel)
+                    for name, pid in pids.items():
+                        self.assertTrue(gone(pid), name)
+
+    def sleeper(self) -> subprocess.Popen:
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+        self.addCleanup(proc.wait)
+        self.addCleanup(proc.kill)
+        return proc
+
+    def test_alive_tells_a_live_process_from_an_exited_one(self):
+        for label, ways in both_ways():
+            with self.subTest(list_from=label), ways:
+                child = self.sleeper()
+                self.assertTrue(check_conformance.alive(child.pid))
+                child.kill()
+                self.assertTrue(gone(child.pid))  # not reaped yet: a zombie
+                child.wait()
+                self.assertFalse(check_conformance.alive(child.pid))
+
+    def test_a_pid_that_changed_hands_after_the_snapshot_is_not_signaled(self):
+        cfg = project('[commands]\nlint = "true"\ntest = "true"\n')
+        job = check_runner.Job(cfg.root, "lint", "sleep 600", "reports/check/lint.log")
+        other = self.sleeper()
+        job.start()
+        self.addCleanup(job.close)
+        with mock.patch.object(check_runner, "descendants", lambda _: {other.pid: "earlier"}):
+            job.kill()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            other.wait(timeout=0.5)
+
+    def test_with_no_process_list_a_job_is_still_killed_and_no_pid_is_called_dead(self):
+        cfg = project('[commands]\nlint = "true"\ntest = "true"\n')
+        job = check_runner.Job(cfg.root, "lint", "sleep 600", "reports/check/lint.log")
+        job.start()
+        self.addCleanup(job.close)
+        no_ps = mock.patch.object(check_runner.subprocess, "run", side_effect=OSError("no ps"))
+        with no_proc(), no_ps:
+            job.kill()
+            self.assertTrue(check_conformance.alive(job.proc.pid), "cannot tell, so not dead")
+        self.assertIsNotNone(job.proc.returncode)
 
 
 def gone(pid: int, wait: float = 10.0) -> bool:
-    """True once `pid` has exited: no /proc entry, or a zombie its new parent has not reaped yet
-    (under load the reaper can lag the SIGKILL)."""
-    import time
-
+    """True once `pid` is no longer alive (under load the reaper can lag the SIGKILL)."""
     deadline = time.monotonic() + wait
-    while True:
-        try:
-            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
-        except (OSError, IndexError):
-            return True
-        if state in ("Z", "X") or not check_conformance.alive(pid):
-            return True
+    while check_conformance.alive(pid):
         if time.monotonic() > deadline:
             return False
         time.sleep(0.1)
+    return True
 
 
 if __name__ == "__main__":

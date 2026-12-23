@@ -3,6 +3,12 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
+- Check: on macOS, and wherever there is no `/proc`, canceling or timing out a check now also kills a
+  job's children that started their own session, and `check conformance` now fails a runner that
+  leaves a timed-out job's child alive. Both list processes with `ps`. No ravdo.toml key changed.
+
 ## 0.3.1
 
 - Doctor: when `npx` is on `PATH` but does not run, as with an asdf shim and no Node.js version set,

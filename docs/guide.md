@@ -177,7 +177,7 @@ block when these paths share a file (a symlink in either direction or a hard lin
 - `init` fails with a Python traceback, not a clear message, when an answer such as `--name` is not
   valid UTF-8. It writes nothing.
 - When `npx` is an asdf shim and no Node.js version is set for the project, `init` warns that it
-  skipped the kickoff task and the board starts empty, while `doctor` still reports `npx` as ok. Set
+  skipped the kickoff task and the board starts empty. `doctor` reports that `npx` does not run. Set
   a Node.js version, then create the task with the command in the warning.
 - A second Ctrl-C while a failed `init` is removing its files can leave some of them behind.
 - An `upgrade` ended by SIGKILL loses the local price override

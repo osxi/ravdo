@@ -4,7 +4,9 @@ import argparse
 import importlib.util
 import re
 import shutil
+import subprocess
 import sys
+from pathlib import Path
 
 from . import (
     adapter,
@@ -21,6 +23,8 @@ from . import (
     release,
 )
 from .telemetry import store as telemetry_store
+
+NPX_TIMEOUT = 20  # seconds for `npx --version`
 
 
 def main(
@@ -254,11 +258,38 @@ def board_lines(cfg: config.Config, line) -> None:
         f"board backend {backend.name} ({where})",
     )
     if backend.name == board_backend.DEFAULT:
-        line(
-            shutil.which("npx") is not None,
-            "npx (Node.js; only for `ravdo backlog`)",
-            required=False,
+        npx = shutil.which("npx")
+        problem = npx_problem(npx, cfg.root) if npx else ""
+        if problem:
+            line(
+                False,
+                f"npx is on PATH but does not run: {problem} (set a Node.js version; if init "
+                "skipped the kickoff task, create it with the command in its warning)",
+                required=False,
+            )
+        else:
+            line(npx is not None, "npx (Node.js; only for `ravdo backlog`)", required=False)
+
+
+def npx_problem(npx: str, root: Path) -> str:
+    """Why npx does not run in the project, or "" when it does. An asdf or mise shim is on PATH
+    even when no Node.js version is set."""
+    try:
+        done = subprocess.run(
+            [npx, "--version"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            stdin=subprocess.DEVNULL,
+            timeout=NPX_TIMEOUT,
         )
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return str(err)
+    if done.returncode == 0:
+        return ""
+    lines = (done.stderr.strip() or done.stdout.strip()).splitlines()
+    return lines[0] if lines else f"exit {done.returncode}"
 
 
 def runner_text(cfg: config.Config) -> str:

@@ -1,0 +1,42 @@
+---
+id: RV-375
+title: >-
+  [PRE-058] Locked optional packages for other systems do not block the Node
+  license check
+status: To Do
+assignee: []
+created_date: '2026-12-23T23:57:16Z'
+labels:
+  - P2
+  - size-S
+  - lane-presets
+milestone: m-6
+dependencies:
+  - RV-369
+priority: medium
+type: feature
+ordinal: 372000
+workflow_history:
+  - at: '2026-12-23T23:57:17Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-369. Confirmed on real pnpm 12, yarn 1, yarn 4 and bun projects: one esbuild dependency gives 22 unknown licenses, because the packages for other systems are locked but not installed. Why: user.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A pnpm, yarn or bun project that locks an optional package for another system can pass the licensing check without that package being silently ignored
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+<!-- DOD:END -->

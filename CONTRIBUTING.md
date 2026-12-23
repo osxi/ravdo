@@ -131,7 +131,8 @@ push that changes only `backlog/` or `docs/` does not. The `check` job succeeds 
 pass, so it is the one status branch protection requires. Actions are pinned by commit SHA with the
 release in a comment, and Dependabot proposes updates.
 
-**Changelog.** Add your entry under `## Unreleased` in `framework/CHANGELOG.md`. The file merges with
+**Changelog.** Add your entry under `## Unreleased` in `framework/CHANGELOG.md`; add that
+heading above the newest release if it is missing. The file merges with
 `merge=union`, so parallel entries do not conflict, but a bad merge can leave a duplicate heading or
 put an entry in a released section. The `changelog` job in `[check.extra]` catches both, and fails if
 the file is missing. It replaces the built-in step, which `changelog_guard = false` turns off here.

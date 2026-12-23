@@ -7,8 +7,8 @@
 **Run several coding agents at once, and still know what they did.**
 
 ravdo runs Claude Code or Codex the way you would run a small engineering team. Work is written down
-as tasks. Each worker takes one task in its own git worktree, and its branch merges only after a
-review and a passing check. You approve every round before it starts.
+as tasks. Each worker takes one task in its own git worktree, and its branch merges only after a review and a
+passing check. You approve every round before it starts.
 
 ravdo is built this way itself. Its board of more than 300 tasks, its
 [decisions](docs/records/README.md) and a record of what each change did are all in this repo.
@@ -27,21 +27,15 @@ flowchart LR
 
 ## Why
 
-Run three agents at once and they will edit the same files, drift from what you asked, and each tell
-you that all tests pass. You reread everything to find out what is true. Then you close the terminal
-and lose the plan.
-
-Teams already have an answer to this: tickets, branches, code review and CI. ravdo gives your agents
-that routine and keeps the tasks, decisions and results in git.
+Several agents working at once can edit the same files, drift from what you asked, and each report
+that all tests pass. Tickets, branches, code review and CI solve this for human teams. ravdo gives
+your agents that routine and keeps the tasks, decisions and results in git.
 
 ## What you get
 
 - A task board in your repo. Each task states its scope and how to tell when it is done.
-- A separate worktree and branch for every worker.
-- One command, `check`, that runs your lint, your tests and ravdo's own checks. Workers run it before
-  they hand off, the coordinator runs it before each merge, and CI can run it too.
-- A table to approve before any worker starts, showing its model, effort and cost tier. ravdo pushes
-  nothing unless you turn that on.
+- One command, `check`, for your lint, your tests and ravdo's own checks. Workers, the coordinator
+  and CI can all run it.
 - Decisions, handoffs and lessons saved as files, so a new session can pick up where the last one
   stopped.
 - Presets for Python, Node, Rails, Rust, Go and Godot 4. For anything else, set your own commands.
@@ -66,8 +60,8 @@ is not on your `PATH`.
 Now open your agent in the project and say **"run the kickoff"**. It interviews you in short rounds,
 drafts the vision and the stack decision, and fills the board with small tasks for you to accept.
 
-After that, `.ravdo/ravdo ready` lists real work, and `.ravdo/ravdo check` tells you whether the
-project is healthy:
+After that, `.ravdo/ravdo ready` lists real work, and `.ravdo/ravdo check` runs your lint and tests
+plus ravdo's checks:
 
 ![Terminal: ravdo ready lists three tasks in a demo project, then ravdo check passes](docs/assets/demo.svg)
 
@@ -78,7 +72,7 @@ workspace manager for coding agents, so install that first. Herdr is required fo
 launcher follows.
 
 **Approve.** Tell your agent "run a wave". It becomes the coordinator, picks tasks that do not
-overlap, and shows you a table. Nothing starts until you say yes.
+overlap, and waits for your yes on a table like this:
 
 | Slice | Tier | Model | Effort | Provider | Evidence | Open questions |
 | ----- | ---- | ----- | ------ | -------- | -------- | -------------- |
@@ -90,7 +84,7 @@ overlap, and shows you a table. Nothing starts until you say yes.
 leaves a handoff that says what it did and what it could not verify.
 
 **Merge.** The coordinator reads each handoff and diff, then merges one task at a time and runs the
-full check on each. It records what was learned, and you decide on the next wave.
+full check on each. ravdo pushes nothing unless you turn that on.
 
 > **Workers run with your permissions.** Rules narrow what they do, but ravdo does not enforce an
 > operating-system sandbox today. Read [SECURITY.md](SECURITY.md) before your first wave.

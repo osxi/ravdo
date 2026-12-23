@@ -70,8 +70,9 @@ Run these in order:
   `doctor: clean`. Missing tools from `[commands]` and `[check.extra]` are reported but do not fail
   it.
 - `ready` shows the tasks you can start. A new project has one, the kickoff.
-- `check` decides whether the project is healthy. It passes trivially until `ravdo.toml [commands]`
-  has real commands; the seeded `[EN-001] Make check green` task covers that.
+- `check` runs your lint and tests plus ravdo's own checks. Until `ravdo.toml [commands]` has real
+  commands it passes without testing your code; the seeded `[EN-001] Make check green` task covers
+  that.
 
 Then open your agent in the project and say **"run the kickoff"**. It interviews you in short rounds,
 writes the vision and charter, drafts the stack decision (ADR-0001) and adds the first tasks. You
@@ -190,11 +191,14 @@ If git reports an `index.lock`, resolve that first, as git directs.
 
 ### A worker did not start
 
-- **Folder trust.** The launch stops and closes the worker's pane. Grant trust yourself in that
-  checkout; [worker folder trust](../framework/worker/README.md) has the steps.
-- **An update prompt.** The pane stays open for you to answer.
+- **Folder trust.** The launch stops, closes the worker's pane and prints the checkout path. Open that
+  checkout in a Herdr pane, start the agent with the same model and effort, and accept the trust
+  dialog if you trust the files.
+- **An update prompt.** The pane stays open. Answer the prompt there.
 
-After either, `.ravdo/ravdo worker resume` sends the task to the running agent and claims it.
+Once the agent is waiting for input, run `.ravdo/ravdo worker resume` with the launch's arguments,
+minus the slug. It sends the task and claims it. Do not repeat `worker launch` with the same slug.
+More detail: [worker folder trust](../framework/worker/README.md).
 
 ## Known limitations
 

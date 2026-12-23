@@ -42,11 +42,6 @@ Python `fnmatch` rules: `*` also crosses `/` (`vendor/*` covers the whole tree),
 is case-sensitive, and a leading `**/` also matches at the root. A value of another shape
 fails the check with a message.
 
-## Known limitations
-
-- The lint does not recognize proper names or URLs (a surname "Grey", for example): mark  <!-- spelling-ok -->
-  the line `spelling-ok`, or exclude the file.
-
 Hotspot budgets count physical lines, including blank and comment lines. A final
 line without a newline counts too. A file exactly at its budget passes; an
 oversized file reports its path, line count and budget. Missing or unreadable files
@@ -352,3 +347,5 @@ short and moving coordinator instructions into their marked playbooks.
 - When a job changes directory before it runs `changelog_check.py`, the accept command in the failure
   hint can be wrong. Run the script from the project root.
 - `worker close` does not mention a `.ravdo-changelog.json` change in a branch you merged by hand.
+- The spelling lint does not recognize proper names or URLs (a surname "Grey", for example): mark  <!-- spelling-ok -->
+  the line `spelling-ok`, or exclude the file.

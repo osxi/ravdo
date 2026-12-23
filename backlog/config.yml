@@ -20,3 +20,4 @@ definition_of_done:
   - "Worker handoff read; Final Summary written (CIR linked if one was needed)"
   - "Docs updated if behavior changed"
   - "Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines"
+backlog_data_version: "v2.0.2"

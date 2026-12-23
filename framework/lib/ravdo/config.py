@@ -49,7 +49,7 @@ DEFAULTS: dict = {
     "board": {
         # Bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006).
         "backend": "backlog-md",
-        "backlog_version": "1.53.0",  # read by the backlog-md backend only
+        "backlog_version": "2.0.5",  # read by the backlog-md backend only
         "lanes": [],
         "roadmap_categories": {"EN": "engineering", "HU": "human check"},
     },

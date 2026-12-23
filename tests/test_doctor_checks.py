@@ -218,7 +218,7 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("info    claude: found", out)
         self.assertIn("info    codex: not found", out)
         self.assertIn("info    herdr: not found", out)
-        self.assertIn("info    backlog.md 1.53.0 (pinned; npx fetches it on first use)", out)
+        self.assertIn("info    backlog.md 2.0.5 (pinned; npx fetches it on first use)", out)
 
 
 class NpxProbeTest(unittest.TestCase):

@@ -161,7 +161,7 @@ class SandboxLaunchTest(SandboxBase):
         self.assertTrue(tmp.is_dir())
         self.assertEqual(tmp.stat().st_mode & 0o777, 0o700)
         # Not a fixed /tmp: this suite must also run inside a worker's sandbox.
-        self.assertEqual(tmp.parent, Path(tempfile.gettempdir()))
+        self.assertEqual(tmp.parent, Path(tempfile.gettempdir()).resolve())
         self.assertIn(str(self.tmp / "cpu"), box["filesystem"]["allowWrite"])
 
     def test_the_contract_fits_the_sandbox(self):

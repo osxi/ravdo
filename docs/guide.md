@@ -87,8 +87,8 @@ these steps.
 
 1. **Baseline.** Get the old full check green first, and pin the versions of your tools. Save the
    result, the list of test ids and the task list, so you have something to compare with.
-2. **Map.** Decide where each old command and rule goes: `[commands]`, `[check.extra]` or a plugin in
-   `ravdo.toml` and its folders, your own part of `AGENTS.md`, or nowhere.
+2. **Map.** Decide where each old command and rule goes: `[commands]` or `[check.extra]` in
+   `ravdo.toml`, a plugin, your own part of `AGENTS.md`, or nowhere.
 3. **Rehearse.** Do the next three steps in a throwaway clone first.
 4. **Install.** Run `init` as in [Install](#install), on a clean tree at the repository root. Then set
    `[commands]` and `[check.extra]` from your map.
@@ -100,7 +100,7 @@ these steps.
    full check and your CI again.
 
 **The kickoff.** Skip it when your project already has its vision, working agreements, decisions and
-a board with real work. `init` still tries to add a kickoff task. Archive it with
+a board with real work. `init` still tries to add a kickoff task. If it added one, archive it with
 `.ravdo/ravdo backlog task archive <id>`.
 
 **Board warnings.** Old tasks often have no type, or a priority that disagrees with their `P` label.

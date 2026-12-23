@@ -85,13 +85,13 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | C-02 | `run`, `editor`, `import` for the engine | dropped: stack-specific; `[commands] run` exists, engine import in RV-17 |
 | C-03 | `test` with path, timeout, full tier and job cap | done: `ravdo test [--full] [--jobs]`; path and timeout belong to the configured command |
 | C-04 | `check` with full tier, job cap and per-step timeout | done: `ravdo check [--full] [--timeout] [--jobs]` |
-| C-05 | `check` skips time limits on slow hosted machines | done: `check --no-time-budgets`; `CI` set (RV-81) |
+| C-05 | `check` skips time limits on slow hosted machines | done: `check --no-time-budgets` (RV-81) |
 | C-06 | Quick steps stop at the first failure; jobs then run in parallel | done: `check.py` |
 | C-07 | One line per job, full log only for failures, logs kept | done: `reports/check/` |
 | C-08 | `FAILED: <step>` line for every failure | done: `check.py` |
 | C-09 | `smoke` bounded, windowed, outside check | done: `ravdo smoke` |
 | C-10 | `shot` with scene, size, seed, output, frame count, save and an all-scenes sweep | done: `ravdo shot` passes arguments to the configured command; scenes belong to the project; engine presets RV-17 |
-| C-11 | `export` of release builds | RV-68, RV-17: release adapter profile; engine export in the engine preset |
+| C-11 | `export` of release builds | done: release adapter profile (RV-68); the engine preset (RV-17) has no export |
 | C-12 | `gen` regenerates procedural assets | dropped: product asset pipeline |
 | C-13 | `ready [--lane]` | done: `ravdo ready` |
 | C-14 | `scan` | done: `ravdo scan` |
@@ -229,7 +229,7 @@ RV-17) and project-specific rules belong to the consuming project's own section 
 | K-07 | Provenance check inside check | RV-55 |
 | K-08 | Shard planning from recorded timings | dropped: stack-specific; RV-17 for engine sharding, RV-81 for time limits |
 | K-09 | Ignored local-file pattern for permission files | done: `*.local.*` in the ignore block |
-| K-10 | Hosted workflow runs check and export on push to main, skipped for backlog and docs paths | RV-22, RV-80 |
+| K-10 | Hosted workflow runs check and export on push to main, skipped for backlog and docs paths | done: `check --full` on push, skipped for `backlog/` and `docs/` (RV-22, RV-80); no export step |
 | K-11 | Leak check against source-project words | done: RV-22 |
 | K-12 | Tool versions and dev requirements pinned | done: `.tool-versions`, `uvx ruff@<version>` in `ravdo.toml [commands]`, backlog pin |
 

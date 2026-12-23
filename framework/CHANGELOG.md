@@ -33,11 +33,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Presets: in an rspec Rails app the `rails` preset's `test` now leaves out `spec/system`, so the
   fast check does not run system specs; `test --full` and `check --full` run everything. **A project
   whose ravdo.toml has no `commands.test_full` must add it on upgrade**, or its system specs no
-  longer run at all: `test_full = "sh .ravdo/presets/rails/rails-tool test-full"`. No ravdo.toml key
-  changed.
-- Doctor: in an rspec Rails project whose `test` is the preset's and that has no
-  `commands.test_full`, `doctor` now warns with the line to add; its exit code does not change. No
-  ravdo.toml key changed.
+  longer run at all: `test_full = "sh .ravdo/presets/rails/rails-tool test-full"`. `doctor` warns
+  while the key is missing. No ravdo.toml key changed.
 - Presets: without a lockfile, `node` `setup` now runs `pnpm`, `yarn` or `bun install` when
   `package.json` `packageManager` names that tool, instead of `npm install`, and fails when the
   tool is not on PATH. A missing or other value stays npm, and a lockfile still outranks the field.

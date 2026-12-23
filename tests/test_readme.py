@@ -88,6 +88,23 @@ class ReadmeCommandsTest(unittest.TestCase):
         self.assertLess(joined.index("ravdo init"), joined.index("ravdo doctor"))
         self.assertLess(joined.index("ravdo doctor"), joined.index("ravdo ready"))
 
+    def test_guide_says_how_to_replace_existing_tooling(self):
+        parts = GUIDE.split("\n## Replace existing tooling\n", 1)
+        self.assertEqual(len(parts), 2, "the guide has no section on replacing existing tooling")
+        section = " ".join(parts[1].split("\n## ", 1)[0].split())
+        steps = ["Baseline", "Map", "Rehearse", "Install", "Sync records", "Compare", "Delete"]
+        places = [section.find(f"**{step}.**") for step in steps]
+        self.assertNotIn(-1, places, f"a step of {steps} is missing")
+        self.assertEqual(places, sorted(places), "the steps are out of order")
+        for phrase in (
+            "records sync",
+            "its own commit",
+            "kickoff",
+            "ready --warnings",
+            "[docs_budget]",
+        ):
+            self.assertIn(phrase, section)
+
     def test_guide_names_every_bundled_preset(self):
         match = re.search(r"The detected stack picks a preset.*?fills in", GUIDE, re.S)
         self.assertIsNotNone(match, "the guide no longer describes how the stack picks a preset")

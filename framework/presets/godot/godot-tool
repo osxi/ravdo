@@ -4,7 +4,7 @@
 #           (warnings only, such as orphan nodes) passes with a note on stderr
 #           test --shards (first argument): the suite files in RAVDO_JOBS parallel Godot runs
 #           (unset: all CPUs), through shards.py beside this file; needs python3
-#   lint   gdlint over the project's .gd files (addons/ and .godot/ left out)
+#   lint    gdlint over the project's .gd files (addons/ and .godot/ left out)
 #   format  gdformat over the same files
 #   format-check  gdformat --check over the same files; fails on an unformatted one
 #   setup   download GdUnit4 6.2.3 (MIT license) into addons/gdUnit4; only when you run it, and an

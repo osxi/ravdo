@@ -1,8 +1,9 @@
 ---
 id: RV-83
 title: '[CORE-048] Telemetry report: roles, window and plan quota'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv83'
 created_date: '2026-10-31 04:42'
 updated_date: '2026-12-23 17:10'
 labels:
@@ -56,4 +57,6 @@ Failing tests first with synthetic session logs.
 
 <!-- SECTION:NOTES:BEGIN -->
 Reopened 2026-12-23 by the human: the project ravdo came from used the date window, the role filter and plan quota. In scope: those three and refusing unknown options. The long-context price tier and the stage cell stay out.
+
+Launched rv83: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

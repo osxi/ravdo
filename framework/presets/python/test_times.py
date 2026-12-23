@@ -1,0 +1,147 @@
+"""The time budget contract for python-tool `test` (.ravdo/docs/process/checks.md).
+
+    python test_times.py pytest|unittest [the runner's args]
+
+python-tool runs this instead of `-m pytest` or `-m unittest discover` when RAVDO_TEST_TIMES or
+RAVDO_SKIP_TESTS is set. Test ids are pytest node ids, or unittest's dotted `test.id()`.
+Both variables are removed before any test module is imported. Standard library only; pytest is
+imported in pytest mode alone.
+"""
+
+import json
+import os
+import sys
+import time
+import unittest
+
+
+class Times:
+    """The skip list, and {test id: seconds, or None for a test that did not run}."""
+
+    def __init__(self):
+        self.report = os.environ.pop("RAVDO_TEST_TIMES", "")
+        skip = os.environ.pop("RAVDO_SKIP_TESTS", "")
+        self.skip = set()
+        if skip:
+            with open(skip, encoding="utf-8") as handle:
+                self.skip = set(handle.read().splitlines())
+        self.found = {}
+
+    def write(self):
+        if not self.report:
+            return
+        with open(self.report, "a", encoding="utf-8") as handle:
+            for name, secs in self.found.items():
+                handle.write(json.dumps({"test": name, "secs": secs}) + "\n")
+
+
+def run_pytest(times, args):
+    import pytest
+
+    phases = {}  # test id -> {phase: seconds}; the longest, so subtests do not add up
+    skipped = set()
+
+    class Plugin:
+        def pytest_itemcollected(self, item):
+            # Listed here, before -k or -m deselect, so every discovered test is reported.
+            times.found.setdefault(item.nodeid, None)
+            if item.nodeid in times.skip:
+                item.add_marker(pytest.mark.skip(reason="full-only (time budget)"))
+
+        def pytest_runtest_logreport(self, report):
+            spent = phases.setdefault(report.nodeid, {})
+            spent[report.when] = max(spent.get(report.when, 0), report.duration)
+            # An xfail is reported as skipped too, but it ran.
+            if report.skipped and not hasattr(report, "wasxfail"):
+                skipped.add(report.nodeid)
+
+    code = pytest.main(args, plugins=[Plugin()])
+    for name, spent in phases.items():
+        if "call" in spent and name not in skipped:
+            times.found[name] = sum(spent.values())
+    return int(code)
+
+
+def tests_in(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from tests_in(test)
+        else:
+            yield test
+
+
+def without(suite, names, removed):
+    """Take the named tests out of the suite, so no fixture is set up for them alone."""
+    kept = []
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            without(test, names, removed)
+        elif test.id() in names:
+            removed.append(test)
+            continue
+        kept.append(test)
+    suite._tests = kept
+
+
+def run_unittest(times, args):
+    removed = []
+
+    class Result(unittest.TextTestResult):
+        started = None  # (test id, start time) of the test that is running
+        was_skipped = False
+
+        def startTestRun(self):
+            super().startTestRun()
+            # Counted as skips: with no test run and none skipped, Python 3.12+ exits 5.
+            for test in removed:
+                self.addSkip(test, "full-only (time budget)")
+
+        def startTest(self, test):
+            self.started, self.was_skipped = (test.id(), time.perf_counter()), False
+            super().startTest(test)
+
+        def addSkip(self, test, reason):
+            # A skipped subtest has its own id and leaves its test timed.
+            if self.started and test.id() == self.started[0]:
+                self.was_skipped = True
+            super().addSkip(test, reason)
+
+        def stopTest(self, test):
+            name, start = self.started
+            if not self.was_skipped:
+                secs = time.perf_counter() - start
+                times.found[name] = max(secs, times.found.get(name) or 0)
+            self.started = None
+            super().stopTest(test)
+
+    class Runner(unittest.TextTestRunner):
+        resultclass = Result
+
+        def run(self, test):
+            for case in tests_in(test):
+                times.found.setdefault(case.id(), None)
+            without(test, times.skip, removed)
+            return super().run(test)
+
+    argv = ["python -m unittest", "discover", *args]
+    sys.argv = argv
+    try:
+        unittest.main(module=None, argv=argv, testRunner=Runner)
+    except SystemExit as done:
+        return done.code
+    return 0
+
+
+def main(runner, args):
+    # As with `python -m`: the project folder is importable, this folder is not.
+    if not getattr(sys.flags, "safe_path", False):
+        sys.path[0] = os.getcwd()
+    times = Times()
+    run = run_pytest if runner == "pytest" else run_unittest
+    code = run(times, args)
+    times.write()
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1], sys.argv[2:]))

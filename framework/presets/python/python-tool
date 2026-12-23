@@ -13,7 +13,9 @@
 #           link, a note and exit 0. In a uv workspace member without a uv.lock of its
 #           own, the workspace root's lockfile counts (needs uv and a pyproject.toml; likewise
 #           for the commands below)
-#   test    pytest when the project configures it, else python -m unittest discover
+#   test    pytest when the project configures it, else python -m unittest discover; with
+#           RAVDO_TEST_TIMES or RAVDO_SKIP_TESTS set ([check.time_budget]), the same runner
+#           through test_times.py, which keeps that contract
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
 #           or on PATH; otherwise a note on stderr and exit 0
 #   format  ruff format, with the same rule; .ravdo/ is left out
@@ -152,7 +154,11 @@ setup)
 	echo "python-tool: no uv.lock or requirements-dev.txt; setup skipped" >&2
 	;;
 test)
-	if has_pytest; then
+	kind=unittest
+	! has_pytest || kind=pytest
+	if [ -n "${RAVDO_TEST_TIMES:-}${RAVDO_SKIP_TESTS:-}" ]; then
+		launch "$py" "${0%/*}/test_times.py" "$kind" "$@"
+	elif [ "$kind" = pytest ]; then
 		launch "$py" -m pytest "$@"
 	else
 		launch "$py" -m unittest discover "$@"

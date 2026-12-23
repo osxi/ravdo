@@ -131,7 +131,11 @@ def pnpm(text: str) -> Locked:
     if not re.fullmatch(r"[569]\.\d+", version):
         raise ValueError(f"lockfileVersion {version} is not one this command knows (5, 6 or 9)")
     packages = set()
-    for key, entry in table(lock, "packages").items():
+    entries = table(lock, "packages")
+    for key in table(lock, "snapshots"):  # 9 only: each package once more, with its peers
+        if key.split("(")[0] not in entries:
+            raise ValueError(f"packages has no entry for {key!r}")
+    for key, entry in entries.items():
         if not isinstance(entry, dict) or not isinstance(entry.get("resolution"), str):
             raise ValueError(f"{key!r} has no resolution")
         if re.search(r"[{,]\s*type: directory\s*[,}]", entry["resolution"]):
@@ -152,8 +156,15 @@ def pnpm(text: str) -> Locked:
             raise ValueError(f"{key!r} has no name and version")
         packages.add((name, locked))
     root = table(table(lock, "importers"), ".") if "importers" in lock else lock
-    kinds = ("dependencies", "devDependencies", "optionalDependencies")
-    return packages, {name for kind in kinds for name in table(root, kind)}
+    listed = set()
+    for kind in ("dependencies", "devDependencies", "optionalDependencies"):
+        for name, chosen in table(root, kind).items():
+            ref = str(chosen.get("version") if isinstance(chosen, dict) else chosen).split("(")[0]
+            # An alias or a URL is the whole key in 9; before 9, only an empty list is noticed.
+            known = {ref, f"{name}@{ref}"} & set(entries) if version[0] == "9" else entries
+            if ref.startswith("link:") or known:
+                listed.add(name)
+    return packages, listed
 
 
 def yarn(text: str) -> Locked:
@@ -165,10 +176,11 @@ def yarn(text: str) -> Locked:
 
 
 def yarn_berry(text: str) -> Locked:
-    packages, listed = set(), None
+    packages, names, root = set(), set(), None
     for key, entry in yaml(text).items():
         if key == "__metadata":
             continue
+        names |= {split(descriptor)[0] for descriptor in key.split(", ")}
         if not isinstance(entry, dict) or not all(
             entry.get(field) and isinstance(entry[field], str)
             for field in ("version", "resolution")
@@ -176,12 +188,12 @@ def yarn_berry(text: str) -> Locked:
             raise ValueError(f"{key!r} has no version and resolution")
         name, spec = split(entry["resolution"])
         if spec == "workspace:.":
-            listed = set(table(entry, "dependencies"))
+            root = set(table(entry, "dependencies"))
         if not is_local(spec):
             packages.add((name, entry["version"]))
-    if listed is None:
+    if root is None:
         raise ValueError("it has no entry for the project itself")
-    return packages, listed
+    return packages, root & names
 
 
 def yarn_classic(text: str) -> Locked:

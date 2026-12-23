@@ -117,6 +117,21 @@ class NodeToolTest(InstallTestCase):
                 self.assertEqual(self.dry(files, "setup"), expected)
                 self.assertEqual(self.dry(files, "setup", "--extra"), expected + " --extra")
 
+    def test_an_unknown_or_unreadable_package_manager_field_stays_npm(self):
+        for body in (
+            '{"packageManager": "npm@10.0.0"}',
+            '{"packageManager": "deno@2.0.0"}',
+            '{"packageManager": "pnpmx@1.0.0"}',
+            '{"packageManager": ""}',
+            '{"packageManager": 9}',
+            '{"packageManager": null}',
+            '{"config": {"packageManager": "pnpm@9.0.0"}}',
+            "[]",
+            "{not json",
+        ):
+            with self.subTest(body):
+                self.assertEqual(self.dry({"package.json": body}, "setup"), "npm install")
+
     def test_setup_without_a_lockfile_is_the_plain_install(self):
         files = {"package.json": "{}"}
         self.assertEqual(self.dry(files, "setup"), "npm install")

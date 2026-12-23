@@ -5,6 +5,7 @@ as `ravdo setup` would, without starting ravdo first (RV-350).
 """
 
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -674,6 +675,49 @@ class NodeSetupTest(SetupCase):
             if lockfile == "package-lock.json":
                 self.stub("npm")
             self.assertEqual(self.setup_output(target), f"stub-{call}", lockfile)
+
+    def test_without_a_lockfile_the_package_manager_field_picks_the_tool(self):
+        target = self.project("field", "--preset", "node", files={"package.json": "{}"})
+        self.stub("npm", "pnpm", "yarn", "bun")
+        for field, tool in (
+            ("pnpm@9.0.0+sha512.0000", "pnpm"),
+            ("yarn@4.9.2", "yarn"),
+            ("bun@1.2.0", "bun"),
+        ):
+            with self.subTest(field):
+                (target / "package.json").write_text(json.dumps({"packageManager": field}))
+                call = f"stub-{tool} install"
+                self.assertEqual(self.setup_output(target), call)
+                self.assertEqual(self.setup_output(target, "--extra"), call + " --extra")
+
+    def test_a_lockfile_outranks_the_package_manager_field(self):
+        files = {"package.json": '{"packageManager": "pnpm@9.0.0"}', "package-lock.json": ""}
+        target = self.project("outrank", "--preset", "node", files=files)
+        self.stub("npm", "pnpm")
+        self.assertEqual(self.setup_output(target), "stub-npm ci")
+
+    def test_a_named_package_manager_that_is_missing_fails_clearly(self):
+        target = self.project("notool", "--preset", "node", files={"package.json": "{}"})
+        tools = self.box.base / "only-bin"
+        tools.mkdir()
+        (tools / "python3").symlink_to(sys.executable)
+        (tools / "npm").write_text('#!/bin/sh\necho "stub-npm $*"\n')
+        (tools / "npm").chmod(0o755)
+        for tool in ("pnpm", "yarn", "bun"):
+            with self.subTest(tool):
+                field = json.dumps({"packageManager": f"{tool}@1.0.0"})
+                (target / "package.json").write_text(field)
+                done = subprocess.run(
+                    [shutil.which("sh"), ".ravdo/presets/node/node-tool", "setup"],
+                    cwd=target,
+                    env={"PATH": str(tools)},
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertIn(f"packageManager names {tool}", done.stderr)
+                self.assertIn("not on PATH", done.stderr)
 
     def test_a_setup_script_does_not_replace_the_install(self):
         scripts = '{"scripts": {"setup": "echo other"}}'

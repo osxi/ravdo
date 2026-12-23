@@ -5,6 +5,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Presets: without a lockfile, `node` `setup` now runs `pnpm`, `yarn` or `bun install` when
+  `package.json` `packageManager` names that tool, instead of `npm install`, and fails when the
+  tool is not on PATH. A missing or other value stays npm, and a lockfile still outranks the field.
+  No ravdo.toml key changed; existing projects calling `node-tool setup` get this on upgrade.
 - Telemetry: `telemetry harvest` tags each attempt `worker` or `planner` (a session in the main
   checkout), and `telemetry report` now shows workers only unless `--role planner|all` is given.
   New `--since YYYY-MM-DD`; a `quota` section shows the peak plan quota used per window where the

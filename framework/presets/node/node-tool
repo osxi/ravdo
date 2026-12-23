@@ -13,7 +13,8 @@
 #           script is never run (it rewrites files) and not guessed at: a note and exit 0. Checking
 #           for a "format" script installs nothing (npm exec --no); under bun it is skipped too.
 # Prettier run by this wrapper leaves out ravdo's files (.ravdo/, backlog/, docs/records/, the
-# charter, AGENTS.md, CLAUDE.md).
+# charter, AGENTS.md, CLAUDE.md). So does a "format" or "format:check" script that is just prettier
+# --write or --check over ".": the patterns are appended to it. Any other script runs as written.
 # Config files and top-level package.json keys (jest, eslintConfig, prettier) configure tools.
 # JSON parsing uses python3, already required by ravdo; scripts take precedence over configs.
 # A tool the project does not configure is skipped with a note on stderr and exit 0.
@@ -107,26 +108,38 @@ has_prettier() {
 	has_file .prettierrc .prettierrc.json .prettierrc.yml .prettierrc.yaml .prettierrc.js .prettierrc.cjs .prettierrc.mjs prettier.config.js prettier.config.mjs prettier.config.cjs || has_package_entry prettier
 }
 
-# A "format" script whose check form is known: prettier over the whole project and nothing else.
+# Whether script $1 is prettier over the whole project and nothing else, in mode $2 (short: $3).
 plain_prettier_script() {
 	python3 -c '
 import json
 import sys
 
+name, long, short = sys.argv[1:]
 with open("package.json") as source:
-    script = json.load(source)["scripts"]["format"]
-plain = ("prettier --write .", "prettier . --write", "prettier -w .")
+    script = json.load(source)["scripts"][name]
+plain = (f"prettier {long} .", f"prettier . {long}", f"prettier {short} .")
 sys.exit(script not in plain)
-'
+' "$@"
 }
 
-# prettier --write or --check over the project's own files: ravdo's files are not the project's to
-# format, and the board and records tools write theirs their own way.
+# Patterns for ravdo's files: they are not the project's to format, and the board and records tools
+# write theirs their own way. Expanded unquoted under set -f: split into words, never globbed.
+ravdo_files='!.ravdo/** !backlog/** !docs/records/** !docs/process/charter.md !AGENTS.md !CLAUDE.md'
+
+# prettier --write or --check over the project's own files.
 prettier_project() {
 	mode="$1"
 	shift
-	tool prettier "$mode" . '!.ravdo/**' '!backlog/**' '!docs/records/**' \
-		'!docs/process/charter.md' '!AGENTS.md' '!CLAUDE.md' "$@"
+	set -f
+	tool prettier "$mode" . $ravdo_files "$@"
+}
+
+# A plain prettier script, told to leave out ravdo's files.
+script_project() {
+	name="$1"
+	shift
+	set -f
+	script "$name" $ravdo_files "$@"
 }
 
 skip() {
@@ -183,11 +196,14 @@ fi
 
 if [ "$cmd" = format-check ]; then
 	if has_script format:check; then
+		if plain_prettier_script format:check --check -c; then
+			script_project format:check "$@"
+		fi
 		script format:check "$@"
 	fi
 	if has_script format; then
 		# Like the script, install nothing. `bun x` would fetch a missing prettier, so bun skips.
-		if [ "$pm" != bun ] && plain_prettier_script; then
+		if [ "$pm" != bun ] && plain_prettier_script format --write -w; then
 			no_install=1
 			prettier_project --check "$@"
 		fi
@@ -201,6 +217,9 @@ if [ "$cmd" = format-check ]; then
 fi
 
 if has_script "$cmd"; then
+	if [ "$cmd" = format ] && plain_prettier_script format --write -w; then
+		script_project format "$@"
+	fi
 	script "$cmd" "$@"
 fi
 

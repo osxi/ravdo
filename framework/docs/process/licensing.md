@@ -95,6 +95,14 @@ unless you pass `--update`. A refusal writes nothing, and running it again adds 
 - The Node command reports the older `license` object and `licenses` list forms as unknown. It does
   not report a linked folder (`file:` or workspace) itself, and notices a lockfile that is behind
   `package.json` only when a root dependency's name is absent from it.
+- With pnpm, yarn and bun, a locked package that is not installed has an unknown license, so it fails
+  the check. That includes optional packages for another system or processor (`@esbuild/...`). pnpm
+  and yarn 2 and newer have a `supportedArchitectures` setting that installs those too (not tried
+  with ravdo).
+- With pnpm, yarn and bun, these also have an unknown license: a git or tarball dependency under bun,
+  whose lockfile does not name its version, and packages kept outside `node_modules/<name>`,
+  `node_modules/.pnpm` and `node_modules/.bun`, as with yarn's `nodeLinker: pnpm` or pnpm's global
+  virtual store. A `pnpm-lock.yaml` with more than one YAML document is refused.
 
 ## The check
 

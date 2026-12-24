@@ -33,6 +33,7 @@ from .config import Config
 
 CHECK_LOGS = Path("reports/check")
 GATES = ("format_check", "format", "lint")  # cheap jobs: the others start only when these pass
+REPORT_AT_END = ("privacy scan",)  # a finding fails the check, after the jobs have run
 NOT_CONFIGURED = "not configured"
 SKIP_LINE = re.compile(r"ravdo-skip: ([a-z][a-z ]*): (.+)")  # reason and detail (checks.md)
 
@@ -47,10 +48,8 @@ def command_for(cfg: Config, name: str, full: bool) -> str:
 
 def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     root = cfg.root
-    skip = tuple(cfg.get("privacy", "skip_prefixes", default=[]))
-    allow = tuple(e.lower() for e in cfg.get("privacy", "allow_emails", default=[]))
     steps = [
-        ("privacy scan", lambda: privacy_scan.main(root, skip, allow)),
+        ("privacy scan", lambda: privacy_scan.from_config(cfg)),
         ("records", lambda: records.main(["check"], cfg, cfg.prefix)),
         (
             "board",
@@ -256,12 +255,18 @@ def run(
         steps.append(("time budget", lambda: time_budgets.precheck(cfg, has_test)))
     if limited:
         steps.append(("suite limit", lambda: suite_limits.precheck(cfg, has_test)))
+    held = []  # failed steps that let the run go on; each is reported at its end
     for name, fn in steps:
         print(f"== {name}", flush=True)
-        if fn() != 0:
-            print(f"FAILED: {name}")
-            record_result(cfg, [name], full)
-            return 1
+        if fn() == 0:
+            continue
+        if name in REPORT_AT_END:
+            held.append(name)
+            continue
+        for failure in [*held, name]:
+            print(f"FAILED: {failure}")
+        record_result(cfg, [*held, name], full)
+        return 1
     specs = []
     skipped = []
     for name in dict.fromkeys(names):
@@ -294,10 +299,11 @@ def run(
                 after = suite_limits.snapshot() if limited else None
     except adapter.AdapterError as err:
         print(err)
-        print("FAILED: check runner")
-        record_result(cfg, ["check runner"], full)
+        for failure in [*held, "check runner"]:
+            print(f"FAILED: {failure}")
+        record_result(cfg, [*held, "check runner"], full)
         return 1
-    failed = [r["name"] for r in results if r["rc"] != 0]
+    failed = held + [r["name"] for r in results if r["rc"] != 0]
     if not_run:
         print(f"not run: {', '.join(not_run)} (format and lint come first)")
     test = next((r for r in results if r["name"] == "test" and r["rc"] == 0), None)

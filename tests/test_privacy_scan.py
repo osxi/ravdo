@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import support  # noqa: F401
-from ravdo import privacy_scan  # noqa: E402
+from ravdo import config, dispatch, privacy_scan  # noqa: E402
 
 KEY = privacy_scan.PATTERNS["API key (sk-)"]
 TAIL = "a" * 30  # built here so this file does not trip the scan itself
@@ -48,6 +48,33 @@ class TestScan(unittest.TestCase):
     def scan(self, line: str) -> int:
         with contextlib.redirect_stdout(io.StringIO()):
             return privacy_scan.main(self.repo("a.txt", line + "\n"))
+
+    def report(self, name: str, text: str) -> str:
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(privacy_scan.main(self.repo(name, text)), 1)
+        return out.getvalue()
+
+    def test_an_email_finding_names_the_line_and_the_setting_but_not_the_address(self):
+        author = "Someone <someone@corp.test>"  # privacy-ok
+        out = self.report("package.json", f'{{\n  "name": "demo",\n  "author": "{author}"\n}}\n')
+        finding = next(ln for ln in out.splitlines() if ln.startswith("package.json:3:"))
+        self.assertIn('allow_emails = ["<address or @domain>"]', finding)
+        self.assertIn("[privacy]", finding)
+        self.assertIn("ravdo.toml", finding)
+        self.assertNotIn("corp.test", out)
+
+    def test_only_an_email_finding_suggests_allow_emails(self):
+        key = f"sk-{TAIL}\n"
+        self.assertNotIn("allow_emails", self.report("a.txt", key))
+        out = self.report("a.txt", key + "someone@corp.test\n")  # privacy-ok
+        self.assertNotIn("allow_emails", out.splitlines()[0])
+        self.assertEqual(out.count("allow_emails"), 1)
+
+    def test_the_scan_command_honors_allow_emails_whatever_its_case(self):
+        root = self.repo("a.txt", "Someone@Corp.Test\n")  # privacy-ok
+        (root / "ravdo.toml").write_text('[privacy]\nallow_emails = ["@CORP.test"]\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(dispatch.BUILTINS["scan"].run(config.load(root), []), 0)
 
     def test_an_ssh_git_remote_is_not_an_email(self):
         for line in (

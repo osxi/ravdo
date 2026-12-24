@@ -184,6 +184,24 @@ need not name the file for this command. The failing job prints the command with
 rules above apply to this file too. Its entries sit under its own path in the record, so they
 accept nothing in another file.
 
+## Privacy scan
+
+`check` and `.ravdo/ravdo scan` report secrets and personal data as `file:line: possible <kind>`,
+without the matched text, because CI logs can be public. An address that may stay goes in
+`ravdo.toml`:
+
+```toml
+[privacy]
+allow_emails = ["<address or @domain>"]
+```
+
+An entry matches the end of an address, whatever its case. It does not affect other kinds of finding.
+A `privacy-ok` comment allows one line, in a file that has comments.
+
+A finding does not end the check: the other steps and jobs run and report first, then `check` fails
+with `FAILED: privacy scan`. A later quick step or a `format_check`, `format` or `lint` failure
+still ends it as usual.
+
 ## Format and lint first
 
 The jobs run in two stages. `format_check`, `format` and `lint` go first; `test` and every other job

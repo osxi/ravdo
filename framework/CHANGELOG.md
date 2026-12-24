@@ -5,6 +5,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Check: an email finding now names `[privacy] allow_emails`, and a privacy scan finding no longer
+  stops `check` at once: format, lint, tests and the other jobs run and report, then it fails.
+  `ravdo scan` now honors `allow_emails` as `check` does. No ravdo.toml key changed.
 - Workers: `ravdo resume` starts with the close-out steps still owed, each with the command that
   settles it: a launched worker whose task is not claimed, a complete handoff not merged, a merged
   task not Done, and handoff follow-ups not on the board. It works them out from git, the board,

@@ -22,6 +22,7 @@ from . import (
     monitor,
     notifier,
     open_questions,
+    worker_linked,
     worker_sandbox,
     worker_state,
     worker_traces,
@@ -161,6 +162,7 @@ def render_contract(
     )
     if notes:
         extra += f"\n{notes}"
+    extra += worker_linked.contract(cfg)
     last = ONE_TURN if alone else ""
     if sandboxed:
         return text + extra + "\n" + worker_sandbox.CONTRACT.strip() + last
@@ -254,20 +256,25 @@ def record_codex_start(cfg: config.Config) -> None:
 def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -> str | None:
     """Claim the task on the base branch: In Progress, the assignee and the provider record, then
     one commit of the task file alone. None on success, otherwise why it was not done.
+
+    With a separate workflow repository the claim is a commit there, on that repository's own
+    default branch: `base` and [policy] base_branch are the code's.
     """
-    root = str(cfg.root)
+    home = cfg.workflow
     try:
-        branch = git_out(cfg.root, "rev-parse", "--abbrev-ref", "HEAD").strip()
+        if cfg.linked:
+            base = config.default_branch(home)
+        branch = git_out(home, "rev-parse", "--abbrev-ref", "HEAD").strip()
         if branch != base:
-            return f"{root} is on {branch}, not {base}"
+            return f"{home} is on {branch}, not {base}"
         backend = board_backend.resolve(cfg)
         rel = backend.call("get", task_id).get("path")
         if not isinstance(rel, str) or not rel:
             return f"the board gave no task file path for {task_id}"
-        target = (cfg.root / rel).resolve()
-        if not target.is_file() or not target.is_relative_to(cfg.root.resolve()):
+        target = (home / rel).resolve()
+        if not target.is_file() or not target.is_relative_to(home.resolve()):
             return f"the board's task file path {rel!r} is not a file in the project"
-        if git_out(cfg.root, "status", "--porcelain", "--", rel).strip():
+        if git_out(home, "status", "--porcelain", "--", rel).strip():
             return f"{rel} has uncommitted changes"
         rc = backend.passthrough(
             [
@@ -285,8 +292,8 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
         )
         if rc:
             return f"the board's task edit exited {rc}"
-        git_out(cfg.root, "add", "--", rel)
-        git_out(cfg.root, "commit", "-q", "-m", f"Claim {task_id} for {name}", "--", rel)
+        git_out(home, "add", "--", rel)
+        git_out(home, "commit", "-q", "-m", f"Claim {task_id} for {name}", "--", rel)
     except (adapter.AdapterError, OSError, RuntimeError) as err:
         return str(err)
     return None
@@ -331,10 +338,13 @@ def launched(
     record = f"Launched {name}: provider {kind}, model {model}, effort {effort}."
     problem = claim(cfg, task_id, name, base, record)
     if problem is None:
-        print(f"claimed {task_id} on {base} for @{name}")
+        print(
+            f"claimed {task_id} {f'in {cfg.workflow}' if cfg.linked else f'on {base}'} for @{name}"
+        )
     else:
         print(f"ravdo: worker: could not claim {task_id}: {problem}", file=sys.stderr)
-        print(f'claim on {base}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
+        by_hand = f"claim and commit it in {cfg.workflow}" if cfg.linked else f"claim on {base}"
+        print(f'{by_hand}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
     print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
 
 
@@ -354,7 +364,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     title = task_title(task)
     if not title:
         return fail(f"task {task_id} not found on the board", 1)
-    refusal = open_question_refusal(task_id, task)
+    refusal = open_question_refusal(task_id, task) or worker_linked.problem(cfg)
     if refusal:
         return fail(refusal, 1)
     refusal = codex_cap_refusal(cfg) if kind == "codex" else None
@@ -438,6 +448,7 @@ def sandbox_preflight(cfg: config.Config, kind: str, branch: str) -> bool:
     reason = worker_sandbox.unavailable()
     if reason:
         raise worker_state.Refused(f"{reason}. {worker_sandbox.OPT_OUT}")
+    worker_sandbox.check_workflow(cfg)
     worker_sandbox.extra_writes(cfg)
     worker_sandbox.clear_stale(cfg, branch)
     outside = worker_sandbox.leaks_in_user_settings()

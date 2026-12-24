@@ -27,8 +27,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workflow: first part of keeping the workflow in a separate private repository (ADR-0009). With
   `git config ravdo.workflow <path>` in the code repository, or `RAVDO_WORKFLOW`, ravdo reads
   `ravdo.toml`, the board, records, telemetry and project plugins from that folder
-  (`plugins.md`, "Separate workflow folder"). `ravdo worker` does not support it yet, and there is no
-  command to switch a project over. Without the link nothing changes. No ravdo.toml key changed.
+  (`plugins.md`, "Separate workflow folder"). There is no command to switch a project over yet.
+  Without the link nothing changes. No ravdo.toml key changed.
+- Workers: with a separate workflow repository, `ravdo worker` claims tasks and commits the board and
+  records there, and the code repository gets only a merge whose message names no task or branch.
+  `worker finish` pushes the code before the workflow, and running it again after a stop at any step
+  does what is left. Sandboxed workers read the workflow folder and cannot write it
+  (`integration.md`, "Separate workflow repository"). No ravdo.toml key changed.
 - Adapters: every plugin and adapter also gets `RAVDO_CODE_ROOT`, the code checkout. The board, records
   and telemetry conformance suites now use separate folders for it and `RAVDO_ROOT`, and fail an
   adapter that writes in the code one. A Python board that finds `.ravdo/lib` through `RAVDO_ROOT`

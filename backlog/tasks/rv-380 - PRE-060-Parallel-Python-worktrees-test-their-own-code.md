@@ -1,15 +1,15 @@
 ---
 id: RV-380
 title: '[PRE-060] Parallel Python worktrees test their own code'
-status: In Progress
+status: Done
 assignee:
   - '@rv380'
 created_date: '2026-12-24T03:15:18Z'
-updated_date: '2026-12-24T05:14:56Z'
+updated_date: '2026-12-24T06:06:49Z'
 field_updated_at:
-  content: '2026-12-24T05:14:56.428Z'
-  status: '2026-12-24T05:14:56.428Z'
+  status: '2026-12-24T06:06:49.674Z'
   assignee: '2026-12-24T05:14:56.428Z'
+  content: '2026-12-24T06:06:49.675Z'
 labels:
   - P1
   - size-M
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-24T05:14:56Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T06:06:49Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -59,18 +63,18 @@ CDR-0029 chose the `.pth` file and rejected `PYTHONPATH` as the only mechanism. 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With one environment and setup run in main and in two worktrees, ravdo test in each imports its own src/
-- [ ] #2 Removing a worktree does not break imports in main
-- [ ] #3 A project with a uv.lock or its own environment per worktree behaves as before
+- [x] #1 With one environment and setup run in main and in two worktrees, ravdo test in each imports its own src/
+- [x] #2 Removing a worktree does not break imports in main
+- [x] #3 A project with a uv.lock or its own environment per worktree behaves as before
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -82,3 +86,9 @@ RV-379 landed first in python-tool; build on it. The amendment to CDR-0029 is ap
 
 Launched rv380: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: without uv, test, run and shot in the Python preset put this checkout's own src/ first, and setup in a linked worktree leaves another checkout's link alone. Merge e8ab2ea. Checked: check --full green, Linux CI green; tests use real virtual environments and worktrees. Not verified: two real worker launch runs in a Python project. CDR-0029 has the approved update. Known limitation: worktrees that share an environment still share installed dependencies. No CIR needed. Reachable: a new Python project; an existing one after ravdo upgrade.
+<!-- SECTION:FINAL_SUMMARY:END -->

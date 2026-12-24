@@ -132,10 +132,11 @@ after an upgrade, relaunch it to get new rules.
 - **Claude, sandboxed**: the push, remote, fetch, pull, clone, config, `gh` and `ravdo changelog`
   commands are denied; other commands run in the sandbox.
 - **Claude, `sandbox = "off"`**: `claude-settings.json` allows the project command, local git and read
-  tools, denies the same git commands and `gh`, and asks before `ravdo changelog`, the three bare
-  editor forms (`git commit`, `-a`, `--all`) and most of the git options above. It matches text, so a
-  message that holds ` -e ` or a cluster such as `git commit -qam x` can prompt too. Run git as its own
-  call: text from a later command on the line can match as well.
+  tools, denies the same git commands and `gh`, and asks only before the plain spellings of a few risky
+  commands: `ravdo changelog`, a bare `git commit` (it opens the editor), `git commit --amend`,
+  `--no-verify` or `-n`, and `git add --force` or `-f`. It matches text, so a message that holds
+  `--amend` or ` -n` can prompt too. Run git as its own call: text from a later command on the line can
+  match as well.
 - **Codex**: only `forbidden` rules: `git push`, `remote`, `fetch`, `pull`, `clone`, `config`, `add`,
   `commit`, `rebase`, `merge`, and `gh`. They allow nothing, because an allowed command would run
   outside Codex's sandbox. A Codex worker leaves its changes uncommitted, and the coordinator reads
@@ -192,9 +193,10 @@ Without a verb `worker approve` fails and names it.
   background or subshell line, or beside a `${...}`. Read such a line before you answer `--once`.
 - Allowed although they can do more: `wc --files0-from`, a path after a space inside a quoted long
   option, and some `!` history expansions in interactive zsh.
-- The shipped Claude settings do not ask for everything `worker approve` escalates: a risky `git add`
-  or `git status` letter after three or more flag letters, an option name the shell builds
-  (`--a""mend`), a `%G` format, `--submodule=diff`, and most editor forms without `-m`
-  (`git commit -q`) may run without a prompt.
+- The shipped Claude settings ask for far less than `worker approve` escalates. These may run without a
+  prompt: a shortened name (`--amen`, `--no-veri`), a letter later in a cluster (`-an`, `-Af`), a name
+  the shell builds (`--a""mend`), other editor forms (`git commit -a`, `-e`), the patch, interactive,
+  signing, template, trailer, verbose and `--fixup=amend:` options, `git status -v`, and the `diff`,
+  `log` and `show` options above, such as `--output` and `--ext-diff`.
 - The `grep` rules were compared with GNU grep and with the ugrep that Claude Code's shell uses, not
   with other versions or under zsh.

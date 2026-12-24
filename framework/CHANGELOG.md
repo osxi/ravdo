@@ -5,6 +5,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: the shipped Claude settings ask before far fewer commands. With `[worker] sandbox = "off"`
+  a Claude worker is asked about `ravdo changelog`, a bare `git commit`, `git commit --amend`,
+  `--no-verify` and `-n`, and `git add --force` and `-f`; other spellings and options now run without
+  a prompt. Deny rules and sandboxed workers are unchanged. No ravdo.toml key changed.
+
 ## 0.4.0
 
 - Licensing: a preset can report dependency licenses to the `licensing` check through the new

@@ -6,7 +6,6 @@ Herdr's CLI output is not a stable API: the fields the module reads are pinned h
 
 import contextlib
 import io
-import itertools
 import json
 import os
 import re
@@ -1231,65 +1230,42 @@ def plain_chain_commands(line: str) -> list[str]:
 
 
 class ClaudeSettingsGitTest(unittest.TestCase):
-    """RV-283: the shipped settings allow `git commit:*`, so the options the approve policy
-    escalates only prompt where an `ask` rule says so (ask beats allow in Claude Code)."""
+    """RV-370: the shipped settings allow `git commit:*`, so a short `ask` list holds the plain
+    spellings of risky commands (ask beats allow in Claude Code). Convenience only, ADR-0008."""
 
+    ASK = [
+        "Bash(.ravdo/ravdo changelog:*)",
+        "Bash(./.ravdo/ravdo changelog:*)",
+        "Bash(git commit)",
+        "Bash(git commit *--amend*)",
+        "Bash(git commit *--no-verify*)",
+        "Bash(git commit -n*)",
+        "Bash(git commit * -n*)",
+        "Bash(git add *--force*)",
+        "Bash(git add -f*)",
+        "Bash(git add * -f*)",
+    ]
+    DENY = [
+        "Bash(git push:*)",
+        "Bash(git remote:*)",
+        "Bash(git fetch:*)",
+        "Bash(git pull:*)",
+        "Bash(git clone:*)",
+        "Bash(git config:*)",
+        "Bash(gh:*)",
+    ]
     RISKY = (
+        "git commit",
+        "git commit --amend",
         "git commit -m x --amend",
-        "git commit --amend -m x",
-        "git commit --amen --no-edit",
-        "git commit --am -m x",
-        "git commit '--amend' -m x",
-        "git commit -m x --edit",
         "git commit --no-verify -m x",
-        "git commit -m x --no-verif",
-        "git commit --no-veri -m x",
-        "git commit --reedit-message=HEAD",
-        "git commit --template=t -m x",
-        "git commit --interactive",
-        "git commit --patch",
-        "git commit --gpg-sign -m x",
-        "git commit --trailer x=y -m x",
-        "git commit --verbose",
-        "git commit --fixup=amend:HEAD",
-        "git commit --fixup=reword:HEAD",
-        "git add --force x",
-        "git add --edit",
-        "git add --interactive",
-        "git add --patch",
-        "git diff --output=x",
-        "git log --output=x",
-        "git show --output=x",
-        "git diff --ext-diff",
-        "git log --textconv",
-        "git show --textconv x",
-        "git commit -ae -m x",
-        "git commit -e -m x",
-        "git commit -m x -n",
+        "git commit -m x --no-verify",
         "git commit -n -m x",
-        "git commit -an -m x",
-        "git commit -am x -p",
-        "git commit -S -m x",
-        "git commit -ac HEAD",
-        "git commit -aie -m x",
-        "git commit -m x -qsan",
-        "git add -nvf x",
-        "git add x -Avp",
-        "git status -v",
-        "git status --verbose",
-        "git status --short -v",
-        "git status -sv",
-        "git status -sbv",
+        "git commit -m x -n",
+        "git add --force x",
+        "git add x --force",
         "git add -f x",
         "git add x -f",
-        "git add -Af x",
-        "git add -fv x",
-        "git add -e",
-        "git add -p",
-        "git add -i",
-        "git commit",
-        "git commit -a",
-        "git commit --all",
     )
 
     def setUp(self):
@@ -1303,7 +1279,7 @@ class ClaudeSettingsGitTest(unittest.TestCase):
         for rule in ("Bash(git add:*)", "Bash(git commit:*)", "Bash(git diff:*)"):
             self.assertIn(rule, self.perms["allow"])
 
-    def test_a_git_option_the_policy_escalates_prompts(self):
+    def test_the_plain_spelling_of_a_risky_command_prompts(self):
         for command in self.RISKY:
             self.assertTrue(self.asks(command), command)
 
@@ -1339,29 +1315,14 @@ class ClaudeSettingsGitTest(unittest.TestCase):
             "git commit -qm x",
             "git commit -a -m x",
             "git commit --all -m x",
+            "git commit -qam x",
+            "git commit -asm x",
         ):
             self.assertFalse(self.asks(command), command)
 
-    def test_a_risky_letter_after_two_flag_letters_prompts(self):
-        # `h` only prints the usage, so clusters with it are not listed.
-        for command, (risky, flags, _) in approvals.GIT_SHORT.items():
-            for head in itertools.product(flags.replace("h", ""), repeat=2):
-                for letter in risky:
-                    word = f"-{''.join(head)}{letter}"
-                    for line in (f"git {command} {word}", f"git {command} x {word}"):
-                        self.assertTrue(self.asks(line), line)
-
-    def test_two_commit_flag_letters_prompt_even_before_a_message(self):
-        # The price of holding any longer cluster: `worker approve` allows these.
-        cfg = config.Config(Path("/x"), {})
-        for command in ("git commit -qam x", "git commit -asm x"):
-            self.assertTrue(self.asks(command), command)
-            got = approvals.classify(cfg, command, "/x/wt")
-            self.assertNotEqual(got["verdict"], "escalate", command)
-
     def test_heredoc_text_after_a_commit_is_not_read_as_a_commit_option(self):
         heredoc = "cat > reports/h.md <<'EOF'\nuse -p and --force here\nEOF"
-        for first, asked in (("git commit -m x", False), ("git commit -p", True)):
+        for first, asked in (("git commit -m x", False), ("git commit --amend", True)):
             commands = plain_chain_commands(f"{first}; {heredoc}")
             self.assertEqual(any(map(self.asks, commands)), asked, first)
 
@@ -1376,10 +1337,9 @@ class ClaudeSettingsGitTest(unittest.TestCase):
             got = approvals.classify(cfg, command, "/x/wt")
             self.assertEqual(got["verdict"], "escalate", command)
 
-    def test_the_ask_rules_keep_the_changelog_ones_and_deny_nothing_new(self):
-        for cli in (".ravdo/ravdo", "./.ravdo/ravdo"):
-            self.assertIn(f"Bash({cli} changelog:*)", self.perms["ask"])
-        self.assertEqual(len(self.perms["deny"]), 7)
+    def test_the_ask_list_is_short_and_the_deny_list_is_unchanged(self):
+        self.assertEqual(self.perms["ask"], self.ASK)
+        self.assertEqual(self.perms["deny"], self.DENY)
 
 
 @unittest.skipUnless(shutil.which("codex"), "Codex execpolicy is not installed")

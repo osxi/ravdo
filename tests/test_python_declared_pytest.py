@@ -158,6 +158,12 @@ class DeclaredTest(Project):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn(NOT_INSTALLED, done.stderr)
 
+    def test_the_message_says_where_setup_looks_when_a_requirements_file_lacks_pytest(self):
+        done = self.tool({"pyproject.toml": GROUP, "requirements-dev.txt": "ruff\n"})
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn(NOT_INSTALLED, done.stderr)
+        self.assertIn("installs only requirements-dev.txt", done.stderr)
+
     def test_a_failing_pytest_run_does_not_blame_setup(self):
         self.stub_pytest(exit_status=1)
         rc, out, log = self.check({"pyproject.toml": GROUP})

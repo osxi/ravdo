@@ -207,7 +207,8 @@ The last line of a check that exits 0 is one of these:
 
 - `All checks passed.` Every job ran something.
 - `Checks passed; not configured: lint, test.` The named jobs did nothing: they have no command, or
-  the command found no tool to run. `nothing to check: lint` means there was no file for the tool.
+  the command found no tool to run. `nothing to check: lint` means there was no file for the tool,
+  and `no tests ran: test` that the test command collected none.
 
 The second line is a pass too: a project without tests is not red, and a worker may hand off with it
 unless its own change is why a job is named. For the project's owner it is a list of what `check`

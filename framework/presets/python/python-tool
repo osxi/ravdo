@@ -193,7 +193,7 @@ test)
 		found=0
 		(launch "$py" -c 'import importlib.util as u, sys; sys.exit(0 if u.find_spec("pytest") else 100)') >/dev/null 2>&1 || found=$?
 		if [ "$found" = 100 ]; then
-			echo "python-tool: pytest is declared but not installed; run .ravdo/ravdo setup (with a uv.lock, declare it in the dev dependency group: uv sync installs no extras)" >&2
+			echo "python-tool: pytest is declared but not installed; run .ravdo/ravdo setup (setup installs no extras with a uv.lock, so use the dev dependency group there; without one it installs only requirements-dev.txt when that file exists, so list pytest in it)" >&2
 		fi
 	fi
 	exit "$rc"

@@ -3,7 +3,7 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
-## Unreleased
+## 0.5.1
 
 - Security: a framework pin that names a commit now runs only when you name its source yourself.
   Projects with a pinned framework should upgrade. No ravdo.toml key changed.

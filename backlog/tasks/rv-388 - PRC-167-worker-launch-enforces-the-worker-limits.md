@@ -1,15 +1,15 @@
 ---
 id: RV-388
 title: '[PRC-167] worker launch enforces the worker limits'
-status: In Progress
+status: Done
 assignee:
   - '@rv388'
 created_date: '2026-12-24T03:15:25Z'
-updated_date: '2026-12-24T04:16:12Z'
+updated_date: '2026-12-24T04:53:53Z'
 field_updated_at:
-  content: '2026-12-24T04:16:12.492Z'
-  status: '2026-12-24T04:16:12.492Z'
+  status: '2026-12-24T04:53:53.161Z'
   assignee: '2026-12-24T04:16:12.492Z'
+  content: '2026-12-24T04:53:53.161Z'
 labels:
   - P2
   - size-S
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-24T04:16:12Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T04:53:53Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -51,18 +55,18 @@ RV-70 and RV-136 for the Codex start cap.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A launch above policy.max_workers or policy.max_codex is refused before a worktree is created, naming the live workers
-- [ ] #2 A finished, closed or crashed worker does not hold a slot forever
-- [ ] #3 resume of an existing worker is not counted twice
+- [x] #1 A launch above policy.max_workers or policy.max_codex is refused before a worktree is created, naming the live workers
+- [x] #2 A finished, closed or crashed worker does not hold a slot forever
+- [x] #3 resume of an existing worker is not counted twice
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -74,3 +78,9 @@ RV-387 runs beside this slice and reads launch records in resume.py: this slice 
 
 Launched rv388: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: worker launch refuses a launch above policy.max_workers or policy.max_codex before it creates a worktree, and names the workers that hold the slots; an ended worker, or a waiting one with a finished handoff, frees its slot. Merge 55e76de (one docs conflict with RV-387, both lists kept). Checked: check --full green at the merge, Linux CI green. Not verified: a real launch at the limit in Herdr (tests use a fake), macOS. The slot rule is in delegation.md, so no CDR or CIR. Reachable: every worker launch.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -4,6 +4,9 @@ title: '[DOC-007] A macOS user learns about the sandbox before the first launch'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:26Z'
+updated_date: '2026-12-24T03:26:27Z'
+field_updated_at:
+  content: '2026-12-24T03:26:27.543Z'
 labels:
   - P2
   - size-S
@@ -54,3 +57,11 @@ ADR-0008, CDR-0035.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 4.
+
+RV-381 also edits the README; start from main after it is merged. RV-386 (doctor probes) is in the next batch: change only the sandbox line in doctor.
+<!-- SECTION:NOTES:END -->

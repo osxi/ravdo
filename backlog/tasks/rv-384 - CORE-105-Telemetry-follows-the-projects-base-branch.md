@@ -4,6 +4,9 @@ title: '[CORE-105] Telemetry follows the project''s base branch'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:21Z'
+updated_date: '2026-12-24T03:26:20Z'
+field_updated_at:
+  content: '2026-12-24T03:26:20.989Z'
 labels:
   - P2
   - size-S
@@ -57,3 +60,9 @@ RV-96 added the policy key.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 1.
+<!-- SECTION:NOTES:END -->

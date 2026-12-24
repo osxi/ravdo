@@ -4,6 +4,9 @@ title: '[PRE-059] The Python preset runs pytest when the project declares pytest
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:17Z'
+updated_date: '2026-12-24T03:26:23Z'
+field_updated_at:
+  content: '2026-12-24T03:26:23.901Z'
 labels:
   - P1
   - size-S
@@ -59,3 +62,13 @@ None apply. The way to report "no tests" comes from CORE-101.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 3.
+
+Decided (human, 2026-12-23): a run that collects zero tests exits 0, and the result line names it instead of 'All checks passed.' Use the signal from RV-378.
+
+Python 3.11.18 is installed as python3.11 in the user's ~/.local/bin (real path under ~/.local/share/uv/python). Synthetic local packages only, no network. If the sandbox hides it, say so in the handoff; the coordinator runs that case.
+<!-- SECTION:NOTES:END -->

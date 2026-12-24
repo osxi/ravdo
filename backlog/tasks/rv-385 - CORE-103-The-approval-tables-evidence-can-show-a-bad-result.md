@@ -4,6 +4,9 @@ title: '[CORE-103] The approval table''s evidence can show a bad result'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:22Z'
+updated_date: '2026-12-24T03:26:26Z'
+field_updated_at:
+  content: '2026-12-24T03:26:26.811Z'
 labels:
   - P2
   - size-M
@@ -64,3 +67,13 @@ None apply yet; propose a CDR if the meaning of `accepted` changes.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model opus, effort medium, wave 4.
+
+Decided (human, 2026-12-23): 'accepted' keeps its meaning (the slice was merged); failed full checks are stored and shown separately. A CDR that says this may be written as accepted.
+
+RV-381 changed when finish runs the full check: a failure is now recorded before anything lands.
+<!-- SECTION:NOTES:END -->

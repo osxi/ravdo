@@ -4,6 +4,9 @@ title: '[INS-038] The first check in an existing project gets past an author ema
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:20Z'
+updated_date: '2026-12-24T03:26:24Z'
+field_updated_at:
+  content: '2026-12-24T03:26:24.635Z'
 labels:
   - P1
   - size-S
@@ -59,3 +62,9 @@ RV-338 and CDR-0033 make `check` stop early on cheap failures. Running the jobs 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 3.
+<!-- SECTION:NOTES:END -->

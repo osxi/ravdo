@@ -4,6 +4,9 @@ title: '[PRC-165] worker finish works in a project without a format command'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:15Z'
+updated_date: '2026-12-24T03:26:19Z'
+field_updated_at:
+  content: '2026-12-24T03:26:19.544Z'
 labels:
   - P1
   - size-S
@@ -57,3 +60,9 @@ None apply.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 1.
+<!-- SECTION:NOTES:END -->

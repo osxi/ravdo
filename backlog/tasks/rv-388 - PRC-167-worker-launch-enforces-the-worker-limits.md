@@ -4,6 +4,9 @@ title: '[PRC-167] worker launch enforces the worker limits'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:25Z'
+updated_date: '2026-12-24T03:26:23Z'
+field_updated_at:
+  content: '2026-12-24T03:26:23.184Z'
 labels:
   - P2
   - size-S
@@ -55,3 +58,11 @@ RV-70 and RV-136 for the Codex start cap.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort high, wave 2.
+
+RV-387 runs beside this slice and reads launch records in resume.py: this slice owns the liveness helper; do not edit resume.py. When liveness cannot be determined, say so in the refusal and name the command that frees the slot.
+<!-- SECTION:NOTES:END -->

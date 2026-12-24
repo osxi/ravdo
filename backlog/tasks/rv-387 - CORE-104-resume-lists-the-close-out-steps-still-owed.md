@@ -4,6 +4,9 @@ title: '[CORE-104] resume lists the close-out steps still owed'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:24Z'
+updated_date: '2026-12-24T03:26:22Z'
+field_updated_at:
+  content: '2026-12-24T03:26:22.444Z'
 labels:
   - P2
   - size-M
@@ -55,3 +58,11 @@ None apply.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model opus, effort medium, wave 2.
+
+RV-388 runs beside this slice and owns the test for whether a worker is live (launcher or monitor status). Here, read launch records and worktrees only (worker_state.py); do not add a second liveness helper, and do not edit worker.py.
+<!-- SECTION:NOTES:END -->

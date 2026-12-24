@@ -4,6 +4,9 @@ title: '[CORE-101] A check that did nothing is not reported as passed'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:16Z'
+updated_date: '2026-12-24T03:26:21Z'
+field_updated_at:
+  content: '2026-12-24T03:26:21.714Z'
 labels:
   - P1
   - size-M
@@ -66,3 +69,13 @@ CDR-0034: a custom Node `format` script may pass with a note. Keep the pass, cha
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Batch 16 approved by the human 2026-12-23: provider claude, model opus, effort high, wave 2.
+
+Design constraint: the wrappers exec the real tool, so its exit status passes straight through. A bare reserved exit code would turn a real tool failure into 'not configured'. Add a test in which the underlying tool itself exits with whatever the signal uses, and check still fails. Also leave room for 'no tests ran' (RV-379), which exits 0 and is named on the result line.
+
+A CDR that follows the decisions already in this task may be written as accepted; anything beyond them is proposed.
+<!-- SECTION:NOTES:END -->

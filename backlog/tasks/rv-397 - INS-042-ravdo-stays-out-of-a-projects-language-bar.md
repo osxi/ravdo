@@ -1,9 +1,15 @@
 ---
 id: RV-397
 title: '[INS-042] ravdo stays out of a project''s language bar'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv397'
 created_date: '2026-12-24T15:19:46Z'
+updated_date: '2026-12-24T15:20:38Z'
+field_updated_at:
+  status: '2026-12-24T15:20:38.363Z'
+  assignee: '2026-12-24T15:20:38.363Z'
+  content: '2026-12-24T15:20:38.363Z'
 labels:
   - P1
   - size-S
@@ -16,6 +22,9 @@ ordinal: 394000
 workflow_history:
   - at: '2026-12-24T15:19:46Z'
     status: To Do
+  - at: '2026-12-24T15:20:38Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -42,3 +51,9 @@ Five tests expect the old block and change with it (`test_gitattributes`, `test_
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv397: provider claude, model sonnet, effort medium.
+<!-- SECTION:NOTES:END -->

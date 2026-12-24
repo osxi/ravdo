@@ -44,6 +44,8 @@ Codex's inclusive input total so costs count each token once. Missing write coun
 harvest again to update previously stored Codex attempts.
 Price lookup prefers the exact model id, then tries the base id after removing a trailing
 `-YYYYMMDD` or `-YYYY-MM-DD` session date. Other suffixes remain unpriced.
+A model listed with short and long context prices is costed at the short price: telemetry does
+not split tokens by request size, so its cost can be an underestimate.
 Each report slice sums the attempts' worker and advisor costs using the current price file,
 in both table and JSON output. If any nonzero usage is unpriced, the slice shows `unknown`
 instead of a partial total. These are API-equivalent estimates, not subscription charges.
@@ -65,6 +67,9 @@ it even with `--force`; the lock excludes it and installs never copy it from a
 release checkout. Upgrade also moves a legacy refresh of the managed seed into the local
 file (an existing local file takes precedence). Without a local file, upgraded seed prices
 take effect normally. Delete the local file to return to the shipped prices.
+Each provider's page is read on its own. When one cannot be fetched or parsed, the command
+names it, leaves that provider's prices as they were, proposes or applies the other's and
+exits 1. A model that a page no longer lists keeps its price.
 The producers retain the existing count/label/id schemas: no prompts, paths, raw session or
 account identifiers. BYO stores receive those same sanitized records; conformance fixtures
 are synthetic. The transport validates the record envelope, not every producer-specific field.

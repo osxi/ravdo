@@ -1,4 +1,4 @@
 # ravdo:begin
-# Parallel slices each add a changelog entry; union keeps both sides when they merge.
+# Keep both sides when branches edit the changelog.
 /framework/CHANGELOG.md merge=union
 # ravdo:end

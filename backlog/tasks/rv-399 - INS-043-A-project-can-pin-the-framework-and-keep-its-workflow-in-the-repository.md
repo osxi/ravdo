@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T15:19:48Z'
+updated_date: '2026-12-24T18:04:00Z'
+field_updated_at:
+  content: '2026-12-24T18:04:00.505Z'
 labels:
   - P1
   - size-L
@@ -14,6 +17,7 @@ milestone: m-3
 dependencies:
   - RV-395
   - RV-396
+  - RV-402
 priority: high
 type: feature
 ordinal: 396000

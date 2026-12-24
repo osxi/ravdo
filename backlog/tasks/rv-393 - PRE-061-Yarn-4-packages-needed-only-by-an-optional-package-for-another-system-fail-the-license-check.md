@@ -3,12 +3,15 @@ id: RV-393
 title: >-
   [PRE-061] Yarn 4: packages needed only by an optional package for another
   system fail the license check
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv393'
 created_date: '2026-12-24T12:44:10Z'
-updated_date: '2026-12-24T14:22:29Z'
+updated_date: '2026-12-24T14:23:07Z'
 field_updated_at:
-  content: '2026-12-24T14:22:29.820Z'
+  content: '2026-12-24T14:23:07.427Z'
+  status: '2026-12-24T14:23:07.426Z'
+  assignee: '2026-12-24T14:23:07.426Z'
 labels:
   - P2
   - size-S
@@ -20,6 +23,9 @@ ordinal: 390000
 workflow_history:
   - at: '2026-12-24T12:44:10Z'
     status: To Do
+  - at: '2026-12-24T14:23:07Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -49,4 +55,6 @@ Follow-up from RV-375. A Vite project on Linux made with Yarn 4 still fails with
 Decided (human, 2026-12-24): list them as not judged. If nothing installed needs a missing package, and only a package excluded for this system does, it is printed as not judged and the check passes. A missing package that something installed needs still fails. CDR-0051 has the update.
 
 Approved (human, 2026-12-24): claude opus medium, wave with RV-386 and RV-376, push after a green check --full, wait for the Linux CI jobs only.
+
+Launched rv393: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

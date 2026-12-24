@@ -1,9 +1,15 @@
 ---
 id: RV-373
 title: '[CORE-098] Move a project''s workflow out and back with one command each way'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv373'
 created_date: '2026-12-23T23:55:35Z'
+updated_date: '2026-12-24T01:07:59Z'
+field_updated_at:
+  status: '2026-12-24T01:07:59.115Z'
+  assignee: '2026-12-24T01:07:59.115Z'
+  content: '2026-12-24T01:07:59.115Z'
 labels:
   - P2
   - size-L
@@ -17,6 +23,9 @@ ordinal: 370000
 workflow_history:
   - at: '2026-12-23T23:55:36Z'
     status: To Do
+  - at: '2026-12-24T01:07:59Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -42,3 +51,9 @@ Third slice of RV-368; design in ADR-0009 (points 1, 2, 7 and 9).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv373: provider claude, model sonnet, effort high.
+<!-- SECTION:NOTES:END -->

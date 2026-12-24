@@ -5,6 +5,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: `ravdo resume` starts with the close-out steps still owed, each with the command that
+  settles it: a launched worker whose task is not claimed, a complete handoff not merged, a merged
+  task not Done, and handoff follow-ups not on the board. It works them out from git, the board,
+  handoffs and telemetry, and says so when nothing is owed or it cannot tell. `--json` has them under
+  `owed` (null when unknown). To stay within 40 lines, it now lists at most 4 tasks in progress, 3
+  handoffs and 5 worktrees, also in `--json`. No ravdo.toml key changed.
 - Workers: `ravdo worker finish` completes in a project without a `format` command, as the generic
   preset leaves it: it says so and goes on to `check --full`. It used to stop after the merge. Run
   it again for a task left that way. No ravdo.toml key changed.

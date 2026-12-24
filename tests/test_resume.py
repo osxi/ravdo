@@ -103,6 +103,7 @@ class ResumeTest(unittest.TestCase):
                 "handoffs",
                 "in_progress",
                 "more",
+                "owed",
                 "version",
                 "worktrees",
             ],

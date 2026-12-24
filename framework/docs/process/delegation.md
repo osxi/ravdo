@@ -318,6 +318,8 @@ Cautions:
 
 Keep durable state in the repo, not in your head or the chat: board notes, CIRs, handoffs, docs,
 telemetry. A fresh coordinator should be able to resume from them: `.ravdo/ravdo resume` prints
+the close-out steps still owed, each with the command that settles it (a launched worker whose task
+is not claimed, a complete handoff not merged, a merged task not Done, follow-ups not filed), then
 in-progress tasks with their latest note, handoffs and whether each is complete, the last commits,
 worktrees, the last check result and due gates in at most 40 lines (`--json` for plugins, `--write`
 to save `reports/resume.md`).
@@ -325,3 +327,17 @@ to save `reports/resume.md`).
 - Read logs with targeted `sed -n` ranges or `grep`, not whole files.
 - Put slice facts in the task once; do not repeat them in every message.
 - Prefer one batched shell call over many small ones.
+
+## Known limitations
+
+- `resume` reads the board of the checkout it runs in. Run it in the main checkout: in a worktree,
+  a claim or Done committed later is missing, so a step can be listed that is already settled.
+- `resume` does not look at whether an agent runs, so a launch whose agent never started is listed as
+  an unclaimed worker too. Use `worker resume` for it, not the claim: it refuses a claimed task.
+- `resume` takes Done as the end of close-out, so follow-ups left unfiled in the handoff of a Done
+  task are not listed. File or dismiss them before marking the task Done.
+- `resume` finds complete handoffs to merge only in worktrees that still exist on this machine:
+  `reports/` is ignored by git and does not travel. A merge whose subject names no task is found
+  only through telemetry or the task's `Shipped in code commit` note.
+- A follow-up filed by hand under another title and without `Follow-up from <task>` in its
+  description is still listed, until the handoff's task is Done.

@@ -4,6 +4,9 @@ title: '[INS-039] doctor checks the tools behind preset commands'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:23Z'
+updated_date: '2026-12-24T14:22:31Z'
+field_updated_at:
+  content: '2026-12-24T14:22:31.742Z'
 labels:
   - P2
   - size-M
@@ -58,3 +61,9 @@ None apply.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved (human, 2026-12-24): claude opus medium. Decided: a preset tool that is missing or does not run is a doctor problem and exits 1; a command that is not configured stays informational.
+<!-- SECTION:NOTES:END -->

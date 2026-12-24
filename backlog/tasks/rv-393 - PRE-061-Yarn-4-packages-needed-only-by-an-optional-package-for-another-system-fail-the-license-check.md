@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T12:44:10Z'
-updated_date: '2026-12-24T14:03:03Z'
+updated_date: '2026-12-24T14:22:29Z'
 field_updated_at:
-  content: '2026-12-24T14:03:03.295Z'
+  content: '2026-12-24T14:22:29.820Z'
 labels:
   - P2
   - size-S
@@ -47,4 +47,6 @@ Follow-up from RV-375. A Vite project on Linux made with Yarn 4 still fails with
 
 <!-- SECTION:NOTES:BEGIN -->
 Decided (human, 2026-12-24): list them as not judged. If nothing installed needs a missing package, and only a package excluded for this system does, it is printed as not judged and the check passes. A missing package that something installed needs still fails. CDR-0051 has the update.
+
+Approved (human, 2026-12-24): claude opus medium, wave with RV-386 and RV-376, push after a green check --full, wait for the Linux CI jobs only.
 <!-- SECTION:NOTES:END -->

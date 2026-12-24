@@ -4,6 +4,9 @@ title: '[CORE-100] check scans the workflow repository for secrets and personal 
 status: To Do
 assignee: []
 created_date: '2026-12-24T02:32:31Z'
+updated_date: '2026-12-24T14:22:34Z'
+field_updated_at:
+  content: '2026-12-24T14:22:34.293Z'
 labels:
   - P2
   - size-S
@@ -39,3 +42,9 @@ With a separate workflow repository (ADR-0009) the privacy scan and the spelling
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved (human, 2026-12-24): claude opus medium. Scope is the privacy scan only; the spelling check stays a Known limitation.
+<!-- SECTION:NOTES:END -->

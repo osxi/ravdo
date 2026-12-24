@@ -33,6 +33,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   and telemetry conformance suites now use separate folders for it and `RAVDO_ROOT`, and fail an
   adapter that writes in the code one. A Python board that finds `.ravdo/lib` through `RAVDO_ROOT`
   should use `RAVDO_CODE_ROOT`.
+- Workers: `worker approve` judges only one simple command. A chain, pipe, redirect, substitution,
+  variable (also `RAVDO_JOBS=4 ...`), glob, comment or backslash now escalates, whatever your lists
+  say, and so does an option of `git`, `grep`, `sed` or `wc` that the policy does not list. Nothing that
+  escalated before is allowed now. A denied command inside such a line, as in `git status && git push`,
+  escalates instead of being denied, so `--once` can answer it: read the whole line. With
+  `auto = true` the watch answers fewer prompts (`worker-approvals.md`). No ravdo.toml key changed.
 
 ## 0.4.0
 

@@ -79,7 +79,10 @@ class PythonToolTest(InstallTestCase):
 
     def test_uv_lock_selects_uv_run(self):
         files = {"pyproject.toml": "[project]\n[tool.ruff]\n", "uv.lock": ""}
-        self.assertEqual(self.detect(files, "lint"), "uv run --locked ruff check")
+        self.assertEqual(
+            self.detect(files, "lint"),
+            "uv run --locked ruff check --config extend-exclude=['.ravdo']",
+        )
 
     def test_ruff_is_the_linter(self):
         # Configured in pyproject, so the test does not depend on a ruff on this machine's PATH.

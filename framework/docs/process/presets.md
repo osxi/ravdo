@@ -114,7 +114,7 @@ note and passes, and the result line of `check` names `format_check` as not conf
 (`npm exec --no`), and under bun, where `bun x` would fetch a missing prettier, it skips with the
 same note.
 
-`.ravdo/` is left out by `ruff format` in the `python` helper. Prettier run by the `node` helper
+`.ravdo/` is left out by `ruff check` and `ruff format` in the `python` helper. Prettier run by the `node` helper
 leaves out `.ravdo/`, `backlog/`, `docs/records/`, `docs/process/charter.md`, `AGENTS.md` and
 `CLAUDE.md`, in `format` and `format-check`. That includes a `format` or `format:check` script that is
 just prettier over `.` (`prettier --write .`, `prettier . --write`, `prettier -w .`; to check,

@@ -5,6 +5,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Python preset: `lint` leaves out `.ravdo/`, as `format` does. Newer ruff releases turn on more rules
+  by default (seen with 0.17.8), so `lint` failed on ravdo's own files in a project with no ruff
+  settings. No ravdo.toml key changed.
 - Python preset: worktrees that share a virtual environment each test their own code. In a src
   layout without uv, `test`, `run` and `shot` put the checkout's own `src/` first on `PYTHONPATH`,
   and `setup` in a linked worktree no longer points the environment at that worktree when it names

@@ -1,0 +1,40 @@
+---
+id: RV-393
+title: >-
+  [PRE-061] Yarn 4: packages needed only by an optional package for another
+  system fail the license check
+status: To Do
+assignee: []
+created_date: '2026-12-24T12:44:10Z'
+labels:
+  - P2
+  - size-S
+  - lane-presets
+dependencies: []
+priority: medium
+ordinal: 390000
+workflow_history:
+  - at: '2026-12-24T12:44:10Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Follow-up from RV-375. A Vite project on Linux made with Yarn 4 still fails with 12 unknown licenses: fsevents (macOS only) needs node-gyp and its dependencies, which Yarn locks without a platform and does not install. pnpm and bun projects pass. Why: user. Needs a human decision first: passing these widens the rule of CDR-0051 that anything else unknown still fails. Yarn 1 cannot be solved from its lockfile.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A Yarn 4 project whose only missing packages are needed solely by an optional package for another system passes, and each is printed as not judged
+- [ ] #2 A missing package that anything installed needs still fails
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+<!-- DOD:END -->

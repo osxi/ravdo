@@ -13,9 +13,11 @@
 #           link, a note and exit 0. In a uv workspace member without a uv.lock of its
 #           own, the workspace root's lockfile counts (needs uv and a pyproject.toml; likewise
 #           for the commands below)
-#   test    pytest when the project configures it, else python -m unittest discover; with
-#           RAVDO_TEST_TIMES or RAVDO_SKIP_TESTS set ([check.time_budget]), the same runner
-#           through budget_runner.py, which keeps that contract
+#   test    pytest when the project configures or declares it, else unittest discovery (through
+#           budget_runner.py); with RAVDO_TEST_TIMES or RAVDO_SKIP_TESTS set ([check.time_budget]),
+#           pytest goes through it too, which keeps that contract. A run that collects no tests
+#           exits 0 with a last "ravdo-skip: no tests ran:" line, which `ravdo check` reads.
+#           Declared but not installed pytest fails and names `.ravdo/ravdo setup`
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
 #           or on PATH; otherwise a note on stderr and exit 0. The note starts with "ravdo-skip:",
 #           which `ravdo check` reads to name the job on its result line (checks.md)
@@ -23,7 +25,9 @@
 #   format-check  ruff format --check over the same files; fails on an unformatted one
 #   run     run the project's command, given by PYTHON_CLI (for example "mycli --help")
 #   shot    run PYTHON_CLI and capture its output to reports/shot/output.txt
-# Detection: pytest if pyproject.toml has [tool.pytest, or pytest.ini, tox.ini or conftest.py exists.
+# Detection: pytest if pyproject.toml has [tool.pytest, or pytest.ini, tox.ini or conftest.py exists,
+# or pytest is listed in requirements-dev.txt, the dev extra, the dev dependency group or the legacy
+# [tool.uv] dev-dependencies (see dev_deps.py).
 # uv if uv.lock exists (here or at the uv workspace root) and uv is on PATH (commands run as
 # `uv run ...`); otherwise the active
 # environment, so activate .venv first. test, lint, format, format-check, run and shot add --locked, so a stale
@@ -42,6 +46,16 @@ has_pytest() {
 	[ -f pytest.ini ] || [ -f conftest.py ] || [ -f tests/conftest.py ] ||
 		{ [ -f pyproject.toml ] && grep -q '^\[tool\.pytest' pyproject.toml; } ||
 		{ [ -f tox.ini ] && grep -q '^\[pytest\]' tox.ini; }
+}
+
+# Exits with the helper's status when it cannot tell (a broken dependency group, for one).
+declares_pytest() {
+	[ -f requirements-dev.txt ] ||
+		{ [ -f pyproject.toml ] && grep -qi pytest pyproject.toml; } || return 1
+	host=python3
+	command -v python3 >/dev/null 2>&1 || host=python
+	answer=$("$host" "${0%/*}/dev_deps.py" --declares-pytest) || exit $?
+	[ "$answer" = declared ]
 }
 
 # A workspace member keeps no uv.lock of its own, so ask uv for the workspace root. Without a
@@ -155,15 +169,34 @@ setup)
 	echo "python-tool: no uv.lock or requirements-dev.txt; setup skipped" >&2
 	;;
 test)
+	declared=""
+	! declares_pytest || declared=1
 	kind=unittest
-	! has_pytest || kind=pytest
-	if [ -n "${RAVDO_TEST_TIMES:-}${RAVDO_SKIP_TESTS:-}" ]; then
-		launch "$py" "${0%/*}/budget_runner.py" "$kind" "$@"
-	elif [ "$kind" = pytest ]; then
-		launch "$py" -m pytest "$@"
-	else
-		launch "$py" -m unittest discover "$@"
+	if [ -n "$declared" ] || has_pytest; then
+		kind=pytest
 	fi
+	if [ "$kind" = unittest ] || [ -n "${RAVDO_TEST_TIMES:-}${RAVDO_SKIP_TESTS:-}" ]; then
+		set -- "$py" "${0%/*}/budget_runner.py" "$kind" "$@"
+	else
+		set -- "$py" -m pytest "$@"
+	fi
+	[ -z "${PYTHON_TOOL_DRY:-}" ] || launch "$@"
+	# A subshell, because launch ends in exec and the status is needed here.
+	rc=0
+	(launch "$@") || rc=$?
+	if [ "$rc" = 5 ]; then
+		echo "ravdo-skip: no tests ran: python-tool: $kind collected no tests" >&2
+		exit 0
+	fi
+	# Only a definite "not found" (100) blames setup: a stale uv.lock fails the probe too.
+	if [ "$rc" != 0 ] && [ -n "$declared" ]; then
+		found=0
+		(launch "$py" -c 'import importlib.util as u, sys; sys.exit(0 if u.find_spec("pytest") else 100)') >/dev/null 2>&1 || found=$?
+		if [ "$found" = 100 ]; then
+			echo "python-tool: pytest is declared but not installed; run .ravdo/ravdo setup (setup installs no extras with a uv.lock, so use the dev dependency group there; without one it installs only requirements-dev.txt when that file exists, so list pytest in it)" >&2
+		fi
+	fi
+	exit "$rc"
 	;;
 lint)
 	has_ruff || { echo "ravdo-skip: not configured: python-tool: ruff not configured; lint skipped" >&2; exit 0; }

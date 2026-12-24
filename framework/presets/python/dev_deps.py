@@ -12,6 +12,12 @@ A src-layout project (Python files in src/ or one folder below) gets src/ on the
 environment's import path through a .pth file, and its runtime dependencies even when nothing
 dev is declared. Exit 100 when there is nothing to install or link.
 
+    python dev_deps.py --declares-pytest
+
+prints "declared" when the project lists pytest itself in requirements-dev.txt, the `dev` extra,
+the `dev` dependency group or [tool.uv].dev-dependencies, else "not-declared"; python-tool `test`
+asks this.
+
 With a requirements-dev.txt, that file alone is installed (with pip, or uv as above); a
 src-layout project still gets the .pth file. A pyproject.toml that cannot be read only skips it.
 """
@@ -143,6 +149,46 @@ def requirements(data, runtime_alone=False):
     return list(dict.fromkeys(sorted(found, key=lambda r: r not in runtime)))
 
 
+def names_pytest(requirement):
+    match = re.match(r"\s*([A-Za-z0-9._-]+)", requirement)
+    return bool(match) and normal(match[1]) == "pytest"
+
+
+def file_names_pytest(path, seen):
+    """Whether a requirements file, or a file it includes with -r, lists pytest."""
+    path = os.path.abspath(path)
+    if path in seen or not os.path.isfile(path):
+        return False
+    seen.add(path)
+    with open(path, encoding="utf-8-sig", errors="replace") as handle:
+        for line in handle:
+            include = re.match(r"\s*(?:-r|--requirement)[\s=]*([^\s#]+)", line)
+            if not include:
+                if names_pytest(line):
+                    return True
+            elif file_names_pytest(os.path.join(os.path.dirname(path), include[1]), seen):
+                return True
+    return False
+
+
+def pyproject_names_pytest():
+    """Whether pyproject.toml declares pytest for development; runtime dependencies do not count."""
+    if not os.path.isfile("pyproject.toml"):
+        return False
+    with open("pyproject.toml", encoding="utf-8", errors="replace") as handle:
+        text = handle.read()
+    try:
+        import tomllib
+
+        data = tomllib.loads(text)
+    except (ImportError, ValueError):
+        # Unread (Python < 3.11, or not TOML): a quoted requirement counts, so unittest does
+        # not pass in pytest's place.
+        return bool(re.search(r"""["']pytest(?![\w.-])""", text, re.IGNORECASE))
+    project = {k: v for k, v in data.get("project", {}).items() if k != "dependencies"}
+    return any(map(names_pytest, requirements({**data, "project": project})))
+
+
 def installer(interpreter):
     """The install command: pip, or uv for a virtual environment that has no pip."""
     # Outside a virtual environment pip stays, so nothing is installed there (CDR-0007).
@@ -188,4 +234,8 @@ def main(interpreter, args):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--declares-pytest":
+        found = file_names_pytest("requirements-dev.txt", set()) or pyproject_names_pytest()
+        print("declared" if found else "not-declared")
+        sys.exit()
     main(sys.argv[1], sys.argv[2:])

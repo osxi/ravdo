@@ -74,7 +74,8 @@ class PythonToolTest(InstallTestCase):
         self.assertIn("pytest", self.detect(files, "test"))
 
     def test_unittest_is_the_fallback(self):
-        self.assertIn("unittest discover", self.detect({"pyproject.toml": "[project]\n"}, "test"))
+        out = self.detect({"pyproject.toml": "[project]\n"}, "test")
+        self.assertTrue(out.endswith("budget_runner.py unittest"), out)
 
     def test_uv_lock_selects_uv_run(self):
         files = {"pyproject.toml": "[project]\n[tool.ruff]\n", "uv.lock": ""}
@@ -89,15 +90,17 @@ class PythonToolTest(InstallTestCase):
     def test_python3_is_used_when_python_is_absent(self):
         out = self.detect_only({"pyproject.toml": "[project]\n"}, "test", "python3")
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertTrue(out.stdout.startswith("python3 -m unittest"), out.stdout)
+        self.assertTrue(out.stdout.startswith("python3 "), out.stdout)
 
     def test_uv_keeps_uv_run_python(self):
         files = {"pyproject.toml": "[project]\n", "uv.lock": ""}
-        self.assertEqual(self.detect(files, "test"), "uv run --locked python -m unittest discover")
+        out = self.detect(files, "test")
+        self.assertTrue(out.startswith("uv run --locked python "), out)
+        self.assertTrue(out.endswith("budget_runner.py unittest"), out)
 
     def test_python_is_the_fallback_interpreter(self):
         out = self.detect_only({"pyproject.toml": "[project]\n"}, "test", "python")
-        self.assertTrue(out.stdout.startswith("python -m unittest"), out.stdout)
+        self.assertTrue(out.stdout.startswith("python "), out.stdout)
 
     def test_unconfigured_ruff_is_skipped(self):
         for word in ("lint", "format"):

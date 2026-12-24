@@ -75,6 +75,15 @@ An existing Rust project keeps plain `cargo test` and `cargo clippy` until it se
 `test = "sh .ravdo/presets/rust/rust-tool test"` and
 `lint = "sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings"` under `[commands]`.
 
+## Python test runner
+
+The `python` preset's `test` runs pytest when the project configures it (`[tool.pytest` in
+`pyproject.toml`, `pytest.ini`, `[pytest]` in `tox.ini`, a `conftest.py`) or declares it: `pytest`
+in `requirements-dev.txt`, the `dev` extra, the `dev` dependency group or `[tool.uv]
+dev-dependencies`. Otherwise it runs unittest discovery. Declared but not installed pytest fails and
+names `.ravdo/ravdo setup`. A run that collects no tests passes, and `check` names it (`no tests
+ran: test`) in place of `All checks passed.`.
+
 ## Format check
 
 `[commands].format_check` fails on an unformatted file, and `check` runs it before `test`
@@ -259,6 +268,11 @@ proves the suite catches broken presets.
   `--exclude-pattern` replaces one set in `.rspec`, and `./spec` as an argument still runs
   system specs.
 
+- Python `test` does not look for a declared pytest in other dependency groups (`test`, for one),
+  other extras, runtime dependencies, `-c` files, or a uv workspace root's `pyproject.toml`; a
+  plugin alone (`pytest-cov`) does not count. Add a `[tool.pytest.ini_options]` table there.
+- Python `test`: a pytest declared with a marker that excludes this machine still selects pytest.
+- Python with `[check.time_budget]` and no tests: `check` still fails, as no test times were written.
 - Python time budgets with pytest-xdist: only workers on this machine are supported; with `--tx`
   ssh or socket workers, which lack the preset's files, the run fails.
 - Python time budgets: a test's time leaves out `setUpClass` and `setUpModule` under unittest;

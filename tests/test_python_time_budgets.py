@@ -254,7 +254,7 @@ class HelperNameTest(unittest.TestCase):
 
 
 class DryRunTest(unittest.TestCase):
-    """The helper is used only when a budget variable is set; uv projects go through uv."""
+    """unittest always runs through the helper, pytest only for a budget; uv goes through uv."""
 
     def command(self, lock: bool, **env) -> str:
         root = support.mkdtemp()
@@ -270,11 +270,10 @@ class DryRunTest(unittest.TestCase):
         )
         return done.stdout.strip()
 
-    def test_the_helper_runs_only_for_a_budget(self):
+    def test_unittest_runs_through_the_helper_with_and_without_a_budget(self):
         unset = {"RAVDO_TEST_TIMES": "", "RAVDO_SKIP_TESTS": ""}
-        self.assertTrue(self.command(False, **unset).endswith("-m unittest discover -v"))
-        for name in unset:
-            out = self.command(False, **{**unset, name: "times"})
+        for env in (unset, *({**unset, name: "times"} for name in unset)):
+            out = self.command(False, **env)
             self.assertTrue(out.endswith("/budget_runner.py unittest -v"), out)
 
     def test_a_uv_project_runs_the_helper_through_uv(self):

@@ -207,7 +207,8 @@ The last line of a check that exits 0 is one of these:
 
 - `All checks passed.` Every job ran something.
 - `Checks passed; not configured: lint, test.` The named jobs did nothing: they have no command, or
-  the command found no tool to run. `nothing to check: lint` means there was no file for the tool.
+  the command found no tool to run. `nothing to check: lint` means there was no file for the tool,
+  and `no tests ran: test` that the test command collected none.
 
 The second line is a pass too: a project without tests is not red, and a worker may hand off with it
 unless its own change is why a job is named. For the project's owner it is a list of what `check`
@@ -310,8 +311,8 @@ any check runner passes them on. `ravdo test` sets only the skip list. A command
 times fails the check. Times are judged only when the `test` job passes.
 
 The `python` preset's `test` command already does all of this, with pytest or unittest, under uv
-or not: `python-tool` runs `budget_runner.py` when either variable is set. Its test ids are the
-runner's own, `tests/test_server.py::BootTest::test_cold_start` under pytest and
+or not: `python-tool` runs `budget_runner.py` for unittest, and for pytest when either variable is
+set. Its test ids are the runner's own, `tests/test_server.py::BootTest::test_cold_start` under pytest and
 `tests.test_server.BootTest.test_cold_start` under unittest.
 
 The times of the last fast run are kept in `reports/check/test-times.json` (ignored by git), so a

@@ -74,6 +74,8 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0051: A license finding can be not judged](cdr/0051-a-license-finding-can-be-not-judged.md) (accepted)
 - [CDR-0052: Record links are local and recognized by name](cdr/0052-record-links-are-local-and-recognized-by-name.md) (accepted)
 - [CDR-0053: Command modules load on demand](cdr/0053-command-modules-load-on-demand.md) (accepted)
+- [CDR-0054: Unpacking a pin hides .ravdo in the clone's exclude file](cdr/0054-unpacking-a-pin-hides-ravdo-in-the-clone-s-exclude-file.md) (accepted)
+- [CDR-0055: A killed framework switch is finished or undone by the two switch commands](cdr/0055-a-killed-framework-switch-is-finished-or-undone-by-the-two-switch-commands.md) (accepted)
 
 
 ## Change implementation records

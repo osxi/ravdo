@@ -151,7 +151,7 @@ def scaffold_project(root: Path, cfg: config.Config, sync_records: bool = True) 
             "init", payload={"name": cfg.get("project", "name"), "prefix": cfg.prefix}
         )["created"]
     if sync_records:
-        result = records.synchronize(root, cfg)
+        result = records.synchronize(cfg)
         created += result.get("created", [])
     return created
 

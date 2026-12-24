@@ -5,7 +5,7 @@ Reading tier: worker reference (on demand).
 The optional `[telemetry] store` setting selects the store used by harvest, manual and git
 outcomes, reports, command timings and check-job timings. Omit it for bundled `jsonl`.
 Set it to a name (`ravdo-telemetry-<name>` in project plugins, bundled plugins, then PATH)
-or an executable path relative to the project root. Missing or invalid selections are
+or an executable path relative to the folder of `ravdo.toml`. Missing or invalid selections are
 errors, with no fallback. Doctor resolves the selection and checks executable health
 without calling the adapter. A public telemetry command override does not replace timing
 storage inside other bundled commands.
@@ -13,8 +13,10 @@ storage inside other bundled commands.
 ## Protocol 1 profile
 
 Use ADR-0007's shared transport: one process per call in the project root, JSON object on
-stdin and exactly one JSON object on stdout, diagnostics on stderr. `RAVDO_ROOT`,
-`RAVDO_PROTOCOL=1` and temporary resolved JSON `RAVDO_CONFIG` are supplied by the host.
+stdin and exactly one JSON object on stdout, diagnostics on stderr. The root is the
+[workflow folder](plugins.md#separate-workflow-folder) when the project has a separate one.
+`RAVDO_ROOT`, `RAVDO_CODE_ROOT`, `RAVDO_PROTOCOL=1` and temporary resolved JSON `RAVDO_CONFIG` are
+supplied by the host.
 The executable must not reparse TOML. Calls have a five-second timeout with process-group
 cleanup, using `adapter.Adapter`. Required verbs:
 
@@ -98,7 +100,8 @@ Each checkout records its command timings where it runs. Before reading sessions
 imports into the selected store the records in `telemetry/timings.jsonl` of the main checkout
 and of every worktree on a task branch: the harvested task's only with `<ID>`, all with
 `--all`. A record id already stored is not written again. Only the timing fields are copied,
-and unusable records are skipped.
+and unusable records are skipped. With a separate workflow folder every checkout records there
+directly, so nothing is imported.
 
 ## Roles, date window and plan quota
 
@@ -120,12 +123,14 @@ enters `cost_usd`. Claude session logs carry no plan quota.
 ## Store directory override
 
 `RAVDO_TELEMETRY_DIR` moves the bundled `jsonl` project store from `telemetry/` to that
-directory, for tests and CI; a relative value is relative to the project root. It does not
+directory, for tests and CI; a relative value is relative to the folder of `ravdo.toml`. It does not
 affect other store adapters or the user store, and `telemetry conformance` ignores it. The
 harvest import still reads each checkout's own `telemetry/`.
 
 ## Known limitations
 
+- With a separate workflow folder, a sandboxed worker cannot write there, so its command timings are
+  not recorded and its attempts show no check time.
 - Timings in a worktree removed before a harvest are lost. `worker finish` and `worker close`
   harvest first.
 - A worktree on a non-task branch, or with a detached HEAD that `worker launch` did not record, is

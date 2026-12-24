@@ -38,6 +38,7 @@ class Settings:
     categories: dict
     subsystems: dict
     hotspots: list
+    project: Config  # for the board, and to know where telemetry is
     trees: list = field(default_factory=list)
 
     def task_from_branch(self, branch) -> str | None:
@@ -113,7 +114,7 @@ class Settings:
         """Category (roadmap prefix of the title) and size label, from the board backend."""
         meta = {"category": "unknown", "size": "unknown"}
         try:
-            found = board_backend.for_root(self.root).call("get", task)["task"]
+            found = board_backend.for_root(self.project).call("get", task)["task"]
         except board_backend.BackendError:
             return meta
         m = re.match(r"\[([A-Z]+)-\d+\]", found["title"])
@@ -140,4 +141,5 @@ def load(cfg: Config) -> Settings:
         categories=cfg.get("board", "roadmap_categories", default={}),
         subsystems=tel.get("subsystems", {}),
         hotspots=list(cfg.get("hotspots", "files", default={})),
+        project=cfg,
     )

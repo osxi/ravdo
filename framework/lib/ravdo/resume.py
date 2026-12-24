@@ -108,7 +108,7 @@ def collect(cfg: Config) -> dict:
     }
     progress: list[dict] = []
     try:
-        everything, _, _ = board.snapshot(root)
+        everything, _, _ = board.snapshot(cfg)
         tasks = {k: t for k, t in everything.items() if not t.get("archived")}
         label, threshold = cfg.get("gates", "debt_label"), gates["threshold"]
         progress = [

@@ -38,7 +38,10 @@ The default config records `protocol = 1` under `[ravdo]`. v1 is deliberately sm
 
 - **Arguments**: everything after `<cmd>`, unchanged.
 - **Environment**: the caller's, plus
-  - `RAVDO_ROOT`: absolute path of the project root.
+  - `RAVDO_ROOT`: absolute path of the project root (for a board, records or telemetry adapter, of
+    the [workflow folder](#separate-workflow-folder), where its data is).
+  - `RAVDO_CODE_ROOT`: absolute path of the code checkout. The same folder as `RAVDO_ROOT` unless
+    the project has a separate workflow folder.
   - `RAVDO_PROTOCOL`: the protocol version ravdo speaks (`1`).
   - `RAVDO_CONFIG`: path to the resolved config as JSON (the same text as `ravdo config --json`).
     It is a temp file that ravdo deletes when the call ends; copy it if you need it later.
@@ -58,6 +61,27 @@ project's file, keys sorted, TOML dates as ISO text, no timestamps, so the outpu
 every run. Read `RAVDO_CONFIG` inside a plugin; call `ravdo config --json` from anything else.
 
 A change to the protocol needs a new number, a migration and a CHANGELOG entry (ADR-0002).
+
+## Separate workflow folder
+
+A project can keep its workflow in a second repository, cloned outside the code checkout (ADR-0009).
+Link it in the code repository, once for all its worktrees:
+
+```sh
+git config ravdo.workflow /absolute/path/to/the/workflow/clone
+```
+
+`RAVDO_WORKFLOW=<path>` does the same for CI and wins over the git setting. A leading `~` is
+expanded; a global git setting is ignored. Without a link nothing changes: both roots are the project.
+
+| Read from the workflow folder | Stays with the code |
+| --- | --- |
+| `ravdo.toml`, the board, records, telemetry, `.ravdo-plugins/`, `.ravdo-docs-budget.json`, and relative executable paths in `ravdo.toml` (`[commands.override]`, adapters) | `.ravdo/`, `[commands]` and check jobs, worktrees, `reports/`, the agent entry files |
+
+A link that is empty, not absolute, or names no folder with a `ravdo.toml` stops every project
+command with one message; ravdo never reads the code checkout's files instead. `ravdo doctor` names
+the folder in use. Board, records and telemetry adapters run in the workflow folder. Their
+conformance suites use two scratch folders and fail an adapter that writes in `RAVDO_CODE_ROOT`.
 
 ## Writing one
 
@@ -177,6 +201,16 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
+- Separate workflow folder: `ravdo worker` does not support it yet (its claim and finish commit the
+  board in the code checkout), and `init` still writes its files in the code checkout.
+- Separate workflow folder: the link is per repository, so two ravdo projects in one repository share
+  it.
+- Separate workflow folder: asdf and mise pick the board CLI's Node version from the workflow folder,
+  which needs its own `.tool-versions`.
+- Separate workflow folder: run ravdo from the code checkout. In the workflow folder it takes that
+  folder for the whole project, and its commands run there.
+- When git refuses to read the repository ("dubious ownership", common in CI containers), its link
+  is not seen; set `RAVDO_WORKFLOW` there.
 
 ## Check runners
 

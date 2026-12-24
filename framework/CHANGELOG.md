@@ -24,6 +24,15 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   a Claude worker is asked about `ravdo changelog`, a bare `git commit`, `git commit --amend`,
   `--no-verify` and `-n`, and `git add --force` and `-f`; other spellings and options now run without
   a prompt. Deny rules and sandboxed workers are unchanged. No ravdo.toml key changed.
+- Workflow: first part of keeping the workflow in a separate private repository (ADR-0009). With
+  `git config ravdo.workflow <path>` in the code repository, or `RAVDO_WORKFLOW`, ravdo reads
+  `ravdo.toml`, the board, records, telemetry and project plugins from that folder
+  (`plugins.md`, "Separate workflow folder"). `ravdo worker` does not support it yet, and there is no
+  command to switch a project over. Without the link nothing changes. No ravdo.toml key changed.
+- Adapters: every plugin and adapter also gets `RAVDO_CODE_ROOT`, the code checkout. The board, records
+  and telemetry conformance suites now use separate folders for it and `RAVDO_ROOT`, and fail an
+  adapter that writes in the code one. A Python board that finds `.ravdo/lib` through `RAVDO_ROOT`
+  should use `RAVDO_CODE_ROOT`.
 
 ## 0.4.0
 

@@ -55,6 +55,11 @@ records and configuration in place (self mode, ADR-0004), and the option is test
 `.gitignore` keeps ravdo's block without the lines that name the board, records and telemetry, so
 every clone and CI still ignore `reports/` and `.env`. The full list goes to `.git/info/exclude`.
 
+**Update 2026-12-23 (RV-368, accepted by the human).** Point 2: two more files stay in the code
+repository, `CREDITS.md` (third-party licenses) and ravdo's block in `.gitattributes` (changelog
+merges). Neither names a tool, a setting or the workflow repository. The comment in that block hints
+at parallel work and gets neutral wording (CORE-107).
+
 **Alternatives.**
 
 - A git submodule: `.gitmodules` publishes the private address.

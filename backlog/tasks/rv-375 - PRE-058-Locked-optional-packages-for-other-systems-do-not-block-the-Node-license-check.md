@@ -3,12 +3,15 @@ id: RV-375
 title: >-
   [PRE-058] Locked optional packages for other systems do not block the Node
   license check
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv375'
 created_date: '2026-12-23T23:57:16Z'
-updated_date: '2026-12-24T03:28:36Z'
+updated_date: '2026-12-24T12:29:14Z'
 field_updated_at:
-  content: '2026-12-24T03:28:36.100Z'
+  content: '2026-12-24T12:29:14.843Z'
+  status: '2026-12-24T12:29:14.842Z'
+  assignee: '2026-12-24T12:29:14.843Z'
 labels:
   - P2
   - size-S
@@ -22,6 +25,9 @@ ordinal: 372000
 workflow_history:
   - at: '2026-12-23T23:57:17Z'
     status: To Do
+  - at: '2026-12-24T12:29:14Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -52,4 +58,6 @@ Human decision 2026-12-23: optional packages for another system are printed as n
 Added to batch 16 by the human 2026-12-23 as a Codex slice: provider codex, model gpt-6.1-sol, effort medium. The coordinator commits the diff after reading it; merging and pushing wait for the human's yes on the diff summary (delegation.md, Outside diffs).
 
 Human, 2026-12-23: the coordinator may merge and push this Codex slice without showing the diff first, provided it has read the whole diff, found nothing unexpected, and check --full is green. Anything unexpected still goes to the human.
+
+Launched rv375: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

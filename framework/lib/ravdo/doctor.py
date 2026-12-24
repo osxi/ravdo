@@ -19,6 +19,7 @@ from . import (
     monitor,
     notifier,
     plugins,
+    preset_tools,
     presets,
     records_store,
     release,
@@ -47,8 +48,9 @@ def main(
     if cfg.linked:
         line(True, f"workflow folder {cfg.workflow} (ravdo.toml, board, records, telemetry)")
     line(bool(cfg.get("project", "name")), f"project name {cfg.get('project', 'name')!r}")
+    probe = preset_tools.Probe(cfg)
     for name, cmd in cfg.get("commands", default={}).items():
-        if cmd and isinstance(cmd, str):
+        if cmd and isinstance(cmd, str) and not probe.report(name, cmd, line):
             exe = doctor_checks.command_tool(cmd)
             if exe:
                 line(shutil.which(exe) is not None, f"commands.{name}: {exe}", required=False)

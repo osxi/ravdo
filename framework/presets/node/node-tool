@@ -26,10 +26,18 @@
 # (whose lockfiles are package-lock.json and npm-shrinkwrap.json). Only setup reads
 # "packageManager".
 # NODE_TOOL_DRY=1 prints the command instead of running it. Extra arguments go to the tool.
+# `resolve <command>` (`ravdo doctor` asks, for test, lint, format and format-check) prints the
+# command line that would run, one argument per line, and runs nothing.
 set -eu
 
 cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
+resolve=""
+if [ "$cmd" = resolve ]; then
+	resolve=1
+	cmd="${1:-}"
+	[ "$#" -eq 0 ] || shift
+fi
 no_install="" # set where a missing tool must fail rather than be fetched
 
 case "$cmd" in
@@ -85,6 +93,10 @@ has_file() {
 }
 
 go() {
+	if [ -n "$resolve" ]; then
+		printf '%s\n' "$@"
+		exit 0
+	fi
 	if [ -n "${NODE_TOOL_DRY:-}" ]; then
 		echo "$*"
 		exit 0

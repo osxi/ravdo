@@ -5,6 +5,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Doctor: for a preset's `lint`, `format`, `format_check`, `test` and `test_full` it names the real tool
+  (`ruff`, `eslint`, `cargo clippy`) in place of `sh` and says whether it runs. A tool that is missing
+  or does not run, such as a version-manager shim with no version set, is now a problem: doctor
+  exits 1 where it said `doctor: clean`. So is a missing GdUnit4 addon in a Godot project, which
+  `test` cannot run without. A command that is not configured stays information. For
+  Python it also says when `setup` will refuse, with the fix. The probes download nothing and
+  change no project file (`presets.md`, "What doctor checks"). No ravdo.toml key changed.
 - Changelog: the managed `.gitattributes` comment uses neutral wording about keeping both sides
   of changelog edits. New installs write it, and `upgrade` refreshes the old comment. No ravdo.toml
   key changed.

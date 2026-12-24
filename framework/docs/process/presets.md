@@ -123,6 +123,29 @@ just prettier over `.` (`prettier --write .`, `prettier . --write`, `prettier -w
 Upgrade does not add the key. An existing project adds its preset's line from the table under
 `[commands]` in `ravdo.toml`, then runs `.ravdo/ravdo format` once.
 
+## What doctor checks
+
+For `lint`, `format`, `format_check`, `test` and `test_full`, `doctor` names the tool a bundled preset
+runs. It asks the wrapper itself (`sh .ravdo/presets/<name>/<name>-tool resolve <command>` prints the
+command line and runs nothing), then makes one harmless call, such as `ruff --version`.
+
+| Line | Meaning | Fails doctor |
+| --- | --- | --- |
+| `ok` | the tool runs; or it was found and the line says what was not run | no |
+| `MISSING` | the tool is missing or does not run (with its first error line), so `check` fails too | yes |
+| `info` | not configured, nothing to check, or not checked because a run may download or install first | no |
+
+A probe installs nothing, changes no project file and uses no network. Downloads are turned off in
+Corepack, pnpm, rustup, Go, uv, mise, proto and Bundler, a tool that still tries to connect through
+the proxy variables is stopped, and each probe ends after 20 seconds. Volta shims, `uv run`, `uvx`, a
+Rails `bin/` stub and tools of a `package.json` script other than eslint, prettier, vitest and jest are
+not run.
+
+For Python, `doctor` also says when `setup` will refuse, for example with no active virtual
+environment. That line alone does not fail it, since `check` may work with tools from elsewhere.
+Commands of your own keep the plain line that names their first word, and so does a preset command
+joined with `||`, `;` or a pipe.
+
 ## Dependency licenses
 
 A preset may set `[commands].licenses`. Only the `licensing` check step runs it, so only with
@@ -205,7 +228,7 @@ The Godot preset has three prerequisites. Godot 4 is yours to install (on PATH, 
 GdUnit4 is a project addon committed under `addons/gdUnit4/`: copy a release there, or run
 `sh .ravdo/presets/godot/godot-tool setup` once, which downloads GdUnit4 6.2.3 (MIT) and never
 overwrites an existing addon; `ravdo setup` does not run it. Without the addon `test` fails before
-Godot starts, and `doctor` says the same. `lint` and `format` use `gdlint` and `gdformat` from PATH
+Godot starts, and `doctor` says the same and exits 1. `lint` and `format` use `gdlint` and `gdformat` from PATH
 (Godot 4 needs gdtoolkit 4.x), else run them through `uvx` as `GDTOOLKIT_SPEC` (default
 `gdtoolkit==4.5.0`), else fail naming the install command.
 The tools are GdUnit4 by Mike Schulze (MIT, https://github.com/MikeSchulze/gdUnit4) and gdtoolkit by
@@ -276,6 +299,11 @@ proves the suite catches broken presets.
 
 ## Known limitations
 
+- `doctor` can miss a preset tool that fails later: it does not judge a tool's own configuration,
+  the Go version `go.mod` asks for, a uv environment, a `package.json` script beyond its first
+  command, or a pytest that is there but broken.
+- `doctor` stops a download only in a tool that honors its off switch or the proxy variables; a
+  version manager that ignores both could still fetch a version.
 - Rails with rspec: the fast `test` leaves out `spec/system` only, so system specs elsewhere run. Its
   `--exclude-pattern` replaces one set in `.rspec`, and `./spec` as an argument still runs
   system specs.

@@ -17,6 +17,8 @@
 #   smoke   load the project headless for a few frames; fails when the output shows a script error
 #           or a scene or script that failed to load
 #   run     run the project
+#   resolve test|lint|format|format-check  print the tool and its arguments, one per line, and run
+#           nothing (`ravdo doctor` asks)
 # Environment: GODOT picks the Godot binary (default: godot on PATH); SHOT_FRAMES sets how many
 # frames `shot` records (default 60). Extra arguments after the command go to Godot or the tool.
 # test, shot, smoke and run first import the project (--import): Godot finds class_name scripts and
@@ -40,6 +42,12 @@ gdunit_tool="addons/gdUnit4/bin/GdUnitCmdTool.gd"
 gdunit_url="https://github.com/MikeSchulze/gdUnit4/archive/f2e4f8679ebd28e27ef523a4fb7b09e8337bfce9.tar.gz"
 cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
+resolve=""
+if [ "$cmd" = resolve ]; then
+	resolve=1
+	cmd="${1:-}"
+	[ "$#" -eq 0 ] || shift
+fi
 
 gd_files() {
 	find . \( -path ./addons -o -path ./.godot -o -path ./.ravdo -o -path ./reports -o -path ./.git \) -prune \
@@ -61,6 +69,10 @@ each_gd_file() {
 	else
 		echo "godot-tool: $tool and uvx not found: run \`uv tool install \"$gdtoolkit_spec\"\` or \`pipx install \"$gdtoolkit_spec\"\`" >&2
 		exit 127
+	fi
+	if [ -n "$resolve" ]; then
+		printf '%s\n' "$@"
+		return 0
 	fi
 	printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 "$@"
 }
@@ -120,6 +132,10 @@ import_project() {
 
 case "$cmd" in
 test)
+	if [ -n "$resolve" ]; then
+		printf '%s\n' "$godot_bin" # `doctor` above names a missing GdUnit4
+		exit 0
+	fi
 	require_gdunit || exit 1
 	sharded=""
 	if [ "${1:-}" = --shards ]; then

@@ -70,6 +70,12 @@ def source(root: Path) -> str:
         return entry.source(root / FOLDER)
 
 
+def address(origin: str) -> str:
+    """`origin` for a command the user copies: an ssh user stays, a password never does."""
+    cleaned = lock.clean_origin(origin)
+    return shlex.quote(shown(origin) if cleaned == lock.LOCAL else cleaned)
+
+
 def title(root: Path) -> str:
     """The pinned version, with the commit when the pin names one."""
     return entry.title(read(root))
@@ -140,10 +146,10 @@ def pin_for(framework: Path, version: str, commit: str, origin: str, named: bool
     mine, problems = entry.entries(framework), []
     for ref in filter(None, ("tag", commit)):
         if ref == commit and not named:
-            address = shlex.quote(entry.shown(origin))
+            value = address(origin)
             problems.append(
                 f"commit {commit} was not tried: a pin with a commit needs a source that you "
-                f"name: `git config {entry.SOURCE_KEY} {address}`, or {entry.SOURCE_ENV}={address} "
+                f"name: `git config {entry.SOURCE_KEY} {value}`, or {entry.SOURCE_ENV}={value} "
                 "while there is no repository"
             )
             continue
@@ -203,11 +209,11 @@ def plan(root: Path | None, framework: Path, version: str, commit: str, fallback
     pin = pin_for(framework, version, commit, chosen, named)
     note = ""
     if "commit" in pin:
-        address = shlex.quote(entry.shown(chosen))
+        value = address(chosen)
         note = (
             f"the pin names commit {commit}, not a release, so ravdo runs only where a source is "
             "named, also when that is the public one. Every clone, this one too, needs "
-            f"`git config {entry.SOURCE_KEY} {address}`, and CI needs {entry.SOURCE_ENV}={address}"
+            f"`git config {entry.SOURCE_KEY} {value}`, and CI needs {entry.SOURCE_ENV}={value}"
         )
     elif chosen != entry.PUBLIC:
         note = (

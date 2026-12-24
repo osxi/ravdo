@@ -322,10 +322,21 @@ class LauncherTest(unittest.TestCase):
                 self.assertEqual((plan.setting, plan.note), ("", ""))
                 self.assertEqual(pin_for.call_args.args[3], entry.PUBLIC)
 
+    def test_a_printed_command_keeps_the_ssh_user_and_no_password(self):
+        self.in_process()
+        os.environ["RAVDO_SOURCE"] = "ssh://git:hunter2@git.example.invalid/r.git"  # privacy-ok
+        made = {"version": "1.0.0", "sha256": "a" * 64, "commit": "b" * 40}
+        with patch.object(pinned, "pin_for", return_value=made):
+            note = pinned.plan(self.code, self.source, "1.0.0", "b" * 40, entry.PUBLIC).note
+        address = "ssh://git@git.example.invalid/r.git"  # privacy-ok
+        self.assertIn(f"git config ravdo.source {address}`", note)
+        self.assertNotIn("hunter2", note)
+
     def test_the_guides_command_prints_the_checksum_of_a_release(self):
         guide = (support.REPO / "docs/guide.md").read_text()
         (command,) = [line for line in guide.splitlines() if "runpy" in line]
         shutil.copytree(self.source, self.home / "ravdo-release")
+        switch.write(self.code, "hashlib.py", "raise SystemExit('a file of the project ran')\n")
         done = subprocess.run(command, shell=True, cwd=self.code, capture_output=True, text=True)
         pin = json.loads((self.code / ".ravdo/pin.json").read_text())
         self.assertEqual(done.stdout.strip(), pin["sha256"], done.stderr)

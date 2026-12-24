@@ -146,8 +146,7 @@ def git(where, *args):
 
 
 def repository(folder):
-    """The nearest folder with a `.git`, from `folder` up; None outside a repository. The files
-    that a project tracks have no say in this."""
+    """The nearest folder with a `.git`, from `folder` up; None outside a repository."""
     here = Path(os.path.realpath(str(folder)))
     for path in [here] + list(here.parents):
         if os.path.lexists(str(path / ".git")):

@@ -343,7 +343,7 @@ on a branch that changes `.ravdo/`:
 
    ```sh
    git clone -q --depth 1 --branch v0.5.0 https://github.com/osxi/ravdo.git ../ravdo-release
-   python3 -c 'import runpy; r = runpy.run_path("../ravdo-release/framework/ravdo"); print(r.get("checksum")(r.get("entries")("../ravdo-release/framework")))'
+   python3 -I -c 'import runpy; r = runpy.run_path("../ravdo-release/framework/ravdo"); print(r.get("checksum")(r.get("entries")("../ravdo-release/framework")))'
    ```
 
    It must equal the pin's `sha256`.

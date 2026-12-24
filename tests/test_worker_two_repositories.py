@@ -60,6 +60,8 @@ PRIVATE = ("rv-8", "feat/", "core-008", "synthetic slice")  # never in the code 
 def identity(repo: Path) -> None:
     git(repo, "config", "user.name", "t")
     git(repo, "config", "user.email", "t@example.invalid")  # privacy-ok
+    # git's background maintenance adds and removes files while read_only() walks the folder.
+    git(repo, "config", "maintenance.auto", "false")
 
 
 def subjects(repo: Path, ref: str = "HEAD") -> list[str]:

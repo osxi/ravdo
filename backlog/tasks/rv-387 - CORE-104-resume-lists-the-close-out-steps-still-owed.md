@@ -1,12 +1,15 @@
 ---
 id: RV-387
 title: '[CORE-104] resume lists the close-out steps still owed'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv387'
 created_date: '2026-12-24T03:15:24Z'
-updated_date: '2026-12-24T03:26:22Z'
+updated_date: '2026-12-24T03:50:29Z'
 field_updated_at:
-  content: '2026-12-24T03:26:22.444Z'
+  content: '2026-12-24T03:50:29.184Z'
+  status: '2026-12-24T03:50:29.184Z'
+  assignee: '2026-12-24T03:50:29.184Z'
 labels:
   - P2
   - size-M
@@ -19,6 +22,9 @@ ordinal: 384000
 workflow_history:
   - at: '2026-12-24T03:15:24Z'
     status: To Do
+  - at: '2026-12-24T03:50:29Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -65,4 +71,6 @@ None apply.
 Batch 16 approved by the human 2026-12-23: provider claude, model opus, effort medium, wave 2.
 
 RV-388 runs beside this slice and owns the test for whether a worker is live (launcher or monitor status). Here, read launch records and worktrees only (worker_state.py); do not add a second liveness helper, and do not edit worker.py.
+
+Launched rv387: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

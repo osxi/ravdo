@@ -317,7 +317,7 @@ ravdo's release tags with unchanged contents: the checksum is the same wherever 
 
 ## Upgrade
 
-ravdo is pre-1.0: pin a release with `upgrade --to v0.4.0`, and read the
+ravdo is pre-1.0: pin a release with `upgrade --to v0.5.0`, and read the
 [changelog](../framework/CHANGELOG.md) first.
 
 ```sh

@@ -3,7 +3,7 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
-## Unreleased
+## 0.5.0
 
 - Python preset: `lint` leaves out `.ravdo/`, as `format` does. Newer ruff releases turn on more rules
   by default (seen with 0.17.8), so `lint` failed on ravdo's own files in a project with no ruff

@@ -3,9 +3,15 @@ id: RV-374
 title: >-
   [CORE-099] ravdo is fetched by pinned version and checksum when the workflow
   is external
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv374'
 created_date: '2026-12-23T23:55:39Z'
+updated_date: '2026-12-24T02:32:19Z'
+field_updated_at:
+  status: '2026-12-24T02:32:19.424Z'
+  assignee: '2026-12-24T02:32:19.424Z'
+  content: '2026-12-24T02:32:19.424Z'
 labels:
   - P2
   - size-L
@@ -20,6 +26,9 @@ ordinal: 371000
 workflow_history:
   - at: '2026-12-23T23:55:40Z'
     status: To Do
+  - at: '2026-12-24T02:32:19Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -45,3 +54,9 @@ Last slice of RV-368; design in ADR-0009 (point 8). Tests use a local source, no
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv374: provider claude, model opus, effort high.
+<!-- SECTION:NOTES:END -->

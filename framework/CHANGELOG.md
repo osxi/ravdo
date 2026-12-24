@@ -20,6 +20,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   launch are shown again, so what is added to it later is not visible to that worker. A shell write
   to a place in home or the main checkout that is not opened may no longer fail: it is dropped when
   the command ends (`worker-sandbox.md`). No ravdo.toml key changed.
+- Workers: the shipped Claude settings ask before far fewer commands. With `[worker] sandbox = "off"`
+  a Claude worker is asked about `ravdo changelog`, a bare `git commit`, `git commit --amend`,
+  `--no-verify` and `-n`, and `git add --force` and `-f`; other spellings and options now run without
+  a prompt. Deny rules and sandboxed workers are unchanged. No ravdo.toml key changed.
 
 ## 0.4.0
 

@@ -1,15 +1,15 @@
 ---
 id: RV-383
 title: '[CORE-102] telemetry prices updates one provider when the other''s page changed'
-status: In Progress
+status: Done
 assignee:
   - '@rv383'
 created_date: '2026-12-24T03:15:20Z'
-updated_date: '2026-12-24T03:27:08Z'
+updated_date: '2026-12-24T04:28:02Z'
 field_updated_at:
-  content: '2026-12-24T03:27:08.964Z'
-  status: '2026-12-24T03:27:08.964Z'
+  status: '2026-12-24T04:28:02.743Z'
   assignee: '2026-12-24T03:27:08.964Z'
+  content: '2026-12-24T04:28:02.744Z'
 labels:
   - P2
   - size-S
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-24T03:27:08Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T04:28:02Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -51,18 +55,18 @@ RV-13, RV-76 and RV-166 built the reader. Write down how a model with two prices
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When one page fails to parse, the other provider's prices can still be applied, and the failure is named and visible in the exit status
-- [ ] #2 The OpenAI layout with short and long context prices parses, tested with a synthetic fixture, and the docs say how a model with two prices is costed
-- [ ] #3 The shipped prices cover each model in this project's telemetry, with source and date
+- [x] #1 When one page fails to parse, the other provider's prices can still be applied, and the failure is named and visible in the exit status
+- [x] #2 The OpenAI layout with short and long context prices parses, tested with a synthetic fixture, and the docs say how a model with two prices is costed
+- [x] #3 The shipped prices cover each model in this project's telemetry, with source and date
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -78,3 +82,9 @@ Models in this project's telemetry: claude-sonnet-5-5, claude-sonnet-5-6, claude
 
 Launched rv383: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: telemetry prices reads each provider's page on its own, reads cells with short and long context prices, and ships prices for claude-opus-5-6 and claude-sonnet-5-6. Merge 20e6182. Checked: check --full green at the merge, Linux CI green; the coordinator ran the new parser on both live pages of 2026-12-23 and both parsed. Decision: CDR-0047. No CIR needed. Reachable: telemetry prices --apply; a machine with a local price file needs --apply to see the new prices.
+<!-- SECTION:FINAL_SUMMARY:END -->

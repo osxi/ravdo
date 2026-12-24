@@ -1,15 +1,15 @@
 ---
 id: RV-387
 title: '[CORE-104] resume lists the close-out steps still owed'
-status: In Progress
+status: Done
 assignee:
   - '@rv387'
 created_date: '2026-12-24T03:15:24Z'
-updated_date: '2026-12-24T03:50:29Z'
+updated_date: '2026-12-24T04:28:04Z'
 field_updated_at:
-  content: '2026-12-24T03:50:29.184Z'
-  status: '2026-12-24T03:50:29.184Z'
+  status: '2026-12-24T04:28:04.371Z'
   assignee: '2026-12-24T03:50:29.184Z'
+  content: '2026-12-24T04:28:04.371Z'
 labels:
   - P2
   - size-M
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-24T03:50:29Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T04:28:04Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -51,18 +55,18 @@ None apply.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 resume lists merged tasks that are not Done, launched workers whose task is unclaimed, complete handoffs not yet merged, and handoff follow-ups not filed
-- [ ] #2 Each line names the command that settles it, and --json carries the same data
-- [ ] #3 With nothing owed it says so, and the output stays within its line limit
+- [x] #1 resume lists merged tasks that are not Done, launched workers whose task is unclaimed, complete handoffs not yet merged, and handoff follow-ups not filed
+- [x] #2 Each line names the command that settles it, and --json carries the same data
+- [x] #3 With nothing owed it says so, and the output stays within its line limit
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -74,3 +78,9 @@ RV-388 runs beside this slice and owns the test for whether a worker is live (la
 
 Launched rv387: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: resume starts with the close-out steps still owed, each with its command; --json has them under owed. Merge b8c5e2e. Checked: check --full green at the merge; the worker's run here named three real steps and none from over 200 old handoffs. Not verified: a real project with a separate workflow repository. No CIR needed. Reachable: ravdo resume.
+<!-- SECTION:FINAL_SUMMARY:END -->

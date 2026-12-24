@@ -201,7 +201,7 @@ before you launch from a feature branch.
 
 | Command | What it does |
 | --- | --- |
-| `.ravdo/ravdo resume` | Prints where things stand |
+| `.ravdo/ravdo resume` | Prints where things stand and which close-out steps are still owed, with the command for each |
 | `.ravdo/ravdo tasks --brief` | Lists the board |
 | `.ravdo/ravdo records new adr "Title"` | Starts a decision record |
 

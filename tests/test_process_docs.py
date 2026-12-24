@@ -259,7 +259,8 @@ class ProcessDocsTest(unittest.TestCase):
             self.assertIn(phrase, body)
         for early, late in (
             ("merge --no-ff", "check --full"),
-            ("check --full", "telemetry harvest"),
+            ("check --full", "merge --ff-only"),
+            ("merge --ff-only", "telemetry harvest"),
             ("telemetry harvest", "push_after_integrate"),
         ):
             self.assertLess(body.index(early), body.index(late))

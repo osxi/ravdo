@@ -215,25 +215,44 @@ class FinishTest(Base):
         git(self.code, "add", "b.txt")
         git(self.code, "commit", "-qm", "Other side")
         self.assertIn("unmerged", self.refused("finish", "RV-8"))
-        (self.code / "b.txt").write_text("both\n")
-        git(self.code, "add", "b.txt")
-        git(self.code, "commit", "-q", "--no-edit")
-        merge = self.head(self.code)
+        bench = self.code.parent / ".ravdo-worktrees/code/finish-rv-8"
+        (bench / "b.txt").write_text("both\n")
+        git(bench, "add", "b.txt")
+        git(bench, "commit", "-q", "--no-edit")
+        merge = self.head(bench)
         self.ok("finish", "RV-8")
         self.assertEqual(self.head(self.code), merge)
         self.assertEqual(subjects(self.code)[0], "Merge finished work")
         self.assert_no_private_text(self.code)
 
-    def test_a_fix_after_a_failed_check_is_pushed_and_the_note_names_the_merge(self):
+    def test_a_fix_after_a_failed_check_lands_and_the_note_names_the_merge(self):
+        base = self.head(self.code)
         with patch.object(self, "fake_cli", lambda cfg, *args: int(args[0] == "check")):
             self.assertIn("check --full failed", self.refused("finish", "RV-8"))
-        merge = self.head(self.code)
-        self.assertNotEqual(self.remote(self.code), merge, "nothing is pushed before the check")
-        (self.code / "a.txt").write_text("fixed\n")
-        git(self.code, "commit", "-qam", "Repair the first file")
+        self.assertEqual((self.head(self.code), self.remote(self.code)), (base, base))
+        self.assertEqual(subjects(self.workflow), ["base"])
+        (self.wt / "a.txt").write_text("fixed\n")
+        git(self.wt, "commit", "-qam", "Repair the first file")
         self.ok("finish", "RV-8")
-        self.assertEqual(self.remote(self.code), self.head(self.code))
-        self.assertIn(f"code commit {merge}.", (self.workflow / TASK_FILE).read_text())
+        self.assert_finished_once()
+        self.assertEqual((self.code / "a.txt").read_text(), "fixed\n")
+
+    def test_a_board_folder_in_the_code_repository_is_code(self):
+        """The quick steps are for a board that is here; in this project it is elsewhere."""
+
+        def cli(cfg, *args):
+            if args[0] == "check" and self.cli.count(["check", "--full"]) == 0:
+                (self.code / "backlog").mkdir()
+                (self.code / "backlog/data.txt").write_text("x\n")
+                git(self.code, "add", "backlog")
+                git(self.code, "commit", "-qm", "Own data")
+            self.cli.append(list(args))
+            return 0
+
+        with patch.object(self, "fake_cli", cli):
+            self.ok("finish", "RV-8")
+        self.assertEqual(self.cli.count(["check", "--full"]), 2)
+        self.assert_no_private_text(self.code)
 
     def test_a_task_like_file_of_the_code_is_an_ordinary_conflict(self):
         for repo, text in ((self.code, "one\n"), (self.wt, "two\n")):
@@ -395,18 +414,19 @@ class RerunBase(Base):
 class RerunTest(RerunBase):
     def test_code_is_pushed_after_the_check_and_before_the_board(self):
         order = []
+        marks = ("check --full", "merge -q", "git_run push", "worktree remove", "git_run commit")
         for step in self.steps():
-            for mark in ("check --full", "git_run push", "worktree remove", "git_run commit"):
-                if mark in step:
-                    order.append(mark)
+            order += [mark for mark in marks if mark in step]
+        # The base branch is fast-forwarded and the temporary worktree goes; then the push.
+        checked = ["check --full", "merge -q", "worktree remove"]
         self.assertEqual(
             order,
-            ["check --full", "git_run push", "worktree remove", "git_run commit", "git_run push"],
+            [*checked, "git_run push", "worktree remove", "git_run commit", "git_run push"],
         )
 
     def test_a_stop_after_the_worktree_is_gone_is_completed(self):
         steps = self.steps()
-        gone = next(n for n, step in enumerate(steps) if "worktree remove" in step)
+        gone = max(n for n, step in enumerate(steps) if "worktree remove" in step)
         last_push = max(n for n, step in enumerate(steps) if "git_run push" in step)
         self.stopped_and_run_again([gone + 1, last_push])
 

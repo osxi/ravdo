@@ -134,8 +134,9 @@ A wave is one round of parallel work. Say "run a wave" and your agent becomes th
 3. Workers write tests first, run `.ravdo/ravdo check --jobs 4`, commit and write a handoff, which
    you can read with `.ravdo/ravdo handoff reports/<file>.md`. Codex workers leave the commit to the
    coordinator, who reads the diff first.
-4. The coordinator reviews each handoff and diff, merges one slice at a time, runs `check --full`
-   after each merge and records what was learned.
+4. The coordinator reviews each handoff and diff and takes one slice at a time: it merges it in a
+   temporary worktree, runs `check --full` there, moves your main branch only when that passed, and
+   records what was learned.
 
 In Herdr, two startup prompts are left for you to answer: folder trust and an agent's own update
 prompt. See [Troubleshooting](#a-worker-did-not-start). The full playbook is

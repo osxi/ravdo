@@ -2,7 +2,8 @@
 
 Order: fast-forward a sandboxed worker's branch to its detached HEAD (worker_state.py), stop
 when the branch changes the changelog acceptance record and --changelog-reviewed is
-not given (RV-263), merge --no-ff, unmerged-path check, format (when configured), check --full,
+not given (RV-263), merge, format and check --full in a temporary worktree and fast-forward the main
+checkout to the commit that passed (worker_land.py; a failure leaves the base branch where it was),
 record the check_full outcome, exit the agent, harvest telemetry (and share it when [telemetry]
 share = auto), copy the handoff to the main checkout's reports/ (printing its path), remove the
 worktree, have the launcher close its workspace, commit the board and records changes, then push
@@ -40,13 +41,13 @@ from pathlib import Path
 from . import (
     adapter,
     board_backend,
-    check,
     config,
     launcher,
     monitor,
     records_store,
     recordshape,
     worker,
+    worker_land,
     worker_linked,
     worker_slots,
     worker_state,
@@ -78,15 +79,22 @@ class Stop(Exception):
 
 
 def git_run(cwd: Path, *args: str) -> tuple[int, str]:
+    """(exit code, output). A warning is part of it only on failure: callers read names and ids."""
     done = subprocess.run(
         ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False, timeout=600
     )
-    return done.returncode, (done.stdout + done.stderr).strip()
+    return done.returncode, (done.stdout + (done.stderr if done.returncode else "")).strip()
 
 
 def run_cli(cfg: config.Config, *args: str) -> int:
-    """Run one `.ravdo/ravdo` subcommand from the project root, output passing through."""
-    return subprocess.run([str(cfg.root / cfg.cli), *args], cwd=cfg.root, check=False).returncode
+    """Run one `.ravdo/ravdo` subcommand from the project root, output passing through.
+
+    The project is the one in `cfg`, whatever root this process inherited.
+    """
+    roots = ("RAVDO_ROOT", "RAVDO_CODE_ROOT", "RAVDO_CONFIG")
+    env = {key: value for key, value in os.environ.items() if key not in roots}
+    argv = [str(cfg.root / cfg.cli), *args]
+    return subprocess.run(argv, cwd=cfg.root, env=env, check=False).returncode
 
 
 def find_worker(cfg: config.Config, task: str) -> tuple[str, Path]:
@@ -519,8 +527,9 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     worker_linked.clear(cfg, task)
 
 
-def keep_main_task_file(cfg: config.Config, task: str, unmerged: str) -> str:
-    """Resolve conflicts confined to task files in main's favor; return the paths still unmerged.
+def keep_main_task_file(where: Path, unmerged: str) -> str:
+    """Resolve conflicts confined to task files in main's favor, in the checkout `where` that merges
+    onto main; return the paths still unmerged.
 
     The coordinator owns task-file edits during a slice (delegation.md); a worker's note there
     is dropped from the merge (it stays on the branch) and the handoff carries the content. A
@@ -531,10 +540,10 @@ def keep_main_task_file(cfg: config.Config, task: str, unmerged: str) -> str:
     if not mine or len(mine) < len(paths):  # another file conflicts: leave the merge open
         return unmerged
     for path in mine:
-        step(f"keep main's {path}", git_run(cfg.root, "checkout", "--ours", "--", path)[0])
-        step(f"stage {path}", git_run(cfg.root, "add", "--", path)[0])
+        step(f"keep main's {path}", git_run(where, "checkout", "--ours", "--", path)[0])
+        step(f"stage {path}", git_run(where, "add", "--", path)[0])
         print(f"dropped the worker's edits to {path}: workers leave notes in the handoff")
-    code, text = git_run(cfg.root, "commit", "--no-edit")
+    code, text = git_run(where, "commit", "--no-edit")
     step("commit the merge", code, text)
     return ""
 
@@ -597,23 +606,7 @@ def finish(
     worker_state.sync(cfg.root, wt)  # before anything reads the branch
     check_changelog_record(cfg, branch, changelog_reviewed)
 
-    how = worker_linked.MERGE if cfg.linked else ("merge", "--no-ff", "--no-edit")
-    code, text = git_run(cfg.root, *how, branch)
-    unmerged = git_run(cfg.root, "diff", "--name-only", "--diff-filter=U")[1]
-    if unmerged and not cfg.linked:  # a linked project's task files are not in this repository
-        unmerged = keep_main_task_file(cfg, task, unmerged)
-        code = code if unmerged else 0
-    if unmerged:
-        raise Stop(
-            f"unmerged paths after merging {branch} (resolve in the coordinator):\n{unmerged}"
-        )
-    step(f"merge --no-ff {branch}", code, text)
-    merged = config.load(cfg.root, cfg.workflow)  # the branch may change the commands
-    if check.command_for(merged, "format", False):
-        step("format", run_cli(cfg, "format"))
-    else:
-        print("ok: format is not configured; skipped", flush=True)
-    step("check --full", run_cli(cfg, "check", "--full"))
+    worker_land.land(cfg, task, branch, paths)
     step(
         "telemetry outcome check_full",
         run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),

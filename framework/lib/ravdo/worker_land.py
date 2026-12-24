@@ -102,7 +102,7 @@ def ignored(top: Path) -> tuple[list[str], list[str]]:
         ]
         files += matching(top, [name for name in inside if not name.endswith("/")])
         todo = [name for name in inside if name.endswith("/")]
-    return sorted(files), sorted(folders)
+    return sorted(set(files)), sorted(set(folders))
 
 
 def bring_local_files(top: Path, dest: Path) -> None:

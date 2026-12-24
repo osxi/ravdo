@@ -11,6 +11,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   another checkout, so removing the worktree does not break main. If main fails with
   `ModuleNotFoundError` outside these commands, run `.ravdo/ravdo setup` there once. `src/` now
   also comes before an installed copy of the project. No ravdo.toml key changed.
+- Doctor: when the worker sandbox cannot run (always on macOS), its line now says that `worker
+  launch` will refuse Claude workers and names `sandbox = "off"` under `[worker]`. The README
+  requirements say what that setting gives up. No ravdo.toml key changed.
 - Python preset: `test` runs pytest when the project declares it in `requirements-dev.txt`, the
   `dev` extra, the `dev` dependency group or `[tool.uv] dev-dependencies`, not only when it
   configures it. Such a project ran unittest before, so pytest tests that already fail now fail

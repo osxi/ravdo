@@ -393,6 +393,16 @@ class PreflightTest(unittest.TestCase):
             doctor_checks.sandbox_lines(off, lambda *a, **k: self.fail("called"))
         self.assertIn("off", out.getvalue())
 
+    def test_doctor_on_macos_says_launch_refuses_and_names_the_setting(self):
+        cfg = config.Config(Path("/x"), config.DEFAULTS)
+        seen = []
+        with patch.object(sys, "platform", "darwin"):
+            doctor_checks.sandbox_lines(cfg, lambda *a, **k: seen.append((a, k)))
+        (ok, text), kwargs = seen[0]
+        self.assertEqual((ok, kwargs), (False, {"required": False}))
+        for phrase in ("will refuse", 'sandbox = "off"', "[worker]", "ravdo.toml"):
+            self.assertIn(phrase, text)
+
 
 @unittest.skipUnless(
     sys.platform == "linux" and shutil.which("bwrap") and shutil.which("socat"),

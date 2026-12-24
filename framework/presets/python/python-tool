@@ -20,7 +20,7 @@
 #           Declared but not installed pytest fails and names `.ravdo/ravdo setup`
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
 #           or on PATH; otherwise a note on stderr and exit 0. The note starts with "ravdo-skip:",
-#           which `ravdo check` reads to name the job on its result line (checks.md)
+#           which `ravdo check` reads to name the job on its result line (checks.md); .ravdo/ is left out
 #   format  ruff format, with the same rule; .ravdo/ is left out
 #   format-check  ruff format --check over the same files; fails on an unformatted one
 #   run     run the project's command, given by PYTHON_CLI (for example "mycli --help")
@@ -133,7 +133,7 @@ go() {
 	exec "$@"
 }
 
-# .ravdo/ is ravdo's code, formatted by ravdo's settings; this adds to the project's own excludes.
+# .ravdo/ is ravdo's code, linted and formatted by ravdo's settings; this adds to the project's own excludes.
 skip_ravdo="extend-exclude=['.ravdo']"
 
 locked=""
@@ -213,7 +213,7 @@ test)
 	;;
 lint)
 	has_ruff || { echo "ravdo-skip: not configured: python-tool: ruff not configured; lint skipped" >&2; exit 0; }
-	launch ruff check "$@"
+	launch ruff check --config "$skip_ravdo" "$@"
 	;;
 format)
 	has_ruff || { echo "ravdo-skip: not configured: python-tool: ruff not configured; format skipped" >&2; exit 0; }

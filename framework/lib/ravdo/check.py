@@ -137,7 +137,7 @@ def skip_note(root: Path, result: dict) -> tuple[str, str] | None:
     The line, not an exit code: a wrapper execs the real tool, whose status may be any number.
     """
     log = (root / result["log"]).resolve()
-    if result["rc"] != 0 or not log.is_relative_to(root):
+    if result["rc"] != 0 or not log.is_relative_to(root.resolve()):
         return None
     try:
         with log.open("rb") as fh:

@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import support
+from ravdo import check
 from test_check import project, run
 from test_check_runner import make, runners
 
@@ -137,6 +138,13 @@ class SkipLine(unittest.TestCase):
                 rc, out = run(project(f'[commands]\nlint = "true"\ntest = "{command}"\n'))
                 self.assertEqual(rc, 0, out)
                 self.assertIn(verdict, out.splitlines()[-1])
+
+    def test_a_project_root_behind_a_symlink_still_reports_a_skip(self):
+        root, link = support.mkdtemp(), support.mkdtemp() / "link"
+        (root / "lint.log").write_text(f"{NOTE}\n")
+        link.symlink_to(root)
+        note = check.skip_note(link, {"rc": 0, "log": "lint.log"})
+        self.assertEqual(note, ("not configured", "demo-tool: no linter"))
 
     def test_a_long_log_and_bytes_that_are_not_text_are_read(self):
         noise = "head -c 20000 /dev/zero; printf '\\\\377\\\\n'"

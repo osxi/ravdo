@@ -3,7 +3,7 @@
 import sys
 import tomllib
 
-from . import config, dispatch, plugins
+from . import config, dispatch, modules, plugins
 
 USAGE = """usage: ravdo <command> [args]
 
@@ -90,7 +90,11 @@ def main(argv: list[str] | None = None) -> int:
     cfg, rc = load_config(cmd)
     if rc:
         return rc
-    result = dispatch.dispatch(cmd, rest, cfg)
+    try:
+        result = dispatch.dispatch(cmd, rest, cfg)
+    except modules.LoadError as err:
+        print(f"ravdo: {err}", file=sys.stderr)
+        return 1
     if result is None:
         print(
             f"ravdo: unknown command {cmd!r}: no built-in, no override and no ravdo-{cmd} in "

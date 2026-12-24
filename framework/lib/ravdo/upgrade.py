@@ -30,6 +30,7 @@ from . import (
     install,
     lock,
     migrations,
+    modules,
     pinned,
     record_links,
     versions,
@@ -134,7 +135,8 @@ def hand_over(cfg: config.Config, args: argparse.Namespace) -> int:
         ]
         cmd = [sys.executable, str(entry), "upgrade", "--label", label, *flags]
         # No bytecode in the release (it would mark its commit -dirty in the lock). The target
-        # replaces this .ravdo/, so nothing here may run after it returns.
+        # replaces this .ravdo/, so nothing here may run after it returns, or be loaded.
+        modules.load_all()
         env = {
             **os.environ,
             "PYTHONDONTWRITEBYTECODE": "1",

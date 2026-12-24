@@ -22,7 +22,7 @@ automation. Branch deletion stays opt-in too (`worker close --delete-branch`).
 | Handoff read | automated | `ravdo handoff <file>` summarizes the required headings |
 | Handoff review and correction round | intentionally manual | Accepting a slice is a judgment call; the correction text is a template |
 | CDR candidate disposition | intentionally manual | Promotion needs human acceptance ([decisions](decisions.md)) |
-| Merge, setup, format and `check --full` in a temporary worktree, moving the base branch, `check_full` outcome | automated | `worker finish` |
+| Merge, format and `check --full` in a temporary worktree (after `setup`), moving the base branch, `check_full` outcome | automated | `worker finish` |
 | Agent exit, telemetry harvest, worktree and workspace removal | automated | `worker finish` and `worker close` |
 | Telemetry share to the user store | automated | `[telemetry] share = auto`, run by `worker finish` and `worker close` |
 | Telemetry outcomes `accepted`, `corrections`, `escalated_to` | intentionally manual | They record the coordinator's judgment of the slice |

@@ -109,18 +109,22 @@ def bring_local_files(top: Path, dest: Path) -> None:
     """Copy the single files git ignores: without them a check can pass by skipping what it needs
     them for, as a leak check does without its patterns. What stays behind is named."""
     files, folders = ignored(top)
+    tracked = set(ask(dest, "ls-files", "-z").split("\0"))
     copied, left = [], list(folders)
     for rel in files:
         path, target = top / rel, dest / rel
         info = path.lstat()
-        if ".ravdo" in Path(rel).parts or os.path.lexists(target):
+        if ".ravdo" in Path(rel).parts or rel in tracked:
             continue  # a pinned framework unpacks itself; the slice's own file wins
+        if target.is_dir() and not target.is_symlink():
+            continue  # the slice has a folder of that name
         if not (stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)):
             continue
         if info.st_size > MAX_COPY:
             left.append(rel)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
+        target.unlink(missing_ok=True)  # a kept worktree has the copy of an earlier run
         shutil.copy2(path, target, follow_symlinks=False)
         copied.append(rel)
     if copied:
@@ -201,7 +205,7 @@ class Bench:
         except OSError:
             return ""
         self.held = True
-        over = f"To start over: git worktree remove --force {shlex.quote(str(self.top))}"
+        over = self.start_over()
         if not git(self.top, "rev-parse", "-q", "--verify", "MERGE_HEAD")[0]:
             raise worker_finish.Stop(
                 f"the merge in {self.top} is still open: resolve it, `git add` and `git commit` "
@@ -215,6 +219,9 @@ class Bench:
                 f"too. {over}"
             )
         return base
+
+    def start_over(self) -> str:
+        return f"To start over: git worktree remove --force {shlex.quote(str(self.top))}"
 
     def merge(self, what: str, base: str) -> None:
         """Merge the branch, or the commit that already has it, into the worktree's HEAD."""
@@ -240,9 +247,10 @@ class Bench:
         The commit, not the branch: it has the formatting and any conflict resolved by hand.
         """
         if not within(self.top, base, now):
+            again = f"{self.start_over()}, then run" if self.held else "run"
             raise worker_finish.Stop(
-                f"{self.name} was rewritten during the check ({base[:12]} is not in it any more); "
-                "run finish again"
+                f"{self.name} was rewritten meanwhile ({base[:12]} is not in it any more). "
+                f"{again} finish again"
             )
         print(f"{self.name} moved to {now[:12]} meanwhile; merging again", flush=True)
         mine = ask(self.top, "rev-parse", "HEAD")

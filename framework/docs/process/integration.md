@@ -3,7 +3,7 @@
 Reading tier: coordinator.
 
 Integrate one slice at a time from the main checkout, after [wave](wave.md) review. The base branch
-moves only to a commit that passed `check --full`, so the merge and the check happen in a
+moves only to a commit that passed the full check, so the merge and the check happen in a
 [temporary worktree](#the-temporary-worktree), never in the main checkout. `worker finish` does steps
 3 to 6 and 11 to 13. Never fix conflicts inside a worker's branch.
 
@@ -163,8 +163,10 @@ the same commands work from the code checkout. The code repository gets only the
   check. Board commits go to the other repository and do not move it.
 - The quick steps after a board-only move do not include your own jobs, such as a leak check in
   `[check.extra]`: a board commit made during the check is not read by it before the push.
+- Every finish runs `setup` in a new worktree, so it needs the network whenever `setup` does.
 - A check that needs an ignored folder or a submodule that `setup` does not make fails, or skips
-  part of its work, in the temporary worktree.
+  part of its work, in the temporary worktree. A job that then reports `not configured` does not stop
+  finish: read the result line.
 
 ## Decision review
 

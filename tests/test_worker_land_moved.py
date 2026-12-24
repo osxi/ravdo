@@ -139,6 +139,15 @@ class ConflictTest(Base):
         self.assertEqual((self.root / "state.txt").read_text(), "GOOD both\n")
         self.assertTrue((self.root / "backlog/n.txt").is_file())
 
+    def test_a_rewritten_base_branch_says_how_to_start_over(self):
+        self.conflict()
+        self.resolve()
+        git(self.root, "reset", "-q", "--hard", "HEAD^")
+        err = self.refused()
+        self.assertIn("rewritten", err)
+        self.assertIn("worktree remove --force", err)
+        self.assertTrue(self.bench.exists())
+
     def test_a_resolution_that_fails_the_check_stays_for_another_try(self):
         self.conflict()
         self.commit(self.bench, "resolved", state="BAD\n")

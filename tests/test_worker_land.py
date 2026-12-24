@@ -286,10 +286,30 @@ class LocalFilesTest(LandBase):
         self.assertFalse((dest / "reports").exists())
         self.assertIn("cache/", out.getvalue())
 
+    def test_a_kept_worktree_gets_the_newest_local_files(self):
+        """A conflict keeps the worktree, and the patterns may grow before the next run."""
+        dest = self.tmp / "dest"
+        git(self.root, "worktree", "add", "-q", "--detach", str(dest), BRANCH)
+        self.write(dest, LEAK, "old\n")
+        (dest / "link.local.txt").symlink_to("state.txt")
+        self.write(self.root, LEAK, "new\n")
+        self.write(self.root, "link.local.txt", "a file now\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            worker_land.bring_local_files(self.root, dest)
+        self.assertEqual((dest / LEAK).read_text(), "new\n")
+        self.assertEqual((dest / "link.local.txt").read_text(), "a file now\n")
+        self.assertEqual((dest / "state.txt").read_text(), "GOOD\n")
+
+    def test_what_git_says_on_the_side_is_not_read_as_file_names(self):
+        self.write(self.root, LEAK, "SYNTHETIC-[0-9]+\n")
+        self.commit(self.wt, "work", more="nothing\n")
+        with patch.dict(os.environ, {"GIT_TRACE": "1"}):
+            self.ok()
+
     def test_a_large_ignored_file_is_named_not_copied(self):
         self.write(self.root, "big.local.bin", "x" * 50)
         dest = self.tmp / "dest"
-        dest.mkdir()
+        git(self.root, "worktree", "add", "-q", "--detach", str(dest), BRANCH)
         out = io.StringIO()
         with (
             patch.object(worker_land, "MAX_COPY", 10),

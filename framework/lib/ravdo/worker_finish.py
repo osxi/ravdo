@@ -78,10 +78,11 @@ class Stop(Exception):
 
 
 def git_run(cwd: Path, *args: str) -> tuple[int, str]:
+    """(exit code, output). A warning is part of it only on failure: callers read names and ids."""
     done = subprocess.run(
         ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False, timeout=600
     )
-    return done.returncode, (done.stdout + done.stderr).strip()
+    return done.returncode, (done.stdout + (done.stderr if done.returncode else "")).strip()
 
 
 def run_cli(cfg: config.Config, *args: str) -> int:

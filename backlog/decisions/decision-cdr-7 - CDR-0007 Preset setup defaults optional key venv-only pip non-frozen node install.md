@@ -1,1 +1,0 @@
-../../docs/records/cdr/0007-preset-setup-defaults-optional-key-venv-only-pip-non-frozen-node-install.md

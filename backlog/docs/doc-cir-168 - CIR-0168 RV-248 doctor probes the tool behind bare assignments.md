@@ -1,1 +1,0 @@
-../../docs/records/cir/0168-rv-248-doctor-probes-the-tool-behind-bare-assignments.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0246-rv-341-contributor-docs-for-the-public-flip.md

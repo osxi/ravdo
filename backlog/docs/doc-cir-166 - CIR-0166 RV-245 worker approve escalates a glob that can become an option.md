@@ -1,1 +1,0 @@
-../../docs/records/cir/0166-rv-245-worker-approve-escalates-a-glob-that-can-become-an-option.md

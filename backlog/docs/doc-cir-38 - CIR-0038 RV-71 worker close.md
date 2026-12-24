@@ -1,1 +1,0 @@
-../../docs/records/cir/0038-rv-71-worker-close.md

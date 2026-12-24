@@ -1,1 +1,0 @@
-../../docs/records/cir/0082-telemetry-derives-merged-post-merge-fixes-and-merge-shape-from-git.md

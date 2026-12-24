@@ -1,1 +1,0 @@
-../../docs/records/adr/0004-ravdo-develops-itself-in-self-mode.md

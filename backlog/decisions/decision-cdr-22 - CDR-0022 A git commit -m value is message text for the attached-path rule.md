@@ -1,1 +1,0 @@
-../../docs/records/cdr/0022-a-git-commit-m-value-is-message-text-for-the-attached-path-rule.md

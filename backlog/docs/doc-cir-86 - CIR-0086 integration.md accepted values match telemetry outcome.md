@@ -1,1 +1,0 @@
-../../docs/records/cir/0086-integration-md-accepted-values-match-telemetry-outcome.md

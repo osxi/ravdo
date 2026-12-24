@@ -1,1 +1,0 @@
-../../docs/records/cir/0152-rv-222-this-repo-runs-the-changelog-guard-once.md

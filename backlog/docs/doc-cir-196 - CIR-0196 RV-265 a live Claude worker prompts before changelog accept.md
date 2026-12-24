@@ -1,1 +1,0 @@
-../../docs/records/cir/0196-rv-265-a-live-claude-worker-prompts-before-changelog-accept.md

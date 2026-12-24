@@ -1,1 +1,0 @@
-../../docs/records/cir/0017-rv-24-readme-quickstart-and-contributing.md

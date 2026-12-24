@@ -1,1 +1,0 @@
-../../docs/records/cdr/0049-the-base-branch-moves-only-to-a-commit-that-passed-the-full-check.md

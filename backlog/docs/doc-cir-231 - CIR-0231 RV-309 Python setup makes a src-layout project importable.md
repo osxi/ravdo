@@ -1,1 +1,0 @@
-../../docs/records/cir/0231-rv-309-python-setup-makes-a-src-layout-project-importable.md

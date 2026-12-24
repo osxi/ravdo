@@ -1,1 +1,0 @@
-../../docs/records/adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md

@@ -3,6 +3,18 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
+- Records: git no longer tracks the links in `backlog/decisions/` and `backlog/docs/` that show
+  records in the Backlog.md CLI. The managed `.gitignore` block names them, and `upgrade` takes them
+  out of git in its commit and leaves them on disk; with a separate workflow repository it stages
+  that there for you to commit. `ravdo backlog` and `ravdo doctor` make missing links first, so a
+  clone or a new worktree needs no step. `records check` passes without the links and still fails on a
+  stale one. `worker finish` and `worker commit` take out links that an older branch brings back.
+  Your own files in the two folders stay as they are, and `records sync` no longer replaces a real
+  file or removes a link of yours. Other board backends are not affected (`records.md`, "Links in
+  the Backlog.md CLI"). No ravdo.toml key changed.
+
 ## 0.5.1
 
 - Security: a framework pin that names a commit now runs only when you name its source yourself.

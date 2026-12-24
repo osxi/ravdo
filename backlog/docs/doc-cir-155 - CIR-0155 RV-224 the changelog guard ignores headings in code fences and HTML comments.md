@@ -1,1 +1,0 @@
-../../docs/records/cir/0155-rv-224-the-changelog-guard-ignores-headings-in-code-fences-and-html-comments.md

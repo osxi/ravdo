@@ -854,10 +854,14 @@ class UndoTest(InstallTestCase):
         undo.created = set()
         (target / "reports" / "records").mkdir(parents=True)
         (target / "reports" / "records" / "decision-cdr-1.md").write_text("# view\n")
+        (target / "backlog" / "decisions").mkdir(parents=True)
+        link = target / "backlog" / "decisions" / "decision-cdr-1 - A.md"
+        link.symlink_to("../../reports/records/decision-cdr-1.md")
         (target / "hook.log").write_text("not the install's\n")
         with contextlib.redirect_stderr(io.StringIO()):
             undo.run()
         self.assertFalse((target / "reports").exists())
+        self.assertFalse((target / "backlog").exists())
         self.assertTrue((target / "hook.log").is_file())
 
 

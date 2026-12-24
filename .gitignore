@@ -24,4 +24,7 @@ reports/
 backlog/.roadmap-create.lock
 /.records.lock/
 /.ravdo/**/__pycache__/
+/backlog/decisions/decision-adr-[0-9]* - *.md
+/backlog/decisions/decision-cdr-[0-9]* - *.md
+/backlog/docs/doc-cir-[0-9]* - *.md
 # ravdo:end

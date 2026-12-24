@@ -1,1 +1,0 @@
-../../docs/records/cir/0003-command-dispatch-seam.md

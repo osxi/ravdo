@@ -1,1 +1,0 @@
-../../docs/records/cir/0233-rv-318-worker-approve-judges-a-path-after-punctuation-in-a-long-option-or-a-word-with-no-dash.md

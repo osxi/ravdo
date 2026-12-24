@@ -1,1 +1,0 @@
-../../docs/records/adr/0005-commands-are-executables-behind-a-versioned-protocol.md

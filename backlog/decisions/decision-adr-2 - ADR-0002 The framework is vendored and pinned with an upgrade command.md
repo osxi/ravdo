@@ -1,1 +1,0 @@
-../../docs/records/adr/0002-the-framework-is-vendored-and-pinned-with-an-upgrade-command.md

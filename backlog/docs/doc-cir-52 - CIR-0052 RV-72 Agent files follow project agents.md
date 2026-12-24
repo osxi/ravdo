@@ -1,1 +1,0 @@
-../../docs/records/cir/0052-rv-72-agent-files-follow-project-agents.md

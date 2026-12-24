@@ -1,1 +1,0 @@
-../../docs/records/cir/0015-rv-63-project-command-adapter-conformance.md

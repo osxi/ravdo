@@ -1,1 +1,0 @@
-../../docs/records/cir/0024-rv-61-pluggable-telemetry-store.md

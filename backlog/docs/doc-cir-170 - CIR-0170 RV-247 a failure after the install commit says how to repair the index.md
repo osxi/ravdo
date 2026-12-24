@@ -1,1 +1,0 @@
-../../docs/records/cir/0170-rv-247-a-failure-after-the-install-commit-says-how-to-repair-the-index.md

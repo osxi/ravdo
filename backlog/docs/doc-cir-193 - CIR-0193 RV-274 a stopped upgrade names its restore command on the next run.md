@@ -1,1 +1,0 @@
-../../docs/records/cir/0193-rv-274-a-stopped-upgrade-names-its-restore-command-on-the-next-run.md

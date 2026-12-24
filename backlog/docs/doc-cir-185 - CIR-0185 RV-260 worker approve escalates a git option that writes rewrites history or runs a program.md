@@ -1,1 +1,0 @@
-../../docs/records/cir/0185-rv-260-worker-approve-escalates-a-git-option-that-writes-rewrites-history-or-runs-a-program.md

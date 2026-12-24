@@ -1,1 +1,0 @@
-../../docs/records/cir/0048-rv-122-launch-from-the-main-workspace.md

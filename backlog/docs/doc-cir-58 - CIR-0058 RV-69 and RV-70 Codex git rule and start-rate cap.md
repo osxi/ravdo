@@ -1,1 +1,0 @@
-../../docs/records/cir/0058-rv-69-and-rv-70-codex-git-rule-and-start-rate-cap.md

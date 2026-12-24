@@ -1,1 +1,0 @@
-../../docs/records/cir/0132-rv-190-python-and-rust-setup-keep-a-committed-lockfile-unchanged.md

@@ -1,1 +1,0 @@
-../../docs/records/cdr/0023-python-setup-expands-pyproject-dev-dependencies-itself-for-plain-pip.md

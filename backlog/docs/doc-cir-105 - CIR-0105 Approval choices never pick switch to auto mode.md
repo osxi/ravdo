@@ -1,1 +1,0 @@
-../../docs/records/cir/0105-approval-choices-never-pick-switch-to-auto-mode.md

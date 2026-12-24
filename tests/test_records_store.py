@@ -4,13 +4,14 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import adapter, board, check, config, doctor, records, records_store
+from ravdo import adapter, board, check, config, doctor, record_links, records, records_store
 from support import slow
 
 FIXTURE = support.REPO / "tests/fixtures/ravdo-records-synthetic"
@@ -37,13 +38,13 @@ class RecordsStoreTest(unittest.TestCase):
     def test_an_unsafe_advertised_path_fails_the_profile_suite(self):
         from ravdo import records_conformance
 
-        for bad in ("/synthetic/records", "../outside"):
-            with self.subTest(path=bad):
-                spec = support.advertising(FIXTURE, ["docs/records", bad])
-                results = records_conformance.run(str(spec))
-                failed = {name: detail for name, ok, detail in results if not ok}
-                self.assertEqual(list(failed), ["advertised paths"])
-                self.assertIn(repr(bad), failed["advertised paths"])
+        bad = ("/synthetic/records", "../outside")  # one run names both
+        spec = support.advertising(FIXTURE, ["docs/records", *bad])
+        results = records_conformance.run(str(spec))
+        failed = {name: detail for name, ok, detail in results if not ok}
+        self.assertEqual(list(failed), ["advertised paths"])
+        for path in bad:
+            self.assertIn(repr(path), failed["advertised paths"])
 
     def test_public_new_sync_check_and_board_read_the_selected_store(self):
         out = io.StringIO()
@@ -69,8 +70,10 @@ class RecordsStoreTest(unittest.TestCase):
     def test_check_passes_on_a_fresh_clone_without_the_disposable_views(self):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(records.main(["new", "adr", "Synthetic choice"], self.root), 0)
-        # A fresh clone keeps the committed store and Backlog links; gitignored views are gone.
+        # A fresh clone keeps the committed store; the ignored views and links are gone.
         shutil.rmtree(self.root / "reports")
+        self.assertEqual(records.validate(self.root), [])
+        shutil.rmtree(self.root / "backlog")
         self.assertEqual(records.validate(self.root), [])
         self.assertFalse((self.root / "reports/records").exists(), "check must not repair")
         with contextlib.redirect_stdout(io.StringIO()):
@@ -88,9 +91,16 @@ class RecordsStoreTest(unittest.TestCase):
 
     def test_doctor_reports_selected_store_and_missing_selection_is_an_error(self):
         cfg = config.load(self.root)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        (self.root / ".gitignore").write_text(record_links.ignore_lines(cfg))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
+            records.main(["new", "adr", "Synthetic choice"], self.root)
+            shutil.rmtree(self.root / "backlog/decisions")
+            shutil.rmtree(self.root / "reports")
             doctor.main(cfg)
+        links = list((self.root / "backlog/decisions").glob("*.md"))
+        self.assertIn("Synthetic choice", links[0].read_text(), "doctor makes the links")
         self.assertIn(f"records store {FIXTURE}", out.getvalue())
         (self.root / "ravdo.toml").write_text('[records]\nstore = "missing-synthetic"\n')
         with self.assertRaisesRegex(adapter.AdapterError, "records.*missing-synthetic"):

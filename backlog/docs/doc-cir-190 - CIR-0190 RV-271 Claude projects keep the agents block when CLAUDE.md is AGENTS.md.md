@@ -1,1 +1,0 @@
-../../docs/records/cir/0190-rv-271-claude-projects-keep-the-agents-block-when-claude-md-is-agents-md.md

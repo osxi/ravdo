@@ -1,1 +1,0 @@
-../../docs/records/cir/0201-rv-126-godot-preset-on-a-real-godot-4-toolchain.md

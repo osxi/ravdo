@@ -1,1 +1,0 @@
-../../docs/records/cir/0238-rv-337-the-fast-suite-tests-pure-logic-directly-and-copies-installs-from-a-template.md

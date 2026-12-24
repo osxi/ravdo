@@ -1,1 +1,0 @@
-../../docs/records/cdr/0006-telemetry-accepted-stays-a-bool-first-pass-is-accepted-with-zero-corrections.md

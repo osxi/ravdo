@@ -1,1 +1,0 @@
-../../docs/records/cir/0128-rv-187-init-and-upgrade-ship-the-changelog-union-rule.md

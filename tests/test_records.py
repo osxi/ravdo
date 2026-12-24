@@ -1,10 +1,21 @@
 import contextlib
 import io
+import os
+import subprocess
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import board, records  # noqa: E402
+from ravdo import (  # noqa: E402
+    backlog_md,
+    board,
+    config,
+    dispatch,
+    init,
+    record_links,
+    records,
+)
 from ravdo.markdown_records import INDEX, parse  # noqa: E402
 
 
@@ -19,6 +30,88 @@ def tree() -> Path:
     ):
         (d / k).mkdir(parents=True)
     return d
+
+
+class RecordLinksTest(unittest.TestCase):
+    """RV-398: git ignores the Backlog links, so a clone has none until a command makes them."""
+
+    def setUp(self):
+        self.root = tree()
+        records.new("adr", "Round widgets", self.root)
+        records.new("cir", "Made them", self.root)
+        self.folder = self.root / "backlog/decisions"
+        self.link = self.folder / "decision-adr-1 - ADR-0001 Round widgets.md"
+
+    def git(self, *args):
+        return subprocess.run(
+            ["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True
+        ).stdout
+
+    def test_a_missing_link_passes_and_a_stale_or_wrong_one_fails(self):
+        self.assertTrue(self.link.is_file())
+        self.link.unlink()
+        self.assertEqual(records.validate(self.root), [])
+        self.link.symlink_to("../../docs/records/README.md")
+        self.assertIn("stale Backlog link", "".join(records.validate(self.root)))
+        gone = self.folder / "decision-cdr-9 - CDR-0009 Gone.md"
+        gone.symlink_to("../../docs/records/cdr/0009-gone.md")
+        self.assertEqual(len(records.validate(self.root)), 2)
+        records.sync(self.root)
+        self.assertEqual(records.validate(self.root), [])
+        self.assertIn("Round widgets", self.link.read_text())
+        self.assertFalse(gone.is_symlink())
+
+    def test_the_users_own_files_and_links_are_left_alone(self):
+        mine = self.folder / "decision-1 - mine.md"
+        mine.write_text("mine\n")
+        own = self.folder / "decision-2 - link.md"
+        own.symlink_to("nowhere.md")
+        self.assertEqual(records.validate(self.root), [])
+        self.link.unlink()
+        self.link.write_text("a real file\n")
+        self.assertIn("rename it", "".join(records.validate(self.root)), "git would hide it")
+        records.sync(self.root)
+        self.assertEqual(self.link.read_text(), "a real file\n")
+        self.assertEqual(mine.read_text(), "mine\n")
+        self.assertTrue(own.is_symlink())
+
+    def test_the_board_command_makes_missing_links_and_git_status_stays_clean(self):
+        cfg = config.of(self.root)
+        self.git("init", "-q")
+        (self.folder / "decision-1 - mine.md").write_text("mine\n")
+        self.link.unlink()
+        seen = []
+
+        def cli(*_args):
+            seen.append(self.link.is_symlink())
+            return 0
+
+        with patch.object(backlog_md, "passthrough", cli):
+            dispatch.cmd_backlog(cfg, ["decision", "list"])  # no ignore lines: it would show
+            (self.root / ".gitignore").write_text(init.ignore_lines(cfg))
+            before = self.git("status", "--porcelain", "-uall")
+            dispatch.cmd_backlog(cfg, ["decision", "list"])
+        self.assertEqual(seen, [False, True])
+        self.assertEqual(self.git("status", "--porcelain", "-uall"), before)
+        self.assertIn("decision-1 - mine.md", before)
+        self.assertNotIn("decision-adr", before)
+        other = cfg.having({"board": {"backend": "sqlite"}})
+        self.assertNotIn("decision", init.ignore_lines(other))
+
+    @unittest.skipIf(os.geteuid() == 0, "root writes anywhere")
+    def test_a_read_only_board_does_not_fail(self):
+        self.git("init", "-q")
+        (self.root / ".gitignore").write_text(init.ignore_lines(config.of(self.root)))
+        self.link.unlink()
+        self.folder.chmod(0o555)
+        self.addCleanup(self.folder.chmod, 0o755)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            record_links.make(config.of(self.root))
+            self.assertEqual(err.getvalue(), "")
+            self.assertEqual(records.sync(self.root), 0)
+        self.assertIn("record links not written", err.getvalue())
+        self.assertEqual(records.validate(self.root), [])
 
 
 class RecordsTest(unittest.TestCase):

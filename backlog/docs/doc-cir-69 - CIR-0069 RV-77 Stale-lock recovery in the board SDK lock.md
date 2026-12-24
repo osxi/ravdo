@@ -1,1 +1,0 @@
-../../docs/records/cir/0069-rv-77-stale-lock-recovery-in-the-board-sdk-lock.md

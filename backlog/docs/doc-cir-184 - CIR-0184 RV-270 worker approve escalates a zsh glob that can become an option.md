@@ -1,1 +1,0 @@
-../../docs/records/cir/0184-rv-270-worker-approve-escalates-a-zsh-glob-that-can-become-an-option.md

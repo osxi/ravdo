@@ -1,1 +1,0 @@
-../../docs/records/cir/0030-rv-66-pluggable-notifier.md

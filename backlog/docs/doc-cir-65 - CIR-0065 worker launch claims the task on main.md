@@ -1,1 +1,0 @@
-../../docs/records/cir/0065-worker-launch-claims-the-task-on-main.md

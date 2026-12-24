@@ -1,1 +1,0 @@
-../../docs/records/cir/0240-rv-302-the-godot-preset-s-fetched-tools-are-credited.md

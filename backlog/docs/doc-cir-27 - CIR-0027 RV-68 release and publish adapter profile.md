@@ -1,1 +1,0 @@
-../../docs/records/cir/0027-rv-68-release-and-publish-adapter-profile.md

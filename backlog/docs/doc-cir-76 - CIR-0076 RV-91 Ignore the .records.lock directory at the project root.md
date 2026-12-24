@@ -1,1 +1,0 @@
-../../docs/records/cir/0076-rv-91-ignore-the-records-lock-directory-at-the-project-root.md

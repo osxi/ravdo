@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:57:16Z'
+updated_date: '2026-12-24T00:11:07Z'
+field_updated_at:
+  content: '2026-12-24T00:11:07.061Z'
 labels:
   - P2
   - size-S
@@ -40,3 +43,9 @@ Follow-up from RV-369. Confirmed on real pnpm 12, yarn 1, yarn 4 and bun project
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Human decision 2026-12-23: optional packages for another system are printed as not judged on every check, and the check passes. Anything else that is unknown still fails.
+<!-- SECTION:NOTES:END -->

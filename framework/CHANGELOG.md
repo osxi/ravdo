@@ -5,6 +5,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Telemetry: the evidence of `ravdo telemetry suggest` now shows bad results. `worker finish` records
+  a failed `check --full`, and a new signal, `check_failures`, keeps the number after the pass that
+  follows. `worker send` counts correction rounds in `corrections` until you record a number yourself.
+  A row with some unpriced slices shows the average of the priced ones and how many there were, in
+  place of `unknown cost`, and each row names the model versions behind it. Slices from before this
+  have no failure count and show as not recorded. The ranking keys are the same, but a row with a
+  partly known cost now ranks by it (`telemetry-store.md`, "Outcomes"). No ravdo.toml key changed.
 - Python preset: `test` runs pytest when the project declares it in `requirements-dev.txt`, the
   `dev` extra, the `dev` dependency group or `[tool.uv] dev-dependencies`, not only when it
   configures it. Such a project ran unittest before, so pytest tests that already fail now fail

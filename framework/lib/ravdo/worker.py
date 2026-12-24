@@ -23,6 +23,7 @@ from . import (
     notifier,
     open_questions,
     pinned,
+    telemetry,
     worker_linked,
     worker_sandbox,
     worker_slots,
@@ -335,6 +336,7 @@ def launched(
     kind, model, effort = provider
     branch, wt, handoff, base = where
     worker_slots.note(cfg, branch, name, kind)
+    telemetry.start_counts(cfg, task_id)
     if kind == "codex":
         record_codex_start(cfg)
     print(f"{verb} {name} ({kind} {model} {effort}) on {branch} in {wt}")

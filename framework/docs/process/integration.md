@@ -25,10 +25,11 @@ moves only to a commit that passed the full check, so the merge and the check ha
    `git merge --ff-only <the commit you checked>`. After a failure, remove the worktree: the base
    branch never moved.
 6. Record outcomes: `.ravdo/ravdo telemetry outcome <ID> <signal> <value>` for `check_full`,
-   `corrections` (a count), `accepted` (true or false; first-pass means accepted with
+   `corrections` (only when the count of `worker send` rounds is wrong), `accepted` (true or false; first-pass means accepted with
    `corrections` 0), `escalated_to`
    (when you escalated), `regression` (if a later slice finds one), `handoff_complete` and
-   `human_intervention` (true or false); add `--jobs a,b` to a `check_full false`. Harvest
+   `human_intervention` (true or false); add `--jobs a,b` to a `check_full false`, and
+   record each failed full check, not only the pass that followed. Harvest
    derives `merged`, post-merge fixes and the merge's shape from git and keeps yours. A slice
    you did yourself has no worker to harvest: run `.ravdo/ravdo telemetry coordinator <ID>`
    instead of step 11; `telemetry suggest` leaves such slices out.
@@ -88,7 +89,8 @@ of the worktree and the Herdr workspace (closed with `--group`), and one commit 
 records changes; the merged branch is deleted only with `--delete-branch`. It harvests and keeps
 the handoff (copied to `reports/` in the main checkout, path printed) before removing the
 worktree, pushes only when `policy.push_after_integrate` is true, and stops at the first failure.
-After a failed check the base branch is where it was: correct the slice on its branch and run the
+After a failed check the base branch is where it was and the failure is recorded
+([outcomes](telemetry-store.md#outcomes)): correct the slice on its branch and run the
 command again. For a worker you merged by hand, `.ravdo/ravdo worker close <ID>`
 runs just the close-out half. It prints what remains: reachability, any CIR, follow-ups and Done;
 `.ravdo/ravdo worker commit <ID>` then commits those board and records edits.

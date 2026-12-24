@@ -15,6 +15,7 @@ from unittest.mock import patch
 import support
 import test_worker_finish as finish_tests
 from ravdo import config, records, worker, worker_finish, worker_land
+from ravdo.telemetry import store
 
 git = finish_tests.git
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
@@ -157,6 +158,28 @@ class FailedCheckTest(LandBase):
         )
         self.assertFalse(self.wt.exists())
         self.assert_nothing_left()
+
+    def outcomes(self) -> dict:
+        rows = store.resolve(config.load(self.root)).load(store.OUTCOMES)
+        return {key.partition(":")[2]: row for key, row in rows.items()}
+
+    def test_a_failure_and_the_later_pass_are_both_in_the_store(self):
+        self.commit(self.wt, "work", state="BAD\n")
+        self.refused()
+        failed = self.outcomes()["check_full"]
+        self.assertEqual((failed["value"], failed["jobs"]), (False, ["test"]))
+        self.commit(self.wt, "correction", state="GOOD again\n")
+        self.ok()
+        found = self.outcomes()
+        self.assertIs(found["check_full"]["value"], True)
+        self.assertEqual(found["check_failures"]["value"], 1)
+
+    def test_a_telemetry_error_does_not_hide_the_failed_check(self):
+        self.commit(self.wt, "work", state="BAD\n")
+        with patch.dict(os.environ, {"RAVDO_TELEMETRY_DIR": "state.txt"}):  # a file, not a folder
+            err = self.refused()
+        self.assertIn("check --full failed", err)
+        self.assertIn("could not record the failed check", err)
 
     def test_a_second_slice_does_not_merge_on_top_of_a_failed_one(self):
         self.commit(self.wt, "work", state="BAD\n")

@@ -26,6 +26,7 @@ from ravdo import (
     worker_sandbox,
     worker_state,
 )
+from ravdo.telemetry import store
 
 BRANCH = "feat/rv-8-slice"
 
@@ -295,6 +296,42 @@ class CorrectionTest(HeadlessBase):
         self.assertEqual((second["cwd"], second["prompt"]), (str(self.wt), "- fix the test"))
         self.assertIn(f"worker watch rv8 {self.wt}", out)
         self.assertIn("reports/rv-8-handoff.md 0 'Review fixes'", out)
+
+    def corrections(self):
+        rows = store.resolve(self.cfg).load(store.OUTCOMES)
+        return rows.get("RV-8:corrections", {}).get("value")
+
+    def handoff(self, text):
+        path = self.wt / "reports/rv-8-handoff.md"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+
+    def test_a_correction_round_is_counted_only_after_a_complete_handoff(self):
+        self.assertEqual(self.launch()[0], 0)
+        self.assertEqual(self.corrections(), 0)
+        for text, count in (("half done\n", 0), ("done\nHANDOFF COMPLETE\n", 1)):
+            until(lambda: not headless.alive(self.agent()))
+            self.handoff(text)
+            rc, out, err = self.run_worker("send", "RV-8", "go on")
+            self.assertEqual(rc, 0, err)
+            self.assertEqual(self.corrections(), count)
+
+    def test_a_correction_that_was_not_sent_is_not_counted(self):
+        self.mode("work")
+        self.assertEqual(self.launch()[0], 0)
+        self.handoff("HANDOFF COMPLETE\n")
+        self.assertEqual(self.run_worker("send", "RV-8", "fix")[0], 1)
+        self.assertEqual(self.corrections(), 0)
+
+    def test_a_store_that_fails_does_not_hide_that_the_message_was_sent(self):
+        self.assertEqual(self.launch()[0], 0)
+        until(lambda: not headless.alive(self.agent()))
+        self.handoff("HANDOFF COMPLETE\n")
+        with patch.object(store, "resolve", side_effect=OSError("synthetic")):
+            rc, out, err = self.run_worker("send", "RV-8", "fix")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("worker watch rv8", out)
+        self.assertIn("telemetry outcome RV-8 corrections", err)
 
     def test_send_resumes_the_codex_thread_from_its_log(self):
         self.assertEqual(self.launch("codex")[0], 0)

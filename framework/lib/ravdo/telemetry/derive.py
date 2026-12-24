@@ -38,6 +38,24 @@ def put(db: store.AdapterStore, current: dict, task: str, signal: str, value) ->
     db.append(store.OUTCOMES, outcome_record(task, signal, value, AUTO))
 
 
+COUNTS = ("corrections", "check_failures")  # what ravdo counts itself while a slice runs
+
+
+def start_counts(db: store.AdapterStore, task: str) -> None:
+    """Zero each count that has no record: without one, nothing says that nobody counted."""
+    current = db.load(store.OUTCOMES)
+    for signal in COUNTS:
+        if f"{task}:{signal}" not in current:
+            put(db, current, task, signal, 0)
+
+
+def count(db: store.AdapterStore, task: str, signal: str) -> None:
+    """Add one, unless the coordinator recorded a number."""
+    current = db.load(store.OUTCOMES)
+    old = current.get(f"{task}:{signal}", {}).get("value")
+    put(db, current, task, signal, (old if isinstance(old, int) else 0) + 1)
+
+
 def history(cfg: Settings) -> list[tuple[str, str]]:
     """(commit id, subject) on the base branch's first-parent line, oldest first.
 

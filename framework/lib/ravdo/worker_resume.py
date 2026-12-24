@@ -11,7 +11,16 @@ import shlex
 import sys
 from pathlib import Path
 
-from . import adapter, config, launcher, worker, worker_linked, worker_sandbox, worker_state
+from . import (
+    adapter,
+    config,
+    launcher,
+    telemetry,
+    worker,
+    worker_linked,
+    worker_sandbox,
+    worker_state,
+)
 from .worker_finish import Stop, find_worker, git_run, parse_task
 
 READ_USAGE = "usage: ravdo worker read <ID>   (what the worker is doing, from its pane or log)"
@@ -105,9 +114,13 @@ def send(cfg: config.Config, args: list[str]) -> None:
     req = {"worker": name, "worktree": str(wt.resolve()), "message": args[1]}
     # Counted before the message: the worker may commit while this command still waits.
     _, commits = git_run(wt, "rev-list", "--count", f"{config.worker_base(cfg)}..HEAD")
+    handoff = wt / "reports" / f"{cfg.prefix.lower()}-{num}-handoff.md"
+    # Before that, a message is an answer or "continue", not a correction round (wave.md).
+    correction = worker.last_line(handoff) == "HANDOFF COMPLETE"
     able(cfg, wt, "send").call("send", payload=req)
     print(f"sent to {name}")
-    handoff = wt / "reports" / f"{cfg.prefix.lower()}-{num}-handoff.md"
+    if correction:
+        telemetry.count(cfg, task, "corrections")
     watch = shlex.join([name, str(wt), str(handoff), commits, "Review fixes"])
     print(f"watch: {cfg.cli} worker watch {watch}")
 

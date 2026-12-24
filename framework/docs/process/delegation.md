@@ -229,7 +229,8 @@ agent: resume starts a new process there. The launcher must list the `resume` ve
   its log with the time since the last output.
 - `.ravdo/ravdo worker send <ID> "<findings>"` gives a correction to the same session and prints the
   `worker watch` line for the round, with the current commit count and `Review fixes`. A headless
-  worker takes a message only when its turn has ended, and refuses while it works.
+  worker takes a message only when its turn has ended, and refuses while it works. After a complete
+  handoff it counts one correction round ([outcomes](telemetry-store.md#outcomes)).
 
 After a usage limit, `worker send <ID> "continue from where you left off"` goes on in the same
 session on the same model.

@@ -18,7 +18,7 @@ import test_pinned_project as base
 import test_workflow_switch as switch
 from ravdo import install, lock, pinned, upgrade, workflow
 from support import slow
-from test_framework_switch import NEXT, OFFLINE, OTHER, TRACKED, VERSION
+from test_framework_switch import OFFLINE, OTHER, TRACKED, VERSION
 
 
 class Base(here.Base):
@@ -199,8 +199,9 @@ class OldReleasesTest(Base):
         self.assertIn("left from another ravdo version", out)
         self.assertIn(pinned.CLEAR, out)
         self.assertNotIn("managed file added", out)
-        self.assertEqual(upgrade.drift(self.code, upgrade.read_lock(self.code)["files"]),
-                         [".ravdo/docs/process/next.md", ".ravdo/migrations/0001_next.py", OTHER])  # fmt: skip
+        differ = upgrade.drift(self.code, upgrade.read_lock(self.code)["files"])
+        left = [".ravdo/docs/process/next.md", ".ravdo/migrations/0001_next.py", OTHER]
+        self.assertEqual(differ, left)
         self.ok("framework", "pin")
         self.assertEqual(self.tracked(), TRACKED)
 

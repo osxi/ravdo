@@ -306,8 +306,8 @@ def plan(
 
 
 def plan_installed(root: Path) -> Plan | None:
-    """The plan for the framework committed in `root`; None when `.ravdo` is only a link, or when the
-    project has a pin already, which stays as it is and needs no source."""
+    """The plan for the framework committed in `root`; None when `.ravdo` is only a link, or when
+    the project has a pin already, which stays as it is and needs no source."""
     if (root / FOLDER).is_symlink() or is_pinned(root):
         return None
     try:

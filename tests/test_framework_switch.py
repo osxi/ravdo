@@ -312,8 +312,12 @@ class GuardTest(Base):
         (self.code / ".ravdo/.gitignore").unlink()
         done = self.ravdo("check")
         self.assertEqual(done.returncode, 1)
-        for rel in (".ravdo/VERSION: tracked", ".ravdo/lock.json: tracked",
-                    ".ravdo/pin.json: not tracked", ".ravdo/.gitignore: missing or changed"):  # fmt: skip
+        for rel in (
+            ".ravdo/VERSION: tracked",
+            ".ravdo/lock.json: tracked",
+            ".ravdo/pin.json: not tracked",
+            ".ravdo/.gitignore: missing or changed",
+        ):
             self.assertIn(f"framework: {rel}", done.stdout)
 
 

@@ -429,7 +429,7 @@ def hide(folder):
         path.parent.mkdir(exist_ok=True)
         start = b"\n" if old and not old.endswith(b"\n") else b""
         with open(str(path), "ab") as fh:
-            fh.write(start + f"{HIDE_NOTE}\n{line}\n".encode("utf-8"))
+            fh.write(start + f"{HIDE_NOTE}\n{line}\n".encode())
 
 
 @contextlib.contextmanager

@@ -10,6 +10,7 @@ The detail behind the [README](../README.md).
 - [Day to day](#day-to-day)
 - [Changelog merges](#changelog-merges)
 - [A private workflow repository](#a-private-workflow-repository)
+- [Keep ravdo's files out of git](#keep-ravdos-files-out-of-git)
 - [Upgrade](#upgrade)
 - [Troubleshooting](#troubleshooting)
 - [Known limitations](#known-limitations)
@@ -29,7 +30,8 @@ To work on ravdo itself, see [CONTRIBUTING](../CONTRIBUTING.md#set-up).
 ## Install
 
 There is no package to install. You clone ravdo and run it once to install it *into* your project.
-After that the project carries its own copy.
+After that the project carries its own copy, which git tracks unless you
+[pin it](#keep-ravdos-files-out-of-git).
 
 ```sh
 git clone https://github.com/osxi/ravdo.git ravdo
@@ -301,13 +303,86 @@ Commit messages in the code repository leave out task ids and branch names; `che
 unpushed one that has a task id. `upgrade` commits the new pin in the code repository and leaves its
 changes to the workflow (instructions, migrations) for you to commit there.
 
-To go back, run `.ravdo/ravdo workflow internal` and push both repositories. It commits the whole
-framework again. In every other clone, run `git config --unset ravdo.workflow` before you pull, and
-remove `RAVDO_WORKFLOW` from CI; otherwise every command there stops because the workflow folder has
-no `ravdo.toml`.
+To go back, run `.ravdo/ravdo workflow internal` and push both repositories. The framework stays
+pinned; `.ravdo/ravdo framework commit` commits its files again if you want that. In every other
+clone, run `git config --unset ravdo.workflow` before you pull, and remove `RAVDO_WORKFLOW` from CI;
+otherwise every command there stops because the workflow folder has no `ravdo.toml`.
 
 What moves, what `check` guards and what is not covered yet are in
 [plugins.md](../framework/docs/process/plugins.md#separate-workflow-folder).
+
+## Keep ravdo's files out of git
+
+An install adds about 180 files in `.ravdo/` to your repository, and an upgrade changes many of them.
+You can *pin* ravdo instead. Git then tracks three files there: the command, an ignore file and
+`pin.json`, which holds the version and its checksum. Your board, records and `ravdo.toml` stay where
+they are. (A project that you switched to a private workflow repository has a pin already.)
+
+```sh
+.ravdo/ravdo framework pin       # git tracks the version and checksum
+.ravdo/ravdo framework commit    # git tracks all files again; works offline
+```
+
+Commit everything first, close your workers, remove other worktrees and check out your base branch.
+Each command makes one commit, or refuses and changes nothing. `pin` refuses, for example, when you
+edited a file in `.ravdo/`, or when the release cannot be fetched. `upgrade` never switches: it
+changes the pin of a pinned project and the files of a committed one.
+
+**What a pin costs:**
+
+- The first ravdo command for a version on a machine fetches it, so it needs the network. Without it,
+  the command stops with a message.
+- Your project depends on the source keeping its release tags. Name a
+  [mirror](#get-ravdo-from-a-mirror-or-a-private-repository) if you want your own copy.
+- A pull request that upgrades ravdo shows a version and a checksum, not ravdo's code. See
+  [how to review one](#review-a-changed-pin).
+- Git history stays as it is, so the repository does not get smaller. Each checkout still has the
+  files on disk.
+
+**Scripts and CI steps run a ravdo command before they use a path in `.ravdo/`.** In a new clone or
+worktree, and after you change to another commit, `.ravdo/docs/`, `.ravdo/presets/` and the rest are
+missing or old until then. `.ravdo/ravdo version` is enough.
+
+### Fill the cache in CI and on an offline machine
+
+All checkouts of a user share one cache, `~/.cache/ravdo`. Once a version is in it, no checkout needs
+the network for that version.
+
+- **CI** fetches the release in each job. To save that, set `RAVDO_CACHE` to an absolute path, let
+  your CI keep that folder between runs, and use `.ravdo/pin.json` as the key.
+- **An offline machine, or an agent sandbox without a network:** run `.ravdo/ravdo version` in the
+  project while it is online, or copy `~/.cache/ravdo` from a computer that has the version. A local
+  clone of ravdo works as well: `git config ravdo.source /absolute/path/to/ravdo`. Files that do not
+  match the checksum are never used.
+- **ravdo's own workers** need nothing: `worker launch` unpacks ravdo before the sandbox starts.
+- If a machine must work offline from a fresh clone, keep the framework committed.
+
+### Older commits
+
+You can check out, bisect and merge commits from before the pin. Git replaces the unpacked files, and
+ravdo keeps the rest out of `git status` and `git add -A` with a line in `.git/info/exclude`. Files
+that the older commit does not have stay in `.ravdo/`, and `doctor` there reports them. To clear them,
+run this in the project root:
+
+```sh
+git clean -fdxq -e telemetry_prices.local.json -- .ravdo
+```
+
+It deletes everything in `.ravdo/` that git does not track, except your own telemetry prices. The next
+ravdo command on a pinned commit unpacks what it needs.
+
+### A switch or a merge that stopped
+
+- **The switch was killed**, for example by a power cut. `check` and `doctor` say so. The same
+  command finishes the switch, and the other one undoes it. After an error or Ctrl-C there is nothing
+  to do: the command has put everything back.
+- **A merge conflict in `.ravdo/pin.json`.** Every command stops and prints how to take one side. Take
+  `pin.json` and `.ravdo/ravdo` from the same side, usually the one with the newer version. This takes
+  the other branch's; write `HEAD` instead of `MERGE_HEAD` for yours:
+
+  ```sh
+  git checkout MERGE_HEAD -- .ravdo/pin.json .ravdo/ravdo
+  ```
 
 ### Get ravdo from a mirror or a private repository
 
@@ -335,8 +410,9 @@ one every command stops before it fetches or runs anything, and prints two ways 
 The public address, `https://github.com/osxi/ravdo.git`, counts as a named source. Naming it means that
 you accept any commit a pin names there, not only releases, now and after every later change of the
 pin. So review each new pin before you run a command on it, and take the setting back with
-`git config --unset ravdo.source` once the pin is a release again. `workflow external` and
-`init --workflow` may have stored a source in your clone: `git config ravdo.source` shows it.
+`git config --unset ravdo.source` once the pin is a release again. `framework pin`,
+`workflow external` and `init --workflow` may have stored a source in your clone:
+`git config ravdo.source` shows it.
 
 ### Review a changed pin
 
@@ -382,10 +458,14 @@ alone, except that git stops tracking ravdo's own links to records in `backlog/`
 If you edited a managed file, the upgrade stops and lists it. `--force` replaces it anyway; the old
 contents are in the commit before the upgrade.
 
-With a [private workflow repository](#a-private-workflow-repository) the upgrade changes the pin
-instead of `.ravdo/`'s files, and the workflow folder must be clean too. If you edited a file in
-`.ravdo/` there, every command stops and names it, `upgrade --force` included. Git has no copy of
-your edit: move it elsewhere, then delete `.ravdo/unpacked.local.txt` to get the original back.
+A file in `.ravdo/` that git does not track stops the upgrade even with `--force`, because no commit
+has it.
+
+In a project with a [pin](#keep-ravdos-files-out-of-git) the upgrade changes the pin instead of
+`.ravdo/`'s files. With a [private workflow repository](#a-private-workflow-repository) the workflow
+folder must be clean too. If you edited a file in a pinned `.ravdo/`, every command stops and names
+it, `upgrade --force` included. Git has no copy of your edit: move it elsewhere, then delete
+`.ravdo/unpacked.local.txt` to get the original back.
 
 ### Change which agents a project uses
 
@@ -474,6 +554,11 @@ launch](../framework/docs/process/delegation.md#resuming-a-launch-that-did-not-s
 - A second Ctrl-C while a failed `init` is removing its files can leave some of them behind.
 - An `upgrade` ended by SIGKILL loses the local price override
   (`.ravdo/data/telemetry_prices.local.json`); the restore command does not bring it back.
+- In a clone that has unpacked a pinned ravdo, an `upgrade` of an older commit *to* v0.5.1 or earlier
+  leaves new files out of its commit without a message. Delete the line `/.ravdo/*` from
+  `.git/info/exclude` first; ravdo puts it back when it next unpacks a pin.
+- An edit to an unpacked file in a pinned `.ravdo/` is lost when you check out a commit that tracks
+  that file: git replaces ignored files without asking.
 
 ## FAQ
 

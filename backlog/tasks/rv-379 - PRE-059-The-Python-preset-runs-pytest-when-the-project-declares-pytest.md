@@ -1,15 +1,15 @@
 ---
 id: RV-379
 title: '[PRE-059] The Python preset runs pytest when the project declares pytest'
-status: In Progress
+status: Done
 assignee:
   - '@rv379'
 created_date: '2026-12-24T03:15:17Z'
-updated_date: '2026-12-24T04:39:52Z'
+updated_date: '2026-12-24T05:12:21Z'
 field_updated_at:
-  content: '2026-12-24T04:39:52.839Z'
-  status: '2026-12-24T04:39:52.839Z'
+  status: '2026-12-24T05:12:21.843Z'
   assignee: '2026-12-24T04:39:52.839Z'
+  content: '2026-12-24T05:12:21.843Z'
 labels:
   - P1
   - size-S
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-24T04:39:52Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T05:12:21Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -54,19 +58,19 @@ None apply. The way to report "no tests" comes from CORE-101.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A project that declares pytest only as a dev dependency and has one failing pytest function fails check, and the log names that test
-- [ ] #2 Declared but not installed pytest fails with a message that names .ravdo/ravdo setup, and does not fall back to unittest
-- [ ] #3 A run that collects zero tests is not reported as "ok test", on Python 3.11 and on the newest
-- [ ] #4 A project that uses only unittest behaves as before
+- [x] #1 A project that declares pytest only as a dev dependency and has one failing pytest function fails check, and the log names that test
+- [x] #2 Declared but not installed pytest fails with a message that names .ravdo/ravdo setup, and does not fall back to unittest
+- [x] #3 A run that collects zero tests is not reported as "ok test", on Python 3.11 and on the newest
+- [x] #4 A project that uses only unittest behaves as before
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -80,3 +84,9 @@ Python 3.11.18 is installed as python3.11 in the user's ~/.local/bin (real path 
 
 Launched rv379: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: the Python preset runs pytest when the project declares it (requirements-dev.txt, the dev extra or group, the legacy uv key); declared but not installed pytest fails and names setup; a run with no tests exits 0 and is named on the result line. Merge 79a072d. Checked: check --full green at the merge; the coordinator ran real pytest 9.2.0 on Python 3.11 and 3.12 and in a real uv project: a failing pytest test fails, zero tests are named, a missing pytest names setup. Hosted Linux 3.11 failed on an unrelated test race, fixed in the next commit. Known limitation: zero tests with [check.time_budget] set still fails check, as before. The version differences of unittest are explained in budget_runner.py, so no CIR. Reachable: a new Python project; an existing one after ravdo upgrade.
+<!-- SECTION:FINAL_SUMMARY:END -->

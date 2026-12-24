@@ -16,4 +16,4 @@ Status: accepted
 **Evidence.** `test_licensing.py`, `test_node_licenses.py`, `test_node_optional_platforms.py`; the coordinator ran real Vite projects with pnpm, bun, yarn 1 and yarn 4.
 **Links.** RV-375, RV-369, CDR-0048
 **Acceptance.** The behavior was decided by the human on 2026-12-23 (task notes); the field carries it out.
-**Update 2026-12-24.** The human extended the decision (RV-393, not built yet): a missing package that only an excluded package needs, and nothing installed needs, is not judged either.
+**Update 2026-12-24.** The human extended the decision (built in RV-393): a missing package that only an excluded package needs, and nothing installed needs, is not judged either.

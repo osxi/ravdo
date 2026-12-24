@@ -12,7 +12,6 @@ from ravdo import (
     adapter_conformance,
     board,
     board_backend,
-    board_conformance,
     config,
     plugins,
 )
@@ -214,18 +213,6 @@ class BoardTransportTest(unittest.TestCase):
                 board_backend.resolve(cfg).call("list")
         self.assertLess(time.monotonic() - start, 5)
         self.assertIn("timed out", str(caught.exception))
-
-    def test_board_conformance_keeps_its_checks_and_adds_the_shared_ones(self):
-        reference = FIXTURE.parent / "ravdo-board-reference"
-        results = board_conformance.run(str(reference))
-        names = [name for name, _, _ in results]
-        self.assertEqual(names[0], "capabilities")
-        self.assertEqual(
-            names[-3:],
-            ["capabilities change nothing", "unknown verb", "the code root is left alone"],
-        )
-        self.assertIn("concurrent creates of one roadmap id", names)
-        self.assertEqual([n for n, ok, _ in results if not ok], [])
 
 
 class SharedConformanceTest(unittest.TestCase):

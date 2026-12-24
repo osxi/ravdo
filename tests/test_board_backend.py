@@ -118,12 +118,19 @@ class ConformanceTest(unittest.TestCase):
         failed = [f"{name}: {detail}" for name, ok, detail in results if not ok]
         self.assertEqual(failed, [])
         self.assertGreaterEqual(len(results), 10)
+        return [name for name, _, _ in results]
 
     def test_backlog_md_conforms(self):
         self.assertConforms("backlog-md", FAKE_CLI)
 
-    def test_the_reference_backend_conforms(self):
-        self.assertConforms(str(REFERENCE))
+    def test_the_reference_backend_conforms_to_the_board_checks_and_the_shared_ones(self):
+        names = self.assertConforms(str(REFERENCE))
+        self.assertEqual(names[0], "capabilities")
+        self.assertEqual(
+            names[-3:],
+            ["capabilities change nothing", "unknown verb", "the code root is left alone"],
+        )
+        self.assertIn("concurrent creates of one roadmap id", names)
 
     @support.slow
     def test_an_unsafe_advertised_path_fails_the_suite(self):

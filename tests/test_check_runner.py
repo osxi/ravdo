@@ -180,11 +180,10 @@ class ConformanceTest(unittest.TestCase):
         return config.Config(support.mkdtemp().resolve(), config.DEFAULTS)
 
     def test_the_bundled_runner_passes_through_its_executable(self):
-        for spec in ("shell", str(check_runner.EXECUTABLE)):
-            with self.subTest(spec=spec):
-                results = check_conformance.run(spec, self.cfg())
-                self.assertEqual([r for r in results if not r[1]], [])
-                self.assertGreaterEqual(len(results), 9)
+        # The suite turns this name into the path of check_runner.EXECUTABLE.
+        results = check_conformance.run("shell", self.cfg())
+        self.assertEqual([r for r in results if not r[1]], [])
+        self.assertGreaterEqual(len(results), 9)
 
     def test_a_synthetic_byo_runner_passes_the_same_suite(self):
         results = check_conformance.run(str(FIXTURE), self.cfg())

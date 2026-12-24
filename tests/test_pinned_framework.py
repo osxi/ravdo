@@ -340,6 +340,129 @@ class LauncherTest(unittest.TestCase):
             out, err = run.communicate(timeout=60)
             self.assertEqual((run.returncode, out), (0, "1.0.0\n"), err)
 
+    def cached(self) -> Path:
+        (kept,) = (path for path in self.cache.iterdir() if len(path.name) == 64)
+        return kept
+
+    def big_release(self) -> None:
+        """Make v1.0.0 as large as a real release, so that reading and copying it take a while."""
+        self.git("checkout", "-q", "v1.0.0", cwd=self.source)
+        for number in range(300):
+            switch.write(self.source, f"framework/data/{number}.txt", f"{number}\n")
+        self.git("add", "framework", cwd=self.source)
+        self.git("commit", "-qm", "big", cwd=self.source)
+        self.git("tag", "-f", "v1.0.0", cwd=self.source)
+        self.pin("1.0.0")
+
+    def clones_at_once(self, count: int = 8) -> None:
+        """Start the first run of `count` separate clones together; every one must work."""
+        clones = [self.home / f"clone-{number}" for number in range(count)]
+        for clone in clones:
+            self.git("clone", "-q", str(self.code), str(clone))
+        runs = [
+            subprocess.Popen(
+                [sys.executable, ".ravdo/ravdo"],
+                cwd=clone,
+                env=self.env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            for clone in clones
+        ]
+        done = [(*run.communicate(timeout=60), run.returncode) for run in runs]
+        self.assertEqual([d for d in done if (d[0], d[2]) != ("1.0.0\n", 0)], [])
+        kept = self.cached()
+        self.assertEqual(entry.checksum(entry.entries(kept)), kept.name)
+        self.assertEqual(list(self.cache.glob("new-*")), [])
+
+    def test_first_runs_of_several_clones_at_once(self):
+        self.big_release()
+        self.clones_at_once()
+
+    @support.slow  # the in-process tests below cover the same steps
+    def test_several_clones_find_one_damaged_entry(self):
+        self.big_release()
+        self.runs()
+        (self.cached() / "lib/ravdo/cli.py").write_text("raise SystemExit('bad')\n")
+        self.clones_at_once()
+
+    def in_process(self) -> dict:
+        """The pin, with this process using the test's cache and source."""
+        patcher = patch.dict(os.environ, self.env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return entry.read_pin(self.code / ".ravdo")
+
+    def test_an_entry_that_another_process_stored_meanwhile_stays(self):
+        self.in_process()
+        tree, copy, other = self.source / "framework", entry.copy, []
+
+        def slow_copy(*args):
+            if not other:
+                other.append(None)  # the nested keep() copies too
+                other.append(entry.keep(tree).stat().st_ino)
+            copy(*args)
+
+        with patch.object(entry, "copy", slow_copy):
+            kept = entry.keep(tree)
+        self.assertEqual(kept.stat().st_ino, other[1])
+
+    def test_a_damaged_entry_that_another_process_replaced_meanwhile_stays(self):
+        self.in_process()
+        tree, locked, other = self.source / "framework", entry.locked, []
+        (entry.keep(tree) / "VERSION").write_text("bad\n")
+
+        def waiting(folder):
+            if not other:
+                other.append(None)  # the nested keep() takes the lock too
+                other.append(entry.keep(tree).stat().st_ino)
+            return locked(folder)
+
+        with patch.object(entry, "locked", waiting):
+            kept = entry.keep(tree)
+        self.assertEqual(kept.stat().st_ino, other[1])
+
+    def test_a_damaged_entry_of_any_kind_is_replaced(self):
+        self.in_process()
+        tree = self.source / "framework"
+        kept = entry.keep(tree)
+        for kind in ("changed", "empty", "file", "link"):
+            with self.subTest(kind):
+                if kind == "changed":
+                    (kept / "VERSION").write_text("bad\n")
+                else:
+                    shutil.rmtree(kept)
+                if kind == "empty":
+                    kept.mkdir()
+                elif kind == "file":
+                    kept.write_text("")
+                elif kind == "link":
+                    kept.symlink_to(self.code)
+                self.assertEqual(entry.keep(tree), kept)
+                self.assertFalse(kept.is_symlink())
+                self.assertEqual(entry.checksum(entry.entries(kept)), kept.name)
+        self.assertEqual(list(self.cache.glob("new-*")), [])
+        self.assertTrue((self.code / ".ravdo/pin.json").is_file())  # the link was not followed
+
+    def test_a_damaged_entry_that_goes_while_it_is_read_is_fetched_again(self):
+        pin = self.in_process()
+        kept, entries, gone = entry.keep(self.source / "framework"), entry.entries, []
+
+        def vanishing(folder):
+            if folder == kept and not gone:
+                gone.append(folder)
+                raise FileNotFoundError(2, "No such file or directory", str(folder))
+            return entries(folder)
+
+        with (
+            patch.object(entry, "entries", vanishing),
+            patch("sys.stderr"),
+            entry.release(pin, str(self.source)) as tree,
+        ):
+            self.assertEqual(tree, kept)
+        self.assertTrue(gone)
+
     def test_without_a_pin_nothing_is_checked_or_written(self):
         shutil.rmtree(self.code / ".ravdo")
         shutil.copytree(self.source / "framework", self.code / ".ravdo")

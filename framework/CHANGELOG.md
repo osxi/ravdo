@@ -5,6 +5,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Security: a framework pin that names a commit now runs only when you name its source yourself.
+  Projects with a pinned framework should upgrade. No ravdo.toml key changed.
 - Pinned framework: several clones or CI jobs that start at once on an empty or damaged cache no
   longer fail with `[Errno 2]`. A good cache entry is never removed or replaced, and a damaged one is
   moved away whole. The fix is in the entry file, so a project gets it when its pin moves to this

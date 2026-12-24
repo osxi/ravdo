@@ -1,9 +1,15 @@
 ---
 id: RV-372
 title: '[CORE-097] A full wave works across a code and a workflow repository'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv372'
 created_date: '2026-12-23T23:55:32Z'
+updated_date: '2026-12-24T01:07:47Z'
+field_updated_at:
+  status: '2026-12-24T01:07:47.165Z'
+  assignee: '2026-12-24T01:07:47.165Z'
+  content: '2026-12-24T01:07:47.165Z'
 labels:
   - P2
   - size-L
@@ -17,6 +23,9 @@ ordinal: 369000
 workflow_history:
   - at: '2026-12-23T23:55:33Z'
     status: To Do
+  - at: '2026-12-24T01:07:47Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -42,3 +51,9 @@ Second slice of RV-368; design in ADR-0009 (points 5 to 7).
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv372: provider claude, model opus, effort high.
+<!-- SECTION:NOTES:END -->

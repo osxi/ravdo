@@ -63,7 +63,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0042: Godot test shards are off until a project asks](cdr/0042-godot-test-shards-are-off-until-a-project-asks.md) (accepted)
 - [CDR-0043: Presets report dependency licenses through a command](cdr/0043-presets-report-dependency-licenses-through-a-command.md) (accepted)
 - [CDR-0044: No hook answers worker approvals; worker approve keeps reading the pane](cdr/0044-no-hook-answers-worker-approvals-worker-approve-keeps-reading-the-pane.md) (accepted)
-- [CDR-0045: Shared git file changes are detected and credentials are hidden by hiding home](cdr/0045-shared-git-file-changes-are-detected-and-credentials-are-hidden-by-hiding-home.md) (proposed; waiting on the human)
+- [CDR-0045: Shared git file changes are detected and credentials are hidden by hiding home](cdr/0045-shared-git-file-changes-are-detected-and-credentials-are-hidden-by-hiding-home.md) (accepted)
 
 
 ## Change implementation records

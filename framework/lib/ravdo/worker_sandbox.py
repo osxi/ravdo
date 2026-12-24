@@ -166,6 +166,7 @@ def extra_writes(cfg: config.Config) -> list[Path]:
         raise Refused("worker.sandbox_write in ravdo.toml must be a list of paths")
     home, main = Path.home().resolve(), worker_state.main_checkout(cfg.root).resolve()
     guarded = [main, home / ".claude", *(home / name for name in CREDENTIALS)]
+    guarded += workflow_folder(cfg)
     out = []
     for text in listed:
         path = Path(text).expanduser()
@@ -177,6 +178,28 @@ def extra_writes(cfg: config.Config) -> list[Path]:
                 raise Refused(f"worker.sandbox_write: {text!r} would open {keep}")
         out.append(path)
     return out
+
+
+def workflow_folder(cfg: config.Config) -> list[Path]:
+    """The separate workflow folder, which a worker reads and never writes; empty without one."""
+    return [cfg.workflow.resolve()] if cfg.linked else []
+
+
+def check_workflow(cfg: config.Config, *inside: Path) -> None:
+    """Refuse a workflow folder that cannot be held on its own: holding one that has the worktree or
+    home in it would close those too."""
+    for flow in workflow_folder(cfg):
+        if PATTERN.search(str(flow)):
+            raise Refused(
+                f"the workflow folder {flow} has a character that a permission rule reads as a "
+                "pattern; rename it"
+            )
+        for path in (worker_state.main_checkout(cfg.root), Path.home(), *inside):
+            if path.resolve().is_relative_to(flow):
+                raise Refused(
+                    f"the workflow folder {flow} holds {path}; it must be a folder of its own, or "
+                    "the sandbox would close both"
+                )
 
 
 def agent_flags(settings: Path) -> list[str]:
@@ -302,13 +325,15 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
     if common == own:
         raise Refused(f"{wt} is not a linked worktree")
     (wt / ".claude").mkdir(exist_ok=True)
+    check_workflow(cfg, wt)
+    flow = workflow_folder(cfg)
     writes = extra_writes(cfg)
     if cpu_share.fcntl is not None and os.environ.get(cpu_share.DIR_ENV) != "off":
         writes.append(cpu_share.directory())
     for path in writes:  # a missing folder would stay read-only
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
     reads = hidden_files()
-    held = [*git_denies(common, own), wt / ".git", wt / ".claude", state]
+    held = [*git_denies(common, own), wt / ".git", wt / ".claude", state, *flow]
     odd = [str(p) for p in (wt, *held, *reads, *writes) if PATTERN.search(str(p))]
     if odd:
         raise Refused(f"{odd[0]} has a character that a permission rule reads as a pattern")
@@ -322,9 +347,11 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
         *(r for path in held for r in rule("Edit", path)),
         *(r for path in reads for r in rule("Read", path)),
     ]
+    # The link may be in the coordinator's environment only, which a Herdr pane does not get.
+    link = {config.LINK_ENV: str(path) for path in flow}
     return {
         # uv asks its index again once a cached answer is ten minutes old, and there is no network.
-        "env": {"TMPDIR": str(tmp), "UV_OFFLINE": "1"},
+        "env": {"TMPDIR": str(tmp), "UV_OFFLINE": "1", **link},
         "permissions": {
             "defaultMode": "dontAsk",
             "allow": ["Read", "Glob", "Grep", f"Edit(/{wt}/**)"],
@@ -339,7 +366,10 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
                 "allowWrite": [str(p) for p in writes],
                 "denyWrite": [str(p) for p in held],
                 "denyRead": [str(Path.home().resolve()), *(str(p) for p in reads)],
-                "allowRead": [str(p) for p in shown_in_home([wt, common, tmp, *writes])],
+                "allowRead": [
+                    str(p)
+                    for p in dict.fromkeys([*shown_in_home([wt, common, tmp, *writes]), *flow])
+                ],
             },
             "network": {"allowedDomains": [], "deniedDomains": ["*"], "strictAllowlist": True},
             "credentials": {

@@ -11,7 +11,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from . import adapter, config, launcher, worker, worker_sandbox, worker_state
+from . import adapter, config, launcher, worker, worker_linked, worker_sandbox, worker_state
 from .worker_finish import Stop, find_worker, git_run, parse_task
 
 READ_USAGE = "usage: ravdo worker read <ID>   (what the worker is doing, from its pane or log)"
@@ -55,7 +55,7 @@ def resume(cfg: config.Config, args: list[str]) -> None:
         raise Stop(f"task {task_id} not found on the board")
     if task.get("status") in ("In Progress", "Done"):
         raise Stop(f"{task_id} is {task['status']}; its contract was delivered or claimed already")
-    refusal = worker.open_question_refusal(task_id, task)
+    refusal = worker.open_question_refusal(task_id, task) or worker_linked.problem(cfg)
     if refusal:
         raise Stop(refusal)
     branch, wt = find_worker(cfg, task_id)

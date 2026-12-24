@@ -48,12 +48,15 @@ def main(argv: list[str]) -> int:
         print(f"Created task {prefix}-{n}")
         return 0
     if argv[:2] == ["task", "edit"]:
-        task_id, status = argv[2], option(argv, "-s", "--status")[0]
+        task_id = argv[2]
         for f in FOLDERS:
             for p in (root / f).glob("*.md"):
                 text = p.read_text()
                 if re.search(rf"^id: {re.escape(task_id)}$", text, re.M | re.I):
-                    p.write_text(re.sub(r"^status: .*$", f"status: {status}", text, count=1, flags=re.M))
+                    for status in option(argv, "-s", "--status")[:1]:
+                        text = re.sub(r"^status: .*$", f"status: {status}", text, count=1, flags=re.M)
+                    text += "".join(f"\n{note}\n" for note in option(argv, "--append-notes"))
+                    p.write_text(text)
                     return 0
         print(f"Task {task_id} not found", file=sys.stderr)
         return 1

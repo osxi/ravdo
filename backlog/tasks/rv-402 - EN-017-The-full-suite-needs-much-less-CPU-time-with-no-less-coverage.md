@@ -1,15 +1,16 @@
 ---
 id: RV-402
-title: '[EN-017] The full suite needs much less CPU time, with the same tests'
+title: '[EN-017] The full suite needs much less CPU time, with no less coverage'
 status: To Do
 assignee: []
 created_date: '2026-12-24T18:03:58Z'
-updated_date: '2026-12-24T18:03:59Z'
+updated_date: '2026-12-24T18:06:23Z'
 field_updated_at:
-  content: '2026-12-24T18:03:59.701Z'
+  labels: '2026-12-24T18:06:13.255Z'
+  content: '2026-12-24T18:06:23.173Z'
 labels:
   - P1
-  - size-M
+  - size-L
   - lane-core
 milestone: m-3
 dependencies: []
@@ -34,9 +35,12 @@ Out of scope: choosing tests by what changed, dropping or weakening a test, movi
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 check --full passes in at most 240 s on the machine that took 351 s, or the handoff shows with measurements what still stands in the way
-- [ ] #2 Every test that ran before still runs in the same tier, and no assertion is removed or weakened; the handoff compares the lists of tests
-- [ ] #3 CPU time of the suite and the start time of version, ready and check are given before and after
-- [ ] #4 An error in a module that is loaded late is still reported clearly, and check fails when any command module cannot be imported
+- [ ] #2 CPU time of the suite and the start time of version, ready and check are given before and after
+- [ ] #3 An error in a module that is loaded late is still reported clearly, and check fails when any command module cannot be imported
+- [ ] #4 A coverage baseline (lines and branches, child processes included) is measured before any test changes; one documented command repeats it, and the result per module is in the handoff
+- [ ] #5 Coverage of lines and branches is not lower afterwards, in total and for each framework module
+- [ ] #6 Each test, fixture or example that is removed or merged is listed with the test that still covers it; for each such group a bug put into the code on purpose is still caught
+- [ ] #7 A stub replaces only what surrounds the code under test (git hosts, npx, agents, clocks); at least one real end-to-end test stays for each command and for each plugin profile
 <!-- AC:END -->
 
 ## Definition of Done
@@ -52,4 +56,6 @@ Out of scope: choosing tests by what changed, dropping or weakening a test, movi
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved (human, 2026-12-24): claude opus medium, right after RV-398 and before RV-399.
+
+Extended by the human (2026-12-24): duplicate tests and examples may be removed or merged, and slow surroundings may be stubbed, never the code under test, with a coverage baseline first. This replaces 'dropping a test' under Out of scope; weakening one, moving it to another tier and raising a limit stay out.
 <!-- SECTION:NOTES:END -->

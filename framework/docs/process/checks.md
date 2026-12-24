@@ -207,8 +207,9 @@ repository's files too, committed or not, except ignored ones. The same `[privac
 a `skip_prefixes` entry counts from the root of each repository, so a file is treated the same
 before and after a switch, and `docs/` also skips the records there. A finding starts with the
 workflow folder: `<workflow folder>/<file>:<line>: possible <kind>`. The scan fails with `cannot scan
-the workflow folder` and the reason when the folder is missing, is not the root of a git repository
-of its own, or git cannot list its files.
+the workflow folder` and the reason when the folder is not the root of a git repository of its own,
+or git cannot list its files. A missing folder stops `check` and `scan` before that, with the message
+about the link.
 
 A finding does not end the check: the other steps and jobs run and report first, then `check` fails
 with `FAILED: privacy scan`. A later quick step or a `format_check`, `format` or `lint` failure

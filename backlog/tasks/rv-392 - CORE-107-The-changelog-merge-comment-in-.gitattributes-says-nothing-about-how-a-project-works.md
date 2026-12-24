@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:19:31Z'
+updated_date: '2026-12-24T03:27:34Z'
+field_updated_at:
+  content: '2026-12-24T03:27:34.699Z'
 labels:
   - P2
   - size-S
@@ -56,3 +59,9 @@ ADR-0009, update of 2026-12-23.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Added to batch 16 by the human 2026-12-23 as a Codex slice: provider codex, model gpt-6.1-sol, effort medium. The coordinator commits the diff after reading it; merging and pushing wait for the human's yes on the diff summary (delegation.md, Outside diffs).
+<!-- SECTION:NOTES:END -->

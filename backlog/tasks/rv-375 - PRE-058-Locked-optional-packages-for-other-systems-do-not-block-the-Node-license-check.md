@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-23T23:57:16Z'
-updated_date: '2026-12-24T00:11:07Z'
+updated_date: '2026-12-24T03:27:33Z'
 field_updated_at:
-  content: '2026-12-24T00:11:07.061Z'
+  content: '2026-12-24T03:27:33.920Z'
 labels:
   - P2
   - size-S
@@ -48,4 +48,6 @@ Follow-up from RV-369. Confirmed on real pnpm 12, yarn 1, yarn 4 and bun project
 
 <!-- SECTION:NOTES:BEGIN -->
 Human decision 2026-12-23: optional packages for another system are printed as not judged on every check, and the check passes. Anything else that is unknown still fails.
+
+Added to batch 16 by the human 2026-12-23 as a Codex slice: provider codex, model gpt-6.1-sol, effort medium. The coordinator commits the diff after reading it; merging and pushing wait for the human's yes on the diff summary (delegation.md, Outside diffs).
 <!-- SECTION:NOTES:END -->

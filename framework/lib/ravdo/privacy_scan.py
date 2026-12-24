@@ -1,12 +1,15 @@
 """Lightweight secret/PII scanner for repository files. Heuristic; not a guarantee.
 
-Scans git-tracked and untracked-unignored files. Allow a line with `# privacy-ok`.
+Scans git-tracked and untracked-unignored files, also of a separate workflow repository (ADR-0009).
+Allow a line with `# privacy-ok`.
 """
 
+import os
 import re
 import subprocess
 from pathlib import Path
 
+from . import pinned
 from .config import Config
 
 PATTERNS = {
@@ -45,13 +48,44 @@ def files(root: Path, skip_prefixes: tuple[str, ...] = ()) -> list[str]:
         text=True,
         check=True,
     ).stdout
-    return [
-        f
-        for f in out.splitlines()
-        if not f.startswith(SKIP_PREFIXES + skip_prefixes)
-        and not f.endswith(SKIP_SUFFIXES)
-        and not f.endswith("/privacy_scan.py")
-    ]
+    return [f for f in out.splitlines() if scanned(f, skip_prefixes)]
+
+
+def scanned(rel: str, skip_prefixes: tuple[str, ...]) -> bool:
+    return (
+        not rel.startswith(SKIP_PREFIXES + skip_prefixes)
+        and not rel.endswith(SKIP_SUFFIXES)
+        and not rel.endswith("/privacy_scan.py")
+    )
+
+
+class CannotList(Exception):
+    """The files of the workflow folder are unknown, which is not the same as clean."""
+
+
+def workflow_files(folder: Path, skip_prefixes: tuple[str, ...]) -> list[str]:
+    """The files to scan in the workflow repository; CannotList when git cannot name them all."""
+    # A git hook's GIT_DIR or GIT_INDEX_FILE would list the code repository here.
+    env = {k: v for k, v in os.environ.items() if k not in pinned.entry.GIT_PLACES}
+
+    def git(*args: str) -> str:
+        try:
+            done = subprocess.run(
+                ["git", *args], cwd=folder, env=env, capture_output=True, check=False
+            )
+        except OSError as err:  # the folder is missing, for one
+            raise CannotList(err.strerror or str(err)) from None
+        if done.returncode:
+            raise CannotList(os.fsdecode(done.stderr).strip() or f"git exit {done.returncode}")
+        return os.fsdecode(done.stdout)
+
+    # An outer repository may ignore the folder and would then list nothing.
+    top = git("rev-parse", "--show-toplevel").removesuffix("\n")
+    if Path(top).resolve() != folder.resolve():
+        raise CannotList(f"it is not a repository of its own but part of {top}")
+    # -z: git quotes a name with non-ASCII letters, and no file has the quoted name.
+    out = git("ls-files", "-z", "-co", "--exclude-standard")
+    return [f for f in out.split("\0") if f and scanned(f, skip_prefixes)]
 
 
 def lock_source(rel: str, line: str) -> bool:
@@ -83,11 +117,10 @@ def email_hint(line: str, pat: re.Pattern, allow_emails: tuple[str, ...]) -> str
     return "" if secret else EMAIL_HINT
 
 
-def main(
-    root: Path, skip_prefixes: tuple[str, ...] = (), allow_emails: tuple[str, ...] = ()
-) -> int:
+def scan(root: Path, rels: list[str], allow_emails: tuple[str, ...], where: str = "") -> int:
+    """Print each finding, with `where` before the file's name; returns how many there are."""
     hits = 0
-    for rel in files(root, skip_prefixes):
+    for rel in rels:
         path = root / rel
         if not path.is_file() or path.is_symlink():
             continue
@@ -113,13 +146,34 @@ def main(
                     continue
                 # Never the matched text: CI logs can be public.
                 hint = email_hint(line, pat, allow_emails) if name == "email address" else ""
-                print(f"{rel}:{n}: possible {name}{hint}")
+                shown = f"{where}{rel}".encode("utf-8", "backslashreplace").decode()
+                print(f"{shown}:{n}: possible {name}{hint}")
                 hits += 1
+    return hits
+
+
+def main(
+    root: Path,
+    skip_prefixes: tuple[str, ...] = (),
+    allow_emails: tuple[str, ...] = (),
+    workflow: Path | None = None,
+) -> int:
+    """Scan the project at `root` and, when it has a separate one, its `workflow` repository."""
+    hits, problem = scan(root, files(root, skip_prefixes), allow_emails), ""
+    if workflow:
+        try:
+            rels = workflow_files(workflow, skip_prefixes)
+            hits += scan(workflow, rels, allow_emails, f"{workflow}/")
+        except CannotList as err:
+            problem = f"cannot scan the workflow folder {workflow}: {err}"
     if hits:
         print(
             f"{hits} possible sensitive item(s). Remove them, or mark a line that may keep one "
             "with a `privacy-ok` comment."
         )
+    if problem:
+        print(problem)
+    if hits or problem:
         return 1
     print("privacy scan: clean")
     return 0
@@ -131,4 +185,5 @@ def from_config(cfg: Config) -> int:
         cfg.root,
         tuple(cfg.get("privacy", "skip_prefixes", default=[])),
         tuple(e.lower() for e in cfg.get("privacy", "allow_emails", default=[])),
+        cfg.workflow if cfg.linked else None,
     )

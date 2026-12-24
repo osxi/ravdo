@@ -103,7 +103,8 @@ def build(at: Path, decoys: bool) -> None:
     code, workflow = at / "code", at / "workflow"
     code.mkdir(parents=True)
     workflow.mkdir()
-    git(code, "init", "-q", "-b", "main")
+    for root in (code, workflow):
+        git(root, "init", "-q", "-b", "main")
     (code / ".gitignore").write_text("reports/\n")
     (code / ".ravdo").symlink_to(support.REPO / "framework")
     (code / "src").mkdir()
@@ -209,6 +210,19 @@ class LinkedTest(Base):
         self.assertIn("All checks passed.", self.ok("check"))
         self.assertTrue((self.code / "reports/check/result.json").is_file())
         self.assertEqual(git(self.code, "status", "--porcelain"), "")
+
+    def test_check_fails_on_a_key_committed_to_the_workflow_repository(self):
+        self.code, self.workflow = project(decoys=False)
+        link(self.code, self.workflow)
+        key = "sk-" + "a" * 30
+        (self.workflow / "notes.md").write_text(f"{key}\n")
+        git(self.workflow, "add", "notes.md")
+        git(self.workflow, "commit", "-qm", "notes")
+        done = self.ravdo("check")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f"{self.workflow}/notes.md:1: possible API key", done.stdout)
+        self.assertIn("FAILED: privacy scan", done.stdout)
+        self.assertNotIn(key, done.stdout + done.stderr)
 
     def test_the_board_cli_runs_in_the_workflow_folder(self):
         link(self.code, self.workflow)

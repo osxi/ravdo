@@ -96,7 +96,8 @@ ignore lines go in its `.gitignore`; the code repository's go in `.git/info/excl
 With a link, `ravdo check` starts with a `workflow` step. It fails on a workflow file that is
 tracked, staged or not ignored in the code repository, on a changed or missing stub, and on a task id
 in the message of a commit that no remote has. Commits made before the switch are not read
-(`ravdo.workflowSince` in git config marks where to start).
+(`ravdo.workflowSince` in git config marks where to start). The [privacy scan](checks.md#privacy-scan)
+reads both repositories.
 
 A link that is empty, not absolute, or names no folder with a `ravdo.toml` stops every project
 command with one message; ravdo never reads the code checkout's files instead. `ravdo doctor` names
@@ -247,7 +248,7 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
-- Separate workflow folder: the privacy scan and the spelling check read only the code checkout.
+- Separate workflow folder: the spelling check reads only the code checkout.
 - Separate workflow folder: only the root entry files move. Entry files in subfolders, the agents'
   settings folders and the `.gitattributes` block stay with the code.
 - Separate workflow folder: of a tool `ravdo.toml` names by relative path, only that file moves, not

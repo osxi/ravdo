@@ -199,6 +199,18 @@ An entry matches the end of an address, whatever its case. It does not affect ot
 A password or token in a URL reads as an address too; its finding does not name the setting.
 A `privacy-ok` comment allows one line, in a file that has comments.
 
+`skip_prefixes` under `[privacy]` leaves out files whose path starts with an entry, such as
+`["vendor/"]` for third-party code. Paths count from the repository's root.
+
+With a [separate workflow folder](plugins.md#separate-workflow-folder) the scan reads that
+repository's files too, committed or not, except ignored ones. The same `[privacy]` settings apply:
+a `skip_prefixes` entry counts from the root of each repository, so a file is treated the same
+before and after a switch, and `docs/` also skips the records there. A finding starts with the
+workflow folder: `<workflow folder>/<file>:<line>: possible <kind>`. The scan fails with `cannot scan
+the workflow folder` and the reason when the folder is not the root of a git repository of its own,
+or git cannot list its files. A missing folder stops `check` and `scan` before that, with the message
+about the link.
+
 A finding does not end the check: the other steps and jobs run and report first, then `check` fails
 with `FAILED: privacy scan`. A later quick step or a `format_check`, `format` or `lint` failure
 still ends it as usual.

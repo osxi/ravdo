@@ -2,9 +2,11 @@
 
 import contextlib
 import io
+import os
 import subprocess
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import support  # noqa: F401
 from ravdo import config, dispatch, privacy_scan  # noqa: E402
@@ -159,6 +161,81 @@ class TestScan(unittest.TestCase):
         (root / "vendor/a.txt").write_text("x@corp.test\n")  # privacy-ok
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(privacy_scan.main(root, ("vendor/",)), 0)
+
+
+class TestWorkflowRepository(unittest.TestCase):
+    """RV-376: with a separate workflow repository (ADR-0009) its files are scanned too."""
+
+    def setUp(self):
+        self.home = support.mkdtemp()
+        self.code, self.workflow = self.home / "code", self.home / "workflow"
+        for root in (self.code, self.workflow):
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+        self.write(self.code, "src/a.txt", "fine\n")
+        self.write(self.workflow, "backlog/b.md", "fine\n")
+
+    def write(self, root: Path, rel: str, text: str) -> None:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+
+    def scan(self, rc: int, linked: bool = True, **privacy) -> str:
+        cfg = config.Config(self.code, {"privacy": privacy}, self.workflow if linked else None)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(privacy_scan.from_config(cfg), rc, out.getvalue())
+        return out.getvalue()
+
+    def test_a_finding_names_the_folder_and_the_file_but_not_the_text(self):
+        self.assertEqual(self.scan(0), "privacy scan: clean\n")
+        self.write(self.workflow, "backlog/b.md", f"one\nsk-{TAIL}\n")
+        out = self.scan(1)
+        self.assertIn(f"{self.workflow}/backlog/b.md:2: possible API key", out)
+        self.assertNotIn(TAIL, out)
+        self.assertNotIn("clean", out)
+        self.write(self.code, "src/a.txt", f"sk-{TAIL}\n")
+        out = self.scan(1)
+        self.assertTrue(out.startswith("src/a.txt:1: possible"), out)
+        self.assertIn("2 possible sensitive item(s)", out)
+
+    def test_the_privacy_settings_count_from_each_root(self):
+        self.write(self.code, "vendor/a.txt", f"sk-{TAIL}\n")
+        self.write(self.workflow, "vendor/a.txt", f"sk-{TAIL}\n")
+        self.write(self.workflow, "backlog/b.md", "someone@corp.test\n")  # privacy-ok
+        self.scan(0, skip_prefixes=["vendor/"], allow_emails=["@CORP.test"])
+        self.write(self.workflow, "backlog/vendor/a.txt", f"sk-{TAIL}\n")
+        out = self.scan(1, skip_prefixes=["vendor/"], allow_emails=["@CORP.test"])
+        self.assertIn("1 possible", out)
+
+    def test_a_non_ascii_name_and_a_git_hooks_environment_hide_nothing(self):
+        self.write(self.workflow, "backlog/caf\u00e9.md", f"sk-{TAIL}\n")
+        self.assertIn("caf\u00e9.md:1:", self.scan(1))
+        git_dir = str(self.code / ".git")
+        with mock.patch.dict(os.environ, GIT_DIR=git_dir, GIT_INDEX_FILE=f"{git_dir}/index"):
+            self.assertIn("caf\u00e9.md:1:", self.scan(1))
+
+    def test_a_folder_that_cannot_be_listed_fails_and_the_code_is_still_scanned(self):
+        self.write(self.code, "src/a.txt", f"sk-{TAIL}\n")
+        outer, plain = self.home / "outer", self.home / "plain"
+        subprocess.run(["git", "init", "-q", str(outer)], check=True)
+        self.write(outer, ".gitignore", "/inner/\n")
+        self.write(outer, "inner/b.md", f"sk-{TAIL}\n")  # ignored there: git would list nothing
+        plain.mkdir()
+        for folder in (self.home / "absent", plain, outer / "inner"):
+            with self.subTest(folder=folder.name):
+                self.workflow = folder
+                out = self.scan(1)
+                self.assertIn(f"cannot scan the workflow folder {folder}", out)
+                self.assertIn("src/a.txt:1:", out)
+                self.assertNotIn("clean", out)
+
+    def test_without_a_link_the_same_files_are_read(self):
+        self.write(self.code, ".gitignore", "ignored.txt\n")
+        for rel in ("ignored.txt", "logo.png", "vendor/x.txt", "lib/privacy_scan.py", "new.txt"):
+            self.write(self.code, rel, "x\n")
+        subprocess.run(["git", "-C", str(self.code), "add", "src/a.txt"], check=True)
+        self.write(self.workflow, "backlog/b.md", f"sk-{TAIL}\n")
+        listed = privacy_scan.files(self.code, ("vendor/",))
+        self.assertEqual(sorted(listed), [".gitignore", "new.txt", "src/a.txt"])
+        self.assertEqual(self.scan(0, linked=False), "privacy scan: clean\n")
 
 
 if __name__ == "__main__":

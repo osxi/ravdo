@@ -2,15 +2,14 @@
 
 Order: fast-forward a sandboxed worker's branch to its detached HEAD (worker_state.py), stop
 when the branch changes the changelog acceptance record and --changelog-reviewed is
-not given (RV-263), merge --no-ff, unmerged-path check, format, check --full, record the
-check_full outcome, exit the agent, harvest telemetry (and share it when [telemetry] share =
-auto), copy the handoff to the main checkout's reports/ (printing its path), remove the worktree,
-have the launcher close its workspace, commit the board and records changes, then push only when
-policy.push_after_integrate is true. Deleting the merged branch needs --delete-branch. The first
-failure stops the command with everything after it untouched. After a push it reads the hosted
-CI run for the pushed
-commit with `gh` (skipped for a board, records or docs-only push); a run it cannot read is
-reported as not read, never as a pass, and a red run fails the command.
+not given (RV-263), merge --no-ff, unmerged-path check, format (when configured), check --full,
+record the check_full outcome, exit the agent, harvest telemetry (and share it when [telemetry]
+share = auto), copy the handoff to the main checkout's reports/ (printing its path), remove the
+worktree, have the launcher close its workspace, commit the board and records changes, then push
+only when policy.push_after_integrate is true. Deleting the merged branch needs --delete-branch.
+The first failure stops the command with everything after it untouched. After a push it reads the
+hosted CI run for the pushed commit with `gh` (skipped for a board, records or docs-only push); a
+run it cannot read is reported as not read, never as a pass, and a red run fails the command.
 Judgment stays with the coordinator.
 The harvest also refreshes the git-derived outcomes of every stored task (telemetry-store.md).
 
@@ -41,6 +40,7 @@ from pathlib import Path
 from . import (
     adapter,
     board_backend,
+    check,
     config,
     launcher,
     monitor,
@@ -606,7 +606,11 @@ def finish(
             f"unmerged paths after merging {branch} (resolve in the coordinator):\n{unmerged}"
         )
     step(f"merge --no-ff {branch}", code, text)
-    step("format", run_cli(cfg, "format"))
+    merged = config.load(cfg.root, cfg.workflow)  # the branch may change the commands
+    if check.command_for(merged, "format", False):
+        step("format", run_cli(cfg, "format"))
+    else:
+        print("ok: format is not configured; skipped", flush=True)
     step("check --full", run_cli(cfg, "check", "--full"))
     step(
         "telemetry outcome check_full",

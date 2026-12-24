@@ -74,7 +74,8 @@ or still running at the deadline: never a pass). It skips the wait for a docs-on
 (order 3–6 and 11–13 above). It first stops when the branch changes `.ravdo-changelog.json`,
 until you review that diff and pass `--changelog-reviewed`
 ([delegation](delegation.md#integration)). Then come `merge --no-ff`, the unmerged-path check,
-`format`, `check --full`, the `check_full` outcome, agent exit, `telemetry harvest`, then removal
+`format` (skipped, with a line saying so, when none is configured), `check --full`, the
+`check_full` outcome, agent exit, `telemetry harvest`, then removal
 of the worktree and the Herdr workspace (closed with `--group`), and one commit of the board and
 records changes; the merged branch is deleted only with `--delete-branch`. It harvests and keeps
 the handoff (copied to `reports/` in the main checkout, path printed) before removing the

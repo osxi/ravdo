@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 import support
-from ravdo import config, launcher_herdr, telemetry, worker, worker_finish
+from ravdo import check, config, launcher_herdr, telemetry, worker, worker_finish
 from ravdo.telemetry import report, store
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -91,7 +91,8 @@ BACKGROUND_DIALOG = (
     "  Enter to confirm · Esc to cancel"
 )
 
-TOML = '[project]\nname = "demo"\nprefix = "rv"\n'
+NO_FORMAT = '[project]\nname = "demo"\nprefix = "rv"\n[commands]\nformat = ""\n'
+TOML = NO_FORMAT.replace('format = ""', 'format = "true"')
 
 # A synthetic adapter that answers only `capabilities`, with CAPS spliced in.
 FAKE_ADAPTER = """#!/usr/bin/env python3
@@ -149,11 +150,15 @@ class FinishBase(unittest.TestCase):
         gh.write_text(FAKE_GH)
         gh.chmod(gh.stat().st_mode | stat.S_IXUSR)
         self.cli = []
-        self.fail_cli = None
+        self.fail_cli, self.fail_code = None, 1
 
     def fake_cli(self, cfg, *args):
         self.cli.append(list(args))
-        return 1 if args[0] == self.fail_cli else 0
+        if args[0] == self.fail_cli:
+            return self.fail_code
+        # like the real CLI, which reads ravdo.toml anew: no command, exit 2
+        empty = not check.command_for(config.load(self.root), "format", False)
+        return 2 if args[0] == "format" and empty else 0
 
     def finish(self, *args, push=None, verb="finish"):
         out, err = io.StringIO(), io.StringIO()
@@ -312,6 +317,49 @@ class FinishTest(FinishBase):
         self.assertEqual([c[0] for c in self.cli], ["format", "check"])
         self.assertEqual(self.herdr_calls(), [])
         self.assertTrue(self.wt.exists())
+
+    def commit_toml(self, repo, text):
+        (repo / "ravdo.toml").write_text(text)
+        git(repo, "commit", "-qm", "change the settings", "ravdo.toml")
+
+    def test_an_empty_format_command_is_said_and_skipped(self):
+        self.commit_toml(self.root, NO_FORMAT)
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("format is not configured", out)
+        self.assertNotIn(["format"], self.cli)
+        self.assertEqual(self.cli[0], ["check", "--full"])
+        self.assertFalse(self.wt.exists())
+
+    def test_a_configured_format_that_fails_stops_finish(self):
+        self.fail_cli, self.fail_code = "format", 2  # a formatter may exit 2 itself
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 1)
+        self.assertIn("format failed", err)
+        self.assertEqual(self.cli, [["format"]])
+        self.assertTrue(self.wt.exists())
+
+    def test_a_merged_but_not_closed_out_branch_completes_without_format(self):
+        self.commit_toml(self.root, NO_FORMAT)
+        git(self.root, "merge", "-q", "--no-ff", "--no-edit", "feat/rv-33-slug")
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(len(git(self.root, "log", "--merges", "--format=%H").split()), 1)
+        self.assertFalse(self.wt.exists())
+
+    def test_a_branch_that_removes_format_is_read_after_the_merge(self):
+        self.commit_toml(self.wt, NO_FORMAT)
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn(["format"], self.cli)
+
+    def test_a_branch_that_adds_format_is_read_after_the_merge(self):
+        self.commit_toml(self.root, NO_FORMAT)
+        git(self.wt, "merge", "-q", "--no-edit", "main")
+        self.commit_toml(self.wt, TOML)
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(self.cli[0], ["format"])
 
     def test_failed_agent_exit_keeps_the_worktree_and_skips_harvest(self):
         os.environ["FAKE_EXIT_FAILS"] = "1"

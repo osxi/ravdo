@@ -188,9 +188,11 @@ class SafetyTest(ToolsCase):
     preset = "python"
 
     def test_a_tool_that_hangs_is_stopped_with_its_children(self):
-        self.fake("ruff", "sleep 30\n")
+        # The first child leaves the session and keeps the output open after the rest is stopped.
+        away = 'import subprocess; subprocess.Popen(["sleep", "20"], start_new_session=True)'
+        self.fake("ruff", f"\"{sys.executable}\" -c '{away}'\nsleep 30\n")
         start = time.monotonic()
-        with patch.object(preset_tools, "TIMEOUT", 0.3):
+        with patch.object(preset_tools, "TIMEOUT", 1):
             rc, out = self.doctor(**self.tool("lint"))
         self.assertLess(time.monotonic() - start, 10)
         self.assertEqual(rc, 0, out)

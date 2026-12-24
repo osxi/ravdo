@@ -172,7 +172,7 @@ def godot_lines(cfg: config.Config, line) -> None:
         ["sh", GODOT_TOOL, "doctor"], cwd=cfg.root, capture_output=True, text=True, check=False
     )
     if done.returncode == 1:
-        line(False, done.stderr.strip().removeprefix("godot-tool: "), required=False)
+        line(False, done.stderr.strip().removeprefix("godot-tool: "))  # `test` fails without it
 
 
 RAILS_TOOL = ".ravdo/presets/rails/rails-tool"

@@ -8,6 +8,7 @@ A finding is a problem only when `check` would fail too. What a run may download
 by itself is information, and so is anything that cannot be asked without such a side effect.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -197,29 +198,35 @@ class Probe:
             start_new_session=True,  # a shim's children end with it
         )
         end, stopped = time.monotonic() + TIMEOUT, ""
-        while True:
-            try:
-                out, err = proc.communicate(timeout=0.1)
-                break
-            except subprocess.TimeoutExpired:
-                if trap and select.select([trap], [], [], 0)[0]:
-                    stopped = "network"
-                elif time.monotonic() > end:
-                    stopped = "timeout"
-                if stopped:
-                    try:
-                        os.killpg(proc.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    out, err = proc.communicate()
+        try:
+            while not stopped:
+                try:
+                    out, err = proc.communicate(timeout=0.1)
                     break
-        if not stopped and proc.returncode and trap and select.select([trap], [], [], 0)[0]:
+                except subprocess.TimeoutExpired:
+                    if trap and select.select([trap], [], [], 0)[0]:
+                        stopped = "network"
+                    elif time.monotonic() > end:
+                        stopped = "timeout"
+        finally:  # also on Ctrl-C, which does not reach another session
+            if proc.returncode is None:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+            # Closed, not read to the end: a child that left the session may still hold them.
+            proc.stdout.close()
+            proc.stderr.close()
+        if stopped:
+            return Done(1, "", "", stopped)
+        if proc.returncode and trap and select.select([trap], [], [], 0)[0]:
             stopped = "network"
         return Done(proc.returncode, out, err, stopped)
 
     def find(self, tool: str) -> str:
         """Where the shell finds the tool ("" when it does not; a builtin's own name)."""
         done = self.run(["sh", "-c", 'command -v "$1"', "sh", tool])
+        if done.stopped:
+            return tool  # no answer does not mean it is missing
         return done.out.strip() if done.code == 0 else ""
 
     def stopped(self, label: str, done: Done) -> Found:
@@ -386,7 +393,8 @@ class Probe:
         done = self.run([*ask, "-e", FIND_GEM, GEMS[tool], tool])
         if done.stopped:
             return self.stopped(tool, done)
-        if done.code and re.search(r"frozen mode|deployment mode", done.err + done.out):
+        frozen = r"frozen mode|deployment mode|bundle only supports platforms"
+        if done.code and re.search(frozen, done.err + done.out):
             return Found(
                 INFO, f"{tool} was not checked: Bundler would update Gemfile.lock: {done.first}"
             )

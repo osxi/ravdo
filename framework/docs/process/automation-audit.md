@@ -22,10 +22,11 @@ automation. Branch deletion stays opt-in too (`worker close --delete-branch`).
 | Handoff read | automated | `ravdo handoff <file>` summarizes the required headings |
 | Handoff review and correction round | intentionally manual | Accepting a slice is a judgment call; the correction text is a template |
 | CDR candidate disposition | intentionally manual | Promotion needs human acceptance ([decisions](decisions.md)) |
-| Merge, format and `check --full` in a temporary worktree (after `setup`), moving the base branch, `check_full` outcome | automated | `worker finish` |
+| Merge, format and `check --full` in a temporary worktree (after `setup`), moving the base branch, `check_full` outcome (a failure too) | automated | `worker finish` |
 | Agent exit, telemetry harvest, worktree and workspace removal | automated | `worker finish` and `worker close` |
 | Telemetry share to the user store | automated | `[telemetry] share = auto`, run by `worker finish` and `worker close` |
-| Telemetry outcomes `accepted`, `corrections`, `escalated_to` | intentionally manual | They record the coordinator's judgment of the slice |
+| Telemetry outcome `corrections` | automated | `worker send` counts each round; a number the coordinator records replaces the count |
+| Telemetry outcomes `accepted`, `escalated_to` | intentionally manual | They record the coordinator's judgment of the slice |
 | Telemetry for slices the coordinator does itself | intentionally manual | No worker exists to trigger it; a Done edit with no telemetry attempt on record prints the one command, `telemetry coordinator <ID>`, which the coordinator runs (`telemetry suggest` excludes it) |
 | Reachability from a fresh start | intentionally manual | Needs someone to try the work; `lane-human` checks cover what a person must see |
 | Tick criteria and Definition of Done, Final Summary, mark Done | intentionally manual | Done is the coordinator's acceptance; it is one `backlog task edit` command |

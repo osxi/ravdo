@@ -11,6 +11,7 @@ COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 
 SIGNALS = {
     "check_full": bool,
+    "check_failures": int,
     "corrections": int,
     "accepted": bool,
     "escalated_to": str,

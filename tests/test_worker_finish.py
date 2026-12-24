@@ -309,12 +309,13 @@ class FinishTest(FinishBase):
         self.assertTrue(self.wt.exists())
         self.assertTrue(git(self.root, "branch", "--list", "feat/rv-33-slug").strip())
 
-    def test_failed_check_stops_without_cleanup_or_outcome(self):
+    def test_failed_check_is_recorded_and_stops_without_cleanup(self):
         self.fail_cli = "check"
         rc, out, err = self.finish("RV-33")
         self.assertEqual(rc, 1)
         self.assertIn("check --full failed", err)
-        self.assertEqual([c[0] for c in self.cli], ["format", "check"])
+        self.assertEqual([c[0] for c in self.cli], ["format", "check", "telemetry"])
+        self.assertEqual(self.cli[2], ["telemetry", "outcome", "RV-33", "check_full", "false"])
         self.assertEqual(self.herdr_calls(), [])
         self.assertTrue(self.wt.exists())
 

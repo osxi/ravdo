@@ -18,16 +18,19 @@ back (integration.md, "The temporary worktree").
 """
 
 import contextlib
+import json
 import os
 import shlex
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path, PurePosixPath
 
 from . import adapter, check, config, cpu_share, install, pinned, worker_finish, worker_linked
 from . import worker_state as state
 from .telemetry import store
+from .telemetry.settings import label
 
 MARK = "ravdo-conflict"  # holds the base commit that the merge a person resolves was made on
 LOCK = "reports/finish.lock"
@@ -315,6 +318,7 @@ class Bench:
         finally:
             self.bring_results()
         if code:
+            self.record_failure()
             where = f"in {self.top}" if self.held else f"on {self.branch}"
             raise worker_finish.Stop(
                 f"check --full failed; {self.name} is still at {base[:12]}. Correct and commit the "
@@ -328,6 +332,24 @@ class Bench:
             )
         worker_finish.step("check --full", 0)
         return commit
+
+    def record_failure(self) -> None:
+        """Store the failed check in the project's own telemetry; the pass that may follow does not
+        replace the count (telemetry-store.md). It must not hide why finish stops."""
+        jobs = []
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+            path = self.project / check.CHECK_LOGS / "result.json"
+            failed = json.loads(path.read_text(encoding="utf-8"))["failed"]
+            jobs = [name for name in failed if label(name) == name]  # no other name is stored
+        outcome = ("telemetry", "outcome", self.task, "check_full", "false")
+        if worker_finish.run_cli(
+            self.main, *outcome, *(["--jobs", ",".join(jobs)] if jobs else [])
+        ):
+            print(
+                f"ravdo: worker: could not record the failed check; do it yourself: "
+                f"{self.main.cli} {' '.join(outcome)}",
+                file=sys.stderr,
+            )
 
     def bring_results(self) -> None:
         """Keep the verdict and logs (`ravdo resume` reads them) and the timings."""

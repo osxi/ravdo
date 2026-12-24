@@ -194,8 +194,8 @@ class SuggestTest(unittest.TestCase):
     def test_versioned_model_uses_allowed_alias_and_original_price(self):
         self.history("claude-sonnet-5-5")
         out = self.run_suggest()[1]
-        self.assertIn("sonnet", out)
-        self.assertNotIn("claude-sonnet-5-5", out)
+        self.assertRegex(out, r"claude +sonnet +high")  # the pick stays the alias
+        self.assertIn("models: claude-sonnet-5-5 (3)", out)
         self.assertIn("about $", out)
         self.cfg.data["models"]["ask_first"] = ["high"]
         self.assertIn("ask-first", self.run_suggest()[1])
@@ -213,6 +213,50 @@ class SuggestTest(unittest.TestCase):
         self.assertIn("unknown first pass", out)
         self.assertIn("unknown check-full", out)
         self.assertIn("unknown cost", out)
+
+    def test_the_versions_behind_one_alias_are_named_with_their_slices(self):
+        self.history("claude-sonnet-5-5")
+        attempts = list(self.db.load(store.ATTEMPTS).values())
+        self.db.append(store.ATTEMPTS, {**attempts[0], "model": "claude-sonnet-4-9"})
+        self.db.append(store.ATTEMPTS, {**attempts[1], "id": "second-session"})
+        self.assertIn("models: claude-sonnet-5-5 (2), claude-sonnet-4-9 (1)", self.run_suggest()[1])
+
+    def test_unpriced_slices_do_not_hide_the_cost_of_the_priced_ones(self):
+        self.history("claude-sonnet-5-5", tokens=1_000_000)
+        attempts = list(self.db.load(store.ATTEMPTS).values())
+        self.db.append(store.ATTEMPTS, {**attempts[0], "model": "claude-sonnet-4-9"})
+        out = self.run_suggest()[1]
+        self.assertIn("about $2.00 API-equivalent (2 of 3 slices priced)", out)
+        attempts[1].pop("tokens")
+        self.db.append(store.ATTEMPTS, attempts[1])
+        self.assertIn("(1 of 3 slices priced)", self.run_suggest()[1])
+
+    def count_failures(self, *counts):
+        for n, count in enumerate(counts):
+            self.db.append(
+                store.OUTCOMES,
+                {
+                    "id": f"AB-{n}:check_failures",
+                    "task": f"AB-{n}",
+                    "signal": "check_failures",
+                    "value": count,
+                },
+            )
+
+    def test_failed_full_checks_are_shown_beside_the_final_pass(self):
+        self.history()
+        self.count_failures(2, 0)
+        out = self.run_suggest()[1]
+        self.assertIn("100% check-full (3 known)", out)
+        self.assertIn("failed check-full in 1 of 2 counted slices", out)
+
+    def test_an_old_failed_verdict_without_a_count_is_a_failure(self):
+        self.history(check=False)
+        self.assertIn("failed check-full in 3 of 3 counted slices", self.run_suggest()[1])
+
+    def test_slices_without_a_failure_count_are_not_called_clean(self):
+        self.history()
+        self.assertIn("check-full failures not recorded", self.run_suggest()[1])
 
     def test_missing_token_counts_are_not_free(self):
         self.history()

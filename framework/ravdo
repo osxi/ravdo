@@ -22,7 +22,7 @@ from pathlib import Path
 
 try:
     import fcntl
-except ImportError:  # Windows: two first runs at once are not kept apart
+except ImportError:  # Windows: two first runs in one project, or two cache repairs, can collide
     fcntl = None
 
 if sys.version_info < (3, 11):  # noqa: UP036 (this file must run on old interpreters)
@@ -220,26 +220,48 @@ def copy(tree, rel, folder, found):
         raise
 
 
+def intact(kept):
+    """Whether a cache entry holds the release it is named after. Another process can move a
+    damaged one away while it is read here, so one that cannot be read is damaged too."""
+    try:
+        return kept.is_dir() and checksum(entries(kept)) == kept.name
+    except OSError:
+        return False
+
+
+def place(made, kept):
+    """Rename `made` to `kept`; whether `kept` is good now. A rename never replaces a folder that
+    has files, so an entry of another process stays."""
+    try:
+        os.rename(str(made), str(kept))
+    except OSError:
+        return intact(kept)
+    return True
+
+
 def keep(tree):
     """Put a release in the cache under its own checksum; returns that folder. An OSError means
-    the cache cannot be written."""
+    the cache cannot be written. Other projects use the cache at the same time, and readers take no
+    lock: a good entry is never touched, and a damaged one is moved away whole, under a lock."""
     found = entries(tree)
     kept = cache() / checksum(found)
-    if kept.is_dir() and entries(kept) == found:
+    if intact(kept):
         return kept
     cache().mkdir(mode=0o700, parents=True, exist_ok=True)
-    made = Path(tempfile.mkdtemp(prefix="new-", dir=str(cache())))
+    work = Path(tempfile.mkdtemp(prefix="new-", dir=str(cache())))
+    made = work / "made"
     try:
+        made.mkdir(mode=0o700)
         for rel in found:
             copy(tree, rel, made, found)
-        shutil.rmtree(str(kept), ignore_errors=True)  # a damaged one
-        try:
-            os.rename(str(made), str(kept))
-        except OSError:
-            if not kept.is_dir() or entries(kept) != found:  # else another process was first
-                raise
+        if not place(made, kept):
+            with locked(cache()):
+                if not place(made, kept):  # still damaged: nobody replaced it meanwhile
+                    os.rename(str(kept), str(work / "damaged"))
+                    if not place(made, kept):
+                        raise OSError(f"cannot replace the damaged {kept}")
     finally:
-        shutil.rmtree(str(made), ignore_errors=True)
+        shutil.rmtree(str(work), ignore_errors=True)
     return kept
 
 
@@ -247,7 +269,7 @@ def keep(tree):
 def release(pin, origin):
     """A folder with the pinned release, from the cache or else from `origin`."""
     kept = cache() / pin["sha256"]
-    if kept.is_dir() and checksum(entries(kept)) == pin["sha256"]:
+    if intact(kept):
         yield kept
         return
     print(

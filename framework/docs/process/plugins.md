@@ -123,7 +123,8 @@ refuses, with their names, when one was changed or added.
 
 The fetch uses your existing Git login and never asks for one. It is needed once per version and
 user: other checkouts unpack from the cache, and `worker launch` unpacks a worker's worktree before
-its setup runs. A pin is written only when the source serves exactly the installed files.
+its setup runs. Several checkouts can start at once on one cache; while it is empty, each fetches for
+itself. A pin is written only when the source serves exactly the installed files.
 
 `ravdo upgrade` commits the new pin. Migrations, instructions and `.ravdo/lock.json`, which
 `workflow internal` needs, change in the workflow folder, for you to commit; it must be clean before.

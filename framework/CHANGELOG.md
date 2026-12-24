@@ -5,6 +5,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Pinned framework: several clones or CI jobs that start at once on an empty or damaged cache no
+  longer fail with `[Errno 2]`. A good cache entry is never removed or replaced, and a damaged one is
+  moved away whole. The fix is in the entry file, so a project gets it when its pin moves to this
+  release. No ravdo.toml key changed.
 - Doctor: for a preset's `lint`, `format`, `format_check`, `test` and `test_full` it names the real tool
   (`ruff`, `eslint`, `cargo clippy`) in place of `sh` and says whether it runs. A tool that is missing
   or does not run, such as a version-manager shim with no version set, is now a problem: doctor

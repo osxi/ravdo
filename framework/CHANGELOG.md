@@ -9,10 +9,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   of changelog edits. New installs write it, and `upgrade` refreshes the old comment. No ravdo.toml
   key changed.
 - Node licensing: with pnpm, yarn 4 and bun, an optional package for another system, processor or C
-  library is printed as not judged on every check and no longer fails it. A required, installed or
-  otherwise unknown package still fails. Yarn 1 lockfiles do not name a package's system, so there
-  they still fail, and so does what only such a package needs under yarn 4 (`licensing.md`, "Known
-  limitations"). No ravdo.toml key changed.
+  library is printed as not judged on every check and no longer fails it. Under yarn 4 the same goes
+  for a missing package that only such a package needs, such as `node-gyp` in a Vite project on
+  Linux. A required, installed or otherwise unknown package still fails. Yarn 1 lockfiles do not
+  name a package's system, so there they still fail (`licensing.md`, "Known limitations"). No
+  ravdo.toml key changed.
 
 ## 0.5.0
 

@@ -98,12 +98,15 @@ unless you pass `--update`. A refusal writes nothing, and running it again adds 
 - With pnpm, yarn and bun, an absent optional package is not judged only when an installed
   manifest (or the project/workspace manifest) names it as optional, no inspected manifest names
   it as required, no version of it is installed, and the lockfile's OS/CPU/libc constraints exclude
-  this host. Its name, version and reason are printed on every check. Other missing packages
-  still fail as unknown. References are conservative by name, across versions.
+  this host. Its name, version and reason are printed on every check. References are conservative
+  by name, across versions. Other missing packages still fail as unknown, except under yarn 4:
+- With yarn 4, a missing package that only such a package needs is not judged either (with Vite on
+  Linux: `node-gyp` and its dependencies, through `fsevents`). `yarn.lock` must show that no
+  workspace reaches it another way. A range the lockfile does not resolve, as after `resolutions`,
+  counts for every version of that name, and never excuses one. Dependencies that yarn adds through
+  `packageExtensions` are not in the lockfile and are not seen.
 - Linux libc is `glibc` or `musl` only when `platform.libc_ver()` identifies it; otherwise it is
   unknown and excludes nothing. On other systems libc constraints exclude nothing.
-- What only an absent optional package needs is still unknown when its own lock entry names no
-  platform. Seen with yarn 4 and Vite on Linux: `fsevents` brings `node-gyp` and its dependencies.
 - Yarn 1 lockfiles omit platform constraints: their absent optional packages still fail as unknown.
   Unrecognized host architectures, unknown host libc, block-style YAML platform lists and
   Yarn conditions outside simple `os=value`/`cpu=value`/`libc=value` expressions joined with

@@ -49,8 +49,8 @@ The task's text is in the worktree at `reports/<id>-task.md`, since the board ma
 
 | | Allowed | Refused |
 | --- | --- | --- |
-| Write | the worktree, its own temp folder, the CPU share folder, `sandbox_write`, git objects and the worktree's own git folder | everything else; `.claude/`, `.mcp.json` and `.git` in the worktree; git refs, tags, logs, config, hooks, info and the main index |
-| Read | the rest of the disk | credentials that existed at launch (`~/.ssh`, `~/.config/gh`, `~/.codex`, `~/.npmrc`, `~/.claude.json` and others) |
+| Write | the worktree, its own temp folder, the CPU share folder, `sandbox_write`, git objects and the worktree's own git folder | everything else; `.claude/`, `.mcp.json` and `.git` in the worktree; git refs, tags, logs, config, hooks, info and the main index. In home and the main checkout a shell write may seem to work, but is [dropped](#known-limitations) |
+| Read | the disk outside home, and what was in home at launch | credentials (`~/.ssh`, `~/.config/gh`, `~/.codex`, `~/.npmrc`, `~/.claude.json` and others); what is new in home, or in a folder there that holds a credential or a folder the worker writes |
 | Network | nothing | every host, Unix sockets (so `herdr` too), WebFetch and WebSearch |
 | Environment | the provider's own sign-in variable | variables that look like tokens, hidden from the shell only |
 
@@ -99,6 +99,14 @@ repository's `check`. An interactive worker in a Herdr pane was launched, refuse
 reads and network, committed, and had its branch moved by `refresh`; `resume` and `finish` were not
 tried on one.
 
+That was before home was hidden. With and without that change, a live worker (`claude -p` 2.1.357) then
+ran in a throwaway repository under home. Without it, a synthetic credential replaced by a rename while
+a command ran was readable; with it, the credential stayed hidden. With it, writes to git hooks, config,
+refs, `packed-refs`, `commondir`, `HEAD`, the main index and the worktree's `.git` and `.claude` were
+still refused; `~/.ssh`, `~/.codex`, `~/.config/gh`, `~/.claude/backups` and `~/.claude/daemon` stayed
+hidden; and edit and commit worked. Writes to the main checkout and to a folder under home did not fail,
+and nothing of them reached the disk. An interactive worker was not tried with home hidden.
+
 The check of the shared git files was tested with git 2.47.3 by writing those files from outside a
 sandbox, and by 20 ordinary steps (commit, amend, switch, rename, rebase, stash, gc and others) that
 must not warn; not with a live worker in the race.
@@ -116,9 +124,12 @@ go-git and gitoxide were not tried.
   looks inside submodules, and a nested repository the worker made can run commands from its config.
   `ravdo worker` commands do not look inside. Until you have read the diff, add
   `--ignore-submodules=dirty`, or run `git diff <base>...<branch>` in the main checkout.
-- A credential that is a single file becomes readable to a worker command that is already running
-  when something outside replaces it, and any Claude Code session of yours replaces `~/.claude.json`
-  often. The next command cannot read it. Nothing detects such a read.
+- Home is hidden from the shell and its entries at launch are shown again one by one, so that a
+  replaced credential file stays hidden. A tool installed in home after launch can be missing for the
+  worker, and so is an entry whose name has a character such as `(` or `[`.
+- Because home is hidden, a shell write to a place in home or the main checkout that is not opened to
+  the worker may not fail: it lands in a temporary overlay and is gone when the command ends. Nothing
+  reaches the disk, but the worker sees no error and can report a file that does not exist.
 - The [check of the shared git files](#changes-to-the-shared-git-files) sees only what differs when a
   `ravdo worker` command runs, not a change that was put back. It does not see a new ref, a moved
   branch or remote branch that has no log (a fresh clone, an expired log, or
@@ -131,8 +142,8 @@ go-git and gitoxide were not tried.
   add, damage or delete objects in `.git/objects`.
 - While a worker command runs, git cannot change the repository's config ("could not lock config
   file"). Run it again.
-- The worker reads the rest of your home folder, other projects included. A credential file made
-  after launch, or in a place not listed, is readable.
+- The worker reads the rest of your home folder, other projects included. A credential in a place not
+  listed is readable, and the file tools (not the shell) can read a listed one made after launch.
 - Signed commits fail in the sandbox: the keys and the agent socket are hidden. If your git config
   signs every commit, turn `commit.gpgSign` off for the repository and sign the merge.
 - Your own `~/.claude/settings.json` still loads, with its hooks and allow rules. A command in its

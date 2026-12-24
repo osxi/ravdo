@@ -159,7 +159,8 @@ class SandboxLaunchTest(SandboxBase):
         reads = box["filesystem"]["denyRead"]
         # The copy still being written is left out: it goes away, and would come back empty.
         hidden = (".claude.json", ".claude.json.tmp.1.old", ".claude/backups", ".netrc", ".ssh")
-        self.assertEqual(sorted(reads), [str(self.home / name) for name in hidden])
+        home = self.home.resolve()
+        self.assertEqual(sorted(reads), [str(home), *(str(self.home / name) for name in hidden)])
         hidden = {e["name"] for e in box["credentials"]["envVars"]}
         self.assertLessEqual(
             {"GH_TOKEN", "SYNTHETIC_API_KEY", "CLAUDE_CODE_MESSAGING_TOKEN"}, hidden
@@ -172,6 +173,28 @@ class SandboxLaunchTest(SandboxBase):
         # Not a fixed /tmp: this suite must also run inside a worker's sandbox.
         self.assertEqual(tmp.parent, Path(tempfile.gettempdir()).resolve())
         self.assertIn(str(self.tmp / "cpu"), box["filesystem"]["allowWrite"])
+
+    def test_home_is_hidden_and_only_what_is_no_credential_is_shown_again(self):
+        home = self.home.resolve()
+        # Claude Code hides .claude/daemon and .okta itself; showing them would undo that.
+        for name in (".claude/daemon", ".claude/shell-snapshots", ".okta", ".cache/uv", "dots"):
+            (home / name).mkdir(parents=True)
+        for name in (".config/htop", ".config/gh", "src/one", "src/two"):
+            (home / name).mkdir(parents=True)
+        for name in (".bashrc", "Shot (1).png", ".claude/settings.json", "dots/npmrc", "dots/vim"):
+            (home / name).write_text("synthetic\n")
+        (home / ".npmrc").symlink_to("dots/npmrc")
+        (home / "keys").symlink_to(".ssh")
+        opened = [home / "src" / "one" / "tree", home / "src" / "two"]
+        opened[0].mkdir()
+        (home / "src" / "one" / "beside").mkdir()
+        shown = worker_sandbox.shown_in_home(opened)
+        names = {path.relative_to(home).as_posix() for path in shown}
+        want = {".bashrc", ".cache", ".claude/shell-snapshots", ".config/htop", "dots/vim"}
+        self.assertEqual(names, want | {"src/one/beside"})
+        for path in shown:  # neither above nor in a credential or a folder the worker writes
+            for other in (*opened, *(home / name for name in worker_sandbox.CREDENTIALS)):
+                self.assertFalse(path.is_relative_to(other) or other.is_relative_to(path), path)
 
     def test_the_contract_fits_the_sandbox(self):
         self.assertEqual(self.launch()[0], 0)

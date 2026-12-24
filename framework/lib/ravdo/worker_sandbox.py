@@ -55,6 +55,7 @@ TOKENS = (
     "UV_PUBLISH_TOKEN",
 )
 TOKEN_NAME = re.compile(r"TOKEN|SECRET|PASSW|CREDENTIAL|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY", re.I)
+PATTERN = re.compile(r"[*?\[\]{}()!\\\n]")  # what a rule or a sandbox path reads as a pattern
 CREDENTIALS = (  # under the home folder; only those that exist can be denied
     ".ssh",
     ".gnupg",
@@ -84,7 +85,13 @@ CREDENTIALS = (  # under the home folder; only those that exist can be denied
     ".claude.json",  # it can hold API keys, and the backups are copies of it
     ".claude/.credentials.json",
     ".claude/backups",
+    ".okta",
+    ".vault-token",
+    ".terraformrc",
 )
+# All that is shown again of ~/.claude: Claude Code hides more there than is listed above, and what
+# is shown again beats what it hides.
+CLAUDE_SHOWN = ("CLAUDE.md", "plugins", "session-env", "shell-snapshots", "skills")
 # At the top of the shared git directory, and there to stay. A denied path that goes away while the
 # worker runs comes back as an empty placeholder, so MERGE_HEAD and other passing files, and other
 # workers' folders, are not listed (Claude Code itself keeps worktrees/ closed but for our own).
@@ -240,6 +247,36 @@ def hidden_files() -> list[Path]:
     return out
 
 
+def shown_in_home(opened: list[Path]) -> list[Path]:
+    """What stays readable when the home folder as a whole is hidden from the shell.
+
+    A mask on one file ends when the host replaces the file; a hidden folder stays hidden, with
+    whatever is put in it later. So each folder above a credential is hidden and only its other
+    entries are shown again. The folders above `opened`, which the worker writes, are taken apart
+    too: showing one of them read-only could cover the writable mount in it.
+    """
+    home = Path.home().resolve()
+    secrets = {home / name for name in CREDENTIALS}
+    secrets |= {path.resolve() for path in secrets}  # a link into a dotfiles folder
+    apart = {up for path in (*secrets, *opened) for up in path.parents if up.is_relative_to(home)}
+    out = []
+    for folder in sorted(apart):
+        with contextlib.suppress(OSError):  # not there, or not readable for the worker either
+            for path in sorted(folder.iterdir()):
+                target = path.resolve()
+                near = {path, target}
+                if near & (secrets | apart | set(opened)) or not (path.is_dir() or path.is_file()):
+                    continue
+                if any(secret in at.parents for at in near for secret in secrets):
+                    continue
+                if path.name.startswith(".claude.json") or PATTERN.search(str(path)):
+                    continue
+                if folder == home / ".claude" and path.name not in CLAUDE_SHOWN:
+                    continue
+                out.append(path)
+    return out
+
+
 def git_denies(common: Path, own: Path) -> list[Path]:
     """What the worker must not write in the shared git directory, which is open by default.
 
@@ -272,7 +309,7 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
     reads = hidden_files()
     held = [*git_denies(common, own), wt / ".git", wt / ".claude", state]
-    odd = [str(p) for p in (wt, *held, *reads, *writes) if re.search(r"[*?\[\]{}()!\\\n]", str(p))]
+    odd = [str(p) for p in (wt, *held, *reads, *writes) if PATTERN.search(str(p))]
     if odd:
         raise Refused(f"{odd[0]} has a character that a permission rule reads as a pattern")
     shipped = json.loads((FRAMEWORK / "worker" / "claude-settings.json").read_text("utf-8"))
@@ -301,7 +338,8 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
             "filesystem": {
                 "allowWrite": [str(p) for p in writes],
                 "denyWrite": [str(p) for p in held],
-                "denyRead": [str(p) for p in reads],
+                "denyRead": [str(Path.home().resolve()), *(str(p) for p in reads)],
+                "allowRead": [str(p) for p in shown_in_home([wt, common, tmp, *writes])],
             },
             "network": {"allowedDomains": [], "deniedDomains": ["*"], "strictAllowlist": True},
             "credentials": {

@@ -10,6 +10,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   say it should be. A worker command that was running while you used git there could have changed it
   (`worker-sandbox.md`). A worker launched before this version has no tag record, so its tags are not
   checked. No ravdo.toml key changed.
+- Workers: a sandboxed Claude worker's shell can no longer read a credential file that was replaced
+  while its command ran, such as `~/.claude.json`. The home folder is hidden and its other entries at
+  launch are shown again, so what is added to it later is not visible to that worker. A shell write
+  to a place in home or the main checkout that is not opened may no longer fail: it is dropped when
+  the command ends (`worker-sandbox.md`). No ravdo.toml key changed.
 
 ## 0.4.0
 

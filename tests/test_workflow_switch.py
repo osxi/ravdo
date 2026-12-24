@@ -78,6 +78,7 @@ def environment(home: Path, **extra) -> dict[str, str]:
     (home / "gitconfig").write_text(GITCONFIG)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("RAVDO_", "GIT_"))}
     env.update(support.SHARE_OFF)
+    env.update(support.NO_MAINTENANCE)
     env.update(GIT_CONFIG_GLOBAL=str(home / "gitconfig"), GIT_CONFIG_NOSYSTEM="1", **extra)
     return env
 

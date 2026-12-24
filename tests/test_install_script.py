@@ -38,6 +38,7 @@ class InstallScriptTest(unittest.TestCase):
         }
         env.update(GIT_CONFIG_GLOBAL=str(self.base / "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
         env.update(support.SHARE_OFF)
+        env.update(support.NO_MAINTENANCE)
         env.update(RAVDO_BACKLOG_CLI=str(support.REPO / "tests" / "fixtures" / "fake-backlog"))
         if path is not None:
             env["PATH"] = path

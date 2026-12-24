@@ -30,10 +30,14 @@ SHARE_OFF = {
 }
 os.environ.update(SHARE_OFF)
 # A commit starts git's maintenance in the background: its lock file comes and goes under a test
-# that copies or walks the repository (seen twice on macOS).
-os.environ.update(
-    GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="maintenance.auto", GIT_CONFIG_VALUE_0="false"
-)
+# that copies or walks the repository (seen on macOS and Linux). A test that clears GIT_* for a
+# clean environment adds NO_MAINTENANCE back.
+NO_MAINTENANCE = {
+    "GIT_CONFIG_COUNT": "1",
+    "GIT_CONFIG_KEY_0": "maintenance.auto",
+    "GIT_CONFIG_VALUE_0": "false",
+}
+os.environ.update(NO_MAINTENANCE)
 
 
 def slow(obj):

@@ -1,12 +1,15 @@
 ---
 id: RV-376
 title: '[CORE-100] check scans the workflow repository for secrets and personal data'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv376'
 created_date: '2026-12-24T02:32:31Z'
-updated_date: '2026-12-24T14:22:34Z'
+updated_date: '2026-12-24T14:23:39Z'
 field_updated_at:
-  content: '2026-12-24T14:22:34.293Z'
+  content: '2026-12-24T14:23:39.072Z'
+  status: '2026-12-24T14:23:39.071Z'
+  assignee: '2026-12-24T14:23:39.072Z'
 labels:
   - P2
   - size-S
@@ -20,6 +23,9 @@ ordinal: 373000
 workflow_history:
   - at: '2026-12-24T02:32:31Z'
     status: To Do
+  - at: '2026-12-24T14:23:39Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -47,4 +53,6 @@ With a separate workflow repository (ADR-0009) the privacy scan and the spelling
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved (human, 2026-12-24): claude opus medium. Scope is the privacy scan only; the spelling check stays a Known limitation.
+
+Launched rv376: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

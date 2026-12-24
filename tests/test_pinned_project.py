@@ -383,6 +383,8 @@ class InitTest(unittest.TestCase):
         done = self.install(RAVDO_SOURCE=str(self.source))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.box.git(self.target, "ls-files", ".ravdo").splitlines(), TRACKED)
+        attr = ("check-attr", "linguist-vendored", "--", ".ravdo/ravdo", ".ravdo/pin.json")
+        self.assertEqual(self.box.git(self.target, *attr).count("vendored: set"), 2)
         for root in (self.target, self.workflow):
             self.assertEqual(self.box.git(root, "status", "--porcelain", "-uall"), "")
         check = self.box.ravdo(self.target, "check")

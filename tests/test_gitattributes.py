@@ -30,8 +30,11 @@ class AttributeCase(unittest.TestCase):
         self.box.git(self.root, "init", "-q")
         self.path = self.root / ".gitattributes"
 
-    def apply(self, **project):
-        data = config.merge(config.DEFAULTS, {"project": {"name": "demo", **project}})
+    def apply(self, mode=None, **project):
+        over = {"project": {"name": "demo", **project}}
+        if mode:
+            over["ravdo"] = {"mode": mode}
+        data = config.merge(config.DEFAULTS, over)
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             changed = init.apply_blocks(self.root, config.Config(self.root, data))
@@ -104,17 +107,47 @@ class RuleTest(AttributeCase):
         self.apply()
         self.assertTrue(self.path.read_bytes().endswith(own))
 
-    def test_an_empty_path_writes_nothing_and_drops_an_earlier_block(self):
-        self.assertFalse(self.apply(changelog=""))
-        self.assertFalse(self.path.exists())
+    def linguist(self, path):
+        names = ("linguist-vendored", "linguist-generated")
+        out = self.box.git(self.root, "check-attr", *names, "--", path)
+        return tuple(line.rpartition(": ")[2] for line in out.splitlines())
+
+    def test_only_the_framework_folder_is_vendored_and_nothing_is_generated(self):
+        self.path.write_bytes(OWN)
+        self.apply()
+        self.assertIn(b"\n/.ravdo/** linguist-vendored\n", self.path.read_bytes())
+        for path in (".ravdo/ravdo", ".ravdo/lib/ravdo/cli.py"):
+            self.assertEqual(self.linguist(path), ("set", "unspecified"), path)
+        for path in ("src/x.py", "AGENTS.md", "ravdo.toml", "docs/.ravdo/x", ".ravdo.py"):
+            self.assertEqual(self.linguist(path), ("unspecified", "unspecified"), path)
+
+    def test_an_empty_path_keeps_the_block_for_the_framework_folder(self):
         self.path.write_bytes(OWN)
         self.apply()
         self.assertTrue(self.apply(changelog=""))
+        written = self.path.read_bytes()
+        self.assertTrue(written.startswith(BEGIN), written)
+        self.assertTrue(written.endswith(b"\n\n" + OWN), written)
+        self.assertNotIn(b"merge=union", written)
+        self.assertEqual(self.linguist(".ravdo/ravdo"), ("set", "unspecified"))
+        self.assertEqual(self.merge_attr("CHANGELOG.md"), "unspecified")
+        self.assertFalse(self.apply(changelog=""))
+
+    def test_self_mode_gets_no_vendored_line(self):
+        self.apply(mode="self")
+        self.assertNotIn(b"linguist", self.path.read_bytes())
+
+    def test_self_mode_with_an_empty_path_writes_nothing_and_drops_an_earlier_block(self):
+        self.assertFalse(self.apply(mode="self", changelog=""))
+        self.assertFalse(self.path.exists())
+        self.path.write_bytes(OWN)
+        self.apply(mode="self")
+        self.assertTrue(self.apply(mode="self", changelog=""))
         self.assertEqual(self.path.read_bytes(), OWN)
 
-    def test_opting_out_removes_a_file_that_held_only_the_block(self):
-        self.apply()
-        self.assertTrue(self.apply(changelog=""))
+    def test_opting_out_in_self_mode_removes_a_file_that_held_only_the_block(self):
+        self.apply(mode="self")
+        self.assertTrue(self.apply(mode="self", changelog=""))
         self.assertFalse(self.path.exists())
 
     def test_an_unusable_path_warns_and_leaves_the_file_alone(self):
@@ -168,6 +201,11 @@ class InitTest(InstallTestCase):
         self.assertIn(".gitattributes", self.committed(target))
         self.assertTrue((target / ".gitattributes").read_bytes().endswith(OWN))
         self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "CHANGELOG.md"))
+        attr = ("check-attr", "linguist-vendored", "--", ".ravdo/ravdo", "ravdo.toml")
+        self.assertEqual(
+            self.box.git(target, *attr),
+            ".ravdo/ravdo: linguist-vendored: set\nravdo.toml: linguist-vendored: unspecified\n",
+        )
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 
     def test_a_dirty_gitattributes_is_refused_even_with_allow_dirty(self):
@@ -202,12 +240,15 @@ class InitTest(InstallTestCase):
         self.assertEqual(out.strip().rpartition(": ")[2], "union")
 
     @support.slow
-    def test_an_empty_changelog_flag_records_the_opt_out_and_writes_no_rule(self):
+    def test_an_empty_changelog_flag_records_the_opt_out_and_writes_only_the_vendored_line(self):
         target = self.box.base / "none"
         self.install_ok(target, "--yes", "--changelog", "")
         data = tomllib.loads((target / "ravdo.toml").read_text())
         self.assertEqual(data["project"]["changelog"], "")
-        self.assertFalse((target / ".gitattributes").exists())
+        written = (target / ".gitattributes").read_bytes()
+        self.assertIn(b"/.ravdo/** linguist-vendored\n", written)
+        self.assertNotIn(b"merge=union", written)
+        self.assertIn(".gitattributes", self.committed(target))
 
     @support.slow
     def test_without_the_flag_the_key_is_left_out(self):
@@ -248,12 +289,14 @@ class UpgradeAttributesTest(UpgradeTestCase):
         )
         target, path = self.older(old)
         self.upgrade(target, "--from", str(self.source("0.1.1")))
-        self.assertEqual(
-            path.read_bytes(),
-            old.replace(
-                old.splitlines()[1], b"# Keep both sides when branches edit the changelog."
-            ),
+        new = old.replace(
+            old.splitlines()[1], b"# Keep both sides when branches edit the changelog."
+        ).replace(
+            b"# ravdo:end",
+            b"# Leave ravdo's own files out of the language statistics.\n"
+            b"/.ravdo/** linguist-vendored\n# ravdo:end",
         )
+        self.assertEqual(path.read_bytes(), new)
         self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "CHANGELOG.md"))
 
     def test_upgrade_adds_the_rule_without_touching_other_rules(self):
@@ -263,6 +306,20 @@ class UpgradeAttributesTest(UpgradeTestCase):
         self.assertTrue(written.startswith(BEGIN), written)
         self.assertTrue(written.endswith(b"\n\n" + OWN), written)
         self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "CHANGELOG.md"))
+        attr = self.box.git(target, "check-attr", "linguist-vendored", "--", ".ravdo/ravdo")
+        self.assertIn("linguist-vendored: set", attr)
+        self.assertIn(".gitattributes", self.committed(target))
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+
+    def test_upgrade_with_an_empty_changelog_creates_the_vendored_line(self):
+        target = self.installed()
+        toml = target / "ravdo.toml"
+        toml.write_text(toml.read_text().replace("[project]\n", '[project]\nchangelog = ""\n'))
+        (target / ".gitattributes").unlink()
+        self.box.git(target, "commit", "-q", "-am", "No changelog, older install")
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        attr = self.box.git(target, "check-attr", "linguist-vendored", "--", ".ravdo/ravdo")
+        self.assertIn("linguist-vendored: set", attr)
         self.assertIn(".gitattributes", self.committed(target))
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
 

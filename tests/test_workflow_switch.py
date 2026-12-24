@@ -650,6 +650,11 @@ class InitTest(unittest.TestCase):
         check = self.box.ravdo(target, "check")
         self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
         self.assertIn("Kickoff", self.box.ravdo(target, "tasks").stdout)
+        attr = ("check-attr", "linguist-vendored", "--", ".ravdo/ravdo")
+        self.assertIn("linguist-vendored: set", self.box.git(target, *attr))
+        back = self.box.ravdo(target, "workflow", "internal")
+        self.assertEqual(back.returncode, 0, back.stdout + back.stderr)
+        self.assertIn("linguist-vendored: set", self.box.git(target, *attr))
 
     @slow
     def test_an_existing_project_moves_its_instructions_and_warns_about_history(self):

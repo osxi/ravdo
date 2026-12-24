@@ -231,6 +231,11 @@ In an installed project, commit a change to `[project] changelog` and run `.ravd
 --sync-agents` to update `.gitattributes`. The exact rules are in
 [checks.md](../framework/docs/process/checks.md#changelog-headings-and-released-sections).
 
+## Language statistics
+
+The same managed block marks `.ravdo/` as `linguist-vendored`, so GitHub leaves ravdo's files out of
+your project's language bar. Their diffs still show. The line stays when the changelog rule is off.
+
 ## A private workflow repository
 
 By default the board, decision records, process docs, `ravdo.toml` and agent instructions sit in your

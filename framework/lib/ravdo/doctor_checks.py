@@ -59,12 +59,12 @@ def integrity_lines(cfg: config.Config, line) -> None:
         print(f"fix:    {restore}")
     if pinned.is_pinned(cfg.root):
         try:
-            version, source = pinned.read(cfg.root)["version"], pinned.source(cfg.root)
+            title, source = pinned.title(cfg.root), pinned.source(cfg.root)
             pinned.ready(cfg.root)
         except (upgrade.Refused, OSError) as err:
             line(False, str(err))
             return
-        line(True, f"managed files match {pinned.PIN} (v{version}, from {pinned.shown(source)})")
+        line(True, f"managed files match {pinned.PIN} ({title}, from {pinned.shown(source)})")
         return
     if not (cfg.root / lock.PATH).is_file():
         print(f"info    no {lock.PATH}; managed files not verified")

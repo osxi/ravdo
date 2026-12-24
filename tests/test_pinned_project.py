@@ -155,11 +155,20 @@ class SwitchTest(Base):
         source = self.home / "untagged"
         self.git(self.home, "clone", "-q", str(self.source), str(source))
         self.git(source, "tag", "-d", f"v{VERSION}")
-        done = self.ravdo("workflow", "external", str(self.workflow), RAVDO_SOURCE=str(source))
+        self.git(self.code, "config", "--global", f"url.{source}.insteadOf", LOCK_SOURCE)
+        self.refused("external", str(self.workflow), says=f"git config ravdo.source {LOCK_SOURCE}",
+                     RAVDO_SOURCE=None)  # fmt: skip
+        self.git(self.code, "config", "ravdo.source", str(source))
+        done = self.ravdo("workflow", "external", str(self.workflow), RAVDO_SOURCE=None)
         self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(f"names commit {commit}", done.stdout)
+        self.assertIn("RAVDO_SOURCE", done.stdout)
         pin = json.loads((self.code / ".ravdo/pin.json").read_text())
         self.assertEqual(pin["commit"], commit)
         self.clean()
+        named = f"v{VERSION} (commit {commit})"
+        self.assertIn(named, self.ok("check", RAVDO_SOURCE=None))
+        self.assertIn(named, self.ravdo("doctor", "--offline", RAVDO_SOURCE=None).stdout)
 
     @slow
     def test_the_locks_own_source_becomes_this_clones_setting(self):
@@ -311,6 +320,62 @@ class UpgradeTest(Base):
         self.git(self.workflow, "commit", "-qam", "upgrade")
         self.ok("workflow", "internal")
         self.assertIn(f"managed files match {lock.PATH}", self.ravdo("doctor", "--offline").stdout)
+
+    def pin_a_commit(self) -> list[str]:
+        """Pin the installed version by its commit, with no source named; returns the commands of
+        the refusal. The public address leads to the test's source."""
+        public = pinned.entry.PUBLIC
+        self.git(self.code, "config", "--global", f"url.{self.source}.insteadOf", public)
+        path = self.code / ".ravdo/pin.json"
+        commit = self.git(self.source, "rev-parse", f"v{VERSION}").strip()
+        path.write_text(json.dumps({**json.loads(path.read_text()), "commit": commit}))
+        self.git(self.code, "commit", "-qam", "pin a commit")
+        del self.env["RAVDO_SOURCE"]
+        done = self.ravdo("upgrade")
+        self.assertEqual((done.returncode, done.stdout), (1, ""), done.stderr)
+        return [x.strip() for x in done.stderr.splitlines() if x.startswith("    ")]
+
+    def shell(self, command: str) -> str:
+        done = subprocess.run(
+            command, shell=True, env=self.env, cwd=self.code, capture_output=True, text=True
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout
+
+    def test_a_refused_pin_with_a_commit_moves_to_the_newest_release(self):
+        move, _ = self.pin_a_commit()
+        self.git(self.code, "clean", "-fdXq", ".ravdo")  # as in a new clone
+        self.assertFalse((self.code / ".ravdo/lib").exists())
+        self.shell(move)
+        pin = json.loads((self.code / ".ravdo/pin.json").read_text())
+        self.assertEqual((pin["version"], sorted(pin)), (NEXT, ["sha256", "version"]))
+        self.assertEqual(self.ok("version").strip(), NEXT)
+        self.clean(self.code)
+
+    def test_a_refused_pin_with_a_commit_moves_to_the_release_of_its_version(self):
+        move, _ = self.pin_a_commit()
+        self.assertIn(f"available v{VERSION}", self.shell(f"{move} --to {VERSION} --check"))
+        clone = self.home / "ravdo-release/framework/ravdo"
+        self.shell(f"{clone} upgrade --from {pinned.entry.PUBLIC} --to {VERSION}")
+        pin = json.loads((self.code / ".ravdo/pin.json").read_text())
+        self.assertEqual((pin["version"], sorted(pin)), (VERSION, ["sha256", "version"]))
+        self.assertEqual(self.ok("version").strip(), VERSION)
+        self.clean(self.code)
+
+    def test_a_refused_pin_with_a_commit_runs_once_its_source_is_named(self):
+        _, name = self.pin_a_commit()
+        path = self.code / ".ravdo/lib/ravdo/versions.py"
+        path.write_text(path.read_text() + "# local\n")  # the refusal does not hide an edit
+        clone = [sys.executable, str(self.source / "framework/ravdo"), "upgrade"]
+        done = subprocess.run(clone + ["--from", str(self.source), "--to", NEXT], cwd=self.code,
+                              env=self.env, capture_output=True, text=True)  # fmt: skip
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("lib/ravdo/versions.py", done.stderr)
+        (self.code / ".ravdo/unpacked.local.txt").unlink()
+        self.shell(name)
+        self.assertEqual(self.ok("version").strip(), VERSION)
+        self.ok("upgrade")
+        self.assertEqual(self.ok("version").strip(), NEXT)
 
     def test_a_failed_upgrade_names_what_restores_both_repositories(self):
         switch.write(self.workflow, "docs/product/fail.md", "x\n")

@@ -21,6 +21,7 @@ from . import (
     gitattributes,
     hotspots,
     licensing,
+    pinned,
     privacy_scan,
     records,
     spelling,
@@ -255,6 +256,8 @@ def run(
         steps.append(("time budget", lambda: time_budgets.precheck(cfg, has_test)))
     if limited:
         steps.append(("suite limit", lambda: suite_limits.precheck(cfg, has_test)))
+    if text := pinned.notice(cfg.root):
+        print(f"note    {text}", flush=True)
     held = []  # failed steps that let the run go on; each is reported at its end
     for name, fn in steps:
         print(f"== {name}", flush=True)

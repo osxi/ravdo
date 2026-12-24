@@ -294,16 +294,23 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     recorded = installed(root)
     old, new = str(recorded["version"]), init.version()
     order = versions.compare(new, old)
+    # A pin that may not run: this moves it to a release, also to the one of the same version.
+    stuck = pinned.unnamed(root) and not args.sync_agents
     if order < 0:
-        raise Refused(f"v{new} is older than the installed v{old}; upgrade does not downgrade")
-    if order == 0 and not args.sync_agents:
+        way = f". To run it, name its source with {pinned.entry.SET_SOURCE}" if stuck else ""
+        raise Refused(f"v{new} is older than the installed v{old}; upgrade does not downgrade{way}")
+    if order == 0 and not args.sync_agents and not stuck:
         print(f"ravdo: up to date (v{old})")
         if args.check:
             next_step(args, label)
         return 0
     if order and args.sync_agents:
         raise Refused(f"--sync-agents works at the installed version v{old}; v{new} is a release")
-    pinned.ready(root)  # refuses edited files, with --force too: git has no copy of them
+    # Both refuse edited files, with --force too: git has no copy of them.
+    if stuck:
+        pinned.refuse_edits(root)
+    else:
+        pinned.ready(root)
     edited = [] if is_pinned else drift(root, recorded.get("files", {}))
     local = root / lock.LOCAL_PRICES
     local_before = price_data = local.read_bytes() if local.is_file() else None
@@ -315,7 +322,8 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         edited.remove(seed)
     listing = "".join(f"\n  {p}" for p in edited)
     if args.check:
-        print(f"ravdo: installed v{old}; available v{new} (source: {label})")
+        have = pinned.title(root) if is_pinned else f"v{old}"
+        print(f"ravdo: installed {have}; available v{new} (source: {label})")
         if edited:
             print(f"ravdo: {managed_message(listing)}")
         print("\n\n".join(notes(old, new)) or "(no changelog entries)")
@@ -329,12 +337,14 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
     if edited and not args.force:
         raise Refused(managed_message(listing))
     check_workflow(cfg)
-    pin = new_pin(root) if is_pinned and order else None
+    pin = new_pin(root) if is_pinned and (order or stuck) else None
     problem = init.block_problem(root, block_files(root, cfg))
     if problem:
         raise Refused(problem)
     if args.sync_agents:
         message = f"Sync ravdo agent files (v{old})"
+    elif order == 0:
+        message = f"Pin the release ravdo v{new}"
     else:
         message = f"Upgrade ravdo v{old} -> v{new}"
     head = install.head_commit(root)
@@ -387,6 +397,8 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         print(f"ravdo: replaced {len(edited)} locally edited managed {noun}:{listing}")
         print("ravdo: the previous contents are in the commit before the upgrade commit")
     print(f"ravdo: upgraded v{old} -> v{new} ({len(paths)} files, commit '{message}')")
+    if pin and "commit" in pin.pin:
+        print(f"ravdo: {pin.note}")
     return 0
 
 

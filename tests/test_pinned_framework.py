@@ -263,11 +263,94 @@ class LauncherTest(unittest.TestCase):
         commit = self.git("rev-parse", "v1.0.0", cwd=self.source).strip()
         self.pin("1.0.0", commit=commit)
         self.git("tag", "-d", "v1.0.0", cwd=self.source)
+        self.assertIn(f"fetching v1.0.0 (commit {commit})", self.runs())
+
+    def test_a_pin_with_a_commit_needs_a_named_source(self):
+        commit = self.git("rev-parse", "v1.0.0", cwd=self.source).strip()
+        self.pin("1.0.0", commit=commit)
+        says = ("needs a source that you name", commit, f"git config ravdo.source {entry.PUBLIC}")
+        self.refuses(*says, "RAVDO_SOURCE", RAVDO_SOURCE=None)
+        self.assertFalse(self.cache.exists())
+        self.assertFalse((self.code / ".ravdo/lib").exists())
         self.runs()
+        tree = self.home / "tree"
+        self.git("worktree", "add", "-q", "--detach", str(tree))
+        self.refuses(*says, RAVDO_SOURCE=None, cwd=tree)  # in the cache
+        self.assertFalse((tree / ".ravdo/lib").exists())
+        self.refuses(*says, RAVDO_SOURCE=None)  # unpacked
+        self.git("config", "ravdo.source", entry.PUBLIC)
+        self.runs(RAVDO_SOURCE=None)
+        self.runs(RAVDO_SOURCE=None, cwd=tree)
+
+    def test_only_this_clones_own_git_config_names_a_source(self):
+        self.in_process()
+        del os.environ["RAVDO_SOURCE"]
+        for project in (self.code, self.code / "sub"):
+            for folder in (project, project / ".ravdo"):
+                switch.write(folder, "HEAD", "ref: refs/heads/main\n")
+                switch.write(folder, "config", "[core]\n\tbare = true\n[ravdo]\n\tsource = /x\n")
+                switch.write(folder, "objects/x", "")
+                switch.write(folder, "refs/x", "")
+            self.assertEqual(entry.configured(project / ".ravdo"), "")
+            self.assertEqual(entry.configured(project), "")
+
+    def test_a_pin_with_a_commit_is_written_only_for_a_named_source(self):
+        self.in_process()
+        del os.environ["RAVDO_SOURCE"]
+        commit = self.git("rev-parse", "v1.0.0", cwd=self.source).strip()
+        self.git("tag", "-d", "v1.0.0", cwd=self.source)
+        args = (self.code, self.source / "framework", "1.0.0", commit, str(self.source))
+        with self.assertRaisesRegex(pinned.install.Refused, "a pin with a commit needs a source"):
+            pinned.plan(*args)
+        self.git("config", "ravdo.source", str(self.source))
+        made = pinned.plan(*args)
+        self.assertEqual((made.pin["commit"], made.setting), (commit, ""))
+        for text in (commit, "RAVDO_SOURCE", f"git config ravdo.source {self.source}"):
+            self.assertIn(text, made.note)
+
+    def test_the_public_address_is_not_stored_for_the_user(self):
+        made = {"version": "1.0.0", "sha256": "a" * 64}
+        self.in_process()
+        del os.environ["RAVDO_SOURCE"]
+        with patch.object(pinned, "pin_for", return_value=made) as pin_for:
+            for address in (
+                "https://github.com/osxi/ravdo",
+                "git@github.com:osxi/ravdo.git",
+                "ssh://git@github.com/osxi/ravdo.git",
+            ):
+                plan = pinned.plan(self.code, self.source, "1.0.0", "", address)
+                self.assertEqual((plan.setting, plan.note), ("", ""))
+                self.assertEqual(pin_for.call_args.args[3], entry.PUBLIC)
+
+    def test_a_printed_command_keeps_the_ssh_user_and_no_password(self):
+        self.in_process()
+        os.environ["RAVDO_SOURCE"] = "ssh://git:hunter2@git.example.invalid/r.git"  # privacy-ok
+        made = {"version": "1.0.0", "sha256": "a" * 64, "commit": "b" * 40}
+        with patch.object(pinned, "pin_for", return_value=made):
+            note = pinned.plan(self.code, self.source, "1.0.0", "b" * 40, entry.PUBLIC).note
+        address = "ssh://git@git.example.invalid/r.git"  # privacy-ok
+        self.assertIn(f"git config ravdo.source {address}`", note)
+        self.assertNotIn("hunter2", note)
+
+    def test_the_guides_command_prints_the_checksum_of_a_release(self):
+        guide = (support.REPO / "docs/guide.md").read_text()
+        (command,) = [line for line in guide.splitlines() if "runpy" in line]
+        shutil.copytree(self.source, self.home / "ravdo-release")
+        switch.write(self.code, "hashlib.py", "raise SystemExit('a file of the project ran')\n")
+        done = subprocess.run(command, shell=True, cwd=self.code, capture_output=True, text=True)
+        pin = json.loads((self.code / ".ravdo/pin.json").read_text())
+        self.assertEqual(done.stdout.strip(), pin["sha256"], done.stderr)
 
     def test_a_pin_is_checked_before_it_is_used(self):
         good = "a" * 64
         for bad in (
+            {"version": "1.0.0", "sha256": good, "commit": ""},
+            {"version": "1.0.0", "sha256": good, "commit": None},
+            {"version": "1.0.0", "sha256": good, "commit": "a" * 39},
+            {"version": "1.0.0", "sha256": good, "commit": good},  # git takes it for a name
+            {"version": "1.0.\u0661", "sha256": good},
+            {"version": "1.0.0-a..b", "sha256": good},
+            {"version": "1.0.9999999999", "sha256": good},
             {"version": "../../x", "sha256": good},
             {"version": "1.0.0", "sha256": "../" + good},
             {"version": "1.0.0", "sha256": good, "commit": "--upload-pack=x"},

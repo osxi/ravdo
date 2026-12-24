@@ -117,7 +117,7 @@ refuses, with their names, when one was changed or added.
 
 | Setting | Meaning |
 | --- | --- |
-| `git config ravdo.source <url or absolute path>` | Where to fetch from: a mirror, a private repository or a local clone. Per clone; a global setting is ignored. Default: ravdo's public repository |
+| `git config ravdo.source <url or absolute path>` | Where to fetch from: a mirror, a private repository or a local clone. Per clone; a global setting is ignored. Default: ravdo's public repository, but a pin with a commit has no default |
 | `RAVDO_SOURCE` | The same for CI; wins over the git setting |
 | `RAVDO_CACHE` | The cache folder, an absolute path. Default: `$XDG_CACHE_HOME/ravdo`, else `~/.cache/ravdo` |
 
@@ -125,6 +125,13 @@ The fetch uses your existing Git login and never asks for one. It is needed once
 user: other checkouts unpack from the cache, and `worker launch` unpacks a worker's worktree before
 its setup runs. Several checkouts can start at once on one cache; while it is empty, each fetches for
 itself. A pin is written only when the source serves exactly the installed files.
+
+A pin with a commit needs a source that you name with one of the first two settings; the public
+address counts. Without one every command refuses before it fetches, unpacks or runs anything, also
+when the files are already there, and prints how to move the pin to a release or name the source.
+Such a pin is written only when its source is named, and then ravdo says what each clone and CI must
+set. The fetch, `check` and `doctor` name the commit. The guide says what naming the public address
+means and how to review a changed pin.
 
 `ravdo upgrade` commits the new pin. Migrations, instructions and `.ravdo/lock.json`, which
 `workflow internal` needs, change in the workflow folder, for you to commit; it must be clean before.
@@ -264,6 +271,11 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
   use another file under `.ravdo/`.
 - Pinned framework: credentials set in the code repository's own git config are not used for the
   fetch; global ones are.
+- Pinned framework: a worker may not get `RAVDO_SOURCE` from your shell. With a pin that has a commit,
+  name the source with `git config`, which every worktree shares.
+- Pinned framework: once a source is named, `upgrade` leaves a pin with a commit alone until a newer
+  version is out. To move it to the release of its own version, unset the source and run the command
+  that the refusal prints, with `--to` and that version.
 - Pinned framework: Python's bytecode caches (`__pycache__`) in `.ravdo/` are not checked.
 - Pinned framework: the file system must keep the executable bit, or the checksum never matches.
 - Pinned framework: git leaves the unpacked files in place when it moves to a commit with a committed

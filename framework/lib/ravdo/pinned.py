@@ -10,6 +10,7 @@ import importlib.machinery
 import importlib.util
 import json
 import re
+import shlex
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -38,6 +39,8 @@ IGNORE = f"{FOLDER}/{entry.IGNORE}"
 STAMP = f"{FOLDER}/{entry.STAMP}"
 LOCK = f"{FOLDER}/{entry.LOCK}"
 TRACKED = (IGNORE, PIN, f"{FOLDER}/{entry.ENTRY}")
+# Every spelling of the public address. It is the default, so ravdo never stores it as a setting.
+PUBLIC = re.compile(r"(https://|(ssh://)?git@)github\.com[:/]osxi/ravdo(\.git)?/?", re.I)
 
 
 @contextlib.contextmanager
@@ -67,6 +70,37 @@ def source(root: Path) -> str:
         return entry.source(root / FOLDER)
 
 
+def address(origin: str) -> str:
+    """`origin` for a command the user copies: an ssh user stays, a password never does."""
+    cleaned = lock.clean_origin(origin)
+    return shlex.quote(shown(origin) if cleaned == lock.LOCAL else cleaned)
+
+
+def title(root: Path) -> str:
+    """The pinned version, with the commit when the pin names one."""
+    return entry.title(read(root))
+
+
+def unnamed(root: Path) -> bool:
+    """Whether the pin has a commit and no source is named, so that nothing of it may run."""
+    if not is_pinned(root) or "commit" not in read(root):
+        return False
+    with refusing():
+        return not entry.configured(root / FOLDER)
+
+
+def notice(root: Path) -> str:
+    """What `check` says about a pin with a commit; "" for every other project."""
+    if not is_pinned(root) or "commit" not in read(root):
+        return ""
+    return f"ravdo is pinned to {title(root)} from {shown(source(root))}, not to a release"
+
+
+def refuse_edits(root: Path) -> None:
+    with refusing():
+        entry.refuse_edits(root / FOLDER)
+
+
 def ready(root: Path) -> None:
     """Unpack the pinned release in `root`, or refuse; nothing to do without a pin."""
     if is_pinned(root):
@@ -79,10 +113,14 @@ def unpack_for_worker(root: Path, worktree: Path) -> None:
     so a launch needs no network."""
     if not is_pinned(worktree):
         return
+    pin = read(worktree)
+    if "commit" in pin:
+        with refusing():
+            entry.named(pin, worktree / FOLDER)
     with refusing(), contextlib.suppress(OSError):
         if (root / FOLDER).is_dir():
             found = entry.checksum(entry.entries(root / FOLDER))
-            if found == read(worktree)["sha256"]:
+            if found == pin["sha256"]:
                 entry.keep(root / FOLDER)
     ready(worktree)
 
@@ -98,15 +136,27 @@ def differences(mine: dict, theirs: dict) -> list[str]:
     )
 
 
-def pin_for(framework: Path, version: str, commit: str, origin: str) -> dict:
+def pin_for(framework: Path, version: str, commit: str, origin: str, named: bool) -> dict:
     """The pin for an installed framework, made only after `origin` served the same files: the
-    release's tag, else the commit it was installed from. The release is in the cache then."""
-    commit = commit if re.fullmatch(r"[0-9a-f]{40}([0-9a-f]{24})?", commit) else ""
+    release's tag, else the commit it was installed from, which needs a source that the user
+    named. The release is in the cache then."""
+    if not re.fullmatch(entry.SHAPES["version"], version):
+        raise install.Refused(f"{version!r} is not a release version, so it cannot be pinned")
+    commit = commit if re.fullmatch(entry.SHAPES["commit"], commit) else ""
     mine, problems = entry.entries(framework), []
     for ref in filter(None, ("tag", commit)):
+        if ref == commit and not named:
+            value = address(origin)
+            problems.append(
+                f"commit {commit} was not tried: a pin with a commit needs a source that you "
+                f"name: `git config {entry.SOURCE_KEY} {value}`, or {entry.SOURCE_ENV}={value} "
+                "while there is no repository"
+            )
+            continue
+        wanted = {"version": version, **({"commit": commit} if ref == commit else {})}
         with tempfile.TemporaryDirectory(prefix="ravdo-fetch-") as tmp, refusing():
             try:
-                tree = entry.download(origin, version, commit if ref == commit else None, Path(tmp))
+                tree = entry.download(origin, wanted, Path(tmp))
             except entry.PinError as err:
                 problems.append(str(err).splitlines()[0])
                 continue
@@ -120,8 +170,7 @@ def pin_for(framework: Path, version: str, commit: str, origin: str) -> dict:
                 entry.keep(tree)
             except OSError as err:
                 raise install.Refused(f"cannot write the cache: {err}") from None
-            pin = {"version": version, "sha256": entry.checksum(theirs)}
-            return {**pin, "commit": commit} if ref == commit else pin
+            return {**wanted, "sha256": entry.checksum(theirs)}
     raise install.Refused(
         f"the installed ravdo v{version} cannot be fetched from {entry.shown(origin)}, so another "
         "clone or CI could not get it:\n- " + "\n- ".join(problems) + "\n"
@@ -152,11 +201,21 @@ def plan(root: Path | None, framework: Path, version: str, commit: str, fallback
     source is the configured one, else `fallback`, which is then stored for this clone."""
     with refusing():
         chosen = entry.configured(root)
+    named = bool(chosen)
+    if PUBLIC.fullmatch(fallback):
+        fallback = entry.PUBLIC
     setting = "" if chosen or fallback == entry.PUBLIC else fallback
     chosen = chosen or fallback
-    pin = pin_for(framework, version, commit, chosen)
+    pin = pin_for(framework, version, commit, chosen, named)
     note = ""
-    if chosen != entry.PUBLIC:
+    if "commit" in pin:
+        value = address(chosen)
+        note = (
+            f"the pin names commit {commit}, not a release, so ravdo runs only where a source is "
+            "named, also when that is the public one. Every clone, this one too, needs "
+            f"`git config {entry.SOURCE_KEY} {value}`, and CI needs {entry.SOURCE_ENV}={value}"
+        )
+    elif chosen != entry.PUBLIC:
         note = (
             f"this clone gets ravdo from {entry.shown(chosen)}, which no tracked file says; in "
             f"another clone set it with {entry.SET_SOURCE}"

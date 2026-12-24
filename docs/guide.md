@@ -322,6 +322,45 @@ In CI, set `RAVDO_SOURCE`. Each clone sets its own, because no tracked file name
 so your SSH key or credential helper is used; ravdo never asks for a password. The repository needs
 ravdo's release tags with unchanged contents: the checksum is the same wherever it comes from.
 
+### A pin with a commit
+
+`pin.json` normally holds a version and a checksum. It also holds a `commit` when the project uses a
+ravdo that is not a release. Such a pin needs a source that you name, in each clone and in CI. Without
+one every command stops before it fetches or runs anything, and prints two ways to go on:
+
+- **Move the pin to a release.** The printed command clones ravdo next to your project and runs its
+  `upgrade` from there, which commits the new pin. Delete the `ravdo-release` folder afterward.
+- **Name the source** with `git config ravdo.source`, or `RAVDO_SOURCE` in CI.
+
+The public address, `https://github.com/osxi/ravdo.git`, counts as a named source. Naming it means that
+you accept any commit a pin names there, not only releases, now and after every later change of the
+pin. So review each new pin before you run a command on it, and take the setting back with
+`git config --unset ravdo.source` once the pin is a release again. `workflow external` and
+`init --workflow` may have stored a source in your clone: `git config ravdo.source` shows it.
+
+### Review a changed pin
+
+A changed pin changes the code that runs on your computer and in CI. Before you run any ravdo command
+on a branch that changes `.ravdo/`:
+
+1. Look at `.ravdo/pin.json`. It should have a `version` and a `sha256`, and no `commit`.
+2. Fetch that release yourself and print its checksum. In the project, with the pin's version:
+
+   ```sh
+   git clone -q --depth 1 --branch v0.5.0 https://github.com/osxi/ravdo.git ../ravdo-release
+   python3 -I -c 'import runpy; r = runpy.run_path("../ravdo-release/framework/ravdo"); print(r.get("checksum")(r.get("entries")("../ravdo-release/framework")))'
+   ```
+
+   It must equal the pin's `sha256`.
+3. `.ravdo/ravdo` runs before anything is checked, so compare it too. This must print nothing:
+
+   ```sh
+   git diff --no-index ../ravdo-release/framework/ravdo .ravdo/ravdo
+   ```
+
+For a pin with a commit, read that commit in the repository you trust to have it; the checksum only
+says that you get the same files.
+
 ## Upgrade
 
 ravdo is pre-1.0: pin a release with `upgrade --to v0.5.0`, and read the

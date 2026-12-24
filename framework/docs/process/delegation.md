@@ -231,6 +231,8 @@ why on stderr and prints a `claim on <base>:` line; run that line on the main br
 rather than typing the assignee by hand. The assignee is
 `@<prefix><N>` (`@rv124` for RV-124), or `@<AGENT_NAME>` when `AGENT_NAME` is set. Launch and `worker finish` derive the name the same way, and
 the watch line launch prints already carries it, so a copied claim line matches the worker.
+With a separate workflow repository the claim is a commit there, on its default branch
+([integration](integration.md#separate-workflow-repository)).
 
 A claim whose assignee does not match the launched worker name is **not flagged** by ravdo. Why:
 the assignee is free text that `backlog task edit -a` writes to the board, and no ravdo command reads

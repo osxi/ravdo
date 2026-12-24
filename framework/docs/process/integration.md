@@ -11,7 +11,8 @@ conflicts inside a worker's branch.
 2. Review the handoff, including [decision candidates](#decision-review). A review edge case
    becomes a line under `## Known limitations` in the owning doc (add the section if missing),
    not a task. File a task only for real user impact or the security boundary.
-3. `git merge --no-ff feat/<branch>`.
+3. `git merge --no-ff feat/<branch>` (with a separate workflow repository, the command
+   [below](#separate-workflow-repository)).
 4. Before anything else run `git diff --name-only --diff-filter=U`; a conflict marker was once
    committed. Backlog-only conflicts keep main's side; resolve code conflicts in the
    coordinator and `git grep -n '^<<<<<<<\|^>>>>>>>'` before continuing.
@@ -86,6 +87,37 @@ The agent and its workspace are ended through the launcher's `stop` and `close` 
 ([worker launchers](worker-launchers.md#optional-verbs)). The Herdr calls behind them (`agent exit`,
 `workspace list`, `workspace close <id> --group`) are
 listed in [delegation](delegation.md#launching-and-watching).
+
+## Separate workflow repository
+
+With the workflow in its own repository ([plugins](plugins.md#separate-workflow-folder), ADR-0009),
+the same commands work from the code checkout. The code repository gets only the merge; the claim,
+`Close out <ID>` and `Record <ID>` commits go to the workflow repository.
+
+- **Message.** The merge says `Merge finished work`: no task id, title or branch. The contract tells
+  workers to leave the task id and the branch name out of their commit messages too. Agent
+  attribution lines stay. By hand: `git merge --no-ff --no-log -m "Merge finished work" <branch>`.
+- **Order.** `worker finish` merges, checks and pushes the code, closes the worker out, notes
+  `Shipped in code commit <id>.` on the task, commits the board and records, pushes the workflow and
+  reads the code's CI run last. It pushes the workflow only when it pushed the code. When you push by
+  hand, push the code first.
+- **After a stop** run `worker finish <ID>` again, at whatever step it stopped: it repeats no merge
+  or commit. Once the worktree is gone it goes by `reports/finish/<id>.json` in the main checkout, so
+  do not delete that file. If a push of the workflow was refused, pull there first.
+- **Before launch** the workflow folder must be a clone of its own with a branch checked out; launch,
+  `finish`, `close` and `commit` stop before changing anything otherwise. The claim goes to that
+  repository's default branch.
+- `worker commit` commits later board edits there and pushes nothing. It also fails on uncommitted
+  changes in the code checkout.
+
+## Known limitations
+
+- Separate workflow repository: ravdo does not check that a worker's own commit messages follow the
+  rule. Read `git log <base>..<branch>` before `finish`, which pushes them.
+- Separate workflow repository: a board whose CLI cannot append a note gets no `Shipped in` line;
+  finish prints the line to add and goes on.
+- Separate workflow repository: when `format` changes files after the merge, finish pushes without
+  them and names them at the end, as it does in one repository. Commit them, then push.
 
 ## Decision review
 

@@ -131,6 +131,9 @@ harvest import still reads each checkout's own `telemetry/`.
 
 - With a separate workflow folder, a sandboxed worker cannot write there, so its command timings are
   not recorded and its attempts show no check time.
+- With a separate workflow folder, the code's merge messages name no task. `worker finish` and
+  `close` record `merged`, but harvest cannot derive `accepted`, the merge's subsystems and hotspots,
+  post-merge fixes or `regression`; record `accepted` and `regression` by hand.
 - Timings in a worktree removed before a harvest are lost. `worker finish` and `worker close`
   harvest first.
 - A worktree on a non-task branch, or with a detached HEAD that `worker launch` did not record, is

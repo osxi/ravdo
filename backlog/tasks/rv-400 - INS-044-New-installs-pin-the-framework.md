@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@rv400'
 created_date: '2026-12-24T15:19:49Z'
-updated_date: '2026-12-24T22:03:24Z'
+updated_date: '2026-12-24T22:31:01Z'
 field_updated_at:
   status: '2026-12-24T22:03:24.754Z'
   assignee: '2026-12-24T22:03:24.754Z'
-  content: '2026-12-24T22:03:24.755Z'
+  content: '2026-12-24T22:31:01.672Z'
 labels:
   - P2
   - size-M
@@ -70,4 +70,6 @@ ADR-0011.
 
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv400: provider claude, model opus, effort medium.
+
+Gate, hosted CI (2026-12-24): a project pinned to the public v0.6.0 passed doctor --offline and check on ubuntu-latest and macos-latest with an empty cache, and git status stayed clean (osxi/ravdo-pin-gate, run 51678578617). The cloud agent sandbox is still open. Handoff read, 2 commits at 3fbaaf0; the coordinator tried the default install, a second clone, --framework committed, an existing project with uncommitted edits, no source with an empty cache (refused, nothing written) and with a filled one. Merge held by the human until ravdo-volleyball has used the pin for about a week, and close to the release, because README and guide then name the new version.
 <!-- SECTION:NOTES:END -->

@@ -5,7 +5,6 @@ run keeps the refusals, the unit tests, and the assertions on one new and one ex
 that are built once and copied (RV-350).
 """
 
-import compileall
 import contextlib
 import hashlib
 import io
@@ -94,6 +93,7 @@ class Sandbox:
         return self.run([str(SOURCE_CLI), "init", str(target), *flags], self.base)
 
     def ravdo(self, target, *args):
+        support.precompile(target / ".ravdo")
         return self.run([str(target / ".ravdo" / "ravdo"), *args], target)
 
     def existing_repo(self, name="existing"):
@@ -130,7 +130,7 @@ def installed_template(
         done = box.install(target, *flags)
         assert done.returncode == 0, done.stdout + done.stderr
         if warm:
-            compileall.compile_dir(target / ".ravdo" / "lib", quiet=2)
+            support.precompile(target / ".ravdo")
         box.git(target, "repack", "-adq")  # a loose object per file doubles what a copy costs
         shutil.copytree(target, path, symlinks=True)
         INSTALLS[path] = done

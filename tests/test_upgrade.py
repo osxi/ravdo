@@ -69,8 +69,13 @@ PRICES = ".ravdo/data/telemetry_prices.local.json"
 
 
 def files(target):
-    """tree_bytes without directories: git tracks none, and its clean also removes empty ones."""
-    return {path: data for path, data in tree_bytes(target).items() if data is not None}
+    """tree_bytes without directories: git tracks none, and its clean also removes empty ones. Nor
+    Python's caches: an upgrade replaces .ravdo/, and git ignores them."""
+    return {
+        path: data
+        for path, data in tree_bytes(target).items()
+        if data is not None and "/__pycache__/" not in path
+    }
 
 
 BLOCK = re.compile(r"(<!-- ravdo:begin -->|# ravdo:begin).*?(<!-- ravdo:end -->|# ravdo:end)", re.S)
@@ -79,7 +84,7 @@ ADDED = "framework/docs/process/new-in-0.1.1.md"
 
 
 def copy_tree(src: Path, dest: Path) -> Path:
-    shutil.copytree(src, dest, symlinks=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    shutil.copytree(src, dest, symlinks=True)
     return dest
 
 
@@ -88,7 +93,8 @@ def source_template(version, migration=False, tag=False) -> Path:
 
     def build(src):
         for part in ("framework", "scaffold"):
-            copy_tree(support.REPO / part, src / part)
+            skip = shutil.ignore_patterns("__pycache__", "*.pyc")
+            shutil.copytree(support.REPO / part, src / part, symlinks=True, ignore=skip)
         (src / "framework" / "VERSION").write_text(version + "\n")
         if migration:
             (src / "framework" / "migrations").mkdir(exist_ok=True)
@@ -103,6 +109,9 @@ def source_template(version, migration=False, tag=False) -> Path:
             box.git(src, "commit", "-q", "-m", f"Release v{version}")
             box.git(src, "tag", f"v{version}")
             box.cleanup()
+            with (src / ".git/info/exclude").open("a") as fh:
+                fh.write("__pycache__/\n")
+        support.precompile(src / "framework")
 
     return support.template(("source", version, migration, tag), build)
 
@@ -118,13 +127,13 @@ class UpgradeTestCase(InstallTestCase):
 
         def build(path):
             box = Sandbox()
-            box.env["PYTHONDONTWRITEBYTECODE"] = "1"  # no import caches in the template
             old = source_template("0.1.0")
             target = box.existing_repo(name) if existing else box.base / name
             done = box.run(
                 [str(old / "framework" / "ravdo"), "init", str(target), *flags], box.base
             )
             assert done.returncode == 0, done.stdout + done.stderr
+            support.precompile(target / ".ravdo")
             shutil.copytree(target, path, symlinks=True)
             box.cleanup()
 

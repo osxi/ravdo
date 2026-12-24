@@ -62,6 +62,7 @@ def build(at: Path) -> None:
     lock.write(code, VERSION, LOCK_SOURCE, "1" * 40)
     switch.git(code, "add", "-A", env=env)
     switch.git(code, "commit", "-qm", "Install", env=env)
+    support.precompile(code / ".ravdo")
 
 
 def build_pinned(at: Path) -> None:

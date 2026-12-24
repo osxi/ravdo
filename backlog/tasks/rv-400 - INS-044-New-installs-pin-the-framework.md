@@ -1,9 +1,15 @@
 ---
 id: RV-400
 title: '[INS-044] New installs pin the framework'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv400'
 created_date: '2026-12-24T15:19:49Z'
+updated_date: '2026-12-24T22:03:24Z'
+field_updated_at:
+  status: '2026-12-24T22:03:24.754Z'
+  assignee: '2026-12-24T22:03:24.754Z'
+  content: '2026-12-24T22:03:24.755Z'
 labels:
   - P2
   - size-M
@@ -17,6 +23,9 @@ ordinal: 397000
 workflow_history:
   - at: '2026-12-24T15:19:49Z'
     status: To Do
+  - at: '2026-12-24T22:03:24Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -56,3 +65,9 @@ ADR-0011.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv400: provider claude, model opus, effort medium.
+<!-- SECTION:NOTES:END -->

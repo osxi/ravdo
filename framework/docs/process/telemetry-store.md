@@ -148,17 +148,34 @@ harvest import still reads each checkout's own `telemetry/`.
 - Timings have no role, so `--role` does not filter the `timing` section.
 - A peak quota row covers every window of that length in the selection; it does not list each
   window on its own. A session that starts before `--since` is left out whole.
+- A correction typed into the worker's own pane is not counted, and two messages sent before the
+  worker removes the handoff's last line count as two rounds. Record `corrections` by hand then.
+- A slice that was running when the counts were introduced has no 0 to start from, so its count can
+  miss earlier rounds and failures.
+- Outcomes belong to the task: when two models worked on it, `suggest` shows them for both.
 
 ## Outcomes
 
 `telemetry outcome <ID> <signal> <value>` records one coordinator signal: `check_full`,
 `accepted`, `regression`, `handoff_complete` and `human_intervention` take true or false,
-`corrections` a whole number, `escalated_to` a model label and `merged` a commit id (7 to 40
+`corrections` and `check_failures` a whole number, `escalated_to` a model label and `merged` a commit id (7 to 40
 hex digits). Optional flags: `--attempt N` (the nth attempt at the task), `--note TEXT` (up to
 200 characters, no `/`, `\`, `~` or `@`) and `--jobs a,b` (failed check job names, only with
 `check_full false`). Each record has id `<ID>:<signal>`, so the latest per task and signal wins,
 and a `source`: `coordinator` for these, `auto` for derived ones (older stores say `manual` and
 `git`, read as the same two).
+
+Two signals are counted, with source `auto`, because only the latest `check_full` is kept and a pass
+replaces the failure before it. `worker launch` (or `resume`) starts both at 0 when the task has none.
+Once the coordinator records a number, it is kept and counting stops.
+
+- `check_failures`: each `check_full false` adds one. `worker finish` records that itself, with the
+  failed jobs, when its full check fails; do not record it again.
+- `corrections`: each `worker send` after a complete handoff adds one. An earlier message, such as an
+  answer or "continue", is not a correction round.
+
+`accepted` only says that the slice was merged; `telemetry suggest` shows the failed full checks
+beside it. A slice without a count, such as one from before the counts existed, is unknown, not clean.
 
 Every harvest, `<ID>` or `--all`, derives outcomes from the base branch for every task with a
 stored or harvested attempt or a stored outcome (and for `<ID>` itself), whether or not its

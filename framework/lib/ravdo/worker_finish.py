@@ -3,7 +3,8 @@
 Order: fast-forward a sandboxed worker's branch to its detached HEAD (worker_state.py), stop
 when the branch changes the changelog acceptance record and --changelog-reviewed is
 not given (RV-263), merge, format and check --full in a temporary worktree and fast-forward the main
-checkout to the commit that passed (worker_land.py; a failure leaves the base branch where it was),
+checkout to the commit that passed (worker_land.py; a failure leaves the base branch where it was
+and is recorded too),
 record the check_full outcome, exit the agent, harvest telemetry (and share it when [telemetry]
 share = auto), copy the handoff to the main checkout's reports/ (printing its path), remove the
 worktree, have the launcher close its workspace, commit the board and records changes, then push

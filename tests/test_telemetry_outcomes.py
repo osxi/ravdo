@@ -56,6 +56,36 @@ class OutcomeSignalsTest(unittest.TestCase):
             },
         )
 
+    def folded(self):
+        return report.fold_outcomes(self.db)["AB-7"]
+
+    def test_failed_full_checks_are_counted_and_outlive_the_pass(self):
+        self.ok("check_full", "false")
+        self.ok("check_full", "false", "--jobs", "test")
+        self.ok("check_full", "true")
+        self.assertEqual(self.folded(), {"check_full": True, "check_failures": 2})
+        self.assertEqual(outcomes(self.db)["AB-7:check_failures"]["source"], "auto")
+
+    def test_a_hand_set_failure_count_is_kept(self):
+        self.ok("check_failures", "1")
+        self.ok("check_full", "false")
+        self.assertEqual(self.folded()["check_failures"], 1)
+
+    def test_a_pass_alone_does_not_claim_that_nothing_failed_before(self):
+        self.ok("check_full", "true")
+        self.assertEqual(self.folded(), {"check_full": True})
+
+    def test_correction_rounds_are_counted_until_the_coordinator_records_a_number(self):
+        telemetry.start_counts(self.cfg, "AB-7")
+        self.assertEqual(self.folded(), {"corrections": 0, "check_failures": 0})
+        telemetry.count(self.cfg, "AB-7", "corrections")
+        telemetry.count(self.cfg, "AB-7", "corrections")
+        telemetry.start_counts(self.cfg, "AB-7")  # a second part of the same task
+        self.assertEqual(self.folded()["corrections"], 2)
+        self.ok("corrections", "1")
+        telemetry.count(self.cfg, "AB-7", "corrections")
+        self.assertEqual(self.folded()["corrections"], 1)
+
     def test_failed_jobs_are_stored_as_labels(self):
         self.ok("check_full", "false", "--jobs", "lint, test")
         self.assertEqual(outcomes(self.db)["AB-7:check_full"]["jobs"], ["lint", "test"])

@@ -16,6 +16,7 @@ USAGE = """usage: ravdo <command> [args]
   init [dir] --self       set up the ravdo repo itself as a ravdo project
   workflow external <path> | internal
                           move the workflow to its own repository, or back (commits in both)
+  framework pin | commit  track only ravdo's version and checksum in git, or all of its files
   instructions            print AGENTS.md and CLAUDE.md, wherever the project keeps them
   upgrade [--check] [--to vX] [--from path|url] [--force] [--sync-agents]
                           move .ravdo/ to a newer release (refuses local edits);

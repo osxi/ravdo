@@ -27,6 +27,8 @@
   "test_done_telemetry_prompt": 0.3,
   "test_flat_files": 8.3,
   "test_followups": 6.5,
+  "test_framework_switch": 52.9,
+  "test_framework_versions": 32.0,
   "test_gitattributes": 22.2,
   "test_godot_preset": 12.0,
   "test_godot_shards": 5.7,

@@ -133,7 +133,11 @@ class SwitchTest(Base):
         self.assertTrue((self.workflow / ".ravdo/lock.json").is_file())
         self.clean()
         self.ok("instructions")
-        self.ok("workflow", "internal", RAVDO_SOURCE="/nonexistent", RAVDO_CACHE="/nonexistent")
+        offline = {"RAVDO_SOURCE": "/nonexistent", "RAVDO_CACHE": "/nonexistent"}
+        self.ok("workflow", "internal", **offline)
+        self.assertEqual(self.tracked(), TRACKED)  # the pin stays (ADR-0011)
+        self.clean()
+        self.ok("framework", "commit", **offline)
         self.clean()
         self.assertEqual(self.git(self.code, "diff", before, "HEAD", "--stat"), "")
         self.assertFalse((self.code / ".ravdo/worker/codex-worker.rules").exists())
@@ -201,9 +205,8 @@ class SwitchTest(Base):
         self.pinned()
         self.ok("version")
         self.git(self.code, "checkout", "-q", "HEAD~1")
-        # The one file that commit does not have (Known limitations in plugins.md).
-        left = self.git(self.code, "status", "--porcelain", "-uall")
-        self.assertEqual(left, "?? .ravdo/worker/codex-worker.rules\n")
+        self.assertTrue((self.code / ".ravdo/worker/codex-worker.rules").is_file())  # left over
+        self.clean(self.code)
         self.assertIn(".ravdo/lib/ravdo/cli.py", self.tracked())
         self.git(self.code, "checkout", "-q", "main")
         self.assertEqual(self.ok("version", RAVDO_SOURCE="/nonexistent").strip(), VERSION)
@@ -320,6 +323,7 @@ class UpgradeTest(Base):
         self.assertIn("up to date", self.ok("upgrade"))
         self.git(self.workflow, "commit", "-qam", "upgrade")
         self.ok("workflow", "internal")
+        self.ok("framework", "commit")
         self.assertIn(f"managed files match {lock.PATH}", self.ravdo("doctor", "--offline").stdout)
 
     def pin_a_commit(self) -> list[str]:

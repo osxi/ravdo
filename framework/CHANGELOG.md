@@ -20,6 +20,22 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   named with its file and line, and other commands still work. `check` loads every module and fails
   when one cannot be imported. `upgrade`, `workflow` and `worker` load them all before they start,
   because they can replace the framework they run from. No ravdo.toml key changed.
+- New: `ravdo framework pin` and `ravdo framework commit` switch any project between a pinned and a
+  committed framework, in one commit. With a pin, git tracks three files in `.ravdo/` instead of about
+  180; the board, records and `ravdo.toml` stay where they are. `framework commit` works offline. A
+  switch that was killed is named by `check` and `doctor` and can be finished or undone. The guide says
+  what a pin costs and how CI and an offline machine fill the cache. New installs stay committed, and
+  `upgrade` names the command and never switches. A plugin called `ravdo-framework` now needs
+  `[commands.override]`. No ravdo.toml key changed.
+- Changed: `workflow internal` keeps the pin. Run `ravdo framework commit` after it to commit the
+  framework, as it did before. `workflow external` works in a fresh clone of a pinned project.
+- Pinned framework: older commits can be checked out and bisected, and `git add -A` there does not pick
+  up unpacked files: unpacking adds a line to `.git/info/exclude`. `doctor` tells such leftovers from
+  your edits. A merge conflict in `pin.json` is named, with the command that solves it. `check` also
+  fails on a pin, ignore file or command that git does not track.
+- `upgrade` commits framework files that an ignore rule hides, also those that an earlier upgrade left
+  out. It refuses, with `--force` too, when `.ravdo/` has a file of yours that git does not track,
+  because no commit would keep it.
 
 ## 0.5.1
 

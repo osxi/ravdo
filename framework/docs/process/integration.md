@@ -112,8 +112,10 @@ the same commands work from the code checkout. The code repository gets only the
 
 ## Known limitations
 
-- Separate workflow repository: ravdo does not check that a worker's own commit messages follow the
-  rule. Read `git log <base>..<branch>` before `finish`, which pushes them.
+- Separate workflow repository: of the commit message rule ravdo checks only task ids. `check`, and
+  so `finish` before it pushes, fails on one in a commit that no remote has, a worker's own
+  included. A branch name or title without an id passes: read `git log <base>..<branch>` for those.
+  When `finish` stops on an id, undo the merge, reword on the branch and run it again.
 - Separate workflow repository: a board whose CLI cannot append a note gets no `Shipped in` line;
   finish prints the line to add and goes on.
 - Separate workflow repository: when `format` changes files after the merge, finish pushes without

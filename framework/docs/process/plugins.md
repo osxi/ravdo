@@ -86,11 +86,12 @@ refreshes their managed blocks there, for you to commit. The board and records p
 the adapters' `paths` capability names.
 
 **Switching** refuses, before it changes anything, when either repository has uncommitted changes,
-the code checkout is not on its base branch, a worker record or another worktree exists, or a file
-would be overwritten. It commits in both repositories, and a switch that fails puts both back. Git
-history keeps the old copies; ravdo never rewrites it. The workflow folder's ignore lines go in its
-`.gitignore`; the code repository's go in `.git/info/exclude`, and its `.gitignore` block loses the
-lines that name workflow files.
+the code checkout is not on its base branch, a worker record or another worktree exists, a
+`worker finish` or `close` stopped before its end (`reports/finish/`; run `worker finish <ID>`
+again), or a file would be overwritten. It commits in both repositories, and a switch that fails
+puts both back. Git history keeps the old copies; ravdo never rewrites it. The workflow folder's
+ignore lines go in its `.gitignore`; the code repository's go in `.git/info/exclude`, and its
+`.gitignore` block loses the lines that name workflow files.
 
 With a link, `ravdo check` starts with a `workflow` step. It fails on a workflow file that is
 tracked, staged or not ignored in the code repository, on a changed or missing stub, and on a task id

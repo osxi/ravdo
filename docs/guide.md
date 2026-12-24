@@ -238,8 +238,7 @@ working rules. **Leave it off** otherwise, because it costs something:
 
 - there are two repositories to push;
 - without the workflow repository `ravdo check` cannot run, so CI needs a read-only key for it, and an
-  outside contributor runs your test command directly;
-- `ravdo worker` does not support it yet.
+  outside contributor runs your test command directly.
 
 The code repository still shows that you use ravdo: it keeps `.ravdo/` and two short stubs as
 `AGENTS.md` and `CLAUDE.md`, which tell an agent to run `.ravdo/ravdo instructions`.
@@ -274,6 +273,8 @@ The folder must be outside the project. `init` asks the same question when you r
    set `RAVDO_WORKFLOW` to its path.
 
 The command moves the files, commits in both repositories and changes nothing if it has to refuse.
+It also refuses, in both directions, while a `worker finish` or `close` has stopped part way: run
+`.ravdo/ravdo worker finish <ID>` again first.
 **Git history keeps the old copies:** anyone with the code repository can still read the files in
 earlier commits. ravdo never rewrites history.
 

@@ -8,13 +8,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Workflow: `ravdo workflow external <path>` moves a project's board, records, process docs,
   `ravdo.toml`, plugins, telemetry and agent instructions into a separate private repository, and
   `ravdo workflow internal` moves them back. Both commit in both repositories, refuse a dirty
-  checkout or a live worker, and keep Git history as it is. `AGENTS.md` and `CLAUDE.md` become fixed
-  stubs; `ravdo instructions` prints the full files. `ravdo init --workflow <path>` (also asked
-  interactively, off by default) starts a project this way. In such a project `check` first fails on a
-  workflow file that is tracked, staged or not ignored, on a changed stub and on a task id in an
-  unpushed commit message. `upgrade` refreshes the instructions in the workflow folder. Without the
-  option nothing changes (`plugins.md`, "Separate workflow folder"; the guide). No ravdo.toml key
-  changed.
+  checkout, a live worker or a stopped `worker finish` or `close`, and keep Git history as it is.
+  `AGENTS.md` and `CLAUDE.md` become fixed stubs; `ravdo instructions` prints the full files.
+  `ravdo init --workflow <path>` (also asked interactively, off by default) starts a project this
+  way. In such a project `check` first fails on a workflow file that is tracked, staged or not
+  ignored, on a changed stub and on a task id in an unpushed commit message. `upgrade` refreshes
+  the instructions in the workflow folder. Without the option nothing changes (`plugins.md`,
+  "Separate workflow folder"; the guide). No ravdo.toml key changed.
 - Licensing: the `node` preset's `[commands].licenses` command now covers pnpm, yarn and bun
   lockfiles; it used to fail with them. They name no licenses, so it reads the installed packages:
   run `ravdo setup` before `check`. A locked package that is not installed, such as an optional one

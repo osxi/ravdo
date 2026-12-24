@@ -26,6 +26,7 @@ from . import (
     install,
     records_store,
     recordshape,
+    worker_linked,
     worker_state,
 )
 
@@ -355,9 +356,24 @@ def preflight(cfg: config.Config) -> None:
         raise Refused(f"{root} is not the root of a git repository")
 
 
+def check_finished(cfg: config.Config) -> None:
+    """No `worker finish` or `close` is between the code and the board (worker_linked.py)."""
+    records = sorted((cfg.root / worker_linked.FOLDER).glob("*.json"))
+    if not records:
+        return
+    names = ", ".join(f"{worker_linked.FOLDER}/{p.name}" for p in records)
+    again = " and ".join(f"`.ravdo/ravdo worker finish {p.stem.upper()}`" for p in records)
+    # Without the link `worker finish` does not read the record.
+    first = "" if cfg.linked else f"link its workflow folder again (git config {config.LINK_KEY}), "
+    raise Refused(f"a finish or close stopped before its end ({names}); {first}run {again} again")
+
+
 def check_quiet(cfg: config.Config) -> None:
-    """The base branch is checked out, nothing is uncommitted and no worker may be at work."""
+    """No finish is left half done, the base branch is checked out, nothing is uncommitted and no
+    worker may be at work."""
     root = cfg.root
+    # First: a stopped finish often leaves the board uncommitted, and committing it is not the way.
+    check_finished(cfg)
     try:
         base = config.worker_base(cfg, root)
     except RuntimeError:

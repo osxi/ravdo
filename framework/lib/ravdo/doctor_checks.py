@@ -57,6 +57,8 @@ def integrity_lines(cfg: config.Config, line) -> None:
     if restore:
         line(False, f"{upgrade.STOPPED}; restore it (this removes files created since) with:")
         print(f"fix:    {restore}")
+    if stopped := pinned.stopped_text(cfg.root):
+        line(False, stopped)
     if pinned.is_pinned(cfg.root):
         try:
             title, source = pinned.title(cfg.root), pinned.source(cfg.root)
@@ -75,10 +77,21 @@ def integrity_lines(cfg: config.Config, line) -> None:
         line(False, str(err))
         return
     now = lock.managed_files(cfg.root)
+    differ = upgrade.drift(cfg.root, recorded)
+    left = upgrade.leftovers(cfg.root, differ)
+    if left:
+        more = f" and {len(left) - 5} more" if len(left) > 5 else ""
+        line(
+            False,
+            f"{len(left)} files in .ravdo/ are left from another ravdo version, which this clone "
+            f"had pinned: {', '.join(left[:5])}{more}",
+        )
+        print(f"fix:    {pinned.CLEAR}")
     problems = [
         ("modified" if path in recorded and path in now else "added" if path in now else "removed")
         + f": {path}"
-        for path in upgrade.drift(cfg.root, recorded)
+        for path in differ
+        if path not in left
     ]
     for note in problems:
         line(False, f"managed file {note}")
@@ -87,7 +100,7 @@ def integrity_lines(cfg: config.Config, line) -> None:
             "fix:    keep local changes out of .ravdo/ (plugins go in .ravdo-plugins/), "
             "or `.ravdo/ravdo upgrade --force` to restore"
         )
-    else:
+    elif not left:
         line(True, f"managed files match {lock.PATH} ({len(now)} files)")
 
 

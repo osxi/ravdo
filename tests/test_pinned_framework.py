@@ -400,6 +400,48 @@ class LauncherTest(unittest.TestCase):
         self.git("config", "--global", "credential.helper", helper)
         self.runs(RAVDO_SOURCE=origin)
 
+    def test_a_merge_conflict_in_the_pin_is_named_and_solved_by_its_command(self):
+        self.git("checkout", "-q", "-b", "side")
+        self.pin("1.1.0")
+        self.git("checkout", "-q", "main")
+        switch.write(self.code, ".ravdo/pin.json", '{"sha256": "' + "0" * 64 + '"}')
+        self.git("commit", "-qam", "another pin")
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.git("merge", "-q", "side")
+        err = self.refuses("merge conflict", "MERGE_HEAD")
+        self.assertNotIn("JSON", err)
+        command = "git checkout MERGE_HEAD -- .ravdo/pin.json .ravdo/ravdo"
+        self.assertIn(command, err)
+        subprocess.run(command, shell=True, cwd=self.code, env=self.env, check=True)
+        self.git("commit", "-qm", "merged")
+        self.runs("1.1.0 hello\n")
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root writes anywhere")
+    def test_a_read_only_checkout_that_is_unpacked_runs(self):
+        self.runs()
+        self.no_source()
+        shutil.rmtree(self.cache)
+        folders = [self.code, *(p for p in self.code.rglob("*") if p.is_dir())]
+        for folder in folders:
+            folder.chmod(0o555)
+        self.addCleanup(lambda: [folder.chmod(0o755) for folder in folders])
+        self.assertEqual(self.runs(), "")
+
+    def test_unpacking_lets_git_replace_the_files_in_other_commits(self):
+        exclude = self.code / ".git/info/exclude"
+        exclude.write_bytes(b"/mine")  # no final newline
+        self.git("worktree", "add", "-q", "--detach", str(self.home / "tree"))
+        self.runs(cwd=self.home / "tree")
+        self.runs()
+        lines = exclude.read_text().splitlines()
+        self.assertEqual((lines[0], lines.count("/.ravdo/*")), ("/mine", 1))
+        sub = self.code / "a [b]/app"  # a project in a folder of its repository
+        shutil.copytree(self.code / ".ravdo", sub / ".ravdo")
+        shutil.rmtree(sub / ".ravdo/lib")
+        self.runs(cwd=sub)
+        self.assertIn(r"/a \[b]/app/.ravdo/*", exclude.read_text().splitlines())
+        self.git("check-ignore", "-q", "a [b]/app/.ravdo/lib/ravdo/cli.py")
+
     def test_it_runs_inside_a_git_hook(self):
         self.runs(GIT_DIR=str(self.code / ".git"), GIT_INDEX_FILE=str(self.code / ".git/index"))
 

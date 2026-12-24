@@ -91,6 +91,7 @@ BUILTINS: dict[str, Builtin] = {
     "hotspots": Builtin(lambda cfg, rest: load("hotspots").main(cfg)),
     "docs-budget": Builtin(lambda cfg, rest: load("docs_budget").main(cfg, rest)),
     "worker": Builtin(lambda cfg, rest: load("worker").main(cfg, rest)),
+    "framework": Builtin(lambda cfg, rest: load("framework").main(cfg, rest)),
     "workflow": Builtin(lambda cfg, rest: load("workflow").main(cfg, rest)),
     "instructions": Builtin(lambda cfg, rest: load("workflow").instructions(cfg, rest)),
     "test": Builtin(cmd_test),

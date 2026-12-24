@@ -15,7 +15,7 @@ from pathlib import Path
 
 import support
 import test_install
-from ravdo import blocks, config, init, records
+from ravdo import blocks, config, init, install, records, workflow
 from support import slow
 
 FRAMEWORK = support.REPO / "framework"
@@ -257,6 +257,7 @@ class RoundTripTest(Base):
         self.ok("workflow", "internal")
         self.assertEqual(files_only(snapshot(self.code)), before)
 
+    @slow
     def test_what_was_made_while_external_comes_back(self):
         self.external()
         made = self.ok("records", "new", "cdr", "Square widgets").strip()
@@ -267,6 +268,7 @@ class RoundTripTest(Base):
         self.assertTrue((self.code / made).is_file())
         self.assertIn(made, self.git(self.code, "ls-files"))
 
+    @slow
     def test_an_existing_clone_keeps_its_own_files_and_a_relative_path_is_resolved(self):
         self.workflow.mkdir()
         self.git(self.workflow, "init", "-q", "-b", "main")
@@ -279,6 +281,7 @@ class RoundTripTest(Base):
         self.assertEqual((self.workflow / "README.md").read_text(), "# Workflow\n")
         self.assertEqual(self.git(self.workflow, "status", "--porcelain"), "")
 
+    @slow
     def test_a_new_workflow_repository_gets_the_projects_own_identity(self):
         self.git(self.code, "config", "user.name", "local")
         self.git(self.code, "config", "user.email", "local@example.invalid")  # privacy-ok
@@ -288,6 +291,7 @@ class RoundTripTest(Base):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.git(self.workflow, "log", "-1", "--format=%an").strip(), "local")
 
+    @slow
     def test_a_claude_md_that_links_to_agents_md_stays_a_link(self):
         (self.code / "CLAUDE.md").unlink()
         (self.code / "CLAUDE.md").symlink_to("AGENTS.md")
@@ -317,6 +321,7 @@ class RefusalTest(Base):
         write(self.code, "src/a.txt", "changed\n")
         self.refused("internal", says="uncommitted")
 
+    @slow
     def test_a_dirty_workflow_checkout(self):
         self.external()
         write(self.workflow, "docs/process/charter.md", "# Changed\n")
@@ -334,6 +339,7 @@ class RefusalTest(Base):
         self.git(self.code, "worktree", "add", "-q", str(tree), "feat/ab-1-x")
         self.refused("internal", says=str(tree))
 
+    @slow
     def test_from_a_linked_worktree(self):
         tree = self.home / "tree"
         self.git(self.code, "worktree", "add", "-q", "-b", "side", str(tree))
@@ -345,12 +351,14 @@ class RefusalTest(Base):
         self.assertIn("main checkout", done.stderr)
         self.assertEqual(self.state(), before)
 
+    @slow
     def test_another_branch_or_a_detached_head(self):
         self.git(self.code, "checkout", "-q", "-b", "side")
         self.refused("external", str(self.workflow), says="main")
         self.git(self.code, "checkout", "-q", "--detach", "main")
         self.refused("external", str(self.workflow), says="main")
 
+    @slow
     def test_a_folder_that_cannot_take_the_workflow(self):
         self.refused("external", str(self.code / "inside"), says="outside")
         self.refused("external", str(self.home), says="outside")
@@ -373,17 +381,20 @@ class RefusalTest(Base):
         self.refused("external", str(self.home / "other"), says="already")
         self.refused("internal", says="RAVDO_WORKFLOW", RAVDO_WORKFLOW=str(self.workflow))
 
+    @slow
     def test_self_mode(self):
         write(self.code, "ravdo.toml", '[ravdo]\nmode = "self"\n' + TOML)
         self.git(self.code, "commit", "-qam", "self")
         self.refused("external", str(self.workflow), says="self mode")
 
+    @slow
     def test_a_link_that_leaves_the_workflow(self):
         (self.code / "docs/process/design.md").symlink_to("../design.md")
         self.git(self.code, "add", "-A")
         self.git(self.code, "commit", "-qm", "link")
         self.refused("external", str(self.workflow), says="docs/process/design.md")
 
+    @slow
     def test_an_executable_that_could_not_resolve_from_the_workflow(self):
         for value, says in (("../probe", "outside"), (".ravdo/ravdo", ".ravdo")):
             with self.subTest(value):
@@ -391,6 +402,7 @@ class RefusalTest(Base):
                 self.git(self.code, "commit", "-qam", "probe")
                 self.refused("external", str(self.workflow), says=says)
 
+    @slow
     def test_internal_will_not_overwrite_a_file_or_a_changed_stub(self):
         self.external()
         write(self.code, "AGENTS.md", STUB + "Also do this.\n")
@@ -416,6 +428,7 @@ class FailedSwitchTest(Base):
         self.refused("external", str(self.workflow), says="commit")
         self.assertFalse(self.workflow.exists())
 
+    @slow
     def test_a_failed_workflow_commit_is_undone_on_the_way_back(self):
         self.external()
         self.hook(self.workflow)
@@ -448,6 +461,7 @@ class InstructionsTest(Base):
         self.assertIn("Before you start", agents.read_text())
         self.assertIn("Keep the widgets tidy.", agents.read_text())
 
+    @slow
     def test_internal_refreshes_a_block_of_another_version(self):
         self.external()
         agents = self.workflow / "AGENTS.md"
@@ -489,11 +503,13 @@ class GuardTest(Base):
         write(self.code, "ravdo.toml", "x = 1\n")
         self.fails("ravdo.toml", "not ignored")
 
+    @slow
     def test_a_workflow_file_a_custom_name_adds(self):
         write(self.code, "tools/probe", "#!/bin/sh\n")
         self.git(self.code, "add", "-f", "tools/probe")
         self.fails("tools/probe")
 
+    @slow
     def test_a_changed_or_missing_stub(self):
         for name in ("AGENTS.md", "CLAUDE.md"):
             with self.subTest(name):
@@ -504,6 +520,12 @@ class GuardTest(Base):
                 write(self.code, name, STUB.replace("\n", "\r\n"))  # an autocrlf checkout
                 self.ok("check")
                 write(self.code, name, STUB)
+
+    def test_git_that_fails_is_not_read_as_nothing_to_report(self):
+        with self.assertRaises(install.Refused):
+            workflow.live_workers(support.mkdtemp())
+        write(self.code, ".git/refs/remotes/origin/gone", "1" * 40 + "\n")
+        self.fails("cannot read the unpushed commits")
 
     def test_a_task_id_in_an_unpushed_commit(self):
         self.git(self.code, "commit", "-q", "--allow-empty", "-m", "Merge branch 'feat/ab-12-x'")

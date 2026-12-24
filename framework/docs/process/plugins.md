@@ -81,8 +81,9 @@ expanded; a global git setting is ignored. Without a link nothing changes: both 
 | `ravdo.toml`, the board, records, `docs/process/`, `docs/product/vision.md`, telemetry, `.ravdo-plugins/`, `.ravdo-docs-budget.json`, relative executable paths in `ravdo.toml` (`[commands.override]`, adapters), and the root agent entry files | `.ravdo/`, `[commands]` and check jobs, worktrees, `reports/`, and fixed stubs in place of the entry files |
 
 The stubs say to run `ravdo instructions`, which prints the workflow folder's entry files
-(`AGENTS.md` and, where the project has one, the second agent's); edit those. `ravdo upgrade` refreshes their managed blocks there, for you to commit. The
-board and records paths are the ones the adapters' `paths` capability names.
+(`AGENTS.md` and, where the project has one, the second agent's); edit those. `ravdo upgrade`
+refreshes their managed blocks there, for you to commit. The board and records paths are the ones
+the adapters' `paths` capability names.
 
 **Switching** refuses, before it changes anything, when either repository has uncommitted changes,
 the code checkout is not on its base branch, a worker record or another worktree exists, or a file
@@ -232,6 +233,8 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
   them back, and `check` reports them.
 - Separate workflow folder: `upgrade --sync-agents` that drops an agent leaves the managed block in
   that agent's entry file in the workflow folder.
+- Separate workflow folder: `upgrade` runs migrations on the code checkout, not the workflow folder.
+  No release has a migration yet.
 - Separate workflow folder: a switch killed outright (SIGKILL, power loss) is not undone. Look at
   `git status`, `git log` and `git config ravdo.workflow` before you run it again.
 - Separate workflow folder: the link is per repository, so two ravdo projects in one repository share

@@ -284,7 +284,7 @@ def commit(journal: Journal, root: Path, paths: list[str], message: str) -> None
     tracked = set(listing(root, paths=paths))
     paths = sorted({p for p in paths if os.path.lexists(root / p) or p in tracked})
     status = ["--literal-pathspecs", "status", "--porcelain", "-uall", "--ignored", "--"]
-    if paths and answer(root, *status, *paths):
+    if paths and install.git(root, *status, *paths).stdout:
         install.commit(root, paths, message)
 
 
@@ -333,7 +333,7 @@ def live_workers(root: Path) -> list[str]:
         for p in (root / worker_state.FOLDER).glob("*")
         if p.is_dir()
     )
-    entries = answer(root, "worktree", "list", "--porcelain").split("\n\n")  # -z is new in git
+    entries = install.git(root, "worktree", "list", "--porcelain").stdout.split("\n\n")
     for entry in entries[1:]:  # the first is the main checkout
         lines = [line for line in entry.split("\n") if line]
         if lines and not any(line.startswith("prunable") for line in lines):
@@ -609,6 +609,8 @@ def unpushed_ids(cfg: config.Config) -> list[str]:
         errors="replace",
         check=False,
     )
+    if done.returncode and install.head_commit(root):  # without a commit there is none to read
+        return [f"cannot read the unpushed commits: {done.stderr.strip()}"]
     task = re.compile(rf"(?<![A-Za-z0-9]){re.escape(cfg.prefix)}-\d+(?![A-Za-z0-9])", re.I)
     out = []
     for entry in done.stdout.split("\0"):

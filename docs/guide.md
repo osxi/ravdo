@@ -266,9 +266,12 @@ The folder must be outside the project. `init` asks the same question when you r
    ```
 
 3. Give the workflow repository a **private** remote and push both repositories.
-4. In every other clone, clone the workflow repository too and run
-   `git config ravdo.workflow /absolute/path/to/it`. In CI, check it out outside the code checkout
-   and set `RAVDO_WORKFLOW` to its path.
+4. In every other clone, pull, clone the workflow repository too and run
+   `git config ravdo.workflow /absolute/path/to/it`. A clone that ran ravdo before still has a
+   `telemetry/` folder, and may have other ignored files where the board and records were. Nothing
+   ignores them there now, so move what you want to keep into the workflow clone and delete the rest
+   before you commit anything. In CI, check the workflow repository out outside the code checkout and
+   set `RAVDO_WORKFLOW` to its path.
 
 The command moves the files, commits in both repositories and changes nothing if it has to refuse.
 **Git history keeps the old copies:** anyone with the code repository can still read the files in
@@ -279,8 +282,11 @@ Commit messages in the code repository leave out task ids and branch names; `che
 unpushed one that has a task id. After `upgrade`, commit the refreshed instructions in the workflow
 folder too.
 
-To go back, run `.ravdo/ravdo workflow internal`. What moves, what `check` guards and what is not
-covered yet are in
+To go back, run `.ravdo/ravdo workflow internal` and push both repositories. In every other clone,
+run `git config --unset ravdo.workflow` before you pull, and remove `RAVDO_WORKFLOW` from CI;
+otherwise every command there stops because the workflow folder has no `ravdo.toml`.
+
+What moves, what `check` guards and what is not covered yet are in
 [plugins.md](../framework/docs/process/plugins.md#separate-workflow-folder).
 
 ## Upgrade

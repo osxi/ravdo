@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:19:31Z'
-updated_date: '2026-12-24T03:27:34Z'
+updated_date: '2026-12-24T03:28:39Z'
 field_updated_at:
-  content: '2026-12-24T03:27:34.699Z'
+  content: '2026-12-24T03:28:39.463Z'
 labels:
   - P2
   - size-S
@@ -64,4 +64,6 @@ ADR-0009, update of 2026-12-23.
 
 <!-- SECTION:NOTES:BEGIN -->
 Added to batch 16 by the human 2026-12-23 as a Codex slice: provider codex, model gpt-6.1-sol, effort medium. The coordinator commits the diff after reading it; merging and pushing wait for the human's yes on the diff summary (delegation.md, Outside diffs).
+
+Human, 2026-12-23: the coordinator may merge and push this Codex slice without showing the diff first, provided it has read the whole diff, found nothing unexpected, and check --full is green. Anything unexpected still goes to the human.
 <!-- SECTION:NOTES:END -->

@@ -1,9 +1,15 @@
 ---
 id: RV-395
 title: '[INS-040] Parallel first runs share the framework cache safely'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv395'
 created_date: '2026-12-24T15:19:44Z'
+updated_date: '2026-12-24T15:20:26Z'
+field_updated_at:
+  status: '2026-12-24T15:20:26.972Z'
+  assignee: '2026-12-24T15:20:26.972Z'
+  content: '2026-12-24T15:20:26.972Z'
 labels:
   - P1
   - size-S
@@ -16,6 +22,9 @@ ordinal: 392000
 workflow_history:
   - at: '2026-12-24T15:19:44Z'
     status: To Do
+  - at: '2026-12-24T15:20:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -38,3 +47,9 @@ Why: user. With a pinned framework (v0.5.0, separate workflow repository) severa
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv395: provider claude, model opus, effort medium.
+<!-- SECTION:NOTES:END -->

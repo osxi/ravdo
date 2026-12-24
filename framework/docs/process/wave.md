@@ -22,8 +22,8 @@ When `policy.approval_table` is true, show the human this table and wait for the
 
 For each slice, run `.ravdo/ravdo telemetry suggest --size M --category CORE` with its size
 and roadmap category (optionally `--lane core`). Pre-fill provider, model and effort from
-the first ranked row and copy its whole evidence, failures and unknowns included, into the table. Use `--scope user` to learn from
-shared histories with the same project kind and stack; project scope is the default.
+the first ranked row and copy its whole evidence, failures and unknowns included, into the
+table. Use `--scope user` to learn from shared histories with the same project kind and stack; project scope is the default.
 With no usable history, the evidence says `no history: guideline pick`; review the tier
 against the work before proposing it.
 

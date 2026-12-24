@@ -174,6 +174,15 @@ class FailedCheckTest(LandBase):
         self.assertIs(found["check_full"]["value"], True)
         self.assertEqual(found["check_failures"]["value"], 1)
 
+    def test_a_failed_job_whose_name_is_no_label_is_still_counted(self):
+        self.commit(self.wt, "work", other="someone@corp.test\n")  # privacy-ok
+        self.refused()
+        found = self.outcomes()
+        self.assertEqual(
+            (found["check_full"]["value"], found["check_failures"]["value"]), (False, 1)
+        )
+        self.assertNotIn("jobs", found["check_full"])  # "privacy scan" has a space
+
     def test_a_telemetry_error_does_not_hide_the_failed_check(self):
         self.commit(self.wt, "work", state="BAD\n")
         with patch.dict(os.environ, {"RAVDO_TELEMETRY_DIR": "state.txt"}):  # a file, not a folder

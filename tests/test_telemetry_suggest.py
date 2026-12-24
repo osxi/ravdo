@@ -250,6 +250,10 @@ class SuggestTest(unittest.TestCase):
         self.assertIn("100% check-full (3 known)", out)
         self.assertIn("failed check-full in 1 of 2 counted slices", out)
 
+    def test_an_old_failed_verdict_without_a_count_is_a_failure(self):
+        self.history(check=False)
+        self.assertIn("failed check-full in 3 of 3 counted slices", self.run_suggest()[1])
+
     def test_slices_without_a_failure_count_are_not_called_clean(self):
         self.history()
         self.assertIn("check-full failures not recorded", self.run_suggest()[1])

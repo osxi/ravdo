@@ -71,11 +71,12 @@ the `.ravdo/` copy, the agents' settings and rules files, test files). The gate:
 
 When `policy.approval_table` is true, show the human a table before spawning and wait for a go:
 
-| Task | Provider | Tier | Model | Effort | Ask-first hit? | Open questions |
-| ---- | -------- | ---- | ----- | ------ | -------------- | -------------- |
+| Task | Provider | Tier | Model | Effort | Evidence | Ask-first hit? | Open questions |
+| ---- | -------- | ---- | ----- | ------ | -------- | -------------- | -------------- |
 
-One row per worker, models resolved from `models.tiers`. Fill Open questions from `ready`
-(it lists each unanswered one under its task), or write `none`. Record the provider, model and effort in
+One row per worker, models resolved from `models.tiers`. Evidence is the whole text that
+`telemetry suggest` gives for the row, failures and unknowns included ([wave](wave.md#2-approve)).
+Fill Open questions from `ready` (it lists each unanswered one under its task), or write `none`. Record the provider, model and effort in
 the task notes when you claim it, and again in any CIR. Skip the table only when the config turns it
 off.
 

@@ -14,13 +14,14 @@ from unittest.mock import patch
 
 import support
 import test_worker_finish as finish_tests
-from ravdo import config, records, worker, worker_finish, worker_land
+from ravdo import config, record_links, records, worker, worker_finish, worker_land
 from ravdo.telemetry import store
 
 git = finish_tests.git
 FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
 BRANCH = "feat/rv-8-slice"
 LEAK = "leak-patterns.local.txt"
+LINKS = "\n".join(record_links.IGNORES) + "\n"
 TOML = """[project]
 name = "demo"
 prefix = "rv"
@@ -66,7 +67,9 @@ class LandBase(unittest.TestCase):
         git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
         self.write(self.root, "ravdo.toml", TOML + self.commands)
         self.write(self.root, "state.txt", "GOOD\n")
-        self.write(self.root, ".gitignore", "reports/\ntelemetry/\n*.local.*\n.env\ncache/\n")
+        self.write(
+            self.root, ".gitignore", "reports/\ntelemetry/\n*.local.*\n.env\ncache/\n" + LINKS
+        )
         self.write(self.root, "backlog/config.yml", 'task_prefix: "rv"\n')
         self.write(self.root, "backlog/milestones/m-1 - one.md", "---\nid: m-1\ntitle: One\n---\n")
         self.write(self.root, "backlog/tasks/rv-8 - Synthetic-slice.md", TASK)
@@ -87,6 +90,14 @@ class LandBase(unittest.TestCase):
         git(where, "add", "-A")
         git(where, "commit", "-qm", message)
         return self.head(where)
+
+    def track_link(self, where: Path, number: int, title: str) -> str:
+        """Stage a record link, as a branch from before RV-398 has it."""
+        rel = f"backlog/decisions/decision-adr-{number} - {title}.md"
+        (where / rel).parent.mkdir(parents=True, exist_ok=True)
+        (where / rel).symlink_to(f"../../docs/records/adr/000{number}.md")
+        git(where, "add", "-f", rel)
+        return rel
 
     def worker(self, branch: str) -> Path:
         wt = self.tmp / branch.replace("/", "-")
@@ -225,12 +236,33 @@ class TreeTest(LandBase):
         self.assert_nothing_left()
 
     def test_formatting_after_a_merge_by_hand_lands_too(self):
+        link = self.track_link(self.wt, 1, "A")  # and so does the removal of a record link
         self.commit(self.wt, "work", state="GOOD  \n")
         git(self.root, "merge", "-q", "--no-ff", "--no-edit", BRANCH)
         merge = self.head(self.root)
         self.ok()
         self.assertEqual(git(self.root, "show", "HEAD:state.txt"), "GOOD\n")
-        self.assertEqual(git(self.root, "rev-parse", "HEAD^").strip(), merge)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD~2").strip(), merge)
+        self.assertNotIn(link, git(self.root, "ls-files", "-z"))
+
+    def test_a_branch_that_renames_and_adds_record_links_merges_without_them(self):
+        """Git reports the renamed one as a conflict with its removal on the base branch."""
+        old = self.track_link(self.root, 1, "Old")
+        self.commit(self.root, "links are tracked")
+        git(self.wt, "merge", "-q", "--ff-only", "main")
+        git(self.root, "rm", "-q", "--cached", old)
+        git(self.root, "commit", "-qm", "links are not tracked")
+        git(self.wt, "mv", old, old.replace("Old", "New"))
+        self.track_link(self.wt, 2, "Added")
+        self.commit(self.wt, "work", more="x\n")
+        bench = worker_land.Bench(config.load(self.root), "RV-8", BRANCH, ["backlog"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            bench.start()
+        landed = git(bench.top, "ls-tree", "-r", "--name-only", "HEAD")
+        self.assertNotIn("decision-adr", landed)
+        self.assertIn("more.txt", landed)
+        self.assertEqual(git(bench.top, "status", "--porcelain"), "")
+        bench.remove()
 
     def test_new_files_of_the_formatter_do_not_land_and_are_not_checked(self):
         text = TOML + 'format = "echo x > made.txt"\ntest = "! test -e made.txt"\n'
@@ -300,6 +332,8 @@ class LocalFilesTest(LandBase):
         self.write(self.root, "cache/deep/.env", "no\n")
         self.write(self.root, "reports/x.local.txt", "no\n")
         (self.root / "link.local.txt").symlink_to("state.txt")
+        (self.root / "backlog/decisions").mkdir(exist_ok=True)
+        (self.root / "backlog/decisions/decision-adr-1 - A.md").symlink_to("stale.md")
         self.write(self.wt, "taken.local.txt", "branch\n")
         git(self.wt, "add", "-f", "taken.local.txt")
         self.commit(self.wt, "work")
@@ -315,6 +349,7 @@ class LocalFilesTest(LandBase):
         self.assertTrue((dest / "link.local.txt").is_symlink())
         self.assertEqual((dest / "taken.local.txt").read_text(), "branch\n")
         self.assertFalse((dest / "cache").exists())
+        self.assertFalse((dest / "backlog/decisions").exists(), "record links stay behind")
         self.assertFalse((dest / "reports").exists())
         self.assertIn("cache/", out.getvalue())
 

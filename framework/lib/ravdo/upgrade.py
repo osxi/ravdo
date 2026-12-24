@@ -31,6 +31,7 @@ from . import (
     lock,
     migrations,
     pinned,
+    record_links,
     versions,
     worker_linked,
 )
@@ -362,15 +363,16 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
                     local.write_bytes(price_data)
             init.apply_blocks(root, cfg)
             drop_claude_block(root, cfg)
+            links = untracked_links(cfg)
             try:
                 applied = migrations.run(cfg.workflow, old, new, root)
             except Exception as err:
                 raise Refused(f"migration failed: {err}") from None
             if not is_pinned:
                 lock.write(root, new, label, lock.source_commit(init.REPO))
-            paths += sorted(install.changed_paths(root))
+            paths += sorted({*install.changed_paths(root), *links})
             if paths or not is_pinned:  # --sync-agents may have nothing to do in the code
-                commit_with_repair(root, paths, message)
+                commit_with_repair(root, paths, message, links)
             marker_path(root).unlink(missing_ok=True)
         except (KeyboardInterrupt, install.Terminated) as err:
             ignore_termination()
@@ -511,11 +513,23 @@ def restore_command(root: Path) -> str:
     return " && ".join(shlex.join(step) for step in steps)
 
 
-def commit_with_repair(root: Path, paths: list[str], message: str) -> None:
-    """Keep a completed commit and name the index repair if its final update fails."""
+def untracked_links(cfg: config.Config) -> list[str]:
+    """The record links that git still tracks: the upgrade commit takes them out and leaves them on
+    disk. The user commits in a separate workflow repository, so only its index changes."""
+    links = record_links.tracked(cfg.workflow)
+    if links and cfg.linked:
+        gone = "\0".join(links)
+        install.git(cfg.workflow, "update-index", "--force-remove", "-z", "--stdin", data=gone)
+        return []
+    return links
+
+
+def commit_with_repair(root: Path, paths: list[str], message: str, untrack: list[str]) -> None:
+    """Commit `paths`, of which `untrack` leave the repository and stay on disk. Keep a completed
+    commit and name the index repair if its final update fails."""
     before = install.head_commit(root)
     try:
-        install.commit(root, paths, message)
+        install.commit(root, paths, message, untrack)
     except Exception:
         if install.head_commit(root) != before:
             print("ravdo: the commit was made and is kept", file=sys.stderr)

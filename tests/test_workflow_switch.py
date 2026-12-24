@@ -19,7 +19,7 @@ from unittest.mock import patch
 import support
 import test_install
 import test_upgrade
-from ravdo import blocks, config, init, install, records, worker_linked, workflow
+from ravdo import blocks, config, init, install, record_links, records, worker_linked, workflow
 from support import slow
 
 FRAMEWORK = support.REPO / "framework"
@@ -291,9 +291,13 @@ class RoundTripTest(Base):
         self.switched()
         made = self.ok("records", "new", "cdr", "Square widgets").strip()
         self.assertEqual(self.git(self.code, "status", "--porcelain", "-uall"), "")
+        stale = "backlog/decisions/decision-cdr-9 - CDR-0009 Gone.md"
+        (self.workflow / stale).symlink_to("../../docs/records/cdr/0009-gone.md")
         self.git(self.workflow, "add", "-A")
         self.git(self.workflow, "commit", "-qm", "record")
+        self.assertNotIn("decision-", self.git(self.workflow, "ls-files"))
         self.ok("workflow", "internal")
+        self.assertFalse((self.code / stale).is_symlink())
         self.assertTrue((self.code / made).is_file())
         self.assertIn(made, self.git(self.code, "ls-files"))
 
@@ -504,8 +508,12 @@ class InstructionsTest(Base):
         self.switched()
         agents = self.workflow / "AGENTS.md"
         agents.write_text(agents.read_text().replace("Before you start", "Old heading"))
+        ignores = self.workflow / ".gitignore"
+        now = ignores.read_text()
+        ignores.write_text(now.replace(record_links.IGNORES[0] + "\n", ""))  # an older block
         code = files_only(snapshot(self.code))
         init.apply_blocks(self.code, config.load(self.code, self.workflow))
+        self.assertEqual(ignores.read_text(), now)
         self.assertEqual(files_only(snapshot(self.code)), code)
         self.assertIn("Before you start", agents.read_text())
         self.assertIn("Keep the widgets tidy.", agents.read_text())

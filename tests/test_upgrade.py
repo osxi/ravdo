@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 import support
 import test_install
-from ravdo import blocks, cli, config, install, upgrade
+from ravdo import blocks, cli, config, install, record_links, upgrade
 from test_install import (
     NOT_UTF8,
     WITH_DISPOSITION,
@@ -142,6 +142,17 @@ class UpgradeTestCase(InstallTestCase):
         if ok is not None:
             self.assertEqual(done.returncode == 0, ok, done.stdout + done.stderr)
         return done
+
+    def track_links(self, root):
+        """Commit a record link, as v0.5.1 did, and a real file beside it."""
+        link = "backlog/decisions/decision-adr-1 - A.md"
+        mine = "backlog/decisions/decision-1 - mine.md"
+        (root / link).parent.mkdir(parents=True, exist_ok=True)
+        (root / link).symlink_to("../../docs/records/README.md")
+        (root / mine).write_text("mine\n")
+        self.box.git(root, "add", "-A")
+        self.box.git(root, "commit", "-qm", "As v0.5.1 left it")
+        return link, mine
 
     def snapshot(self, target):
         """Tracked project bytes, with .ravdo/ and the managed block bodies left out."""
@@ -454,10 +465,16 @@ class SeparateWorkflowUpgradeTest(UpgradeTestCase):
         done = self.box.ravdo(target, "workflow", "external", str(workflow))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         stubs = [(target / name).read_bytes() for name in ("AGENTS.md", "CLAUDE.md")]
+        (workflow / ".gitignore").write_text("telemetry/\n")
+        link, mine = self.track_links(workflow)
         done = self.upgrade(target, "--from", str(self.source("0.1.1")))
         self.assertIn(f"in {workflow}; commit it there", done.stdout)
         self.assertEqual([(target / n).read_bytes() for n in ("AGENTS.md", "CLAUDE.md")], stubs)
         self.assertIn("ravdo 0.1.1", (workflow / "AGENTS.md").read_text())
+        names = self.box.git(workflow, "ls-files")
+        self.assertNotIn(link, names)
+        self.assertIn(mine, names)
+        self.assertTrue((workflow / link).is_symlink())
         changed = self.box.git(target, "show", "--name-only", "--format=", "HEAD").split()
         self.assertEqual([p for p in changed if not p.startswith(".ravdo/")], [])
         self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
@@ -469,11 +486,21 @@ class UpgradeTest(UpgradeTestCase):
     def test_upgrade_adds_the_records_lock_to_an_older_gitignore_block(self):
         target = self.installed()
         path = target / ".gitignore"
-        path.write_text(path.read_text().replace("/.records.lock/\n", ""))
-        self.box.git(target, "commit", "-qam", "Older block")
+        path.write_text(
+            path.read_text()
+            .replace("/.records.lock/\n", "")
+            .replace("".join(f"{line}\n" for line in record_links.IGNORES), "")
+        )
+        link, mine = self.track_links(target)
         self.assertNotIn(".records.lock", path.read_text())
         self.upgrade(target, "--from", str(self.source("0.1.1")))
         self.assertIn("/.records.lock/\n", path.read_text())
+        names = self.box.git(target, "ls-files")
+        self.assertNotIn(link, names)
+        self.assertIn(mine, names)
+        self.assertTrue((target / link).is_symlink())
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertIn(link, self.box.git(target, "show", "--name-only", "--format=%s"))
 
     def test_upgrade_replaces_framework_runs_migration_once_and_keeps_project_files(self):
         target = self.installed()

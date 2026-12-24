@@ -27,6 +27,7 @@ from . import (
     install,
     lock,
     pinned,
+    record_links,
     records_store,
     recordshape,
     worker_linked,
@@ -48,11 +49,6 @@ SELECTORS = (
     ("worker", "monitor"),
     ("worker", "notifier"),
     ("release", "adapter"),
-)
-# The workflow repository's own ignore block.
-WORKFLOW_IGNORE = (
-    "reports/\n/telemetry/\n*.local.*\n.env\n.env.*\n__pycache__/\n"
-    "/.records.lock/\nbacklog/.roadmap-create.lock\n"
 )
 OUT = "Move ravdo files out of this repository"
 BACK = "Move ravdo files into this repository"
@@ -472,7 +468,7 @@ def move_out(
     for rel in moved:
         journal.put(dest / rel, state(root / rel))
     journal.keep(dest / ".gitignore")
-    blocks.upsert(dest / ".gitignore", blocks.HASH, WORKFLOW_IGNORE)
+    blocks.upsert(dest / ".gitignore", blocks.HASH, init.workflow_ignores(cfg))
     # A data file only the code repository's rules ignored must not show as new there.
     shown = [
         rel
@@ -604,6 +600,7 @@ def external(cfg: config.Config, value: str) -> int:
     check_quiet(cfg)
     dest = destination(cfg.root, value)
     pin = pinned.plan_installed(cfg.root)
+    record_links.make(cfg, missing_only=False)  # a stale one could not move
     print(HISTORY_OUT, file=sys.stderr)
     with undone_on_failure() as journal:
         count = move_out(journal, cfg, dest, OUT, pin)
@@ -625,6 +622,7 @@ def internal(cfg: config.Config) -> int:
     src = cfg.workflow
     destination(cfg.root, str(src))  # a clean repository of its own, on a branch
     pinned.ready(cfg.root)  # what is committed next; checked already when it ran this command
+    record_links.make(cfg, missing_only=False)  # a stale one could not move
     print(HISTORY_BACK, file=sys.stderr)
     with undone_on_failure() as journal:
         count = move_in(journal, cfg)

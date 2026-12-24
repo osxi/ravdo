@@ -26,6 +26,7 @@ from . import (
     plugins,
     preset_conformance,
     privacy_scan,
+    record_links,
     records,
     release,
     resume,
@@ -61,6 +62,7 @@ def cmd_config(cfg: config.Config, rest: list[str]) -> int:
 
 def cmd_backlog(cfg: config.Config, extra: list[str]) -> int:
     """`ravdo backlog <args>`: backend CLI (backlog-md: Backlog.md at the pinned version)."""
+    record_links.make(cfg)  # the CLI lists the records through them
     try:
         return board_backend.resolve(cfg).passthrough(extra)
     except board_backend.BackendError as err:

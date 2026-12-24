@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 import support
-from ravdo import check, config, launcher_herdr, telemetry, worker, worker_finish
+from ravdo import check, config, launcher_herdr, record_links, telemetry, worker, worker_finish
 from ravdo.telemetry import report, store
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -987,9 +987,21 @@ class FinishTest(FinishBase):
 
     def test_commit_verb_commits_post_finish_board_and_records_edits(self):
         self.assertEqual(self.finish("RV-33")[0], 0)
+        # A merge by hand brought two record links back; an upgrade has staged one's removal.
+        folder = self.root / "backlog/decisions"
+        folder.mkdir(parents=True)
+        links = [folder / f"decision-adr-{n} - A.md" for n in (1, 2)]
+        for link in links:
+            link.symlink_to("../../a.txt")
+        git(self.root, "add", "-A")
+        (self.root / ".gitignore").write_text("reports/\n" + "\n".join(record_links.IGNORES))
+        git(self.root, "add", ".gitignore")
+        git(self.root, "commit", "-qm", "links")
+        git(self.root, "rm", "-q", "--cached", str(links[0]))
         self.dirty_board()  # the CIR, ticked criteria and Done, after the close-out
         rc, out, err = self.finish("RV-33", verb="commit")
         self.assertEqual(rc, 0, err)
+        self.assertNotIn("decision-adr", git(self.root, "ls-tree", "-r", "HEAD"))
         self.assertEqual(git(self.root, "status", "--porcelain"), "")
         self.assertEqual(len(self.committed_files()), 2)
         self.assertIn("RV-33", git(self.root, "log", "-1", "--format=%s"))

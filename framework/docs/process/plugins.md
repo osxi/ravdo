@@ -90,7 +90,7 @@ the code checkout is not on its base branch, a worker record or another worktree
 `worker finish` or `close` stopped before its end (`reports/finish/`; run `worker finish <ID>`
 again), or a file would be overwritten. It commits in both repositories, and a switch that fails
 puts both back. Git history keeps the old copies; ravdo never rewrites it. The workflow folder's
-ignore lines go in its `.gitignore`; the code repository's go in `.git/info/exclude`, and its
+ignore lines, with those for the record links, go in its `.gitignore`, which `upgrade` refreshes; the code repository's go in `.git/info/exclude`, and its
 `.gitignore` block loses the lines that name workflow files.
 
 With a link, `ravdo check` starts with a `workflow` step. It fails on a workflow file that is
@@ -204,7 +204,7 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 | `snapshot` (optional) | | `{"tasks", "milestones", "problems"}`: `list`, `milestones` and `validate` in one call; `ready` asks for it first and falls back to the three verbs when it fails |
 | `milestones` | | `{"milestones": [{"id", "title"}]}` |
 | `types` (optional) | | `{"types": [text, ...]}`: the configured task types; `followups` validates every item against this list before creating any tasks |
-| `records-sync [--check]` | `{"records": [{"kind", "id", "number", "title", "path"}]}` | `{"changes": n}`, or with `--check` `{"problems": [text]}` |
+| `records-sync [--check]` | `{"records": [{"kind", "id", "number", "title", "path"}]}` | `{"changes": n}`, or with `--check` `{"problems": [text]}`. Files it writes are the backend's own: ravdo ignores and untracks only the [links of the bundled board](records.md#links-in-the-backlogmd-cli) |
 | `init` (optional) | `{"name", "prefix"}` | `{"created": [path]}`: the backend's own scaffold |
 | `cli <args>` (when `passthrough`) | | not JSON: serves `ravdo backlog <args>` directly |
 

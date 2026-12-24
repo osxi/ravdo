@@ -335,8 +335,9 @@ If you edited a managed file, the upgrade stops and lists it. `--force` replaces
 contents are in the commit before the upgrade.
 
 With a [private workflow repository](#a-private-workflow-repository) the upgrade changes the pin
-instead of `.ravdo/`'s files, and the workflow folder must be clean too. There git does not track
-`.ravdo/`'s files, so `--force` drops your edits for good.
+instead of `.ravdo/`'s files, and the workflow folder must be clean too. If you edited a file in
+`.ravdo/` there, every command stops and names it, `upgrade --force` included. Git has no copy of
+your edit: move it elsewhere, then delete `.ravdo/unpacked.local.txt` to get the original back.
 
 ### Change which agents a project uses
 

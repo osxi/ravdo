@@ -42,6 +42,8 @@ def build_source(at: Path) -> None:
     switch.write(at, "framework/VERSION", NEXT + "\n")
     switch.write(at, "framework/migrations/0001_next.py", MIGRATION)
     switch.write(at, "framework/docs/process/next.md", "# Next\n")
+    with (at / "framework/ravdo").open("a") as fh:
+        fh.write("# next\n")
     switch.git(at, "add", "-A", env=env)
     switch.git(at, "commit", "-qm", "next", env=env)
     switch.git(at, "tag", f"v{NEXT}", env=env)
@@ -288,7 +290,8 @@ class UpgradeTest(Base):
         self.assertIn("migrations applied: 0001_next", out)
         self.assertIn(f"commit it there: {self.workflow}", out)
         changed = self.git(self.code, "show", "--name-only", "--format=", "HEAD").splitlines()
-        self.assertEqual(changed, [".ravdo/pin.json"])  # the entry file is the same here
+        self.assertEqual(changed, [".ravdo/pin.json", ".ravdo/ravdo"])
+        self.assertTrue(self.git(self.code, "ls-files", "-s", ".ravdo/ravdo").startswith("100755"))
         self.assertEqual(self.tracked(), TRACKED)
         self.clean(self.code)
         self.assertEqual(json.loads((self.code / ".ravdo/pin.json").read_text())["version"], NEXT)
@@ -339,8 +342,23 @@ class UpgradeTest(Base):
         path.write_text(path.read_text().replace('["claude"]', '["claude", "codex"]'))
         self.git(self.workflow, "commit", "-qam", "agents")
         head = self.git(self.code, "rev-parse", "HEAD")
-        self.ok("upgrade", "--sync-agents", "--to", VERSION)
+        out = self.ok("upgrade", "--sync-agents", "--to", VERSION)
+        self.assertNotIn("commit '", out)
+        self.assertIn("nothing to commit in the code repository", out)
         self.assertEqual(self.git(self.code, "rev-parse", "HEAD"), head)
+        self.clean(self.code)
+
+    def test_an_edited_file_stops_every_command_until_the_stamp_is_deleted(self):
+        path = self.code / ".ravdo/lib/ravdo/versions.py"
+        path.write_text(path.read_text() + "# local\n")
+        for args in (["version"], ["upgrade", "--check"], ["upgrade", "--force"]):
+            done = self.ravdo(*args)
+            self.assertEqual(done.returncode, 1, done.stdout)
+            self.assertIn("lib/ravdo/versions.py", done.stderr)
+        self.assertIn("# local", path.read_text())
+        (self.code / ".ravdo/unpacked.local.txt").unlink()
+        self.ok("upgrade")
+        self.assertNotIn("# local", path.read_text())
         self.clean(self.code)
 
 

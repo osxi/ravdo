@@ -74,10 +74,6 @@ def ready(root: Path) -> None:
             entry.ready(root / FOLDER)
 
 
-def edited(root: Path) -> list[str]:
-    return [f"{FOLDER}/{rel}" for rel in entry.edited(root / FOLDER)]
-
-
 def unpack_for_worker(root: Path, worktree: Path) -> None:
     """ready() for a new worktree. The main checkout's copy goes into the cache when that lost it,
     so a launch needs no network."""

@@ -303,7 +303,8 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         return 0
     if order and args.sync_agents:
         raise Refused(f"--sync-agents works at the installed version v{old}; v{new} is a release")
-    edited = pinned.edited(root) if is_pinned else drift(root, recorded.get("files", {}))
+    pinned.ready(root)  # refuses edited files, with --force too: git has no copy of them
+    edited = [] if is_pinned else drift(root, recorded.get("files", {}))
     local = root / lock.LOCAL_PRICES
     local_before = price_data = local.read_bytes() if local.is_file() else None
     seed = ".ravdo/data/telemetry_prices.json"
@@ -342,8 +343,6 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         try:
             note_started(root, head)
             if pin:
-                if edited:  # --force: without the stamp every file is replaced
-                    (root / pinned.STAMP).unlink(missing_ok=True)
                 change_pin(cfg, pin, label)
             elif not is_pinned:
                 shutil.rmtree(root / ".ravdo")
@@ -376,7 +375,10 @@ def apply(cfg: config.Config, args: argparse.Namespace) -> int:
         )
     if args.sync_agents:
         print(f"ravdo: synced agent files for {', '.join(cfg.get('project', 'agents'))}")
-        print(f"ravdo: {len(paths)} files changed, commit '{message}'")
+        if paths or not is_pinned:
+            print(f"ravdo: {len(paths)} files changed, commit '{message}'")
+        else:
+            print("ravdo: nothing to commit in the code repository")
         return 0
     print("\n\n".join(notes(old, new)))
     print(f"ravdo: migrations applied: {', '.join(applied) or 'none'}")

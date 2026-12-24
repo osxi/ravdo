@@ -262,6 +262,7 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
   use another file under `.ravdo/`.
 - Pinned framework: credentials set in the code repository's own git config are not used for the
   fetch; global ones are.
+- Pinned framework: Python's bytecode caches (`__pycache__`) in `.ravdo/` are not checked.
 - Pinned framework: the file system must keep the executable bit, or the checksum never matches.
 - Pinned framework: git leaves the unpacked files in place when it moves to a commit with a committed
   framework. Files that commit lacks, such as another agent's worker file, then show as untracked.

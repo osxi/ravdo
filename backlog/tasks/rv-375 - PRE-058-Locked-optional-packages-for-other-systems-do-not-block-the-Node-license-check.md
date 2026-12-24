@@ -3,15 +3,15 @@ id: RV-375
 title: >-
   [PRE-058] Locked optional packages for other systems do not block the Node
   license check
-status: In Progress
+status: Done
 assignee:
   - '@rv375'
 created_date: '2026-12-23T23:57:16Z'
-updated_date: '2026-12-24T12:29:14Z'
+updated_date: '2026-12-24T12:55:26Z'
 field_updated_at:
-  content: '2026-12-24T12:29:14.843Z'
-  status: '2026-12-24T12:29:14.842Z'
+  status: '2026-12-24T12:55:26.275Z'
   assignee: '2026-12-24T12:29:14.843Z'
+  content: '2026-12-24T12:55:26.275Z'
 labels:
   - P2
   - size-S
@@ -28,6 +28,10 @@ workflow_history:
   - at: '2026-12-24T12:29:14Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T12:55:26Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -38,16 +42,16 @@ Follow-up from RV-369. Confirmed on real pnpm 12, yarn 1, yarn 4 and bun project
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A pnpm, yarn or bun project that locks an optional package for another system can pass the licensing check without that package being silently ignored
+- [x] #1 A pnpm, yarn or bun project that locks an optional package for another system can pass the licensing check without that package being silently ignored
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -61,3 +65,9 @@ Human, 2026-12-23: the coordinator may merge and push this Codex slice without s
 
 Launched rv375: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: with pnpm, yarn 4 and bun, an optional package for another system, processor or C library is printed as not judged on every check and no longer fails it. Merge 7619f21. Checked: the coordinator read the whole Codex diff; check --full and Linux CI green; real Vite projects on Linux x64: pnpm and bun pass, and a needed platform package that is missing still fails under pnpm. One correction round (C library). Not covered: yarn 1, whose lockfile names no system (Known limitations); yarn 4 projects with Vite still fail on 12 packages behind fsevents (RV-393, needs a decision); a yarn 4 project with esbuild passes. The first full check failed on a board mistake of the coordinator, not on this slice. CDR-0051. Reachable: the Node preset with the license check on; an existing project after upgrade.
+<!-- SECTION:FINAL_SUMMARY:END -->

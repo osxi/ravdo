@@ -1,12 +1,15 @@
 ---
 id: RV-380
 title: '[PRE-060] Parallel Python worktrees test their own code'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv380'
 created_date: '2026-12-24T03:15:18Z'
-updated_date: '2026-12-24T03:26:26Z'
+updated_date: '2026-12-24T05:14:56Z'
 field_updated_at:
-  content: '2026-12-24T03:26:26.077Z'
+  content: '2026-12-24T05:14:56.428Z'
+  status: '2026-12-24T05:14:56.428Z'
+  assignee: '2026-12-24T05:14:56.428Z'
 labels:
   - P1
   - size-M
@@ -20,6 +23,9 @@ ordinal: 377000
 workflow_history:
   - at: '2026-12-24T03:15:18Z'
     status: To Do
+  - at: '2026-12-24T05:14:56Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -73,4 +79,6 @@ CDR-0029 chose the `.pth` file and rejected `PYTHONPATH` as the only mechanism. 
 Batch 16 approved by the human 2026-12-23: provider claude, model opus, effort medium, wave 4.
 
 RV-379 landed first in python-tool; build on it. The amendment to CDR-0029 is approved: python-tool puts its own checkout's src/ first, and setup in a linked worktree leaves a shared .pth alone. Synthetic local packages only, no network.
+
+Launched rv380: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

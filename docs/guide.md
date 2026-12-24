@@ -377,7 +377,7 @@ between, and any managed files you edited.
 
 A real upgrade needs a clean tree. It replaces `.ravdo/`, refreshes the managed blocks, runs any
 migrations and commits `Upgrade ravdo vA -> vB`. Your `ravdo.toml`, `docs/` and `backlog/` are left
-alone.
+alone, except that git stops tracking ravdo's own links to records in `backlog/`. They stay on disk.
 
 If you edited a managed file, the upgrade stops and lists it. `--force` replaces it anyway; the old
 contents are in the commit before the upgrade.

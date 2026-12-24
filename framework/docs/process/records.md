@@ -128,8 +128,9 @@ the store's layout. No new dependencies are required.
 
 - After a pull or checkout that renames or removes a record, its old link is stale and `check` fails
   until `.ravdo/ravdo records sync`.
-- `worker refresh` rebases without leaving links out. A branch from before the upgrade that renamed a
-  record's link stops on a conflict: `git rm` the link there.
+- `worker refresh` rebases without leaving links out. When a branch from before the upgrade renamed a
+  record's link, it reports a conflict and undoes the rebase. `worker finish` can still merge that
+  branch; to refresh it, rebase by hand in its worktree and `git rm` the link when git stops.
 - Changing `[board] backend` to `backlog-md` in an installed project does not add the ignore lines
   until the next `upgrade` (or `upgrade --sync-agents`). Until then only `records sync` makes links,
   and git shows them as new.

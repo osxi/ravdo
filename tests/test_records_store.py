@@ -38,13 +38,13 @@ class RecordsStoreTest(unittest.TestCase):
     def test_an_unsafe_advertised_path_fails_the_profile_suite(self):
         from ravdo import records_conformance
 
-        for bad in ("/synthetic/records", "../outside"):
-            with self.subTest(path=bad):
-                spec = support.advertising(FIXTURE, ["docs/records", bad])
-                results = records_conformance.run(str(spec))
-                failed = {name: detail for name, ok, detail in results if not ok}
-                self.assertEqual(list(failed), ["advertised paths"])
-                self.assertIn(repr(bad), failed["advertised paths"])
+        bad = ("/synthetic/records", "../outside")  # one run names both
+        spec = support.advertising(FIXTURE, ["docs/records", *bad])
+        results = records_conformance.run(str(spec))
+        failed = {name: detail for name, ok, detail in results if not ok}
+        self.assertEqual(list(failed), ["advertised paths"])
+        for path in bad:
+            self.assertIn(repr(path), failed["advertised paths"])
 
     def test_public_new_sync_check_and_board_read_the_selected_store(self):
         out = io.StringIO()

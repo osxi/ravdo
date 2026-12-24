@@ -1,15 +1,15 @@
 ---
 id: RV-397
 title: '[INS-042] ravdo stays out of a project''s language bar'
-status: In Progress
+status: Done
 assignee:
   - '@rv397'
 created_date: '2026-12-24T15:19:46Z'
-updated_date: '2026-12-24T15:20:38Z'
+updated_date: '2026-12-24T16:08:54Z'
 field_updated_at:
-  status: '2026-12-24T15:20:38.363Z'
+  status: '2026-12-24T16:08:54.988Z'
   assignee: '2026-12-24T15:20:38.363Z'
-  content: '2026-12-24T15:20:38.363Z'
+  content: '2026-12-24T16:08:54.988Z'
 labels:
   - P1
   - size-S
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-24T15:20:38Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T16:08:54Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -37,19 +41,19 @@ Five tests expect the old block and change with it (`test_gitattributes`, `test_
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The managed .gitattributes block has `/.ravdo/** linguist-vendored`, with a committed and with a pinned framework
-- [ ] #2 The line does not depend on `[project] changelog`; with an empty changelog setting the block keeps it
-- [ ] #3 Self mode, where .ravdo is a link, does not get the line
-- [ ] #4 An existing project gets it at its next upgrade
+- [x] #1 The managed .gitattributes block has `/.ravdo/** linguist-vendored`, with a committed and with a pinned framework
+- [x] #2 The line does not depend on `[project] changelog`; with an empty changelog setting the block keeps it
+- [x] #3 Self mode, where .ravdo is a link, does not get the line
+- [x] #4 An existing project gets it at its next upgrade
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -57,3 +61,9 @@ Five tests expect the old block and change with it (`test_gitattributes`, `test_
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv397: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ravdo's managed .gitattributes block marks /.ravdo/ as linguist-vendored, so GitHub should leave it out of the language bar and still show its diffs. The line does not depend on [project] changelog; self mode does not get it. Checked by the coordinator with git check-attr on a fresh install, a linked and pinned project, and a v0.5.0 project after an upgrade. check --full green at the merge. Not verified: GitHub's own language bar. No CIR. Users get it with the next release.
+<!-- SECTION:FINAL_SUMMARY:END -->

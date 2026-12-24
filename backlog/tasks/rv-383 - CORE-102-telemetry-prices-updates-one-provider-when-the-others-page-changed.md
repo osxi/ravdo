@@ -1,12 +1,15 @@
 ---
 id: RV-383
 title: '[CORE-102] telemetry prices updates one provider when the other''s page changed'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv383'
 created_date: '2026-12-24T03:15:20Z'
-updated_date: '2026-12-24T03:26:20Z'
+updated_date: '2026-12-24T03:27:08Z'
 field_updated_at:
-  content: '2026-12-24T03:26:20.270Z'
+  content: '2026-12-24T03:27:08.964Z'
+  status: '2026-12-24T03:27:08.964Z'
+  assignee: '2026-12-24T03:27:08.964Z'
 labels:
   - P2
   - size-S
@@ -19,6 +22,9 @@ ordinal: 380000
 workflow_history:
   - at: '2026-12-24T03:15:21Z'
     status: To Do
+  - at: '2026-12-24T03:27:08Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -69,4 +75,6 @@ Decided (human, 2026-12-23): a model with short and long context prices is coste
 Public prices read by the coordinator on 2026-12-23 (USD per million tokens: input, output, cache read, cache write 5 min or 30 min, long cache write 1 h or 12 h). Claude page: claude-fable-5-2 8, 40, 0.2, 10, 16; claude-opus-5-6 4, 20, 0.2, 5, 8; claude-sonnet-5-6 2, 10, 0.1, 2.5, 4; claude-haiku-5-5 0.1, 0.5, 0.01, 0.125, 0.2. OpenAI page, first (standard) table, short / long: gpt-6.3-astra 8, 40, 0.4, 10, 20 / 16, 60, 0.8, 20, 40; gpt-6.2-sol 2, 10, 0.1, 2.5, 5 / 4, 15, 0.2, 5, 10; gpt-6.1-terra 1, 5, 0.05, 1.25, 2.5 / 2, 7.5, 0.1, 2.5, 5; gpt-6-luna 0.1, 0.5, 0.01, 0.125, 0.25 / 0.2, 0.75, 0.02, 0.25, 0.5. Cell layout: 'Short $8.00 Long $16.00'; other tables on the page still use plain cells.
 
 Models in this project's telemetry: claude-sonnet-5-5, claude-sonnet-5-6, claude-opus-5-5, claude-opus-5-6, claude-haiku-5-5, gpt-6.1-sol. The pages no longer list claude-sonnet-5-5, claude-opus-5-5 or gpt-6.1-sol: keep their shipped entries and dates, and never drop a price because a page stopped listing the model.
+
+Launched rv383: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

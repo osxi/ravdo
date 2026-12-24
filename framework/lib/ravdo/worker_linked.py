@@ -1,9 +1,9 @@
 """What a wave needs when the workflow is a second repository (ADR-0009 points 5 to 7).
 
-The code repository gets the merge, with a message that says nothing about the workflow. The workflow
-repository gets the claim and the board and records commits. `worker finish` can stop between the two,
-so it keeps a record of the closed worker in the main checkout's ignored `reports/finish/` until both
-are done; with it a second run does only what is left.
+The code repository gets the merge, with a message that says nothing about the workflow. The
+workflow repository gets the claim and the board and records commits. `worker finish` can stop
+between the two, so it keeps a record of the closed worker in the main checkout's ignored
+`reports/finish/` until both are done; with it a second run does only what is left.
 """
 
 import contextlib
@@ -46,8 +46,8 @@ def contract(cfg: config.Config) -> str:
     if not cfg.linked:
         return ""
     return (
-        f"\nThe board and the decision records are in another repository, {cfg.workflow}: read them "
-        "there and do not write there. Nothing in this repository may point to them. "
+        f"\nThe board and the decision records are in another repository, {cfg.workflow}: read "
+        "them there and do not write there. Nothing in this repository may point to them. "
         f"{NO_NAMES[0].upper()}{NO_NAMES[1:]}."
     )
 

@@ -1,7 +1,7 @@
 """A wave whose board and records are in a second repository (ADR-0009 points 5 to 7, RV-372).
 
-Real scratch repositories, worktrees, pushes to bare remotes and a real headless launch; the agent is
-the fake one of test_headless.py and the board CLI is tests/fixtures/fake-backlog.
+Real scratch repositories, worktrees, pushes to bare remotes and a real headless launch; the agent
+is the fake one of test_headless.py and the board CLI is tests/fixtures/fake-backlog.
 """
 
 import contextlib

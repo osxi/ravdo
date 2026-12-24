@@ -348,7 +348,7 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
         *(r for path in reads for r in rule("Read", path)),
     ]
     # The link may be in the coordinator's environment only, which a Herdr pane does not get.
-    link = {config.LINK_ENV: str(path) for path in flow}
+    link = {config.LINK_ENV: str(flow[0])} if flow else {}
     return {
         # uv asks its index again once a cached answer is ten minutes old, and there is no network.
         "env": {"TMPDIR": str(tmp), "UV_OFFLINE": "1", **link},

@@ -17,6 +17,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   rubocop and Godot without `.gd` files (`nothing to check`). The exit status stays 0. The worker
   contract and `AGENTS.md` say when a worker may hand off with that line. A command of your own can
   report a skip too (`checks.md`, "The result line"). No ravdo.toml key changed.
+- Workers: `ravdo worker launch` now refuses a launch above `policy.max_workers` (default 3), or a
+  Codex launch above `policy.max_codex` (default 1), before it creates a worktree, and names the
+  workers that hold the slots. Both were only stated in the process docs. `0` allows no such worker.
+  A custom launcher without a `[worker] monitor` holds a worker's slot until its worktree is removed.
+  No ravdo.toml key changed.
 - Workers: `ravdo worker finish` completes in a project without a `format` command, as the generic
   preset leaves it: it says so and goes on to `check --full`. It used to stop after the merge. Run
   it again for a task left that way. No ravdo.toml key changed.

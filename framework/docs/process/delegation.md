@@ -11,7 +11,8 @@ Delegate a task when it is self-contained: clear acceptance criteria, files that
 other running workers, and a check that can prove it. Do it yourself when it is a few lines, needs a
 judgment call from the human, or touches a hotspot another worker is editing. Record a slice you
 did yourself with `.ravdo/ravdo telemetry coordinator <ID>`; `telemetry suggest` ignores it. Never
-run more workers at once than `policy.max_workers`.
+run more workers at once than `policy.max_workers`; `worker launch` enforces it
+([worker limits](#worker-limits)).
 
 **Hotspot rule**: never two workers on one hotspot. The list comes from `hotspots.files`; before
 spawning, check that no two tasks touch the same listed file. If they do, run them one after the
@@ -102,9 +103,10 @@ weigh waits for the next up-front confirmation.
 ## Codex workers
 
 - Always pass an explicit model and effort; never rely on the tool's defaults.
-- At most `policy.max_codex` Codex workers run at a time, and at most `policy.codex_starts_per_hour`
-  (default 2) start per hour; `worker launch` refuses a Codex start over it and says when the next
-  slot opens (`0` disables the cap). Instead, launch a worker of another provider the project allows, or wait for the slot.
+- At most `policy.max_codex` Codex workers run at a time ([worker limits](#worker-limits)), and at
+  most `policy.codex_starts_per_hour` (default 2) start per hour; `worker launch` refuses a Codex
+  start over either. For the hourly cap it says when the next slot opens (`0` disables that cap).
+  Instead, launch a worker of another provider the project allows, or wait for the slot.
 - The git directory is read-only in a Codex sandbox: a worker cannot commit, rebase, merge or
   amend. The coordinator commits, rebases or merges a Codex branch itself (a stale branch is
   refreshed with `.ravdo/ravdo worker refresh <ID>` once the worker is idle: it refuses a busy
@@ -192,6 +194,17 @@ has the sandbox flags. Details: [worker sandbox](worker-sandbox.md).
 
 A startup update prompt (Codex) is named as such, not as folder trust. Launch sends no keys and
 leaves the pane open: the human chooses there.
+
+### Worker limits
+
+`worker launch` refuses, before it creates anything, when `policy.max_workers` workers already hold
+a slot, or for a Codex launch when `policy.max_codex` Codex workers do, and names them. `0` allows
+none. A worker is a linked worktree on a `feat/<prefix>-N-*` branch. It holds its slot while its
+agent is working or blocked, or idle without a handoff that ends in HANDOFF COMPLETE. An agent that
+ended or crashed, a finished handoff under a waiting agent, or a removed worktree (`worker finish`,
+`worker close`) frees the slot. When nothing can tell whether the agent runs (the monitor's probe
+fails, or a custom launcher has no `[worker] monitor`), the worker holds its slot and the refusal
+prints the commands that free it. `worker resume` is not refused.
 
 ### Resuming a launch that did not start
 
@@ -288,7 +301,9 @@ headless launcher runs each worker as a background process, with the same worktr
 Details: [headless launcher](worker-launchers.md#the-headless-launcher).
 
 A worker you start by hand in its own `git worktree` works too: paste the rendered contract and
-integrate from the main checkout. Nothing sandboxes it, and `policy.max_workers` still applies.
+integrate from the main checkout. Nothing sandboxes it, and `policy.max_workers` still applies;
+launch counts it only on a `feat/<prefix>-N-*` branch with an agent the monitor finds as
+`<prefix><N>`.
 
 ## Integration
 
@@ -341,3 +356,9 @@ to save `reports/resume.md`).
   only through telemetry or the task's `Shipped in code commit` note.
 - A follow-up filed by hand under another title and without `Follow-up from <task>` in its
   description is still listed, until the handoff's task is Done.
+- [Worker limits](#worker-limits): launches started at the same moment can all pass, because a
+  worker is counted once its agent runs. Launch one after another.
+- `worker resume` and `worker send` start or continue an agent without checking the limits.
+- A worker launched with `--allow-repo-mismatch` into another repository is not counted.
+- A worker launched by ravdo 0.4.0 or older under `AGENT_NAME` through Herdr is looked up as
+  `<prefix><N>`, so it is not counted.

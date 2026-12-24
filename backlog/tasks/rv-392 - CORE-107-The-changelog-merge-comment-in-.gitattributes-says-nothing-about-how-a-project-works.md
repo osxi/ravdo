@@ -3,15 +3,15 @@ id: RV-392
 title: >-
   [CORE-107] The changelog merge comment in .gitattributes says nothing about
   how a project works
-status: In Progress
+status: Done
 assignee:
   - '@rv392'
 created_date: '2026-12-24T03:19:31Z'
-updated_date: '2026-12-24T03:38:46Z'
+updated_date: '2026-12-24T12:39:20Z'
 field_updated_at:
-  content: '2026-12-24T03:38:46.188Z'
-  status: '2026-12-24T03:38:46.188Z'
+  status: '2026-12-24T12:39:20.894Z'
   assignee: '2026-12-24T03:38:46.188Z'
+  content: '2026-12-24T12:39:20.894Z'
 labels:
   - P2
   - size-S
@@ -27,6 +27,10 @@ workflow_history:
   - at: '2026-12-24T03:38:46Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T12:39:20Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -53,17 +57,17 @@ ADR-0009, update of 2026-12-23.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The block's comment names neither slices nor parallel work, in new installs and after upgrade
-- [ ] #2 A test fails when a file that init --workflow leaves in the code repository, the framework command excepted, names the board, records, telemetry, ravdo.toml, slices or workers
+- [x] #1 The block's comment names neither slices nor parallel work, in new installs and after upgrade
+- [x] #2 A test fails when a file that init --workflow leaves in the code repository, the framework command excepted, names the board, records, telemetry, ravdo.toml, slices or workers
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -75,3 +79,9 @@ Human, 2026-12-23: the coordinator may merge and push this Codex slice without s
 
 Launched rv392: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: the managed .gitattributes comment uses neutral wording; upgrade refreshes the old one and keeps the rule. A test reads every file that a linked project tracks for workflow terms. Merge 7f2f5dc. Checked: the coordinator read the whole Codex diff and committed it on top of v0.5.0; check --full green. No CIR needed. Reachable: init and upgrade.
+<!-- SECTION:FINAL_SUMMARY:END -->

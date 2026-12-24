@@ -42,6 +42,10 @@ may take minutes: the host's timeout for such a launch is 18 minutes. An agent s
 finds no settings file and exits, and the host reports the launch as failed. After it the worktree
 is no longer on `branch`; leave it that way.
 
+It is also present for every other worker of a project with a [pinned
+framework](plugins.md#pinned-framework). There it only unpacks `.ravdo/` in the worktree, which stays
+on `branch`.
+
 The host checks the task, provider, allowed model and explicit effort before launching. It owns
 branch naming, provider flags, permission policy and contract rendering. The adapter owns workspace
 selection, base-branch resolution (`[policy] base_branch`, otherwise the repository default), Git

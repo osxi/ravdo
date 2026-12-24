@@ -21,7 +21,13 @@ for _name in ("RAVDO_WORKFLOW", "RAVDO_CODE_ROOT"):
     os.environ.pop(_name, None)
 # A test project's check must not count the real checks on this machine, or they it (RV-338).
 # A test that clears RAVDO_* for a real CLI adds SHARE_OFF back.
-SHARE_OFF = {"RAVDO_CPU_DIR": "off"}
+# Nor may one fetch ravdo from the network or fill the user's cache (RV-374): a test of the pinned
+# framework names its own two folders, and tests/run.py reports a cache that another one made.
+SHARE_OFF = {
+    "RAVDO_CPU_DIR": "off",
+    "RAVDO_CACHE": os.path.join(tempfile.gettempdir(), "ravdo-stray-cache"),
+    "RAVDO_SOURCE": os.path.join(tempfile.gettempdir(), "ravdo-no-source"),
+}
 os.environ.update(SHARE_OFF)
 
 

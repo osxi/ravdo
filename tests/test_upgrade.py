@@ -443,6 +443,14 @@ class SeparateWorkflowUpgradeTest(UpgradeTestCase):
     def test_upgrade_refreshes_the_workflows_instructions_and_leaves_the_stubs(self):
         target = self.installed()
         workflow = self.box.base / "workflow"
+        releases = copy_tree(source_template("0.1.0", tag=True), self.box.base / "releases")
+        (releases / "framework" / "VERSION").write_text("0.1.1\n")
+        self.box.git(releases, "commit", "-qam", "Release v0.1.1")
+        self.box.git(releases, "tag", "v0.1.1")
+        self.box.env |= {
+            "RAVDO_SOURCE": str(releases),  # what the two pins are made from
+            "RAVDO_CACHE": str(self.box.base / "cache"),
+        }
         done = self.box.ravdo(target, "workflow", "external", str(workflow))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         stubs = [(target / name).read_bytes() for name in ("AGENTS.md", "CLAUDE.md")]

@@ -18,6 +18,7 @@ from . import (
     board_backend,
     config,
     lock,
+    pinned,
     presets,
     upgrade,
     versions,
@@ -56,6 +57,15 @@ def integrity_lines(cfg: config.Config, line) -> None:
     if restore:
         line(False, f"{upgrade.STOPPED}; restore it (this removes files created since) with:")
         print(f"fix:    {restore}")
+    if pinned.is_pinned(cfg.root):
+        try:
+            version, source = pinned.read(cfg.root)["version"], pinned.source(cfg.root)
+            pinned.ready(cfg.root)
+        except (upgrade.Refused, OSError) as err:
+            line(False, str(err))
+            return
+        line(True, f"managed files match {pinned.PIN} (v{version}, from {pinned.shown(source)})")
+        return
     if not (cfg.root / lock.PATH).is_file():
         print(f"info    no {lock.PATH}; managed files not verified")
         return
@@ -212,10 +222,10 @@ def tool_lines(cfg: config.Config) -> None:
 
 def release_lines(cfg: config.Config) -> None:
     """Is a newer tagged release available at the source the lock records? Information only."""
-    if cfg.is_self or not (cfg.root / lock.PATH).is_file():
+    if cfg.is_self or not ((cfg.root / lock.PATH).is_file() or pinned.is_pinned(cfg.root)):
         return
     try:
-        recorded = upgrade.read_lock(cfg.root)
+        recorded = upgrade.installed(cfg.root)
     except upgrade.Refused:
         return  # integrity_lines reports it
     source, installed = str(recorded.get("source", lock.LOCAL)), str(recorded["version"])
@@ -228,7 +238,8 @@ def release_lines(cfg: config.Config) -> None:
     try:
         newest = newest_release(source)
     except (OSError, subprocess.SubprocessError, ValueError) as err:
-        print(f"info    could not check for a newer release at {source} ({short(err)})")
+        shown = pinned.shown(f"{source} ({short(err)})")
+        print(f"info    could not check for a newer release at {shown}")
         return
     if newest and versions.compare(newest, installed) > 0:
         print(

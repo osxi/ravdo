@@ -78,7 +78,7 @@ expanded; a global git setting is ignored. Without a link nothing changes: both 
 
 | Read from the workflow folder | Stays with the code |
 | --- | --- |
-| `ravdo.toml`, the board, records, `docs/process/`, `docs/product/vision.md`, telemetry, `.ravdo-plugins/`, `.ravdo-docs-budget.json`, relative executable paths in `ravdo.toml` (`[commands.override]`, adapters), and the root agent entry files | `.ravdo/`, `[commands]` and check jobs, worktrees, `reports/`, and fixed stubs in place of the entry files |
+| `ravdo.toml`, the board, records, `docs/process/`, `docs/product/vision.md`, telemetry, `.ravdo-plugins/`, `.ravdo-docs-budget.json`, relative executable paths in `ravdo.toml` (`[commands.override]`, adapters), and the root agent entry files | `.ravdo/` (a [pin](#pinned-framework)), `[commands]` and check jobs, worktrees, `reports/`, and fixed stubs in place of the entry files |
 
 The stubs say to run `ravdo instructions`, which prints the workflow folder's entry files
 (`AGENTS.md` and, where the project has one, the second agent's); edit those. `ravdo upgrade`
@@ -104,6 +104,30 @@ the folder in use. Board, records and telemetry adapters run in the workflow fol
 conformance suites use two scratch folders and fail an adapter that writes in `RAVDO_CODE_ROOT`.
 How a wave runs across the two repositories is in
 [integration](integration.md#separate-workflow-repository).
+
+### Pinned framework
+
+After a switch, or `init --workflow`, git tracks three files in the code repository's `.ravdo/`: the
+command `ravdo`, `pin.json` and `.gitignore`. The pin holds the version and a sha256 over all files of
+that release, and a commit when the release's tag does not have the installed files. The first command
+in a checkout fetches the release with git, checks it and unpacks it beside the three, so every path
+under `.ravdo/` works as in a committed install. Every later command checks the files again and
+refuses, with their names, when one was changed or added.
+
+| Setting | Meaning |
+| --- | --- |
+| `git config ravdo.source <url or absolute path>` | Where to fetch from: a mirror, a private repository or a local clone. Per clone; a global setting is ignored. Default: ravdo's public repository |
+| `RAVDO_SOURCE` | The same for CI; wins over the git setting |
+| `RAVDO_CACHE` | The cache folder, an absolute path. Default: `$XDG_CACHE_HOME/ravdo`, else `~/.cache/ravdo` |
+
+The fetch uses your existing Git login and never asks for one. It is needed once per version and
+user: other checkouts unpack from the cache, and `worker launch` unpacks a worker's worktree before
+its setup runs. A pin is written only when the source serves exactly the installed files.
+
+`ravdo upgrade` commits the new pin. Migrations, instructions and `.ravdo/lock.json`, which
+`workflow internal` needs, change in the workflow folder, for you to commit; it must be clean before.
+A project linked by hand keeps its committed framework; run `workflow internal`, then `external`, to
+pin it.
 
 ## Writing one
 
@@ -234,8 +258,15 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
   them back, and `check` reports them.
 - Separate workflow folder: `upgrade --sync-agents` that drops an agent leaves the managed block in
   that agent's entry file in the workflow folder.
-- Separate workflow folder: `upgrade` runs migrations on the code checkout, not the workflow folder.
-  No release has a migration yet.
+- Pinned framework: in a worktree you make yourself, run any `.ravdo/ravdo` command once before you
+  use another file under `.ravdo/`.
+- Pinned framework: credentials set in the code repository's own git config are not used for the
+  fetch; global ones are.
+- Pinned framework: Python's bytecode caches (`__pycache__`) in `.ravdo/` are not checked.
+- Pinned framework: the file system must keep the executable bit, or the checksum never matches.
+- Pinned framework: git leaves the unpacked files in place when it moves to a commit with a committed
+  framework. Files that commit lacks, such as another agent's worker file, then show as untracked.
+  `rm -r .ravdo && git restore .ravdo` clears them.
 - Separate workflow folder: a switch killed outright (SIGKILL, power loss) is not undone. Look at
   `git status`, `git log` and `git config ravdo.workflow` before you run it again.
 - Separate workflow folder: the link is per repository, so two ravdo projects in one repository share

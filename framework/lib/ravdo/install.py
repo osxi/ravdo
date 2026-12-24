@@ -245,9 +245,10 @@ def restore_tracked(root: Path, before: dict[str, str]) -> list[str]:
     return sorted(changed)
 
 
-def commit(root: Path, paths: list[str], message: str) -> None:
+def commit(root: Path, paths: list[str], message: str, untrack: list[str] | None = None) -> None:
     """Commit `paths` on top of HEAD (or as the first commit) with hooks, through a temp index;
-    then the real index takes the committed version of those paths and keeps everything else."""
+    then the real index takes the committed version of those paths and keeps everything else. The
+    files in `untrack` leave the repository and stay on disk."""
     gitdir = Path(git(root, "rev-parse", "--absolute-git-dir").stdout.strip())
     has_head = git(root, "rev-parse", "-q", "--verify", "HEAD", check=False).returncode == 0
     fd, index = tempfile.mkstemp(prefix="ravdo-install-index-", dir=gitdir)
@@ -268,6 +269,10 @@ def commit(root: Path, paths: list[str], message: str) -> None:
             env=env,
             data=spec,
         )
+        if untrack:
+            gone = "\0".join(untrack)
+            git(root, "update-index", "--force-remove", "-z", "--stdin", env=env, data=gone)
+            spec = "\0".join([*paths, *untrack])
         git(root, "commit", "-q", "-m", message, env=env)
     finally:
         for leftover in (index, index + ".lock"):
@@ -629,13 +634,14 @@ def install(target: Path, args: argparse.Namespace) -> int:
     if problem:
         raise Refused(problem)
     dest = workflow_folder(target, is_repo, answers.workflow)
+    pin = pin_install(target if is_repo else None) if dest else None
     history = is_repo and bool(head_commit(target))
 
     undo = Undo(target, [*init.init_block_files(answers.agents), gitattributes.FILE])
     with termination_raises() as ignore_termination:
         try:
             paths, warnings, kickoff = write_and_commit(
-                target, is_repo, existing, answers, preset, undo, dest
+                target, is_repo, existing, answers, preset, undo, dest, pin
             )
         except BaseException:  # Ctrl-C, SIGTERM and SIGHUP too
             ignore_termination()
@@ -656,6 +662,8 @@ def install(target: Path, args: argparse.Namespace) -> int:
             f"ravdo: the workflow is in {dest}, a repository of its own: push it to a private "
             "remote; `.ravdo/ravdo instructions` prints the project's instructions"
         )
+        if pin.note:
+            print(f"ravdo: {pin.note}")
     if kickoff:
         print(
             'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
@@ -696,6 +704,18 @@ def workflow_folder(target: Path, is_repo: bool, value: str) -> Path | None:
     return dest
 
 
+def pin_install(repo: Path | None):
+    """The pin for this checkout's framework, checked before the first write; `repo` is the target
+    when it is a repository already, whose git config may name a source."""
+    from . import pinned  # here: pinned.py uses this module's Refused
+
+    origin = lock.origin_source(init.REPO)
+    fallback = str(init.REPO) if origin == lock.LOCAL else origin
+    return pinned.plan(
+        repo, init.FRAMEWORK, init.version(), lock.source_commit(init.REPO), fallback
+    )
+
+
 def write_and_commit(
     target: Path,
     is_repo: bool,
@@ -704,10 +724,11 @@ def write_and_commit(
     preset: presets.Preset,
     undo: Undo,
     dest: Path | None = None,
+    pin=None,
 ) -> tuple[list[str], list[str], bool]:
     """Everything the install writes, then its commit. Returns (committed paths, warnings,
     whether the kickoff task was created). With `dest` the workflow moves there before any commit,
-    so the code repository's history never holds it."""
+    so the code repository's history never holds it, and `pin` stands for the framework."""
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:
         git(target, "init", "-q")
@@ -755,6 +776,6 @@ def write_and_commit(
 
         with workflow.undone_on_failure() as journal:
             workflow.move_out(
-                journal, config.load(target), dest, commit_message(), also=tuple(paths)
+                journal, config.load(target), dest, commit_message(), pin, also=tuple(paths)
             )
     return paths, warnings, kickoff

@@ -21,7 +21,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import config, cpu_share, worker_state, worker_traces
+from . import config, cpu_share, install, pinned, worker_state, worker_traces
 from .worker_state import Refused, git
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
@@ -349,6 +349,8 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
     ]
     # The link may be in the coordinator's environment only, which a Herdr pane does not get.
     link = {config.LINK_ENV: str(flow[0])} if flow else {}
+    if pinned.is_pinned(cfg.root) and os.environ.get(pinned.entry.CACHE_ENV):  # for a new pin
+        link[pinned.entry.CACHE_ENV] = os.environ[pinned.entry.CACHE_ENV]
     return {
         # uv asks its index again once a cached answer is ten minutes old, and there is no network.
         "env": {"TMPDIR": str(tmp), "UV_OFFLINE": "1", **link},
@@ -379,6 +381,20 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
     }
 
 
+def project_in(cfg: config.Config, wt: Path) -> Path:
+    """The project in a worktree of its repository, which may hold it in a subfolder."""
+    _, prefix = git(cfg.root, "rev-parse", "--show-prefix")
+    return wt / prefix
+
+
+def unpack(cfg: config.Config, wt: Path) -> None:
+    """Put a pinned framework (pinned.py) in the new worktree while there is a network."""
+    try:
+        pinned.unpack_for_worker(cfg.root, project_in(cfg, wt))
+    except install.Refused as err:
+        raise Refused(str(err)) from None
+
+
 def run_setup(cfg: config.Config, wt: Path) -> None:
     """`[commands].setup` in the worktree, online and unsandboxed: it runs the base branch's code.
 
@@ -386,8 +402,7 @@ def run_setup(cfg: config.Config, wt: Path) -> None:
     """
     if not cfg.get("commands", "setup"):
         return
-    _, prefix = git(cfg.root, "rev-parse", "--show-prefix")
-    project = wt / prefix
+    project = project_in(cfg, wt)
     env = {**os.environ, "RAVDO_ROOT": str(project)}
     env.pop("RAVDO_CONFIG", None)
     argv = [sys.executable, str(FRAMEWORK / "ravdo"), "setup"]
@@ -413,6 +428,7 @@ def prepare(cfg: config.Config, args: list[str]) -> None:
     code, ref = git(wt, "symbolic-ref", "-q", "HEAD")
     if code or ref != f"refs/heads/{branch}":
         raise Refused(f"{wt} is not a new worktree on {branch}")
+    unpack(cfg, wt)  # first: setup may run a script from .ravdo/presets/
     run_setup(cfg, wt)
     code, tip = git(wt, "rev-parse", "HEAD")
     code, text = git(wt, "checkout", "-q", "--detach") if not code else (code, tip)
@@ -438,11 +454,14 @@ def clear_stale(cfg: config.Config, branch: str) -> None:
 
 
 def main(cfg: config.Config, args: list[str]) -> int:
-    if len(args) != 3:
-        print("usage: ravdo worker prepare <ID> <branch> <worktree>", file=sys.stderr)
+    if len(args) not in (1, 3):
+        print("usage: ravdo worker prepare [<ID> <branch>] <worktree>", file=sys.stderr)
         return 2
     try:
-        prepare(cfg, args)
+        if len(args) == 1:  # a worker without this sandbox, in a project with a pinned framework
+            unpack(cfg, Path(args[0]).resolve())
+        else:
+            prepare(cfg, args)
     except (Refused, OSError, ValueError, KeyError) as err:
         print(f"ravdo: worker prepare: {err}", file=sys.stderr)
         return 1

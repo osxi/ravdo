@@ -23,7 +23,7 @@ echo "stub-uv $*"
 """
 # What each Python preset command asks `uv run --locked` for, with a ruff config and PYTHON_CLI.
 UV_CALLS = (
-    ("test", "python -m unittest discover"),
+    ("test", "python .ravdo/presets/python/budget_runner.py unittest"),
     ("lint", "ruff check"),
     ("format", "ruff format --config extend-exclude=['.ravdo']"),
     ("format_check", "ruff format --check --config extend-exclude=['.ravdo']"),

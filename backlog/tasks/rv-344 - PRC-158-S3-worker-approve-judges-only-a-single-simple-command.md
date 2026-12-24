@@ -1,13 +1,16 @@
 ---
 id: RV-344
 title: '[PRC-158] S3: worker approve judges only a single simple command'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv344'
 created_date: '2026-12-21T19:23:00Z'
-updated_date: '2026-12-23T23:31:30Z'
+updated_date: '2026-12-24T00:56:16Z'
 field_updated_at:
   labels: '2026-12-23T23:31:21.753Z'
-  content: '2026-12-23T23:31:30.222Z'
+  content: '2026-12-24T00:56:16.668Z'
+  status: '2026-12-24T00:56:16.668Z'
+  assignee: '2026-12-24T00:56:16.668Z'
 labels:
   - P2
   - size-M
@@ -20,6 +23,10 @@ dependencies:
 priority: medium
 type: feature
 ordinal: 341000
+workflow_history:
+  - at: '2026-12-24T00:56:16Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -66,4 +73,6 @@ Criteria of the tasks closed as superseded in RV-336. Turn them into must-escala
 - RV-334: with default rules `git status !"'"'; rm x \'` and `git status #!"'"'; rm x \'` are not allowed
 
 Human decisions 2026-12-23 (batch 15): split into RV-370 (settings, first) and this task (approvals.py, after it). ADR-0008 already supersedes the approvals CDRs, so no new record is needed. A noted criterion that asks for a deny is met by an escalate, unless a plain deny rule still matches the simple command.
+
+Launched rv344: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

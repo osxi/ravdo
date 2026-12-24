@@ -630,6 +630,17 @@ class InitTest(unittest.TestCase):
             paths, {"AGENTS.md", "CLAUDE.md", ".gitignore", ".gitattributes", "CREDITS.md"}
         )
         self.assertEqual((target / "AGENTS.md").read_text(), STUB)
+        for name in self.box.git(target, "ls-files").splitlines():
+            if name == ".ravdo/ravdo":  # the framework command is public by design
+                continue
+            with self.subTest(file=name):
+                self.assertNotRegex(
+                    name.lower(), r"board|backlog|records|telemetry|ravdo\.toml|slices?|workers?"
+                )
+                self.assertNotRegex(
+                    (target / name).read_text(encoding="utf-8").lower(),
+                    r"board|backlog|records|telemetry|ravdo\.toml|slices?|workers?|parallel",
+                )
         self.assertTrue((self.workflow / "ravdo.toml").is_file())
         self.assertIn(
             "Working agreements", (self.workflow / "AGENTS.md").read_text(encoding="utf-8")

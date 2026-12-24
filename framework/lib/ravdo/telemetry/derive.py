@@ -43,6 +43,8 @@ def history(cfg: Settings) -> list[tuple[str, str]]:
 
     First parent keeps a worker's own "Merge main into feat/..." commits out of the search.
     """
+    if not cfg.base_branch:  # git would read an empty name in a range as HEAD
+        return []
     out = git(cfg.root, "log", "--first-parent", "--reverse", cfg.base_branch, "--format=%H %s")
     return [split(line) for line in out.splitlines()]
 

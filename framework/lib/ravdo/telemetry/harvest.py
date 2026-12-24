@@ -25,7 +25,8 @@ NOTE_BAD = re.compile(r"[/\\~@]")  # paths and addresses stay out of the store
 
 def diff_shape(cfg: Settings, branch: str) -> dict:
     """Subsystem names and a hotspot count for the branch; path names themselves are dropped."""
-    out = git(cfg.root, "diff", "--name-only", f"{cfg.base_branch}...{branch}")
+    base = cfg.base_branch  # without one, "...branch" would compare with HEAD
+    out = git(cfg.root, "diff", "--name-only", f"{base}...{branch}") if base else ""
     files = [f for f in out.splitlines() if f]
     names = sorted(
         n

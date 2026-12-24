@@ -2,8 +2,10 @@
 
 import subprocess
 import unittest
+from unittest import mock
 
 import support  # noqa: F401
+from ravdo import config, telemetry
 from ravdo.telemetry import report, store
 from test_telemetry import git, make_project, run
 
@@ -72,6 +74,70 @@ class OutcomeSignalsTest(unittest.TestCase):
         self.bad("accepted", "true", "--oops", "1")
         self.bad("accepted", "true", "--attempt", "1", "--attempt", "2")
         self.assertFalse(self.db.path(store.OUTCOMES).exists())
+
+
+class BaseBranchTest(unittest.TestCase):
+    """RV-384: telemetry reads the branch the project merges to."""
+
+    def setUp(self):
+        self.cfg = make_project()
+        root = self.cfg.root
+        git(
+            root,
+            "merge",
+            "-q",
+            "--no-ff",
+            "-m",
+            "Merge branch 'feat/ab-7-thing'",
+            "feat/ab-7-thing",
+        )
+        git(root, "branch", "-m", "main", "master")
+        self.db = store.Store(root)
+        self.db.append(store.ATTEMPTS, {"id": "claude:x", "kind": "attempt", "task": "AB-7"})
+
+    def configure(self, extra):
+        path = self.cfg.root / "ravdo.toml"
+        path.write_text(path.read_text() + extra)
+        self.cfg = config.load(self.cfg.root)
+
+    def harvest(self):
+        empty = support.mkdtemp()
+        rc, _, err = run(self.cfg, ["harvest", "AB-7"], claude=empty, codex=empty)
+        self.assertEqual(rc, 0, err)
+        return report.fold_outcomes(self.db).get("AB-7", {}), err
+
+    def test_the_policy_base_branch_is_the_default(self):
+        self.configure('[policy]\nbase_branch = "master"\n')
+        folded, err = self.harvest()
+        self.assertIs(folded.get("accepted"), True)
+        self.assertIn("merged", folded)
+        self.assertEqual(err, "")
+
+    def test_without_either_key_the_repository_default_is_used(self):
+        folded, _ = self.harvest()
+        self.assertIn("merged", folded)
+
+    def test_an_explicit_telemetry_base_branch_wins(self):
+        git(self.cfg.root, "branch", "main", "master^1")  # main never got the merge
+        self.configure('[policy]\nbase_branch = "master"\n[telemetry]\nbase_branch = "main"\n')
+        folded, err = self.harvest()
+        self.assertEqual((folded, err), ({}, ""))
+
+    def test_a_branch_git_does_not_know_is_reported(self):
+        self.configure('[telemetry]\nbase_branch = "nope"\n')
+        folded, err = self.harvest()
+        self.assertEqual(folded, {})
+        self.assertIn("'nope'", err)
+        self.assertIn("base_branch", err)
+
+    def test_an_undetectable_base_branch_breaks_no_other_command(self):
+        failed = RuntimeError("cannot detect the default branch")
+        with mock.patch.object(config, "default_branch", side_effect=failed):
+            telemetry.record_timing(self.cfg, "lint", 1.0, True)
+            self.assertEqual(len(self.db.load(store.TIMINGS)), 1)
+            self.assertEqual(run(self.cfg, ["outcome", "AB-7", "accepted", "true"])[0], 0)
+            _, err = self.harvest()
+        self.assertIn("no base branch", err)
 
 
 class DerivedOutcomesTest(unittest.TestCase):

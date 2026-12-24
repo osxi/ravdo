@@ -100,6 +100,8 @@ def command(argv: list[str], cfg: Config, claude=None, codex=None, fetch=None) -
             print(f"imported {imported} timing record(s)")
         if skipped:
             print(f"warning: skipped {skipped} unreadable log line(s)", file=sys.stderr)
+        if problem := cfg_set.base_problem():  # exit 0: `worker finish` must carry on
+            print(f"warning: {problem}", file=sys.stderr)
         return 0
     if cmd == "share":
         return share.main(rest, cfg, db)

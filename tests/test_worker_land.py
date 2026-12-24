@@ -318,6 +318,14 @@ class LocalFilesTest(LandBase):
         self.assertFalse((dest / "reports").exists())
         self.assertIn("cache/", out.getvalue())
 
+    def test_an_ignored_file_in_a_folder_of_ignored_things_is_listed_once(self):
+        """Git names such a folder and then, again, what is in it."""
+        self.write(self.root, "tool/x.local.json", "{}\n")
+        self.write(self.root, "tool/cache/a", "1\n")
+        files, folders = worker_land.ignored(self.root)
+        self.assertEqual(files.count("tool/x.local.json"), 1)
+        self.assertEqual(folders.count("tool/cache/"), 1)
+
     def test_a_kept_worktree_gets_the_newest_local_files(self):
         """A conflict keeps the worktree, and the patterns may grow before the next run."""
         dest = self.tmp / "dest"

@@ -1,9 +1,15 @@
 ---
 id: RV-371
 title: '[CORE-096] Config and stores work with a separate workflow root'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv371'
 created_date: '2026-12-23T23:54:57Z'
+updated_date: '2026-12-24T00:11:27Z'
+field_updated_at:
+  status: '2026-12-24T00:11:27.220Z'
+  assignee: '2026-12-24T00:11:27.220Z'
+  content: '2026-12-24T00:11:27.220Z'
 labels:
   - P2
   - size-L
@@ -16,6 +22,9 @@ ordinal: 368000
 workflow_history:
   - at: '2026-12-23T23:54:57Z'
     status: To Do
+  - at: '2026-12-24T00:11:27Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -40,3 +49,9 @@ First slice of RV-368; design in ADR-0009 (points 3 and 4). The option is for ot
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv371: provider claude, model opus, effort high.
+<!-- SECTION:NOTES:END -->

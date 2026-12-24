@@ -10,9 +10,13 @@ USAGE = """usage: ravdo <command> [args]
   init [dir] [--yes] [--allow-dirty] [--name N] [--prefix AB] [--stack S] [--kind K]
        [--agents A,B] [--push yes|no] [--spelling off|en-US] [--license open|closed]
        [--license-check yes|no] [--allowlist MIT,ISC]
-       [--board-backend NAME] [--changelog PATH]
+       [--board-backend NAME] [--changelog PATH] [--workflow PATH]
                           install ravdo into dir (default .) and commit it; asks on a TTY
+                          (--workflow: keep the workflow in a separate private repository)
   init [dir] --self       set up the ravdo repo itself as a ravdo project
+  workflow external <path> | internal
+                          move the workflow to its own repository, or back (commits in both)
+  instructions            print AGENTS.md and CLAUDE.md, wherever the project keeps them
   upgrade [--check] [--to vX] [--from path|url] [--force] [--sync-agents]
                           move .ravdo/ to a newer release (refuses local edits);
                           --sync-agents re-syncs agent files to [project] agents

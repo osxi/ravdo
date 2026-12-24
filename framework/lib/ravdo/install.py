@@ -120,6 +120,11 @@ def parse(argv: list[str]) -> argparse.Namespace:
         metavar="PATH",
         help='changelog that .gitattributes merges with union (default CHANGELOG.md; "": none)',
     )
+    p.add_argument(
+        "--workflow",
+        metavar="PATH",
+        help="keep the workflow in a separate private repository at PATH (default: off)",
+    )
     p.add_argument("-y", "--yes", action="store_true", help="accept every default; never prompt")
     return p.parse_args(argv)
 
@@ -623,12 +628,14 @@ def install(target: Path, args: argparse.Namespace) -> int:
     problem = init.block_problem(target, init.init_block_files(answers.agents))
     if problem:
         raise Refused(problem)
+    dest = workflow_folder(target, is_repo, answers.workflow)
+    history = is_repo and bool(head_commit(target))
 
     undo = Undo(target, [*init.init_block_files(answers.agents), gitattributes.FILE])
     with termination_raises() as ignore_termination:
         try:
             paths, warnings, kickoff = write_and_commit(
-                target, is_repo, existing, answers, preset, undo
+                target, is_repo, existing, answers, preset, undo, dest
             )
         except BaseException:  # Ctrl-C, SIGTERM and SIGHUP too
             ignore_termination()
@@ -642,6 +649,13 @@ def install(target: Path, args: argparse.Namespace) -> int:
         f"ravdo: installed v{init.version()} in {target} "
         f"({len(paths)} files, commit '{commit_message()}')"
     )
+    if dest:
+        if history:
+            print(f"ravdo: {HISTORY_NOTE}", file=sys.stderr)
+        print(
+            f"ravdo: the workflow is in {dest}, a repository of its own: push it to a private "
+            "remote; `.ravdo/ravdo instructions` prints the project's instructions"
+        )
     if kickoff:
         print(
             'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
@@ -659,6 +673,29 @@ def commit_message() -> str:
     return f"Install ravdo v{init.version()}"
 
 
+HISTORY_NOTE = (
+    "warning: Git history keeps the old copies: earlier commits still hold the files that moved "
+    "to the workflow repository. ravdo never rewrites history."
+)
+
+
+def workflow_folder(target: Path, is_repo: bool, value: str) -> Path | None:
+    """The folder --workflow (or the question) names, checked before the first write; None when
+    the option is off."""
+    if not value:
+        return None
+    from . import workflow  # here: workflow.py uses this module's git helpers
+
+    if os.environ.get(config.LINK_ENV):
+        raise Refused(f"unset {config.LINK_ENV} first: it wins over the link init sets")
+    if is_repo and changed_paths(target):
+        raise Refused(f"{target} has uncommitted changes; the workflow option needs a clean tree")
+    dest = workflow.destination(target, value)
+    if (dest / config.CONFIG_NAME).exists():
+        raise Refused(f"{dest} already holds a workflow ({config.CONFIG_NAME})")
+    return dest
+
+
 def write_and_commit(
     target: Path,
     is_repo: bool,
@@ -666,9 +703,11 @@ def write_and_commit(
     answers: init_questions.Answers,
     preset: presets.Preset,
     undo: Undo,
+    dest: Path | None = None,
 ) -> tuple[list[str], list[str], bool]:
     """Everything the install writes, then its commit. Returns (committed paths, warnings,
-    whether the kickoff task was created)."""
+    whether the kickoff task was created). With `dest` the workflow moves there before any commit,
+    so the code repository's history never holds it."""
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:
         git(target, "init", "-q")
@@ -709,5 +748,13 @@ def write_and_commit(
 
     undo.created = set(changed_paths(target)) - set(before)
     paths = undo.paths = sorted(set(written) | undo.created)
-    commit(target, paths, commit_message())
+    if dest is None:
+        commit(target, paths, commit_message())
+    else:
+        from . import workflow
+
+        with workflow.undone_on_failure() as journal:
+            workflow.move_out(
+                journal, config.load(target), dest, commit_message(), also=tuple(paths)
+            )
     return paths, warnings, kickoff

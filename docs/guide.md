@@ -9,6 +9,7 @@ The detail behind the [README](../README.md).
 - [A wave](#a-wave)
 - [Day to day](#day-to-day)
 - [Changelog merges](#changelog-merges)
+- [A private workflow repository](#a-private-workflow-repository)
 - [Upgrade](#upgrade)
 - [Troubleshooting](#troubleshooting)
 - [Known limitations](#known-limitations)
@@ -225,6 +226,62 @@ read the file after a merge that edited old lines.
 In an installed project, commit a change to `[project] changelog` and run `.ravdo/ravdo upgrade
 --sync-agents` to update `.gitattributes`. The exact rules are in
 [checks.md](../framework/docs/process/checks.md#changelog-headings-and-released-sections).
+
+## A private workflow repository
+
+By default the board, decision records, process docs, `ravdo.toml` and agent instructions sit in your
+project's repository, so whoever can read the code can read how it is made. You can keep them in a
+second, private repository instead. It is off unless you ask for it.
+
+**Use it** when the code is public, or shared with people who should not see your plans, models and
+working rules. **Leave it off** otherwise, because it costs something:
+
+- there are two repositories to push;
+- without the workflow repository `ravdo check` cannot run, so CI needs a read-only key for it, and an
+  outside contributor runs your test command directly;
+- `ravdo worker` does not support it yet.
+
+The code repository still shows that you use ravdo: it keeps `.ravdo/` and two short stubs as
+`AGENTS.md` and `CLAUDE.md`, which tell an agent to run `.ravdo/ravdo instructions`.
+
+### Start a new project this way
+
+```sh
+ravdo/framework/ravdo init my-project --workflow my-project-workflow
+```
+
+The folder must be outside the project. `init` asks the same question when you run it without
+`--yes`; leave it empty for one repository.
+
+### Switch an existing project
+
+1. Upgrade ravdo, commit everything, finish and close your workers, remove other worktrees and check
+   out your base branch.
+2. From the project root, name a folder outside the project. It may be missing, empty or a clean
+   clone of an empty private repository:
+
+   ```sh
+   .ravdo/ravdo workflow external ../my-project-workflow
+   .ravdo/ravdo check
+   ```
+
+3. Give the workflow repository a **private** remote and push both repositories.
+4. In every other clone, clone the workflow repository too and run
+   `git config ravdo.workflow /absolute/path/to/it`. In CI, check it out outside the code checkout
+   and set `RAVDO_WORKFLOW` to its path.
+
+The command moves the files, commits in both repositories and changes nothing if it has to refuse.
+**Git history keeps the old copies:** anyone with the code repository can still read the files in
+earlier commits. ravdo never rewrites history.
+
+From then on, edit instructions, records and the board in the workflow folder and commit them there.
+Commit messages in the code repository leave out task ids and branch names; `check` fails on an
+unpushed one that has a task id. After `upgrade`, commit the refreshed instructions in the workflow
+folder too.
+
+To go back, run `.ravdo/ravdo workflow internal`. What moves, what `check` guards and what is not
+covered yet are in
+[plugins.md](../framework/docs/process/plugins.md#separate-workflow-folder).
 
 ## Upgrade
 

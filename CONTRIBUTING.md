@@ -126,7 +126,20 @@ lint and format commands. A missing development tool does not make `doctor` fail
 **Tests.** The configured test command is `python3 tests/run.py`. It runs the test modules in
 parallel and skips the slow ones, such as the install and upgrade e2e tests. `check --full` runs
 `python3 tests/run.py --full`, which includes them. `check` also runs the privacy scan and the leak
-gate.
+gate. The modules that took longest start first; when the suite changed, run
+`.ravdo/ravdo test --full --times` on a quiet machine and commit `tests/durations.json`.
+
+**Coverage.** Lines and branches, with child processes and installed copies of the framework, into
+`reports/coverage/`. coverage.py is a tool for this measurement only, in an environment of its own:
+
+```sh
+python3 -m venv reports/covenv && reports/covenv/bin/pip install coverage==7.18.0
+.ravdo/ravdo test --full --coverage reports/covenv
+```
+
+It takes about three times as long as the suite. Before you remove or merge tests, keep the
+`coverage.json` of the old state; with `--coverage-base <file>` the run fails and names each module
+whose share of covered lines or branches is lower.
 
 **CI.** GitHub Actions runs the full check on GitHub-hosted runners: Linux with Python 3.11 (the
 floor) and 3.14 (the newest), and macOS with 3.14. Every pull request runs it, docs-only ones too; a

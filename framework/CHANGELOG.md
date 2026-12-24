@@ -14,6 +14,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   Your own files in the two folders stay as they are, and `records sync` no longer replaces a real
   file or removes a link of yours. Other board backends are not affected (`records.md`, "Links in
   the Backlog.md CLI"). No ravdo.toml key changed.
+- Commands start faster: each loads only the modules it uses, and the bundled board, launcher,
+  monitor, notifier and telemetry executables no longer load the installer or the conformance suites.
+  `ravdo version` took 131 ms and takes 79 ms on one machine. A module that cannot be imported is
+  named with its file and line, and other commands still work. `check` loads every module and fails
+  when one cannot be imported. `upgrade`, `workflow` and `worker` load them all before they start,
+  because they can replace the framework they run from. No ravdo.toml key changed.
 
 ## 0.5.1
 

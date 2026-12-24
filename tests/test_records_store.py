@@ -40,7 +40,8 @@ class RecordsStoreTest(unittest.TestCase):
 
         bad = ("/synthetic/records", "../outside")  # one run names both
         spec = support.advertising(FIXTURE, ["docs/records", *bad])
-        results = records_conformance.run(str(spec))
+        with support.only_check("advertised paths"):
+            results = records_conformance.run(str(spec))
         failed = {name: detail for name, ok, detail in results if not ok}
         self.assertEqual(list(failed), ["advertised paths"])
         for path in bad:

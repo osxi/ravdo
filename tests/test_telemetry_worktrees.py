@@ -8,7 +8,7 @@ from unittest import mock
 
 import support  # noqa: F401
 from ravdo import config, telemetry
-from ravdo.telemetry import conformance, store
+from ravdo.telemetry import commands, conformance, store
 from test_telemetry import git, make_project, run
 from test_telemetry_time import assistant, at, prompt, result, write
 
@@ -132,7 +132,7 @@ class OverrideTest(Base):
         self.assertEqual(os.environ[OVERRIDE], str(other))
 
     def test_help_names_the_variable(self):
-        self.assertIn(OVERRIDE, telemetry.USAGE)
+        self.assertIn(OVERRIDE, commands.USAGE)
 
 
 if __name__ == "__main__":

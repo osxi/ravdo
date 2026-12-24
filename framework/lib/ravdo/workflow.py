@@ -26,6 +26,7 @@ from . import (
     init,
     install,
     lock,
+    modules,
     pinned,
     record_links,
     records_store,
@@ -637,6 +638,7 @@ def main(cfg: config.Config, args: list[str]) -> int:
     if not ((args[:1] == ["external"] and len(args) == 2) or args == ["internal"]):
         print(USAGE, file=sys.stderr)
         return 2
+    modules.load_all()  # the switch replaces .ravdo/
     try:
         return external(cfg, args[1]) if args[0] == "external" else internal(cfg)
     except (Refused, adapter.AdapterError, worker_state.Refused, OSError, ValueError) as err:

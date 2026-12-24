@@ -21,6 +21,7 @@ from . import (
     gitattributes,
     hotspots,
     licensing,
+    modules,
     pinned,
     privacy_scan,
     records,
@@ -101,6 +102,7 @@ def main(cfg: Config, args: list[str]) -> int:
         return check_conformance.main(cfg, args[1:])
     full, timeout, jobs = parse_args(args)
     limits = "--no-time-budgets" not in args
+    modules.load_all()  # a command that cannot start fails the check, not its first user
     return run(cfg, full=full, timeout=timeout, jobs=jobs, limits=limits)
 
 

@@ -2,11 +2,13 @@
 
 import contextlib
 import io
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
 
+import cover
 import run
 import support
 
@@ -79,7 +81,7 @@ class RunnerTempGuardTest(unittest.TestCase):
             alias.symlink_to(target, target_is_directory=True)
         except (OSError, NotImplementedError) as err:
             self.skipTest(f"directory symlinks unavailable: {err}")
-        _, rc, out, _ = run.run_module("test_dispatch", dict(os.environ), alias, run.HERE)
+        _, rc, out, *_ = run.run_module("test_dispatch", dict(os.environ), alias, run.HERE)
         self.assertEqual(rc, 0, out)
 
     def test_seeded_leak_fails_and_names_the_entry(self):
@@ -131,6 +133,73 @@ class RunnerTempGuardTest(unittest.TestCase):
         self.go("test_leaky", "test_clean")
         self.go("test_leaky", "test_clean")
         self.assertEqual(sorted(os.listdir(tempfile.gettempdir())), before)
+
+
+class OrderTest(unittest.TestCase):
+    """The longest modules start first, as they were last measured (tests/durations.json)."""
+
+    def setUp(self):
+        self.tmp = support.mkdtemp()
+        for name, size in (("test_big", 900), ("test_mid", 500), ("test_small", 10)):
+            (self.tmp / f"{name}.py").write_text("#" * size)
+
+    def test_measured_time_decides_and_size_orders_the_rest(self):
+        names = ["test_big", "test_mid", "test_small"]
+        self.assertEqual(run.longest_first(names, self.tmp), names)  # nothing measured
+        (self.tmp / run.TIMES).write_text(json.dumps({"test_small": 40.0, "test_big": 1.0}))
+        # A new module has no time yet: it goes first, because it may be a long one.
+        self.assertEqual(run.longest_first(names, self.tmp), ["test_mid", "test_small", "test_big"])
+
+    def test_times_are_measured_and_kept_for_the_modules_that_did_not_run(self):
+        (self.tmp / run.TIMES).write_text(json.dumps({"test_other": 3.0}))
+        (self.tmp / "test_clean.py").write_text(CLEAN)
+        (self.tmp / "test_other.py").write_text(CLEAN)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = run.main(["--times", "test_clean"], directory=self.tmp)
+        self.assertEqual(rc, 0, out.getvalue())
+        self.assertRegex(out.getvalue(), r"test_clean +[\d.]+ s +[\d.]+ CPU s")
+        self.assertRegex(out.getvalue(), r"1 modules \(fast, \d+ jobs\) in .*s, [\d.]+ CPU s: OK")
+        kept = json.loads((self.tmp / run.TIMES).read_text())
+        self.assertEqual((sorted(kept), kept["test_other"]), (["test_clean", "test_other"], 3.0))
+
+    def test_every_tracked_time_is_of_a_module_that_exists(self):
+        times = json.loads((run.HERE / run.TIMES).read_text())
+        self.assertEqual([n for n in times if not (run.HERE / f"{n}.py").is_file()], [])
+
+
+class CoverageTest(unittest.TestCase):
+    def entry(self, lines, missing_lines, branches, missing_branches):
+        return {
+            "summary": {
+                "num_statements": lines,
+                "covered_lines": lines - missing_lines,
+                "missing_lines": missing_lines,
+                "num_branches": branches,
+                "covered_branches": branches - missing_branches,
+                "missing_branches": missing_branches,
+            }
+        }
+
+    def report(self, **files):
+        total = self.entry(100, 10, 10, 1)["summary"]
+        return {"files": files, "totals": total}
+
+    def test_a_module_with_a_lower_share_or_none_is_named(self):
+        good = self.entry(10, 1, 4, 1)
+        base = self.report(same=good, lines=good, branches=good, gone=good)
+        now = self.report(
+            same=self.entry(20, 2, 8, 2), lines=self.entry(10, 2, 4, 1),
+            branches=self.entry(10, 1, 4, 2), new=self.entry(5, 5, 0, 0),
+        )  # fmt: skip
+        self.assertEqual(
+            [line.split(":")[0] for line in cover.worse(base, now)], ["branches", "gone", "lines"]
+        )
+
+    def test_a_venv_without_coverage_is_refused_with_the_way_to_make_one(self):
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(run.main(["--full", "--coverage", str(support.mkdtemp())]), 2)
+        self.assertIn("CONTRIBUTING.md", err.getvalue())
 
 
 if __name__ == "__main__":

@@ -1,7 +1,9 @@
 """Test support: put the framework's library on sys.path."""
 
 import contextlib
+import importlib.util
 import io
+import marshal
 import os
 import shutil
 import subprocess
@@ -10,7 +12,9 @@ import tempfile
 import traceback
 import unittest
 import warnings
+from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "framework" / "lib"))
@@ -67,6 +71,51 @@ def template(key: tuple, build) -> Path:
         TEMPLATES[key] = path
         unittest.addModuleCleanup(TEMPLATES.pop, key, None)  # the module takes the files with it
     return TEMPLATES[key]
+
+
+BYTECODE: dict[Path, tuple[bytes, bytes]] = {}  # module in lib/ -> (source, .pyc)
+
+
+def precompile(framework: Path) -> None:
+    """Give a copy of the framework the bytecode of this checkout, or each copy would compile every
+    module again, on every start under PYTHONDONTWRITEBYTECODE (RV-402).
+
+    Only for a file with the same bytes, and Python compares the hash in the .pyc with the source
+    when it loads one, so a file that a test changes is compiled as usual. A copy that has caches
+    is left alone.
+    """
+    home, lib = REPO / "framework" / "lib", framework / "lib"
+    if not (lib / "ravdo").is_dir() or lib.resolve() == home or any(lib.rglob("__pycache__")):
+        return
+    if not BYTECODE:
+        for path in home.rglob("*.py"):
+            code = SourceFileLoader(path.stem, str(path)).get_code(path.stem)
+            text = path.read_bytes()
+            flags = (0b11).to_bytes(4, "little")  # checked hash
+            head = importlib.util.MAGIC_NUMBER + flags + importlib.util.source_hash(text)
+            BYTECODE[path.relative_to(home)] = (text, head + marshal.dumps(code))
+    for rel, (text, compiled) in BYTECODE.items():
+        source = lib / rel
+        if source.is_file() and source.read_bytes() == text:
+            cached = Path(importlib.util.cache_from_source(str(source)))
+            cached.parent.mkdir(exist_ok=True)
+            cached.write_bytes(compiled)
+
+
+@contextlib.contextmanager
+def only_check(name: str):
+    """Conformance suites run just this check: for a test of what one check refuses, where another
+    test runs the whole suite on the same adapter (RV-402)."""
+    from ravdo import adapter_conformance
+
+    real = adapter_conformance.Suite.check
+
+    def check(suite, label, test):
+        if label == name:
+            real(suite, label, test)
+
+    with patch.object(adapter_conformance.Suite, "check", check):
+        yield
 
 
 def advertising(real: Path, paths: list[str]) -> Path:

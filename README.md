@@ -58,6 +58,11 @@ You need Linux or macOS, Python 3.11+, git, and Claude Code or Codex. The defaul
 working Node.js: if `npx --version` fails, the board starts empty. With asdf, set a default Node.js
 version first.
 
+The sandbox for Claude workers runs only on Linux. On macOS `worker launch` refuses to start them
+until you set `sandbox = "off"` under `[worker]` in `ravdo.toml`. They then run with your
+permissions: no OS sandbox limits which files they change or what they reach on the network. The
+permission rules that remain have gaps ([the worker sandbox](docs/guide.md#the-worker-sandbox)).
+
 Clone ravdo once, then install it into a new or existing project:
 
 ```sh

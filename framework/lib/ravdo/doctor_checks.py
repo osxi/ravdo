@@ -205,6 +205,8 @@ def sandbox_lines(cfg: config.Config, line) -> None:
             print('info    worker sandbox: off ([worker] sandbox = "off")')
             return
         reason = worker_sandbox.unavailable()
+        if reason:
+            reason += f". `worker launch` will refuse Claude workers. {worker_sandbox.OPT_OUT}"
     except (worker_state.Refused, OSError) as err:
         line(False, str(err))
         return

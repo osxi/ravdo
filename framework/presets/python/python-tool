@@ -32,6 +32,8 @@
 # `uv run ...`); otherwise the active
 # environment, so activate .venv first. test, lint, format, format-check, run and shot add --locked, so a stale
 # uv.lock fails them and stays unchanged.
+# Without uv, test, run and shot put this checkout's src/ (src layout with a [project] table) first
+# on PYTHONPATH, so worktrees that share a virtual environment each use their own code.
 # Without uv on PATH, test, lint, format, format-check, run and shot run the tool directly and say on stderr
 # that uv.lock was not used; the exit status is the tool's.
 # The interpreter is python3 when on PATH, else python.
@@ -72,16 +74,26 @@ declares_dev() {
 		grep -qE "^[[:space:]]*[\"']?dev-dependencies[\"']?[[:space:]]*=" pyproject.toml
 }
 
-# Python files in src/ or one folder below. Without tomllib (Python < 3.11) a project that
-# declares nothing dev is skipped, not failed.
-links_src() {
+# Python files in src/ or one folder below.
+has_src() {
 	for file in src/*.py src/*/*.py; do
-		if [ -f "$file" ]; then
-			"$py" -c 'import tomllib' >/dev/null 2>&1
-			return
-		fi
+		[ ! -f "$file" ] || return 0
 	done
 	return 1
+}
+
+# Without tomllib (Python < 3.11) a project that declares nothing dev is skipped, not failed.
+links_src() {
+	has_src && "$py" -c 'import tomllib' >/dev/null 2>&1
+}
+
+# Put this checkout's src/ first on the import path: the virtual environment may be shared with
+# other worktrees, and its .pth file names one checkout only (CDR-0029). uv has one per project.
+own_src_first() {
+	if [ -z "$runner" ] && has_src && [ -f pyproject.toml ] &&
+		grep -q '^[[:space:]]*\[project\]' pyproject.toml; then
+		export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+	fi
 }
 
 has_pip() {
@@ -180,6 +192,7 @@ test)
 	else
 		set -- "$py" -m pytest "$@"
 	fi
+	own_src_first
 	[ -z "${PYTHON_TOOL_DRY:-}" ] || launch "$@"
 	# A subshell, because launch ends in exec and the status is needed here.
 	rc=0
@@ -212,6 +225,7 @@ format-check)
 	;;
 run)
 	[ -n "${PYTHON_CLI:-}" ] || { echo "python-tool: set PYTHON_CLI to the command to run" >&2; exit 2; }
+	own_src_first
 	# shellcheck disable=SC2086
 	launch $PYTHON_CLI "$@"
 	;;
@@ -222,6 +236,7 @@ shot)
 		echo "$PYTHON_CLI $* > reports/shot/output.txt"
 		exit 0
 	fi
+	own_src_first
 	# shellcheck disable=SC2086
 	if [ -n "$runner" ]; then uv run --locked $PYTHON_CLI "$@"; else $PYTHON_CLI "$@"; fi >reports/shot/output.txt 2>&1 || rc=$?
 	cat reports/shot/output.txt

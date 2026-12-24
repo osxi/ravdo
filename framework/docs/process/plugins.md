@@ -101,6 +101,8 @@ A link that is empty, not absolute, or names no folder with a `ravdo.toml` stops
 command with one message; ravdo never reads the code checkout's files instead. `ravdo doctor` names
 the folder in use. Board, records and telemetry adapters run in the workflow folder. Their
 conformance suites use two scratch folders and fail an adapter that writes in `RAVDO_CODE_ROOT`.
+How a wave runs across the two repositories is in
+[integration](integration.md#separate-workflow-repository).
 
 ## Writing one
 
@@ -220,8 +222,6 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
-- Separate workflow folder: `ravdo worker` does not support it yet (its claim and finish commit the
-  board in the code checkout).
 - Separate workflow folder: the privacy scan and the spelling check read only the code checkout.
 - Separate workflow folder: only the root entry files move. Entry files in subfolders, the agents'
   settings folders and the `.gitattributes` block stay with the code.

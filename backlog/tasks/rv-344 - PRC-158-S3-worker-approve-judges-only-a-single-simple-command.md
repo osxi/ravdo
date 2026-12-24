@@ -1,16 +1,16 @@
 ---
 id: RV-344
 title: '[PRC-158] S3: worker approve judges only a single simple command'
-status: In Progress
+status: Done
 assignee:
   - '@rv344'
 created_date: '2026-12-21T19:23:00Z'
-updated_date: '2026-12-24T00:56:16Z'
+updated_date: '2026-12-24T01:24:21Z'
 field_updated_at:
-  labels: '2026-12-23T23:31:21.753Z'
-  content: '2026-12-24T00:56:16.668Z'
-  status: '2026-12-24T00:56:16.668Z'
+  status: '2026-12-24T01:24:21.377Z'
   assignee: '2026-12-24T00:56:16.668Z'
+  labels: '2026-12-23T23:31:21.753Z'
+  content: '2026-12-24T01:24:21.377Z'
 labels:
   - P2
   - size-M
@@ -27,6 +27,10 @@ workflow_history:
   - at: '2026-12-24T00:56:16Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T01:24:21Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -37,17 +41,17 @@ With S1 enforced, worker approve stops trying to be a parser-level boundary. S2 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 S3: worker approve escalates anything but a single simple command (about 900 lines out of approvals.py)
-- [ ] #2 The criteria of the tasks closed as superseded in RV-336 are must-escalate tests
+- [x] #1 S3: worker approve escalates anything but a single simple command (about 900 lines out of approvals.py)
+- [x] #2 The criteria of the tasks closed as superseded in RV-336 are must-escalate tests
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -76,3 +80,9 @@ Human decisions 2026-12-23 (batch 15): split into RV-370 (settings, first) and t
 
 Launched rv344: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: worker approve judges one simple command and escalates every other line; approvals.py went from 1487 to 654 lines. The superseded criteria are tests (SupersededTaskTest); RV-117, 297, 311 and 327 are not about a verdict and have none. Merge c4da911. Checked: check --full green; the worker compared old and new code on about 280,000 random lines with no line newly allowed; the coordinator tried about 55 risky lines (none allowed) and nine everyday ones (all allowed). Hosted CI: both Linux jobs passed, macOS not waited for. Not verified: a live Claude or Codex prompt. No CIR: ADR-0008 and worker-approvals.md hold it. Reachable: worker approve and the BLOCKED line of worker watch.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -55,17 +55,14 @@ class UgrepReadsTheSameWords(unittest.TestCase):
                 self.assertTrue(self.takes_no_word(flag))
 
     def test_valued_options_take_exactly_one_word(self):
-        for option in ("-A", "-B", "-C", "-m", "-e", "--regexp"):
-            value = "foo" if option in ("-e", "--regexp") else "1"
+        for option in ("-A", "-B", "-C", "-m"):
             with self.subTest(option=option):
-                run = self.run_ugrep(option, value, "foo", "gone.txt")
+                run = self.run_ugrep(option, "1", "foo", "gone.txt")
                 self.assertIn("gone.txt", run.stderr)  # `foo` is still the pattern
-        for option in ("-A1", "-B1", "-C1", "-m1", "-efoo", "--regexp=foo", "--max-count=1"):
+        attached = ("-A1", "-B1", "-C1", "-m1", "--max-count=1", "--color=never")
+        for option in (*attached, "--include=*.txt", "--exclude=*.x", "--exclude-dir=d"):
             with self.subTest(option=option):
-                pattern = [] if option in ("-efoo", "--regexp=foo") else ["foo"]
-                self.assertIn("gone.txt", self.run_ugrep(option, *pattern, "gone.txt").stderr)
-        for option in ("--color=never", "--include=*.txt", "--exclude=*.x", "--exclude-dir=d"):
-            with self.subTest(option=option):
+                self.assertTrue(approvals.GREP_VALUED.fullmatch(option))
                 self.assertIn("gone.txt", self.run_ugrep(option, "foo", "gone.txt").stderr)
 
     def test_a_word_the_policy_does_not_know_is_not_a_known_option(self):

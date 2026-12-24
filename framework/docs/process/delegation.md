@@ -136,17 +136,17 @@ weigh waits for the next up-front confirmation.
 - Codex does not read the other tool-specific agent file. Restate the essentials in the first
   message, including that `git status` and `git diff` are allowed and that it does not commit.
 - A command with an environment-variable prefix may miss the rules file and ask for approval;
-  the approval policy below strips the prefix and answers it, so approve it once or let it.
+  the approval policy below escalates it, so approve it once.
 
 ### Answering approval prompts
 
 A worker parked on a tool approval prompt (BLOCKED) is the coordinator's to answer; the human is not
 sent to the pane. `.ravdo/ravdo worker approve <agent>` reads the prompt (each provider's shape),
-prints the command and reason, and applies `[worker.approvals]`: allowed local commands (`.ravdo/ravdo`
-also after a trusted env prefix, `git add|commit|status|diff`, read-only tools) are answered yes once;
+prints the command and reason, and applies `[worker.approvals]` to one simple command: allowed local
+commands (`.ravdo/ravdo`, `git add|commit|status|diff`, read-only tools) are answered yes once;
 denied ones (push, remote, fetch, pull, clone, `gh`, network installs, paths outside the worktree,
-destructive deletes) are refused with guidance for the worker; everything else, including
-`.ravdo/ravdo changelog accept`, prints the exact
+destructive deletes) are refused with guidance for the worker; everything else, including any chain,
+pipe, redirect or variable and `.ravdo/ravdo changelog accept`, prints the exact
 question and exits 3: relay it to the human. A folder-trust prompt is never answered, and a prompt
 with no parsed command is never answered yes (only `--deny`, or the pane itself). Nothing is
 answered "always" unless the config says `always = true` and you pass `--always`. The BLOCKED line
@@ -231,6 +231,8 @@ why on stderr and prints a `claim on <base>:` line; run that line on the main br
 rather than typing the assignee by hand. The assignee is
 `@<prefix><N>` (`@rv124` for RV-124), or `@<AGENT_NAME>` when `AGENT_NAME` is set. Launch and `worker finish` derive the name the same way, and
 the watch line launch prints already carries it, so a copied claim line matches the worker.
+With a separate workflow repository the claim is a commit there, on its default branch
+([integration](integration.md#separate-workflow-repository)).
 
 A claim whose assignee does not match the launched worker name is **not flagged** by ravdo. Why:
 the assignee is free text that `backlog task edit -a` writes to the board, and no ravdo command reads

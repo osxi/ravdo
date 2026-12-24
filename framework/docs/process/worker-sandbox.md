@@ -45,6 +45,11 @@ caches (Go, Cargo and the like). A path that would open the main checkout, a cre
 
 The task's text is in the worktree at `reports/<id>-task.md`, since the board may need the network.
 
+A [separate workflow folder](plugins.md#separate-workflow-folder) is readable and held: the settings
+deny writes to it for the shell and the file tools, `sandbox_write` cannot open it, and
+`RAVDO_WORKFLOW` names it for the worker. Launch refuses one that holds the code checkout or home, or
+whose path has a character such as `(`.
+
 ## The boundary
 
 | | Allowed | Refused |
@@ -110,6 +115,9 @@ and nothing of them reached the disk. An interactive worker was not tried with h
 The check of the shared git files was tested with git 2.47.3 by writing those files from outside a
 sandbox, and by 20 ordinary steps (commit, amend, switch, rename, rebase, stash, gc and others) that
 must not warn; not with a live worker in the race.
+
+The separate workflow folder was not tried with a live worker. Tested are the settings launch writes,
+and that `tasks`, `ready` and `check` pass in a worktree when that folder is read-only by permissions.
 
 `commondir` holds `./.` because of what else reads it: libgit2 1.9.8 finds no repository with `.`, and
 Claude Code moves `../.git` or an absolute path away, after which git fails in the main checkout while

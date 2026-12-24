@@ -196,6 +196,7 @@ allow_emails = ["<address or @domain>"]
 ```
 
 An entry matches the end of an address, whatever its case. It does not affect other kinds of finding.
+A password or token in a URL reads as an address too; its finding does not name the setting.
 A `privacy-ok` comment allows one line, in a file that has comments.
 
 A finding does not end the check: the other steps and jobs run and report first, then `check` fails

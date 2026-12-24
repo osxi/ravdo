@@ -70,6 +70,20 @@ class TestScan(unittest.TestCase):
         self.assertNotIn("allow_emails", out.splitlines()[0])
         self.assertEqual(out.count("allow_emails"), 1)
 
+    def test_a_credential_in_a_url_is_reported_without_suggesting_allow_emails(self):
+        secret = "hunter2" * 2
+        for userinfo in (f"app:{secret}", secret, f"app:x!{secret}"):
+            with self.subTest(userinfo=userinfo):
+                url = f"postgres://{userinfo}@db.corp.test/x"
+                out = self.report("a.txt", f"someone@corp.test {url}\n")  # privacy-ok
+                self.assertIn("a.txt:1: possible email address", out)
+                self.assertNotIn("allow_emails", out)
+                self.assertNotIn(secret, out)
+
+    def test_an_address_in_a_url_query_still_gets_the_hint(self):
+        out = self.report("a.txt", "https://host.test?to=someone@corp.test\n")  # privacy-ok
+        self.assertIn("allow_emails", out)
+
     def test_the_scan_command_honors_allow_emails_whatever_its_case(self):
         root = self.repo("a.txt", "Someone@Corp.Test\n")  # privacy-ok
         (root / "ravdo.toml").write_text('[privacy]\nallow_emails = ["@CORP.test"]\n')

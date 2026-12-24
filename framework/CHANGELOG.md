@@ -3,7 +3,7 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
-## Unreleased
+## 0.6.0
 
 - Records: git no longer tracks the links in `backlog/decisions/` and `backlog/docs/` that show
   records in the Backlog.md CLI. The managed `.gitignore` block names them, and `upgrade` takes them

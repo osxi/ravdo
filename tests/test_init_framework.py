@@ -1,8 +1,9 @@
 """`ravdo init` pins the framework unless `--framework committed` is given (ADR-0011, RV-400).
 
-init runs in this process, from a copy of this working tree that is committed and tagged as a
-release. No test uses the network or the user's cache. The shared install fixtures of the other
-modules are committed ones; what a pin does after the install is in test_framework_switch.py.
+The shared default install is the real command; the other tests run init in this process. Both use a
+copy of this working tree that is committed and tagged as a release. No test uses the network or the
+user's cache. The shared install fixtures of the other modules are committed ones; what a pin does
+after the install is in test_framework_switch.py.
 """
 
 import contextlib
@@ -50,11 +51,11 @@ def build(at: Path) -> None:
     """A default install in an existing repository, with the cache that its fetch filled."""
     box = Sandbox()
     app = box.existing_repo("app")
-    env = {"RAVDO_SOURCE": str(release()), "RAVDO_CACHE": str(at / "cache")}
+    box.env |= {"RAVDO_SOURCE": str(release()), "RAVDO_CACHE": str(at / "cache")}
     at.mkdir()
-    code, *printed = run_init(box, release(), app, **env)
-    assert code == 0, printed
-    PRINTED["install"] = printed
+    done = box.run([str(release() / "framework/ravdo"), "init", str(app), "--yes"], box.base)
+    assert done.returncode == 0, done.stdout + done.stderr
+    PRINTED["install"] = (done.stdout, done.stderr)
     shutil.copytree(app, at / "app", symlinks=True)
     box.cleanup()
 

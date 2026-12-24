@@ -15,7 +15,7 @@ from .config import Project
 
 MARKER = "HANDOFF COMPLETE"
 SECTIONS = ("Changes (files)", "Not verified", "Deviations", "Follow-ups")
-CHECK_LINE = re.compile(r"all checks passed|checks? failed|\bfailed\b", re.I)
+CHECK_LINE = re.compile(r"\bchecks passed\b|checks? failed|\bfailed\b", re.I)
 
 
 def sections(text: str) -> dict[str, str]:

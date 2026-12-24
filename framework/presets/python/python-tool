@@ -17,7 +17,8 @@
 #           RAVDO_TEST_TIMES or RAVDO_SKIP_TESTS set ([check.time_budget]), the same runner
 #           through budget_runner.py, which keeps that contract
 #   lint    ruff check, when ruff is configured (pyproject [tool.ruff], ruff.toml, .ruff.toml)
-#           or on PATH; otherwise a note on stderr and exit 0
+#           or on PATH; otherwise a note on stderr and exit 0. The note starts with "ravdo-skip:",
+#           which `ravdo check` reads to name the job on its result line (checks.md)
 #   format  ruff format, with the same rule; .ravdo/ is left out
 #   format-check  ruff format --check over the same files; fails on an unformatted one
 #   run     run the project's command, given by PYTHON_CLI (for example "mycli --help")
@@ -165,15 +166,15 @@ test)
 	fi
 	;;
 lint)
-	has_ruff || { echo "python-tool: ruff not configured; lint skipped" >&2; exit 0; }
+	has_ruff || { echo "ravdo-skip: not configured: python-tool: ruff not configured; lint skipped" >&2; exit 0; }
 	launch ruff check "$@"
 	;;
 format)
-	has_ruff || { echo "python-tool: ruff not configured; format skipped" >&2; exit 0; }
+	has_ruff || { echo "ravdo-skip: not configured: python-tool: ruff not configured; format skipped" >&2; exit 0; }
 	launch ruff format --config "$skip_ravdo" "$@"
 	;;
 format-check)
-	has_ruff || { echo "python-tool: ruff not configured; format-check skipped" >&2; exit 0; }
+	has_ruff || { echo "ravdo-skip: not configured: python-tool: ruff not configured; format-check skipped" >&2; exit 0; }
 	launch ruff format --check --config "$skip_ravdo" "$@"
 	;;
 run)

@@ -199,6 +199,16 @@ class ConformanceTest(unittest.TestCase):
         names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
         self.assertEqual(names, {"job cap"})
 
+    def test_a_runner_that_adds_a_last_line_to_the_log_fails_it(self):
+        # `check` reads that line to tell a job that did nothing from a pass (RV-378).
+        broken = support.mkdtemp() / "ravdo-check-footer"
+        broken.write_text(
+            FIXTURE.read_text().replace("out.close()", 'out.write("job ended\\n"); out.close()')
+        )
+        broken.chmod(0o755)
+        names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
+        self.assertIn("jobs pass and log", names)
+
     def test_without_proc_a_runner_that_leaves_the_child_alive_fails_it(self):
         tmp = support.mkdtemp()
         broken, group = tmp / "ravdo-check-leaky", tmp / "group"

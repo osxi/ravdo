@@ -73,6 +73,13 @@ class HandoffTest(unittest.TestCase):
         self.assertNotIn("CDR candidates", out)
         self.assertEqual(err, "")
 
+    def test_a_check_line_that_names_skipped_jobs_is_the_check_line(self):
+        line = "Checks passed; not configured: lint. (3s)"
+        text = HANDOFF.replace("RED seen.", "RED: 2 tests failed.")
+        rc, out, _ = self.digest(text.replace("All checks passed.", line))
+        self.assertEqual(rc, 0)
+        self.assertIn(f"Check: {line}\n", out)
+
     def test_missing_marker_warns(self):
         rc, out, err = self.digest(HANDOFF.replace("HANDOFF COMPLETE\n", ""))
         self.assertEqual(rc, 1)

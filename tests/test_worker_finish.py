@@ -331,6 +331,28 @@ class FinishTest(FinishBase):
         self.assertEqual(self.cli[0], ["check", "--full"])
         self.assertFalse(self.wt.exists())
 
+    def test_a_format_step_that_its_wrapper_skips_completes(self):
+        tool = support.REPO / "framework/presets/node/node-tool"
+        # The note goes to the ignored reports/, to be read here and keep the test output quiet.
+        command = f"mkdir -p reports; sh '{tool}' format 2>reports/format.txt"
+        self.commit_toml(self.root, TOML.replace('"true"', f'"{command}"'))
+        (self.root / "package.json").write_text('{"name": "demo", "version": "1.0.0"}\n')
+        git(self.root, "add", "package.json")
+        git(self.root, "commit", "-qm", "a package without scripts")
+        recorded = self.fake_cli
+
+        def cli(cfg, *args):
+            rc = recorded(cfg, *args)
+            return check.passthrough_main(cfg, "format", []) if args == ("format",) else rc
+
+        self.fake_cli = cli
+        self.cfg = config.load(self.root)
+        rc, out, err = self.finish("RV-33")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("format skipped", (self.root / "reports/format.txt").read_text())
+        self.assertIn(["check", "--full"], self.cli)
+        self.assertFalse(self.wt.exists())
+
     def test_a_configured_format_that_fails_stops_finish(self):
         self.fail_cli, self.fail_code = "format", 2  # a formatter may exit 2 itself
         rc, out, err = self.finish("RV-33")

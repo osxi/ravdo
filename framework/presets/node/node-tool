@@ -20,7 +20,8 @@
 # --write or --check over ".": the patterns are appended to it. Any other script runs as written.
 # Config files and top-level package.json keys (jest, eslintConfig, prettier) configure tools.
 # JSON parsing uses python3, already required by ravdo; scripts take precedence over configs.
-# A tool the project does not configure is skipped with a note on stderr and exit 0.
+# A tool the project does not configure is skipped with a note on stderr and exit 0. The note starts
+# with "ravdo-skip:", which `ravdo check` reads to name the job on its result line (checks.md).
 # Package manager from the lockfile: pnpm-lock.yaml, yarn.lock, bun.lock or bun.lockb, else npm
 # (whose lockfiles are package-lock.json and npm-shrinkwrap.json). Only setup reads
 # "packageManager".
@@ -150,7 +151,7 @@ script_project() {
 }
 
 skip() {
-	echo "node-tool: no $cmd configured; $cmd skipped" >&2
+	echo "ravdo-skip: not configured: node-tool: no $cmd configured; $cmd skipped" >&2
 	exit 0
 }
 
@@ -214,7 +215,7 @@ if [ "$cmd" = format-check ]; then
 			no_install=1
 			prettier_project --check "$@"
 		fi
-		echo "node-tool: the format script rewrites files; add a format:check script to have check see format. format-check skipped" >&2
+		echo "ravdo-skip: not configured: node-tool: the format script rewrites files; add a format:check script to have check see format. format-check skipped" >&2
 		exit 0
 	fi
 	if has_prettier; then

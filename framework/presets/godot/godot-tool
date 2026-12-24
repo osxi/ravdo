@@ -6,7 +6,9 @@
 #           (unset: all CPUs), through shards.py beside this file; needs python3
 #   lint    gdlint over the project's .gd files (addons/ and .godot/ left out)
 #   format  gdformat over the same files
-#   format-check  gdformat --check over the same files; fails on an unformatted one
+#   format-check  gdformat --check over the same files; fails on an unformatted one. With no .gd
+#           files these three print a note and exit 0. The note starts with "ravdo-skip:", which
+#           `ravdo check` reads to name the job on its result line (checks.md)
 #   setup   download GdUnit4 6.2.3 (MIT license) into addons/gdUnit4; only when you run it, and an
 #           existing addons/gdUnit4 is never overwritten. Needs curl or wget, and tar
 #           Credit it in your project (see Prerequisites)
@@ -49,7 +51,7 @@ each_gd_file() {
 	shift
 	files="$(gd_files | tr '\0' '\n')"
 	if [ -z "$files" ]; then
-		echo "godot-tool: no .gd files to $tool" >&2
+		echo "ravdo-skip: nothing to check: godot-tool: no .gd files to $tool" >&2
 		return 0
 	fi
 	if command -v "$tool" >/dev/null 2>&1; then

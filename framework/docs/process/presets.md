@@ -94,7 +94,8 @@ The Node `format-check` never runs the `format` script, which rewrites files. It
 `format:check` script when there is one. Else, when the `format` script is exactly
 `prettier --write .`, `prettier . --write` or `prettier -w .`, or there is no `format` script and
 prettier is configured, it runs `prettier --check`. With any other `format` script it prints a
-note and passes: add `format:check`. In place of a `format` script it installs nothing
+note and passes, and the result line of `check` names `format_check` as not configured: add
+`format:check`. In place of a `format` script it installs nothing
 (`npm exec --no`), and under bun, where `bun x` would fetch a missing prettier, it skips with the
 same note.
 
@@ -211,11 +212,12 @@ The Node helper prefers `package.json` scripts. Without a script, it detects too
 files or top-level `eslintConfig`, `prettier`, and `jest` keys in `package.json`. An empty
 config object counts as configured. It parses JSON with Python's standard library; nested
 keys and text mentioning config names do not configure tools. Existing Vitest config-file
-detection takes precedence over Jest. Unconfigured tools skip with a note and exit zero.
+detection takes precedence over Jest. Unconfigured tools skip with a note and exit zero, and `check`
+names the job on [its result line](checks.md#the-result-line).
 
 The Rails helper picks rspec (`.rspec`, `spec/rails_helper.rb` or `rspec-rails` in
 `Gemfile.lock`) over `rails test`, and a `bin/` stub over `bundle exec`, when the command runs.
-Without rubocop, lint and format skip with a note.
+Without rubocop, lint and format skip with a note, and `check` names `lint` on its result line.
 
 In a minitest app `test` runs `rails test`, which leaves out system tests, and `test_full`
 (`test --full`, `check --full`) runs `rails test:all`, which includes them. They need the browser

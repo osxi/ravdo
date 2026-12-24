@@ -72,7 +72,8 @@ MAKE_CHECK_GREEN = {
     "coordinator gate every commit and merge on check; it has to test the code that exists.\n",
     "criteria": [
         "ravdo.toml [commands] names the project's format, lint and test commands",
-        "`.ravdo/ravdo check` prints All checks passed. and runs lint and test (none skipped)",
+        "`.ravdo/ravdo check` prints `All checks passed.`, or `Checks passed;` naming only jobs "
+        "the human agreed the project does without",
     ],
 }
 

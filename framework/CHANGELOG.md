@@ -5,6 +5,15 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workflow: with a separate workflow repository, the code repository no longer holds the framework.
+  `ravdo workflow external` and `ravdo init --workflow` leave three files in `.ravdo/`: the command, an
+  ignore file and `pin.json` with the version and its checksum. The first command fetches that release
+  with git once per version, keeps it in `~/.cache/ravdo` and refuses files that do not match. For a
+  mirror or a private repository set `git config ravdo.source`, or `RAVDO_SOURCE` in CI. `upgrade`
+  changes the pin, runs migrations on the workflow folder and refuses when that folder is not clean;
+  `workflow internal` commits the framework again. A custom launcher gets `prepare` for every worker of
+  such a project (`plugins.md`, "Pinned framework"; the guide). Other projects do not change. No
+  ravdo.toml key changed.
 - Workflow: `ravdo workflow external <path>` moves a project's board, records, process docs,
   `ravdo.toml`, plugins, telemetry and agent instructions into a separate private repository, and
   `ravdo workflow internal` moves them back. Both commit in both repositories, refuse a dirty

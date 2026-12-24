@@ -43,6 +43,7 @@ telemetry) → gate when due → upgrade ravdo when a new version ships.
 - Not a replacement for Backlog.md, Herdr, Claude Code or Codex; it composes them.
 - No hosted service or accounts. ravdo's own network calls are few: an explicit `upgrade` or
   `prices` fetch; `doctor` asking the install source for a newer release (`git ls-remote`, skipped
-  with `--offline`); `npx` fetching the pinned Backlog.md on first use; and the tools a stack preset
-  downloads.
+  with `--offline`); `npx` fetching the pinned Backlog.md on first use; the tools a stack preset
+  downloads; and, only in a project with a separate workflow repository, git fetching the pinned
+  ravdo once per version.
 - No project content (code, tests, assets, stories) is ever part of the framework.

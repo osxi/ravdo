@@ -7,6 +7,7 @@ that fails puts back what it changed. Git history is never rewritten.
 """
 
 import contextlib
+import json
 import os
 import posixpath
 import re
@@ -24,6 +25,8 @@ from . import (
     docs_budget,
     init,
     install,
+    lock,
+    pinned,
     records_store,
     recordshape,
     worker_linked,
@@ -84,12 +87,15 @@ def data_paths(cfg: config.Config) -> list[str]:
     return out
 
 
-def specs(cfg: config.Config) -> tuple[list[str], list[str]]:
+def specs(cfg: config.Config, pin: bool) -> tuple[list[str], list[str]]:
     """(the files and folders that are the workflow, why some setting cannot move).
 
     A relative path in ravdo.toml is read from the workflow folder, so what it names moves too.
+    With a `pin` for the framework so does its lock, which can name a private source.
     """
     out = [config.CONFIG_NAME, *DOCS, TELEMETRY, docs_budget.BASELINE, *data_paths(cfg)]
+    if pin:
+        out.append(lock.PATH)
     problems = []
     plugins_dir = cfg.get("plugins", "dir")
     named = [v for v in cfg.get("commands", "override", default={}).values() if v]
@@ -121,9 +127,9 @@ def listing(root: Path, *flags: str, paths: list[str]) -> list[str]:
     return [p for p in out.split("\0") if p]
 
 
-def plan(cfg: config.Config, src: Path) -> tuple[list[str], list[str], list[str]]:
+def plan(cfg: config.Config, src: Path, pin: bool) -> tuple[list[str], list[str], list[str]]:
     """(specs, files of `src` to move and commit, ignored data files to move)."""
-    found, problems = specs(cfg)
+    found, problems = specs(cfg, pin)
     for spec in found:
         if any((src / p).is_symlink() for p in PurePosixPath(spec).parents if p.name):
             problems.append(f"{spec} is reached through a link")
@@ -280,13 +286,15 @@ def rewind(root: Path, head: str) -> None:
         install.git(root, "read-tree", "--empty")
 
 
-def commit(journal: Journal, root: Path, paths: list[str], message: str) -> None:
+def commit(
+    journal: Journal, root: Path, paths: list[str], message: str, untrack: list[str] | None = None
+) -> None:
     journal.add(f"the commit in {root}", rewind, root, install.head_commit(root))
     tracked = set(listing(root, paths=paths))
     paths = sorted({p for p in paths if os.path.lexists(root / p) or p in tracked})
     status = ["--literal-pathspecs", "status", "--porcelain", "-uall", "--ignored", "--"]
     if paths and install.git(root, *status, *paths).stdout:
-        install.commit(root, paths, message)
+        install.commit(root, paths, message, untrack)
 
 
 def set_config(journal: Journal, root: Path, key: str, value: str | None) -> None:
@@ -390,16 +398,63 @@ def check_quiet(cfg: config.Config) -> None:
         )
 
 
+# --- the framework: committed, or a pin ---
+
+
+def put_pin(journal: Journal, root: Path, made: pinned.Plan) -> list[str]:
+    """Write the pin and the ignore file and complete the unpacked release; returns the framework
+    files the code repository tracks no more. They stay on disk: this command runs from them."""
+    folder = root / pinned.FOLDER
+    for rel in pinned.entry.entries(made.tree):
+        if not os.path.lexists(folder / rel):  # another agent's worker file
+            journal.put(folder / rel, state(made.tree / rel))
+    journal.put(root / pinned.PIN, ("file", pinned.render(made.pin), 0o644))
+    journal.put(root / pinned.IGNORE, ("file", pinned.IGNORE_TEXT.encode(), 0o644))
+    journal.put(root / pinned.STAMP, ("file", made.stamp(), 0o644))
+    if made.setting:
+        set_config(journal, root, pinned.entry.SOURCE_KEY, made.setting)
+    return [p for p in listing(root, paths=[pinned.FOLDER]) if p not in pinned.TRACKED]
+
+
+def drop_pin(journal: Journal, cfg: config.Config) -> list[str]:
+    """Make the unpacked release a committed framework again; returns what to commit. The lock
+    came back with the workflow's files, and is rewritten when it does not list the same ones."""
+    root, pin = cfg.root, pinned.read(cfg.root)
+    agents = cfg.get("project", "agents")
+    others = [f"{pinned.FOLDER}/{rel}" for rel in init.skipped_framework_files(agents)]
+    gone = [pinned.PIN, pinned.IGNORE, pinned.STAMP, pinned.LOCK, *others]
+    for rel in gone:
+        journal.put(root / rel, None)
+    path = root / lock.PATH
+    try:
+        old = json.loads(path.read_text(encoding="utf-8"))
+        source, commit_id = str(old["source"]), str(old["source_commit"])
+    except (OSError, ValueError, KeyError, TypeError):
+        old = {}
+        source, commit_id = lock.clean_origin(pinned.source(root)), pin.get("commit", "")
+    files = lock.managed_files(root)
+    if (old.get("version"), old.get("files")) != (pin["version"], files):
+        text = lock.render(pin["version"], source, commit_id, files)
+        journal.put(path, ("file", text.encode("utf-8"), 0o644))
+    return [*files, lock.PATH, pinned.PIN, pinned.IGNORE]
+
+
 # --- the two switches ---
 
 
 def move_out(
-    journal: Journal, cfg: config.Config, dest: Path, message: str, also: tuple = ()
+    journal: Journal,
+    cfg: config.Config,
+    dest: Path,
+    message: str,
+    pin: pinned.Plan | None,
+    also: tuple = (),
 ) -> int:
     """Move the workflow from the code repository into `dest`, committing there first and then in
-    the code repository, with `also` in that commit. Returns the number of files moved."""
+    the code repository, with `also` in that commit and `pin` in place of the framework. Returns
+    the number of files moved."""
     root = cfg.root
-    found, listed, ignored = plan(cfg, root)
+    found, listed, ignored = plan(cfg, root, pin is not None)
     moved = listed + ignored
     if taken := clashes(root, dest, moved):
         raise Refused(f"{dest} already has other files at: {', '.join(taken)}")
@@ -444,7 +499,11 @@ def move_out(
     set_config(journal, root, config.LINK_KEY, str(dest))  # before the commit: hooks see it
     if since:
         set_config(journal, root, SINCE_KEY, since)
-    commit(journal, root, [*also, *listed, ".gitignore"], message)
+    untrack = []
+    if pin:
+        untrack = put_pin(journal, root, pin)
+        also = (*(p for p in also if not p.startswith(f"{pinned.FOLDER}/")), *pinned.TRACKED)
+    commit(journal, root, [*also, *listed, ".gitignore"], message, untrack)
     for rel in ignored:
         journal.put(root / rel, None)
     journal.prune(root, moved, found)
@@ -455,7 +514,8 @@ def move_in(journal: Journal, cfg: config.Config) -> int:
     """Move the workflow from its repository into the code repository, committing in the code
     repository first. Returns the number of files moved."""
     root, src = cfg.root, cfg.workflow
-    found, listed, ignored = plan(cfg, src)
+    pin = pinned.is_pinned(root)
+    found, listed, ignored = plan(cfg, src, pin)
     moved = listed + ignored
     stubs = {
         name
@@ -478,7 +538,8 @@ def move_in(journal: Journal, cfg: config.Config) -> int:
     exclude(journal, root, None)
     set_config(journal, root, config.LINK_KEY, None)  # before the commit: hooks see it
     set_config(journal, root, SINCE_KEY, None)
-    commit(journal, root, [*listed, *stale, ".gitignore"], BACK)
+    framework = drop_pin(journal, cfg) if pin else []
+    commit(journal, root, [*listed, *stale, ".gitignore", *framework], BACK)
 
     for rel in moved:
         journal.put(src / rel, None)
@@ -542,14 +603,17 @@ def external(cfg: config.Config, value: str) -> int:
         raise Refused(f"this project already keeps its workflow in {cfg.workflow}")
     check_quiet(cfg)
     dest = destination(cfg.root, value)
+    pin = pinned.plan_installed(cfg.root)
     print(HISTORY_OUT, file=sys.stderr)
     with undone_on_failure() as journal:
-        count = move_out(journal, cfg, dest, OUT)
+        count = move_out(journal, cfg, dest, OUT, pin)
     print(
         f"ravdo: moved {count} files to {dest} and committed in both repositories.\n"
         "next: push both; the workflow repository must stay private. In another clone run "
         f"`git config {config.LINK_KEY} <path of its workflow clone>`; in CI set {config.LINK_ENV}."
     )
+    if pin and pin.note:
+        print(f"ravdo: {pin.note}")
     return 0
 
 
@@ -560,6 +624,7 @@ def internal(cfg: config.Config) -> int:
     check_quiet(cfg)
     src = cfg.workflow
     destination(cfg.root, str(src))  # a clean repository of its own, on a branch
+    pinned.ready(cfg.root)  # what is committed next; checked already when it ran this command
     print(HISTORY_BACK, file=sys.stderr)
     with undone_on_failure() as journal:
         count = move_in(journal, cfg)
@@ -665,9 +730,28 @@ def stub_problems(cfg: config.Config) -> list[str]:
     return out
 
 
+def pin_problems(root: Path) -> list[str]:
+    """What git should not track in `.ravdo/` when the framework is pinned."""
+    if not pinned.is_pinned(root):
+        return []
+    known = (*pinned.TRACKED, lock.PATH)  # the lock is reported with the workflow's files
+    out = [
+        f"{rel}: tracked or staged; the pinned framework is unpacked, not committed "
+        f"(`git rm --cached {rel}`)"
+        for rel in listing(root, paths=[pinned.FOLDER])
+        if rel not in known
+    ]
+    out = out[:20] + ([f"and {len(out) - 20} more framework files"] if len(out) > 20 else [])
+    path = root / pinned.IGNORE
+    text = path.read_bytes().replace(b"\r\n", b"\n") if path.is_file() else b""
+    if text != pinned.IGNORE_TEXT.encode():
+        out.append(f"{pinned.IGNORE}: missing or changed; restore it with git")
+    return out
+
+
 def findings(cfg: config.Config) -> list[str]:
     root = cfg.root
-    found, _ = specs(cfg)
+    found, _ = specs(cfg, pinned.is_pinned(root))
     out = [
         f"{rel}: tracked or staged in the code repository; it belongs in the workflow folder "
         f"(`git rm --cached {rel}`)"
@@ -678,7 +762,7 @@ def findings(cfg: config.Config) -> list[str]:
         for rel in listing(root, "-o", "--exclude-standard", paths=found)
     ]
     out = out[:20] + ([f"and {len(out) - 20} more files"] if len(out) > 20 else [])
-    return out + stub_problems(cfg) + unpushed_ids(cfg)[:20]
+    return out + pin_problems(root) + stub_problems(cfg) + unpushed_ids(cfg)[:20]
 
 
 def guard(cfg: config.Config) -> int:

@@ -22,6 +22,7 @@ from . import (
     monitor,
     notifier,
     open_questions,
+    pinned,
     worker_linked,
     worker_sandbox,
     worker_state,
@@ -67,7 +68,7 @@ USAGE = (
     "usage: ravdo worker close <ID> [--delete-branch]\n"
     "usage: ravdo worker commit <ID>\n"
     "usage: ravdo worker refresh <ID>\n"
-    "usage: ravdo worker prepare <ID> <branch> <worktree>   (a launcher runs it)\n"
+    "usage: ravdo worker prepare [<ID> <branch>] <worktree>   (a launcher runs it)\n"
     "usage: ravdo worker conformance [name|path]\n"
     "usage: ravdo worker monitor conformance [name|path]\n"
     "usage: ravdo worker notifier conformance [name|path]"
@@ -420,6 +421,8 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         }
         if sandboxed:
             req["prepare"] = worker_sandbox.prepare_command(task_id, branch)
+        elif unpack := unpack_command(cfg):
+            req["prepare"] = unpack
         result = selected.call("launch", payload=req)
         if sandboxed and not settings.is_file():
             raise RuntimeError(
@@ -437,6 +440,14 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     provider, where = (kind, model, effort), (branch, wt, handoff, base)
     launched(cfg, task_id, name, provider, where, "launched")
     return 0
+
+
+def unpack_command(cfg: config.Config) -> list[str] | None:
+    """What the launcher runs for a worker without ravdo's sandbox: a pinned framework is unpacked
+    before the agent reads `.ravdo/`. None for a committed one."""
+    if not pinned.is_pinned(cfg.root):
+        return None
+    return [sys.executable, str(FRAMEWORK / "ravdo"), "worker", "prepare"]
 
 
 def sandbox_preflight(cfg: config.Config, kind: str, branch: str) -> bool:

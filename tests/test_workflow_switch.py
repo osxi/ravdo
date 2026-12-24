@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 import support
 import test_install
+import test_upgrade
 from ravdo import blocks, config, init, install, records, worker_linked, workflow
 from support import slow
 
@@ -604,6 +605,8 @@ class InitTest(unittest.TestCase):
         self.box = test_install.Sandbox()
         self.addCleanup(self.box.cleanup)
         self.workflow = self.box.base / "workflow"
+        source = test_upgrade.source_template(init.version(), tag=True)  # what a pin is made from
+        self.box.env |= {"RAVDO_SOURCE": str(source), "RAVDO_CACHE": str(self.box.base / "cache")}
 
     def history_paths(self, target: Path) -> set[str]:
         out = self.box.git(target, "log", "--all", "--name-only", "--format=")

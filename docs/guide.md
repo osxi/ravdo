@@ -240,8 +240,14 @@ working rules. **Leave it off** otherwise, because it costs something:
 - without the workflow repository `ravdo check` cannot run, so CI needs a read-only key for it, and an
   outside contributor runs your test command directly.
 
-The code repository still shows that you use ravdo: it keeps `.ravdo/` and two short stubs as
-`AGENTS.md` and `CLAUDE.md`, which tell an agent to run `.ravdo/ravdo instructions`.
+The code repository still shows that you use ravdo: it keeps two short stubs as `AGENTS.md` and
+`CLAUDE.md`, which tell an agent to run `.ravdo/ravdo instructions`, and three small files in
+`.ravdo/`: the command, an ignore file and `pin.json`, the ravdo version with its checksum.
+
+The first command in a clone fetches that version with git, checks it against the checksum and
+unpacks it in `.ravdo/`, where git ignores it. That needs the network once per version: your other
+clones, worktrees and workers use the copy in `~/.cache/ravdo`. Files that do not match the pin
+never run.
 
 ### Start a new project this way
 
@@ -270,9 +276,12 @@ The folder must be outside the project. `init` asks the same question when you r
    `telemetry/` folder, and may have other ignored files where the board and records were. Nothing
    ignores them there now, so move what you want to keep into the workflow clone and delete the rest
    before you commit anything. In CI, check the workflow repository out outside the code checkout and
-   set `RAVDO_WORKFLOW` to its path.
+   set `RAVDO_WORKFLOW` to its path. To save the download there too, cache the folder `RAVDO_CACHE`
+   names.
 
 The command moves the files, commits in both repositories and changes nothing if it has to refuse.
+It refuses, for example, when it cannot fetch the ravdo you have installed: it pins only what
+another clone can get as well.
 It also refuses, in both directions, while a `worker finish` or `close` has stopped part way: run
 `.ravdo/ravdo worker finish <ID>` again first.
 **Git history keeps the old copies:** anyone with the code repository can still read the files in
@@ -280,15 +289,29 @@ earlier commits. ravdo never rewrites history.
 
 From then on, edit instructions, records and the board in the workflow folder and commit them there.
 Commit messages in the code repository leave out task ids and branch names; `check` fails on an
-unpushed one that has a task id. After `upgrade`, commit the refreshed instructions in the workflow
-folder too.
+unpushed one that has a task id. `upgrade` commits the new pin in the code repository and leaves its
+changes to the workflow (instructions, migrations) for you to commit there.
 
-To go back, run `.ravdo/ravdo workflow internal` and push both repositories. In every other clone,
-run `git config --unset ravdo.workflow` before you pull, and remove `RAVDO_WORKFLOW` from CI;
-otherwise every command there stops because the workflow folder has no `ravdo.toml`.
+To go back, run `.ravdo/ravdo workflow internal` and push both repositories. It commits the whole
+framework again. In every other clone, run `git config --unset ravdo.workflow` before you pull, and
+remove `RAVDO_WORKFLOW` from CI; otherwise every command there stops because the workflow folder has
+no `ravdo.toml`.
 
 What moves, what `check` guards and what is not covered yet are in
 [plugins.md](../framework/docs/process/plugins.md#separate-workflow-folder).
+
+### Get ravdo from a mirror or a private repository
+
+ravdo comes from its public repository unless you name another one, a URL or the absolute path of a
+local clone:
+
+```sh
+git config ravdo.source git@git.example.com:tools/ravdo.git
+```
+
+In CI, set `RAVDO_SOURCE`. Each clone sets its own, because no tracked file names it. git fetches it,
+so your SSH key or credential helper is used; ravdo never asks for a password. The repository needs
+ravdo's release tags with unchanged contents: the checksum is the same wherever it comes from.
 
 ## Upgrade
 
@@ -310,6 +333,10 @@ alone.
 
 If you edited a managed file, the upgrade stops and lists it. `--force` replaces it anyway; the old
 contents are in the commit before the upgrade.
+
+With a [private workflow repository](#a-private-workflow-repository) the upgrade changes the pin
+instead of `.ravdo/`'s files, and the workflow folder must be clean too. There git does not track
+`.ravdo/`'s files, so `--force` drops your edits for good.
 
 ### Change which agents a project uses
 

@@ -1,0 +1,61 @@
+---
+id: RV-382
+title: '[INS-038] The first check in an existing project gets past an author email'
+status: To Do
+assignee: []
+created_date: '2026-12-24T03:15:20Z'
+labels:
+  - P1
+  - size-S
+  - lane-install
+milestone: m-3
+dependencies:
+  - RV-378
+priority: high
+type: feature
+ordinal: 379000
+workflow_history:
+  - at: '2026-12-24T03:15:20Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+A person who installs ravdo into an existing project learns how to allow a known address, and still sees the results of the other jobs.
+
+## Why (user value)
+Why: user. An ordinary `author` field with an email in `package.json` fails the first `check`, and no lint or test runs. The message offers `privacy-ok`, but JSON has no comments. `[privacy] allow_emails` solves it and appears in no guide or process doc; only CDR-0008 mentions it. Reproduced on main at c2bddfe on 2026-12-23 with a synthetic project.
+
+## Scope
+The message and the docs name the setting. A scan finding still fails the check, but the other jobs run and report first.
+
+Reproduce: commit a `package.json` whose author has an address outside the reserved example domains, run `init . --yes`, then `check`.
+
+## Out of scope
+Weakening the scan, allowing manifest authors by default, or a findings baseline.
+
+## Verification
+Failing test first; the relevant full suites; `check --full` at the merge.
+
+## Decisions
+RV-338 and CDR-0033 make `check` stop early on cheap failures. Running the jobs after a scan finding is an exception: say so there in a dated update line.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 An email finding names the file, the line and the setting with a placeholder, such as allow_emails = ["<address or @domain>"], and never prints the address, because CI logs are public
+- [ ] #2 With a scan finding check still runs format, lint and tests, shows their results and exits nonzero
+- [ ] #3 A secret finding never suggests allow_emails
+- [ ] #4 The guide's install or troubleshooting section covers it
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+<!-- DOD:END -->

@@ -1,0 +1,65 @@
+---
+id: RV-380
+title: '[PRE-060] Parallel Python worktrees test their own code'
+status: To Do
+assignee: []
+created_date: '2026-12-24T03:15:18Z'
+labels:
+  - P1
+  - size-M
+  - lane-presets
+milestone: m-6
+dependencies:
+  - RV-379
+priority: high
+type: bug
+ordinal: 377000
+workflow_history:
+  - at: '2026-12-24T03:15:18Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+`ravdo test` in each worktree imports that worktree's own `src/`, also when worktrees share a virtual environment.
+
+## Why (user value)
+Why: user. Worktrees that share an active virtual environment import each other's code, so a green or red check can describe another branch. This breaks waves, the main use of ravdo. After `setup` in main and then in a worktree, tests in main import the worktree's `src/`; after the worktree is removed, main fails with `ModuleNotFoundError`. Reproduced on main at c2bddfe on 2026-12-23 with a synthetic project. Not verified: two real `worker launch` runs; `setup` was run by hand.
+
+## Scope
+`framework/presets/python/dev_deps.py` writes one `.pth` per project name, holding an absolute path, and `worker launch` runs `setup` in every new worktree with the coordinator's environment (`run_setup` in `framework/lib/ravdo/worker_sandbox.py`).
+
+`python-tool` also puts its own checkout's `src/` first, and `setup` in a linked worktree leaves a shared `.pth` alone.
+
+Reproduce: a src-layout project without `uv.lock`, one active virtual environment and a second worktree.
+
+## Out of scope
+A virtual environment per worktree made by ravdo.
+
+## Verification
+Failing test first; the relevant full suites; `check --full` at the merge.
+
+## Decisions
+CDR-0029 chose the `.pth` file and rejected `PYTHONPATH` as the only mechanism. The human approved the amendment above on 2026-12-23; add it there as a dated update line.
+
+## Open questions
+- [x] May CDR-0029 be amended as described in Scope? Yes (human, 2026-12-23).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 With one environment and setup run in main and in two worktrees, ravdo test in each imports its own src/
+- [ ] #2 Removing a worktree does not break imports in main
+- [ ] #3 A project with a uv.lock or its own environment per worktree behaves as before
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+<!-- DOD:END -->

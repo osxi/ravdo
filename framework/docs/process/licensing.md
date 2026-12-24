@@ -95,10 +95,21 @@ unless you pass `--update`. A refusal writes nothing, and running it again adds 
 - The Node command reports the older `license` object and `licenses` list forms as unknown. It does
   not report a linked folder (`file:` or workspace) itself, and notices a lockfile that is behind
   `package.json` only when a root dependency's name is absent from it.
-- With pnpm, yarn and bun, a locked package that is not installed has an unknown license, so it fails
-  the check. That includes optional packages for another system or processor (`@esbuild/...`). pnpm
-  and yarn 2 and newer have a `supportedArchitectures` setting that installs those too (not tried
-  with ravdo).
+- With pnpm, yarn and bun, an absent optional package is not judged only when an installed
+  manifest (or the project/workspace manifest) names it as optional, no inspected manifest names
+  it as required, no version of it is installed, and the lockfile's OS/CPU/libc constraints exclude
+  this host. Its name, version and reason are printed on every check. Other missing packages
+  still fail as unknown. References are conservative by name, across versions.
+- Linux libc is `glibc` or `musl` only when `platform.libc_ver()` identifies it; otherwise it is
+  unknown and excludes nothing. On other systems libc constraints exclude nothing.
+- What only an absent optional package needs is still unknown when its own lock entry names no
+  platform. Seen with yarn 4 and Vite on Linux: `fsevents` brings `node-gyp` and its dependencies.
+- Yarn 1 lockfiles omit platform constraints: their absent optional packages still fail as unknown.
+  Unrecognized host architectures, unknown host libc, block-style YAML platform lists and
+  Yarn conditions outside simple `os=value`/`cpu=value`/`libc=value` expressions joined with
+  ` & ` and ` | ` also remain unknown unless another supported constraint excludes the host.
+  Installing the locked package with the package manager's supported
+  architectures setting can supply its license; this has not been tried with ravdo.
 - With pnpm, yarn and bun, these also have an unknown license: a git or tarball dependency under bun,
   whose lockfile does not name its version, and packages kept outside `node_modules/<name>`,
   `node_modules/.pnpm` and `node_modules/.bun`, as with yarn's `nodeLinker: pnpm` or pnpm's global

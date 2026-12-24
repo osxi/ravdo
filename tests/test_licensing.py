@@ -145,6 +145,32 @@ class DependencyFindingsTest(unittest.TestCase):
     def test_no_dependencies_pass(self):
         self.assertEqual(self.judge(reporting()), (0, ""))
 
+    def test_not_judged_is_printed_on_every_check_and_other_unknowns_still_fail(self):
+        dep = {
+            "name": "other-system",
+            "version": "1",
+            "license": None,
+            "not_judged": "optional dependency for another system",
+        }
+        for _ in range(2):
+            rc, out = self.judge(printing(json.dumps({"dependencies": [dep]})))
+            self.assertEqual(rc, 0)
+            self.assertIn("other-system@1: not judged: optional dependency for another system", out)
+        unknown = {"name": "required", "version": "1", "license": None}
+        rc, out = self.judge(printing(json.dumps({"dependencies": [dep, unknown]})))
+        self.assertEqual(rc, 1)
+        self.assertIn("required@1: license unknown", out)
+
+    def test_invalid_not_judged_reports_fail(self):
+        for reason, license in (
+            ("", None),
+            (True, None),
+            ("arbitrary", None),
+            ("optional dependency for another system", "GPL-3.0"),
+        ):
+            dep = {"name": "a", "version": "1", "license": license, "not_judged": reason}
+            self.assertEqual(self.judge(printing(json.dumps({"dependencies": [dep]})))[0], 1)
+
     def test_an_unlisted_license_fails_and_names_the_dependency(self):
         rc, out = self.judge(reporting("MIT", "GPL-3.0-only"))
         self.assertEqual(rc, 1)

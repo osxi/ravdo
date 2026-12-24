@@ -125,6 +125,29 @@ def is_local(spec: str) -> bool:
     return spec.startswith(("workspace:", "link:", "portal:", "root:"))
 
 
+def pnpm_package(key: str, entry: dict, version: str) -> tuple[str, str] | None:
+    """The locked identity across pnpm formats, or None for a local directory."""
+    if not isinstance(entry, dict) or not isinstance(entry.get("resolution"), str):
+        raise ValueError(f"{key!r} has no resolution")
+    if re.search(r"[{,]\s*type: directory\s*[,}]", entry["resolution"]):
+        return None
+    # 9: name@1.0.0; 6: /name@1.0.0(peer@2.0.0); 5: /name/1.0.0_peer@2.0.0. What does not come
+    # from the registry has fields for the version and, before 9, the name.
+    if version[0] == "9":
+        name, locked = split(key.split("(")[0])
+    elif not key.startswith("/"):
+        name, locked = entry.get("name"), entry.get("version")
+    elif version[0] == "6":
+        name, locked = split(key[1:].split("(")[0])
+    else:
+        name, _, locked = key[1:].rpartition("/")
+        locked = locked.split("_")[0]
+    locked = entry.get("version") or locked
+    if not (name and locked and isinstance(name, str) and isinstance(locked, str)):
+        raise ValueError(f"{key!r} has no name and version")
+    return name, locked
+
+
 def pnpm(text: str) -> Locked:
     lock = yaml(text)
     version = str(lock.get("lockfileVersion"))
@@ -136,25 +159,8 @@ def pnpm(text: str) -> Locked:
         if key.split("(")[0] not in entries:
             raise ValueError(f"packages has no entry for {key!r}")
     for key, entry in entries.items():
-        if not isinstance(entry, dict) or not isinstance(entry.get("resolution"), str):
-            raise ValueError(f"{key!r} has no resolution")
-        if re.search(r"[{,]\s*type: directory\s*[,}]", entry["resolution"]):
-            continue
-        # 9: name@1.0.0; 6: /name@1.0.0(peer@2.0.0); 5: /name/1.0.0_peer@2.0.0. What does not come
-        # from the registry has fields for the version and, before 9, the name.
-        if version[0] == "9":
-            name, locked = split(key.split("(")[0])
-        elif not key.startswith("/"):
-            name, locked = entry.get("name"), entry.get("version")
-        elif version[0] == "6":
-            name, locked = split(key[1:].split("(")[0])
-        else:
-            name, _, locked = key[1:].rpartition("/")
-            locked = locked.split("_")[0]
-        locked = entry.get("version") or locked
-        if not (name and locked and isinstance(name, str) and isinstance(locked, str)):
-            raise ValueError(f"{key!r} has no name and version")
-        packages.add((name, locked))
+        if package := pnpm_package(key, entry, version):
+            packages.add(package)
     root = table(table(lock, "importers"), ".") if "importers" in lock else lock
     listed = set()
     for kind in ("dependencies", "devDependencies", "optionalDependencies"):

@@ -138,6 +138,11 @@ never the network, and never guesses. ravdo applies the allowlist
 ([licensing.md](licensing.md), "The check"). A command that cannot list every dependency exits
 non-zero and says why on stderr.
 
+An absent optional Node package whose lockfile explicitly excludes this OS, CPU or Linux libc is
+reported with `"license": null` and `"not_judged": "optional dependency for another system"`. The check
+prints its name, version and reason every time and passes that finding. Other unknown licenses
+still fail. This is a finding within a running check, not a `ravdo-skip:` command result (CDR-0048).
+
 Only the `node` preset sets it (`sh .ravdo/presets/node/node-tool licenses`); `python`, `rust`,
 `go`, `rails`, `godot` and `generic` do not report dependency licenses. Upgrade does not add the
 key: an existing Node project adds that line under `[commands]`.

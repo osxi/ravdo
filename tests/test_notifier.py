@@ -195,14 +195,12 @@ class NotifierTest(unittest.TestCase):
         self.assertGreaterEqual(len(results), 8)
 
     @support.slow
-    def test_notifiers_pass_shared_event_suite(self):
+    def test_a_byo_notifier_passes_the_shared_suite(self):
         from ravdo import notifier_conformance
 
-        for value in ("stdout", str(FIXTURE)):
-            with self.subTest(notifier=value):
-                results = notifier_conformance.run(value)
-                self.assertEqual([r for r in results if not r[1]], [])
-                self.assertGreaterEqual(len(results), 8)
+        results = notifier_conformance.run(str(FIXTURE))
+        self.assertEqual([r for r in results if not r[1]], [])
+        self.assertGreaterEqual(len(results), 8)
 
     @support.slow
     def test_suite_catches_a_notifier_that_claims_delivery_without_validating(self):

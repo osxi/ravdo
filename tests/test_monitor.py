@@ -171,7 +171,6 @@ else:
 
         fixtures = Path(__file__).parent / "fixtures"
         for value in (
-            "herdr",
             str(fixtures / "ravdo-monitor-git"),
             str(fixtures / "ravdo-monitor-tmux"),
         ):

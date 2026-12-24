@@ -286,11 +286,17 @@ class UpgradeTest(Base):
 
     def test_upgrade_changes_the_pin_and_migrates_the_workflow(self):
         self.assertIn(f"available v{NEXT}", self.ok("upgrade", "--check"))
+        attributes = self.code / ".gitattributes"  # as a release without the vendored line left it
+        lines = attributes.read_text().splitlines(True)
+        attributes.write_text("".join(x for x in lines if "language" not in x and "lingu" not in x))
+        self.git(self.code, "commit", "-qm", "Older block", ".gitattributes")
         out = self.ok("upgrade")
         self.assertIn("migrations applied: 0001_next", out)
         self.assertIn(f"commit it there: {self.workflow}", out)
         changed = self.git(self.code, "show", "--name-only", "--format=", "HEAD").splitlines()
-        self.assertEqual(changed, [".ravdo/pin.json", ".ravdo/ravdo"])
+        self.assertEqual(changed, [".gitattributes", ".ravdo/pin.json", ".ravdo/ravdo"])
+        attr = self.git(self.code, "check-attr", "linguist-vendored", "--", ".ravdo/ravdo")
+        self.assertIn("vendored: set", attr)
         self.assertTrue(self.git(self.code, "ls-files", "-s", ".ravdo/ravdo").startswith("100755"))
         self.assertEqual(self.tracked(), TRACKED)
         self.clean(self.code)
@@ -383,6 +389,8 @@ class InitTest(unittest.TestCase):
         done = self.install(RAVDO_SOURCE=str(self.source))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.box.git(self.target, "ls-files", ".ravdo").splitlines(), TRACKED)
+        attr = ("check-attr", "linguist-vendored", "--", ".ravdo/ravdo", ".ravdo/pin.json")
+        self.assertEqual(self.box.git(self.target, *attr).count("vendored: set"), 2)
         for root in (self.target, self.workflow):
             self.assertEqual(self.box.git(root, "status", "--porcelain", "-uall"), "")
         check = self.box.ravdo(self.target, "check")

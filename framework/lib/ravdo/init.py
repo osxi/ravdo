@@ -164,7 +164,8 @@ def apply_blocks(root: Path, cfg: config.Config, rules: str = "") -> list[str]:
     if blocks.upsert(root / ".gitignore", blocks.HASH, ignores):
         changed.append(".gitignore")
     changelog = cfg.get("project", "changelog", default=gitattributes.DEFAULT)
-    if gitattributes.apply(root, changelog):
+    # In self mode .ravdo is a link to the project's own framework/, which is its language.
+    if gitattributes.apply(root, changelog, vendored=not cfg.is_self):
         changed.append(gitattributes.FILE)
     return changed
 

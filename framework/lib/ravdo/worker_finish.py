@@ -206,11 +206,20 @@ def close_out(
     keep_handoff(cfg, task, wt)
     if progress is not None:
         progress |= {"worktree": str(wt.resolve()), "resource": resource}
-        worker_linked.save(cfg, progress | {"delete_branch": delete_branch})
+        progress["delete_branch"] = delete_branch
+        worker_linked.save(cfg, progress)
     code, text = git_run(cfg.root, "worktree", "remove", str(wt))
     step("remove worktree", code, text)
     after_removal(cfg, branch, wt, delete_branch)
     close_resource(selected, wt, name, resource)
+    if progress is not None:
+        resource_closed(cfg, progress)
+
+
+def resource_closed(cfg: config.Config, progress: dict) -> None:
+    """A second run must not close it again: its id may be another worker's by then."""
+    progress["resource"] = ""
+    worker_linked.save(cfg, progress)
 
 
 def after_removal(cfg: config.Config, branch: str, wt: Path, delete_branch: bool) -> None:
@@ -366,6 +375,7 @@ def complete(cfg: config.Config, task: str, name: str, progress: dict, delete_br
     if resource:  # it may be closed already, and it must not hold up the board
         try:
             close_resource(launcher.resolve(cfg, wt), wt, name, resource)
+            resource_closed(cfg, progress)
         except (Stop, adapter.AdapterError) as err:
             print(f"note: {err}; close it yourself if it is still open")
     settle_workflow(cfg, task, paths, progress)

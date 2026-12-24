@@ -443,6 +443,32 @@ class RerunTest(RerunBase):
         self.assertIn("close it yourself", out)
         self.assert_finished_once()
 
+    def test_a_closed_workspace_is_not_closed_again(self):
+        """Its id may be another worker's by the time finish runs again."""
+        self.fresh("once")
+        exe, log = self.tmp / "logging", self.tmp / "closed.log"
+        verbs = ["capabilities", "launch", "stop", "close"]
+        exe.write_text(
+            f"#!{sys.executable}\nimport json, sys\n"
+            f"answers = {{'capabilities': dict(protocol=1, name='b', verbs={verbs!r}),\n"
+            "           'stop': dict(stopped=True, resource='workspace w9'),\n"
+            "           'close': dict(closed=True)}\n"
+            f"if sys.argv[1] == 'close':\n    open({str(log)!r}, 'a').write('closed\\n')\n"
+            "print(json.dumps(answers[sys.argv[1]]))\n"
+        )
+        exe.chmod(0o755)
+        self.reload(worker={"launcher": str(exe)})
+        hook = self.workflow.parent / "workflow.git/hooks/pre-receive"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.chmod(0o755)
+        for _ in range(2):  # by the first run, and not by a second one that stops again
+            self.assertIn("push the workflow failed", self.refused("finish", "RV-8"))
+        hook.unlink()
+        self.ok("finish", "RV-8")
+        self.assertEqual(log.read_text(), "closed\n")
+        self.assert_finished_once()
+
     def test_close_does_not_push_a_board_whose_code_was_not_pushed(self):
         self.fresh("close")
         git(self.code, "merge", "-q", "--no-ff", "-m", "Merge finished work", BRANCH)

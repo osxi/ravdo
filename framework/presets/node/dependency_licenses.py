@@ -6,8 +6,8 @@ npm-shrinkwrap.json or package-lock.json, and an installed package.json only whe
 names no license and the versions match. pnpm, yarn and bun lockfiles name no license, so there it
 is always the installed package.json of the locked name and version. A license it cannot read is
 null: never guessed from LICENSE text, never fetched. An absent optional package with explicit
-OS/CPU/libc constraints excluding this host is reported as not judged. Exits 2 when it cannot list
-every dependency.
+OS/CPU/libc constraints excluding this host is reported as not judged, and so is what only such a
+package needs in a yarn 4 lockfile (RV-393). Exits 2 when it cannot list every dependency.
 """
 
 import glob
@@ -15,7 +15,7 @@ import json
 import os
 import sys
 
-from optional_platforms import other_systems
+from optional_platforms import not_judged, other_systems
 from other_lockfiles import READERS
 
 LOCKS = ("npm-shrinkwrap.json", "package-lock.json")  # the first present wins, as in npm
@@ -186,12 +186,16 @@ def installed_dependencies(manager: str, manifest: dict) -> list[dict]:
         found |= installed.bundled.get(package, set())
     result = report(found)
     present = {name for name, _ in installed.licenses}
+    absent = installed.optional - installed.required - present
+    excluded = {(name, version) for name, version in incompatible if name in absent}
+    try:
+        unjudged = not_judged(manager, text, excluded)
+    except ValueError as err:
+        fail(f"cannot read {lockfile}: {err}")
     for dep in result:
-        name = dep["name"]
-        if (
-            name in installed.optional - installed.required - present
-            and (name, dep["version"]) in incompatible
-        ):
+        name, package = dep["name"], (dep["name"], dep["version"])
+        # An installed copy is judged, also one whose package.json cannot be read.
+        if package in unjudged and not {package, (name, "")} & installed.licenses.keys():
             dep["not_judged"] = "optional dependency for another system"
     return result
 

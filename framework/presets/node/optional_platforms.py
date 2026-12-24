@@ -5,7 +5,7 @@ import platform
 import re
 import sys
 
-from other_lockfiles import pnpm_package, split, yaml
+from other_lockfiles import BerryGraph, pnpm_package, split, yaml
 
 
 def host() -> dict[str, str]:
@@ -102,3 +102,44 @@ def other_systems(manager: str, text: str) -> set[tuple[str, str]]:
                     continue
             uncertain.add(package)
     return found - uncertain
+
+
+def not_judged(manager: str, text: str, excluded: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """`excluded`, the absent optional packages for another system, and what only they need.
+
+    Only a lockfile of Yarn 2 and newer needs the second part (RV-393). In doubt a package counts
+    as needed by the project, and never as needed by an excluded package.
+    """
+    if not excluded or manager != "yarn" or not re.search(r"^__metadata:", text, re.MULTILINE):
+        return excluded
+    graph = BerryGraph(text)
+    needed, stopped = set(), set()
+    todo = list(graph.workspaces)
+    while todo:
+        key = todo.pop()
+        if key in needed:
+            continue
+        needed.add(key)
+        for name, wanted, optional in graph.needs[key]:
+            if wanted is None and optional:
+                continue
+            by_name = graph.names.get(name, set())
+            found = by_name if wanted is None else graph.resolve(name, wanted) or by_name
+            if not found and wanted is not None:
+                return excluded  # the lockfile is not complete, so it proves nothing more
+            stop = {k for k in found if optional and graph.packages[k] in excluded}
+            stopped |= stop
+            todo += found - stop
+    only_excluded = set()
+    todo = list(stopped)
+    while todo:
+        key = todo.pop()
+        if key in only_excluded:
+            continue
+        only_excluded.add(key)
+        for name, wanted, _ in graph.needs[key]:
+            if wanted is not None:
+                todo += graph.resolve(name, wanted)
+    return (excluded | {graph.packages[k] for k in only_excluded}) - {
+        graph.packages[k] for k in needed
+    }

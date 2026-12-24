@@ -9,6 +9,7 @@ pnpm and yarn write (ADR-0003: standard library only).
 
 import json
 import re
+from urllib.parse import unquote
 
 Locked = tuple[set[tuple[str, str]], set[str]]
 
@@ -200,6 +201,59 @@ def yarn_berry(text: str) -> Locked:
     if root is None:
         raise ValueError("it has no entry for the project itself")
     return packages, root & names
+
+
+class BerryGraph:
+    """Which entry of a lockfile of yarn 2 and newer needs which (RV-393). A node is its key."""
+
+    def __init__(self, text: str):
+        self.packages: dict[str, tuple[str, str]] = {}
+        self.workspaces: list[str] = []
+        # (name, range, optional); the range of a peer is None: whatever its parent chose
+        self.needs: dict[str, list[tuple[str, str | None, bool]]] = {}
+        self.names: dict[str, set[str]] = {}
+        self.descriptors: dict[str, set[str]] = {}
+        for key, entry in yaml(text).items():
+            if key == "__metadata":
+                continue
+            name, spec = split(entry["resolution"])
+            self.packages[key] = (name, entry["version"])
+            if spec.startswith("workspace:"):
+                self.workspaces.append(key)
+            self.needs[key] = needs = []
+            for kind, meta in (
+                ("dependencies", "dependenciesMeta"),
+                ("peerDependencies", "peerDependenciesMeta"),
+            ):
+                marks = table(entry, meta)
+                for name, wanted in table(entry, kind).items():
+                    if not isinstance(wanted, str):
+                        raise ValueError(f"{key!r} has no range for {name!r}")
+                    optional = table(marks, name).get("optional") == "true"
+                    needs.append((name, wanted if kind == "dependencies" else None, optional))
+            for descriptor in key.split(", "):
+                name, wanted = split(descriptor)
+                self.names.setdefault(name, set()).add(key)
+                source = descriptor
+                while True:
+                    # What follows :: ties the range to the folder it is relative to.
+                    source = source.split("::")[0]
+                    self.descriptors.setdefault(source, set()).add(key)
+                    name, wanted = split(source)
+                    if not wanted.startswith("patch:"):
+                        break
+                    # A patch needs what it patches. A package that needs that may get the patch:
+                    # yarn applies its own patches, and `resolutions`, without a word in the entry.
+                    source = unquote(wanted.removeprefix("patch:").split("#")[0])
+                    needs.append((*split(source), False))
+
+    def resolve(self, name: str, wanted: str) -> set[str]:
+        """The entries a range may stand for; none when the lockfile does not say."""
+        wanted = wanted.split("::")[0]
+        for descriptor in (f"{name}@{wanted}", f"{name}@npm:{wanted}"):  # yarn 3 omits npm:
+            if descriptor in self.descriptors:
+                return self.descriptors[descriptor]
+        return set()
 
 
 def yarn_classic(text: str) -> Locked:

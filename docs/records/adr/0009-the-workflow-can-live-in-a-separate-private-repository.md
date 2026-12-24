@@ -51,6 +51,10 @@ records and configuration in place (self mode, ADR-0004), and the option is test
    commit in both repositories. Both refuse a dirty checkout or a live worker, and warn that Git
    history keeps the old copies. ravdo never rewrites history.
 
+**Update 2026-12-23 (RV-373, accepted by the human).** Point 7: the code repository's tracked
+`.gitignore` keeps ravdo's block without the lines that name the board, records and telemetry, so
+every clone and CI still ignore `reports/` and `.env`. The full list goes to `.git/info/exclude`.
+
 **Alternatives.**
 
 - A git submodule: `.gitmodules` publishes the private address.

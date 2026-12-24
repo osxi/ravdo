@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import sys
 import tomllib
 import unittest
 
@@ -27,14 +28,39 @@ def installed(folder: str, version: str, license="MIT", **extra) -> dict[str, st
 
 
 class LicensesTestCase(InstallTestCase):
-    def helper(self, files: dict[str, str]):
+    def helper(self, files: dict[str, str], host: dict | None = None):
         root = self.box.base / f"proj-{len(list(self.box.base.iterdir()))}"
         for name, body in files.items():
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(body)
-        return subprocess.run(
-            ["sh", str(HELPER), "licenses"], cwd=root, capture_output=True, text=True
-        )
+        command = ["sh", str(HELPER), "licenses"]
+        if host is not None:
+            manager = next(
+                pm
+                for pm, lock in (
+                    ("pnpm", "pnpm-lock.yaml"),
+                    ("yarn", "yarn.lock"),
+                    ("bun", "bun.lock"),
+                )
+                if lock in files
+            )
+            script = (
+                "import json, runpy, sys; sys.path.insert(0, sys.argv[1]); "
+                "import optional_platforms; current = json.loads(sys.argv[2]); "
+                "optional_platforms.host = lambda: current; "
+                "sys.argv = [sys.argv[1] + '/dependency_licenses.py', sys.argv[3]]; "
+                "runpy.run_path(sys.argv[0], run_name='__main__')"
+            )
+            command = [
+                sys.executable,
+                "-B",
+                "-c",
+                script,
+                str(HELPER.parent),
+                json.dumps(host),
+                manager,
+            ]
+        return subprocess.run(command, cwd=root, capture_output=True, text=True)
 
     def found(self, files: dict[str, str]) -> list[tuple]:
         out = self.helper(files)
@@ -278,6 +304,102 @@ BUN = """{
 class OtherLockfilesTest(LicensesTestCase):
     """pnpm, yarn and bun locks name no license: the installed packages do (RV-369)."""
 
+    def test_absent_optional_packages_are_reported_without_a_license_judgment(self):
+        locks = {
+            "pnpm-lock.yaml": "lockfileVersion: '9.0'\npackages:\n  tool@1.0.0:\n"
+            "    resolution: {integrity: x}\n  other-system@2.0.0:\n"
+            "    resolution: {integrity: y}\n    os: [other]\n",
+            "yarn.lock": '__metadata:\n  version: 8\n"app@workspace:.":\n'
+            '  version: 0.0.0\n  resolution: "app@workspace:."\n'
+            '"tool@npm:1":\n  version: 1.0.0\n  resolution: "tool@npm:1.0.0"\n'
+            '"other-system@npm:2":\n  version: 2.0.0\n'
+            '  resolution: "other-system@npm:2.0.0"\n  conditions: os=other & cpu=x64\n',
+            "bun.lock": json.dumps(
+                {
+                    "packages": {
+                        "tool": ["tool@1.0.0", "", {}],
+                        "other-system": ["other-system@2.0.0", "", {"os": "other"}],
+                    }
+                }
+            ),
+        }
+        for name, body in locks.items():
+            with self.subTest(name):
+                files = {"package.json": "{}", name: body}
+                files |= installed(
+                    "node_modules/tool", "1.0.0", optionalDependencies={"other-system": "2"}
+                )
+                out = self.helper(files)
+                self.assertEqual(out.returncode, 0, out.stderr)
+                deps = json.loads(out.stdout)["dependencies"]
+                other = next(d for d in deps if d["name"] == "other-system")
+                self.assertEqual(other["not_judged"], "optional dependency for another system")
+                # A required reference or any installed copy must still be judged.
+                for tree in (
+                    installed(
+                        "node_modules/tool",
+                        "1.0.0",
+                        dependencies={"other-system": "2"},
+                        optionalDependencies={"other-system": "2"},
+                    ),
+                    installed("node_modules/other-system", "2.0.0", None),
+                    installed("node_modules/other-system", "2.0.0", "GPL-3.0"),
+                    installed("node_modules/other-system", "1.0.0"),
+                ):
+                    checked = json.loads(self.helper(files | tree).stdout)["dependencies"]
+                    self.assertNotIn(
+                        "not_judged", next(d for d in checked if d["name"] == "other-system")
+                    )
+                # Missing platform evidence is still unknown, even for an optional package.
+                body = (
+                    body.replace("os: [other]", "os: [any]")
+                    .replace("os=other & cpu=x64", "unknown=other")
+                    .replace('"os": "other"', '"os": "any"')
+                )
+                checked = json.loads(self.helper(files | {name: body}).stdout)["dependencies"]
+                self.assertNotIn(
+                    "not_judged", next(d for d in checked if d["name"] == "other-system")
+                )
+                required = json.dumps({"dependencies": {"other-system": "2"}})
+                for tree in (
+                    {"package.json": required},
+                    {
+                        "package.json": '{"workspaces": ["packages/*"]}',
+                        "packages/own/package.json": required,
+                    },
+                ):
+                    out = self.helper(files | tree)
+                    if out.returncode:
+                        self.assertIn("does not list other-system", out.stderr)
+                    else:
+                        checked = json.loads(out.stdout)["dependencies"]
+                        self.assertNotIn(
+                            "not_judged", next(d for d in checked if d["name"] == "other-system")
+                        )
+
+    def test_yarn_supported_condition_alternatives_are_still_unknown(self):
+        for condition in ("os=linux", "os=other | os=linux", "(os=other)", "libc=glibc"):
+            with self.subTest(condition):
+                body = BERRY.replace("os=linux & cpu=x64", condition)
+                files = {"package.json": "{}", "yarn.lock": body}
+                files |= installed("node_modules/tool", "1", optionalDependencies={"a": "1"})
+                out = self.helper(files, host={"os": "linux", "cpu": "x64", "libc": "glibc"})
+                self.assertEqual(out.returncode, 0, out.stderr)
+                dep = next(d for d in json.loads(out.stdout)["dependencies"] if d["name"] == "a")
+                self.assertIsNone(dep["license"])
+                self.assertNotIn("not_judged", dep)
+
+    def test_yarn_classic_has_no_platform_evidence_so_missing_optional_is_unknown(self):
+        files = {
+            "package.json": "{}",
+            "yarn.lock": '# yarn lockfile v1\ntool@1:\n  version "1.0.0"\n'
+            'other-system@2:\n  version "2.0.0"\n',
+        }
+        files |= installed("node_modules/tool", "1.0.0", optionalDependencies={"other-system": "2"})
+        self.assertEqual(
+            self.found(files), [("other-system", "2.0.0", None), ("tool", "1.0.0", "MIT")]
+        )
+
     def test_pnpm(self):
         store = "node_modules/.pnpm"
         files = {
@@ -497,6 +619,30 @@ class OtherLockfilesTest(LicensesTestCase):
 
 @support.slow
 class InstalledNodeLicensesTest(InstallTestCase):
+    def test_check_prints_the_unjudged_optional_package_on_every_run(self):
+        target = self.box.base / "optional"
+        self.install_copy(target, "--preset", "node", "--license-check", "yes", "--yes")
+        (target / "package.json").write_text(manifest(tool="1"))
+        (target / "pnpm-lock.yaml").write_text(
+            "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n"
+            "      tool:\n        version: 1.0.0\npackages:\n"
+            "  tool@1.0.0:\n    resolution: {integrity: x}\n"
+            "  other-system@2.0.0:\n    resolution: {integrity: y}\n    os: [other]\n"
+        )
+        for name, body in installed(
+            "node_modules/tool", "1.0.0", optionalDependencies={"other-system": "2"}
+        ).items():
+            (target / name).parent.mkdir(parents=True)
+            (target / name).write_text(body)
+        for _ in range(2):
+            done = self.box.ravdo(target, "check")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn(
+                "other-system@2.0.0: not judged: optional dependency for another system",
+                done.stdout,
+            )
+            self.assertNotIn("ravdo-skip:", done.stdout)
+
     def test_check_judges_the_dependencies_a_pnpm_project_installed(self):
         target = self.box.base / "pnpm"
         self.install_copy(target, "--preset", "node", "--license-check", "yes", "--yes")

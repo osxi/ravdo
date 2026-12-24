@@ -5,7 +5,9 @@ the allowlist. The argument is the package manager node-tool picked. For npm, re
 npm-shrinkwrap.json or package-lock.json, and an installed package.json only where the lock entry
 names no license and the versions match. pnpm, yarn and bun lockfiles name no license, so there it
 is always the installed package.json of the locked name and version. A license it cannot read is
-null: never guessed from LICENSE text, never fetched. Exits 2 when it cannot list every dependency.
+null: never guessed from LICENSE text, never fetched. An absent optional package with explicit
+OS/CPU/libc constraints excluding this host is reported as not judged. Exits 2 when it cannot list
+every dependency.
 """
 
 import glob
@@ -13,6 +15,7 @@ import json
 import os
 import sys
 
+from optional_platforms import other_systems
 from other_lockfiles import READERS
 
 LOCKS = ("npm-shrinkwrap.json", "package-lock.json")  # the first present wins, as in npm
@@ -71,6 +74,8 @@ class Installed:
         self.any = False
         self.licenses: dict[tuple, set[str]] = {}  # by (name, version); "" is unknown
         self.bundled: dict[tuple, set[tuple]] = {}  # what a package ships in its own node_modules
+        self.optional: set[str] = set()
+        self.required: set[str] = set()
         for root, folders, _ in os.walk("."):
             if "node_modules" in folders:
                 self.scan(f"{root}/node_modules")
@@ -106,12 +111,20 @@ class Installed:
         license = license if isinstance(license, str) else ""
         self.any = True
         self.licenses.setdefault((name, version), set()).add(license)
+        self.references(package)
         inner = set()
         if "node_modules" in subfolders(path):
             inner = self.scan(f"{path}/node_modules")
         if package.get("bundledDependencies") or package.get("bundleDependencies"):
             self.bundled.setdefault((name, version), set()).update(inner)
         return {(name, version, license), *inner}
+
+    def references(self, package: dict):
+        for key in ("dependencies", "devDependencies", "peerDependencies"):
+            if isinstance(package.get(key), dict):
+                self.required.update(package[key])
+        if isinstance(package.get("optionalDependencies"), dict):
+            self.optional.update(package["optionalDependencies"])
 
 
 def subfolders(path: str) -> list[str]:
@@ -123,16 +136,16 @@ def subfolders(path: str) -> list[str]:
         fail(f"cannot read {path}: {err}")
 
 
-def workspace_names(manifest: dict) -> set[str]:
-    """The packages of the project's own workspaces, which a yarn 1 lockfile does not list."""
+def workspace_manifests(manifest: dict) -> list[dict]:
+    """The manifests of the project's own workspaces."""
     patterns = manifest.get("workspaces")
     if isinstance(patterns, dict):
         patterns = patterns.get("packages")
-    names = set()
+    manifests = []
     for pattern in patterns if isinstance(patterns, list) else []:
         for path in glob.glob(f"{pattern}/package.json", recursive=True):
-            names.add(str(read_object(path).get("name")))
-    return names
+            manifests.append(read_object(path))
+    return manifests
 
 
 def installed_dependencies(manager: str, manifest: dict) -> list[dict]:
@@ -142,13 +155,15 @@ def installed_dependencies(manager: str, manifest: dict) -> list[dict]:
         fail("bun.lockb is binary and cannot be read; run bun install --save-text-lockfile")
     try:
         with open(lockfile, encoding="utf-8-sig") as source:
-            packages, listed = read(source.read())
+            text = source.read()
+            packages, listed = read(text)
+            incompatible = other_systems(manager, text)
     except (OSError, ValueError) as err:
         fail(f"cannot read {lockfile}: {err}")
     declared = {name for key in INSTALLED for name in manifest.get(key, {})}
     missing = declared - listed
     if missing:
-        missing -= workspace_names(manifest)
+        missing -= {str(package.get("name")) for package in workspace_manifests(manifest)}
     if missing:
         fail(f"{lockfile} does not list {', '.join(sorted(missing))}; run {manager} install")
     if not packages:
@@ -160,13 +175,25 @@ def installed_dependencies(manager: str, manifest: dict) -> list[dict]:
             "[commands].licenses from ravdo.toml to check registered files only"
         )
     installed = Installed()
+    installed.references(manifest)
+    for package in workspace_manifests(manifest):
+        installed.references(package)
     if not installed.any:
         fail(f"{lockfile} names no licenses and nothing is installed here; run {manager} install")
     found = set()
     for package in packages:
         found |= {(*package, license) for license in installed.licenses.get(package, {""})}
         found |= installed.bundled.get(package, set())
-    return report(found)
+    result = report(found)
+    present = {name for name, _ in installed.licenses}
+    for dep in result:
+        name = dep["name"]
+        if (
+            name in installed.optional - installed.required - present
+            and (name, dep["version"]) in incompatible
+        ):
+            dep["not_judged"] = "optional dependency for another system"
+    return result
 
 
 def dependencies(manager: str) -> list[dict]:

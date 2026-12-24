@@ -7,6 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from .config import Config
+
 PATTERNS = {
     "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     "AWS key": re.compile(r"AKIA[0-9A-Z]{16}"),
@@ -26,6 +28,11 @@ EMAIL_ALLOW = re.compile(r"@(example\.(com|org|net)|users\.noreply\.github\.com|
 # What follows the host of an SSH git remote: ":owner/repo", or a quote closing a bare prefix.
 REMOTE_PATH = re.compile(r""":(?:["'`]|[\w.-]+/[\w.-]+)""")
 SSH_URL_PATH = re.compile(r"/[\w.-]+/[\w.-]+")
+URL_USERINFO = re.compile(r"://[^\s/?#]*$")  # what precedes a password or token in a URL
+EMAIL_HINT = (
+    ' (if the address may stay, set allow_emails = ["<address or @domain>"] '
+    "under [privacy] in ravdo.toml)"
+)
 SKIP_PREFIXES: tuple[str, ...] = ()  # project additions: [privacy] skip_prefixes
 SKIP_SUFFIXES = (".png", ".jpg", ".ogg", ".wav", ".ttf", ".otf", ".import", ".uid", ".svg")
 
@@ -67,6 +74,15 @@ def allowed_email(line: str, m: re.Match, allow_emails: tuple[str, ...]) -> bool
     )
 
 
+def email_hint(line: str, pat: re.Pattern, allow_emails: tuple[str, ...]) -> str:
+    """The setting to name, unless a reported match is a URL's credential (a secret)."""
+    secret = any(
+        URL_USERINFO.search(line, 0, m.start()) and not allowed_email(line, m, allow_emails)
+        for m in pat.finditer(line)
+    )
+    return "" if secret else EMAIL_HINT
+
+
 def main(
     root: Path, skip_prefixes: tuple[str, ...] = (), allow_emails: tuple[str, ...] = ()
 ) -> int:
@@ -95,10 +111,24 @@ def main(
                         continue
                 elif not pat.search(line):
                     continue
-                print(f"{rel}:{n}: possible {name}")
+                # Never the matched text: CI logs can be public.
+                hint = email_hint(line, pat, allow_emails) if name == "email address" else ""
+                print(f"{rel}:{n}: possible {name}{hint}")
                 hits += 1
     if hits:
-        print(f"{hits} possible sensitive item(s). Remove them or mark with `privacy-ok`.")
+        print(
+            f"{hits} possible sensitive item(s). Remove them, or mark a line that may keep one "
+            "with a `privacy-ok` comment."
+        )
         return 1
     print("privacy scan: clean")
     return 0
+
+
+def from_config(cfg: Config) -> int:
+    """The scan with the project's [privacy] settings, as `scan` and `check` both run it."""
+    return main(
+        cfg.root,
+        tuple(cfg.get("privacy", "skip_prefixes", default=[])),
+        tuple(e.lower() for e in cfg.get("privacy", "allow_emails", default=[])),
+    )

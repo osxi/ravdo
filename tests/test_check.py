@@ -100,6 +100,60 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("FAILED: records", out)
 
+    def scanned(self, toml: str) -> config.Config:
+        """A project whose privacy scan has one finding."""
+        cfg = project(toml)
+        (cfg.root / "package.json").write_text('{"author": "someone@corp.test"}\n')  # privacy-ok
+        return cfg
+
+    def result(self, cfg: config.Config) -> dict:
+        return json.loads((cfg.root / "reports/check/result.json").read_text())
+
+    def test_a_scan_finding_still_runs_the_jobs_and_fails_the_check(self):
+        toml = (
+            '[commands]\nformat_check = "touch formatted"\nlint = "touch linted"\n'
+            'test = "touch tested"\n'
+        )
+        cfg = self.scanned(toml)
+        rc, out = run(cfg)
+        self.assertEqual(rc, 1)
+        for marker in ("formatted", "linted", "tested"):
+            self.assertTrue((cfg.root / marker).exists(), marker)
+        self.assertIn("ok      test", out)
+        self.assertGreater(out.index("FAILED: privacy scan"), out.index("ok      test"))
+        self.assertNotIn("All checks passed.", out)
+        self.assertNotIn("Checks passed", out)
+        self.assertEqual(
+            self.result(cfg), {"passed": False, "failed": ["privacy scan"], "full": False}
+        )
+
+    def test_a_scan_finding_and_a_failing_test_are_both_reported(self):
+        cfg = self.scanned('[commands]\nlint = "true"\ntest = "exit 3"\n')
+        self.assertEqual(run(cfg)[0], 1)
+        self.assertEqual(self.result(cfg)["failed"], ["privacy scan", "test"])
+
+    def test_a_scan_finding_does_not_let_test_run_after_a_failed_lint(self):
+        cfg = self.scanned('[commands]\nlint = "exit 3"\ntest = "touch ran"\n')
+        self.assertEqual(run(cfg)[0], 1)
+        self.assertFalse((cfg.root / "ran").exists())
+        self.assertEqual(self.result(cfg)["failed"], ["privacy scan", "lint"])
+
+    def test_a_later_quick_step_still_stops_the_run_after_a_scan_finding(self):
+        cfg = self.scanned('[commands]\nlint = "touch ran"\n')
+        (cfg.root / "docs/records/adr/0001-x.md").write_text("no frontmatter\n")
+        rc, out = run(cfg)
+        self.assertEqual(rc, 1)
+        self.assertFalse((cfg.root / "ran").exists())
+        self.assertIn("FAILED: privacy scan", out)
+        self.assertIn("FAILED: records", out)
+        self.assertEqual(self.result(cfg)["failed"], ["privacy scan", "records"])
+
+    def test_a_scan_finding_stays_failed_when_the_runner_fails(self):
+        cfg = self.scanned('[commands]\nlint = "true"\ntest = "true"\n')
+        with patch.object(check, "execute", side_effect=check.adapter.AdapterError("broken")):
+            self.assertEqual(run(cfg)[0], 1)
+        self.assertEqual(self.result(cfg)["failed"], ["privacy scan", "check runner"])
+
     def test_passthrough_runs_the_command_with_extra_args(self):
         cfg = project('[commands]\nformat = "true"\n')
         with contextlib.redirect_stdout(io.StringIO()):

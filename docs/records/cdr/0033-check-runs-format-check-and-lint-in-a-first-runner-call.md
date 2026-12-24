@@ -14,3 +14,4 @@ Status: accepted
 **Consequences.** A runner executable may be called twice in one check. No bundled preset sets the key yet (RV-353). Alternatives not taken: assume a `format --check` convention (tool-specific), or add a field to the runner protocol (breaks outside runners).
 **Links.** RV-338, CIR-0249, RV-353
 **Acceptance.** Accepted as built by the human 2026-12-22 (interactive decision after merge).
+**Update 2026-12-23 (RV-382).** One exception to stopping early: a privacy scan finding no longer ends `check` at once. The other steps and jobs run and report, then the check fails. A format or lint failure still stops the other jobs.

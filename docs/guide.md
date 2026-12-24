@@ -72,7 +72,8 @@ Run these in order:
   with `doctor: clean`. A missing or broken `npx` is reported too, but does not fail it. Missing
   tools from `[commands]` and `[check.extra]` are reported but do not fail it.
 - `ready` shows the tasks you can start. A new project has one, the kickoff.
-- `check` runs your lint and tests plus ravdo's own checks. Until `ravdo.toml [commands]` has real
+- `check` runs your lint and tests plus ravdo's own checks. An existing project may fail it on
+  [an email address](#check-reports-an-email-address). Until `ravdo.toml [commands]` has real
   commands it passes without testing your code. In an existing project, the seeded
   `[EN-001] Make check green` task covers that; in a new one, the kickoff does.
 
@@ -351,6 +352,23 @@ it. Your own text stays. If `CLAUDE.md` and `AGENTS.md` are the same file throug
 for `AGENTS.md` is kept.
 
 ## Troubleshooting
+
+### `check` reports an email address
+
+The privacy scan fails `check` on an address outside the reserved example domains, such as the
+`author` in `package.json`. The finding names the file and line, not the address. If the address may
+stay in the repository, allow it in `ravdo.toml`:
+
+```toml
+[privacy]
+allow_emails = ["<address or @domain>"]
+```
+
+If `ravdo.toml` already has a `[privacy]` table, add the key to it. An entry matches the end of an
+address, whatever its case, so start a domain with `@`. In a file with comments you can instead mark
+the line with `privacy-ok`. Neither is for secrets: remove those, and replace one that was committed.
+
+`check` still runs your lint and tests when the scan finds something, and fails at the end.
 
 ### An install failed
 

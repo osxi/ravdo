@@ -102,11 +102,7 @@ BUILTINS: dict[str, Builtin] = {
     "release": Builtin(lambda cfg, rest: release.main(cfg, rest)),
     "preset": Builtin(lambda cfg, rest: preset_conformance.main(cfg, rest)),
     "telemetry": Builtin(lambda cfg, rest: telemetry.main(rest, cfg)),
-    "scan": Builtin(
-        lambda cfg, rest: privacy_scan.main(
-            cfg.root, tuple(cfg.get("privacy", "skip_prefixes", default=[]))
-        )
-    ),
+    "scan": Builtin(lambda cfg, rest: privacy_scan.from_config(cfg)),
     "check": Builtin(lambda cfg, rest: check.main(cfg, rest)),
     "changelog": Builtin(lambda cfg, rest: changelog_accept.main(cfg, rest)),
     "licensing": Builtin(lambda cfg, rest: licensing_add.main(cfg, rest)),

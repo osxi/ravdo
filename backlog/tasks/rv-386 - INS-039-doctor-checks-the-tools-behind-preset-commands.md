@@ -1,12 +1,15 @@
 ---
 id: RV-386
 title: '[INS-039] doctor checks the tools behind preset commands'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv386'
 created_date: '2026-12-24T03:15:23Z'
-updated_date: '2026-12-24T14:22:31Z'
+updated_date: '2026-12-24T14:23:23Z'
 field_updated_at:
-  content: '2026-12-24T14:22:31.742Z'
+  content: '2026-12-24T14:23:23.287Z'
+  status: '2026-12-24T14:23:23.287Z'
+  assignee: '2026-12-24T14:23:23.287Z'
 labels:
   - P2
   - size-M
@@ -21,6 +24,9 @@ ordinal: 383000
 workflow_history:
   - at: '2026-12-24T03:15:23Z'
     status: To Do
+  - at: '2026-12-24T14:23:23Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -66,4 +72,6 @@ None apply.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved (human, 2026-12-24): claude opus medium. Decided: a preset tool that is missing or does not run is a doctor problem and exits 1; a command that is not configured stays informational.
+
+Launched rv386: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

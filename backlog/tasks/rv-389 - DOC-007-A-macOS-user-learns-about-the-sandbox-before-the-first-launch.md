@@ -1,12 +1,15 @@
 ---
 id: RV-389
 title: '[DOC-007] A macOS user learns about the sandbox before the first launch'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv389'
 created_date: '2026-12-24T03:15:26Z'
-updated_date: '2026-12-24T03:26:27Z'
+updated_date: '2026-12-24T05:25:46Z'
 field_updated_at:
-  content: '2026-12-24T03:26:27.543Z'
+  content: '2026-12-24T05:25:46.623Z'
+  status: '2026-12-24T05:25:46.623Z'
+  assignee: '2026-12-24T05:25:46.623Z'
 labels:
   - P2
   - size-S
@@ -19,6 +22,9 @@ ordinal: 386000
 workflow_history:
   - at: '2026-12-24T03:15:26Z'
     status: To Do
+  - at: '2026-12-24T05:25:46Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -64,4 +70,6 @@ ADR-0008, CDR-0035.
 Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 4.
 
 RV-381 also edits the README; start from main after it is merged. RV-386 (doctor probes) is in the next batch: change only the sandbox line in doctor.
+
+Launched rv389: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

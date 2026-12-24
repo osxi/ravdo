@@ -1,0 +1,1 @@
+../../docs/records/cdr/0050-failed-full-checks-are-counted-beside-accepted.md

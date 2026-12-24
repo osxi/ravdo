@@ -68,6 +68,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0047: A model with two prices is costed at the short-context price](cdr/0047-a-model-with-two-prices-is-costed-at-the-short-context-price.md) (accepted)
 - [CDR-0048: A command reports that it did nothing with a last output line](cdr/0048-a-command-reports-that-it-did-nothing-with-a-last-output-line.md) (proposed; waiting on the human)
 - [CDR-0049: The base branch moves only to a commit that passed the full check](cdr/0049-the-base-branch-moves-only-to-a-commit-that-passed-the-full-check.md) (accepted)
+- [CDR-0050: Failed full checks are counted beside accepted](cdr/0050-failed-full-checks-are-counted-beside-accepted.md) (accepted)
 
 
 ## Change implementation records

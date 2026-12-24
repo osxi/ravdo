@@ -48,6 +48,7 @@ from . import (
     recordshape,
     worker,
     worker_linked,
+    worker_slots,
     worker_state,
 )
 from .changelog_check import RECORD
@@ -228,6 +229,7 @@ def after_removal(cfg: config.Config, branch: str, wt: Path, delete_branch: bool
     if record:
         worker_state.forget(cfg.root, record)
     worker_state.drop(cfg.root, branch)  # an unsandboxed headless worker has only this folder
+    worker_slots.forget(cfg, branch)
     if delete_branch:
         code, text = git_run(cfg.root, "branch", "-d", branch)
         step(f"delete merged branch {branch}", code, text)

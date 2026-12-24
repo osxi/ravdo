@@ -25,6 +25,7 @@ from . import (
     pinned,
     worker_linked,
     worker_sandbox,
+    worker_slots,
     worker_state,
     worker_traces,
 )
@@ -333,6 +334,7 @@ def launched(
     """After the contract is accepted: count a Codex start, claim the task, name the watch."""
     kind, model, effort = provider
     branch, wt, handoff, base = where
+    worker_slots.note(cfg, branch, name, kind)
     if kind == "codex":
         record_codex_start(cfg)
     print(f"{verb} {name} ({kind} {model} {effort}) on {branch} in {wt}")
@@ -369,6 +371,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     if refusal:
         return fail(refusal, 1)
     refusal = codex_cap_refusal(cfg) if kind == "codex" else None
+    refusal = refusal or worker_slots.refusal(cfg, kind)
     if refusal:
         return fail(refusal, 1)
     low = prefix.lower()
@@ -423,6 +426,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
             req["prepare"] = worker_sandbox.prepare_command(task_id, branch)
         elif unpack := unpack_command(cfg):
             req["prepare"] = unpack
+        worker_slots.note_launch(cfg, branch, name, kind)
         result = selected.call("launch", payload=req)
         if sandboxed and not settings.is_file():
             raise RuntimeError(

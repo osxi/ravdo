@@ -3,12 +3,15 @@ id: RV-392
 title: >-
   [CORE-107] The changelog merge comment in .gitattributes says nothing about
   how a project works
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv392'
 created_date: '2026-12-24T03:19:31Z'
-updated_date: '2026-12-24T03:28:39Z'
+updated_date: '2026-12-24T03:38:46Z'
 field_updated_at:
-  content: '2026-12-24T03:28:39.463Z'
+  content: '2026-12-24T03:38:46.188Z'
+  status: '2026-12-24T03:38:46.188Z'
+  assignee: '2026-12-24T03:38:46.188Z'
 labels:
   - P2
   - size-S
@@ -21,6 +24,9 @@ ordinal: 389000
 workflow_history:
   - at: '2026-12-24T03:19:31Z'
     status: To Do
+  - at: '2026-12-24T03:38:46Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -66,4 +72,6 @@ ADR-0009, update of 2026-12-23.
 Added to batch 16 by the human 2026-12-23 as a Codex slice: provider codex, model gpt-6.1-sol, effort medium. The coordinator commits the diff after reading it; merging and pushing wait for the human's yes on the diff summary (delegation.md, Outside diffs).
 
 Human, 2026-12-23: the coordinator may merge and push this Codex slice without showing the diff first, provided it has read the whole diff, found nothing unexpected, and check --full is green. Anything unexpected still goes to the human.
+
+Launched rv392: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

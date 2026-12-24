@@ -1,1 +1,0 @@
-../../docs/records/cir/0214-rv-300-worker-approve-denies-a-target-that-hides-a-denied-command-substitution.md

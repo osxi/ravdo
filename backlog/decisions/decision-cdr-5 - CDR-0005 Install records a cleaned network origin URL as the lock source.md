@@ -1,1 +1,0 @@
-../../docs/records/cdr/0005-install-records-a-cleaned-network-origin-url-as-the-lock-source.md

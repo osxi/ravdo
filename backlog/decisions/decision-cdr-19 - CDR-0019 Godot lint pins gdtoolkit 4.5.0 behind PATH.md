@@ -1,1 +1,0 @@
-../../docs/records/cdr/0019-godot-lint-pins-gdtoolkit-4-5-0-behind-path.md

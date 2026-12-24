@@ -1,1 +1,0 @@
-../../docs/records/cir/0117-rv-174-shell-expansions-escalate-in-worker-approve.md

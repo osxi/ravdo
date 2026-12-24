@@ -1,1 +1,0 @@
-../../docs/records/cir/0212-rv-285-worker-approve-escalates-a-git-commit-that-opens-the-editor.md

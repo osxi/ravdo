@@ -1,1 +1,0 @@
-../../docs/records/cdr/0021-skipping-git-commit-hooks-is-a-risky-effect.md

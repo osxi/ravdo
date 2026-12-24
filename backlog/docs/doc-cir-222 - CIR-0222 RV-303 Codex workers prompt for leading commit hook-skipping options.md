@@ -1,1 +1,0 @@
-../../docs/records/cir/0222-rv-303-codex-workers-prompt-for-leading-commit-hook-skipping-options.md

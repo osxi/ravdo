@@ -1,1 +1,0 @@
-../../docs/records/cir/0102-live-trial-worker-close-exits-a-claude-worker-with-a-running-monitor.md

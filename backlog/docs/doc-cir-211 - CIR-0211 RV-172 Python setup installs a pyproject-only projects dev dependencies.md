@@ -1,1 +1,0 @@
-../../docs/records/cir/0211-rv-172-python-setup-installs-a-pyproject-only-project-s-dev-dependencies.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0028-rv-65-pluggable-worker-monitor.md

@@ -1,1 +1,0 @@
-../../docs/records/cdr/0033-check-runs-format-check-and-lint-in-a-first-runner-call.md

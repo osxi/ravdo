@@ -1,1 +1,0 @@
-../../docs/records/cdr/0026-python-setup-installs-with-uv-into-a-virtual-environment-that-has-no-pip.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0186-rv-276-worker-approve-escalates-a-dollar-form-that-only-zsh-expands.md

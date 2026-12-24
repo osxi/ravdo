@@ -1,1 +1,0 @@
-../../docs/records/cir/0156-rv-228-a-reviewed-correction-of-a-released-changelog-section-can-be-accepted.md

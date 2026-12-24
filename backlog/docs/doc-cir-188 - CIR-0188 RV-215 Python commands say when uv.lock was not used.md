@@ -1,1 +1,0 @@
-../../docs/records/cir/0188-rv-215-python-commands-say-when-uv-lock-was-not-used.md

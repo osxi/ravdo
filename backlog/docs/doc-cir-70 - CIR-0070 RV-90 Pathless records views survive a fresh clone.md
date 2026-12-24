@@ -1,1 +1,0 @@
-../../docs/records/cir/0070-rv-90-pathless-records-views-survive-a-fresh-clone.md

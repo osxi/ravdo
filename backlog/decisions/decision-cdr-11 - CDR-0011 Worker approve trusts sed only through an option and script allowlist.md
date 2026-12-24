@@ -1,1 +1,0 @@
-../../docs/records/cdr/0011-worker-approve-trusts-sed-only-through-an-option-and-script-allowlist.md

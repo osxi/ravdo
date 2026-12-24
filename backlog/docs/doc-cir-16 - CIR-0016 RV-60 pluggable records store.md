@@ -1,1 +1,0 @@
-../../docs/records/cir/0016-rv-60-pluggable-records-store.md

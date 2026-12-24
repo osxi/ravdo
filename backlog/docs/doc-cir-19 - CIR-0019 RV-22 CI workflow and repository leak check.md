@@ -1,1 +1,0 @@
-../../docs/records/cir/0019-rv-22-ci-workflow-and-repository-leak-check.md

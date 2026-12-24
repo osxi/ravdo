@@ -1,1 +1,0 @@
-../../docs/records/cdr/0051-a-license-finding-can-be-not-judged.md

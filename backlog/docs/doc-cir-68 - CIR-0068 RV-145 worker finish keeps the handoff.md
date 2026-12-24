@@ -1,1 +1,0 @@
-../../docs/records/cir/0068-rv-145-worker-finish-keeps-the-handoff.md

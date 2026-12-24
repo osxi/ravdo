@@ -1,1 +1,0 @@
-../../docs/records/cir/0217-rv-295-the-godot-preset-s-smoke-fails-on-script-errors.md

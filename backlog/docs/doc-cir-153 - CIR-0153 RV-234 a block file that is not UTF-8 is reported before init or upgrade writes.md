@@ -1,1 +1,0 @@
-../../docs/records/cir/0153-rv-234-a-block-file-that-is-not-utf-8-is-reported-before-init-or-upgrade-writes.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0045-rv-103-upgrade-picks-the-highest-tag.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0096-worker-finish-reads-the-hosted-ci-run-after-its-push.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0254-rv-348-a-finished-uncommitted-codex-worktree-is-done-awaiting-the-coordinator-s-commit.md

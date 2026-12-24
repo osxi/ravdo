@@ -1,1 +1,0 @@
-../../docs/records/cir/0216-rv-288-shipped-claude-worker-settings-ask-before-short-git-letters.md

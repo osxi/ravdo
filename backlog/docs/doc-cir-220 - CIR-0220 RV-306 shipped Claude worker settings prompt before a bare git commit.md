@@ -1,1 +1,0 @@
-../../docs/records/cir/0220-rv-306-shipped-claude-worker-settings-prompt-before-a-bare-git-commit.md

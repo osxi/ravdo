@@ -1,1 +1,0 @@
-../../docs/records/cdr/0024-a-git-commit-that-can-open-the-editor-escalates.md

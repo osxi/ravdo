@@ -1,1 +1,0 @@
-../../docs/records/cir/0189-rv-283-shipped-claude-worker-settings-ask-before-risky-git-options.md

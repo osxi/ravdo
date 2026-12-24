@@ -1,1 +1,0 @@
-../../docs/records/cdr/0047-a-model-with-two-prices-is-costed-at-the-short-context-price.md

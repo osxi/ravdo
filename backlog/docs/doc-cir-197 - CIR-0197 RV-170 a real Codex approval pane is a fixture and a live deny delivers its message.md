@@ -1,1 +1,0 @@
-../../docs/records/cir/0197-rv-170-a-real-codex-approval-pane-is-a-fixture-and-a-live-deny-delivers-its-message.md

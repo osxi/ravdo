@@ -1,1 +1,0 @@
-../../docs/records/cdr/0015-worker-approve-judges-git-by-a-list-of-risky-typed-options.md

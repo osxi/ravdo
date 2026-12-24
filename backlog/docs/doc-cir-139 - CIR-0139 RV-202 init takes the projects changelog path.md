@@ -1,1 +1,0 @@
-../../docs/records/cir/0139-rv-202-init-takes-the-project-s-changelog-path.md

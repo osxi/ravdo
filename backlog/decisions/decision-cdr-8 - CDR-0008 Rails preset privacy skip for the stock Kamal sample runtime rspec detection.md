@@ -1,1 +1,0 @@
-../../docs/records/cdr/0008-rails-preset-privacy-skip-for-the-stock-kamal-sample-runtime-rspec-detection.md

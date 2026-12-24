@@ -1,1 +1,0 @@
-../../docs/records/cir/0041-rv-119-ravdo-setup-and-the-python-guard.md

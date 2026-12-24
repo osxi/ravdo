@@ -1,1 +1,0 @@
-../../docs/records/cir/0195-rv-275-a-failed-upgrade-prints-the-same-restore-command-as-an-interrupted-one.md

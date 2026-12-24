@@ -1,1 +1,0 @@
-../../docs/records/cir/0143-rv-208-locked-setup-covers-uv-and-cargo-workspace-members.md

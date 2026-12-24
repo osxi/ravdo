@@ -1,1 +1,0 @@
-../../docs/records/cdr/0045-shared-git-file-changes-are-detected-and-credentials-are-hidden-by-hiding-home.md

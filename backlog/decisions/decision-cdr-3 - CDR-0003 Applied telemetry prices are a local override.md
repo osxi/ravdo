@@ -1,1 +1,0 @@
-../../docs/records/cdr/0003-applied-telemetry-prices-are-a-local-override.md

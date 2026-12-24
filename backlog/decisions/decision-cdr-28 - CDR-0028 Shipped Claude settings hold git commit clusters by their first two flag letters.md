@@ -1,1 +1,0 @@
-../../docs/records/cdr/0028-shipped-claude-settings-hold-git-commit-clusters-by-their-first-two-flag-letters.md

@@ -1,1 +1,0 @@
-../../docs/records/cdr/0040-the-node-helper-leaves-ravdo-s-files-out-of-a-plain-prettier-script.md

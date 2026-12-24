@@ -1,1 +1,0 @@
-../../docs/records/cir/0063-coordinator-slices-recorded-in-telemetry.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0002-delegation-docs-parity-check-jobs-and-format-human-gates.md

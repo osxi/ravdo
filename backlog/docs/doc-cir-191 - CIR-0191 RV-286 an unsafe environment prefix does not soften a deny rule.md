@@ -1,1 +1,0 @@
-../../docs/records/cir/0191-rv-286-an-unsafe-environment-prefix-does-not-soften-a-deny-rule.md

@@ -1,1 +1,0 @@
-../../docs/records/cir/0050-rv-73-a-detected-stack-selects-its-preset.md

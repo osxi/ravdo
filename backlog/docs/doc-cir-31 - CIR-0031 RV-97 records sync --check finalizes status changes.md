@@ -1,1 +1,0 @@
-../../docs/records/cir/0031-rv-97-records-sync-check-finalizes-status-changes.md

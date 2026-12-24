@@ -1,1 +1,0 @@
-../../docs/records/cdr/0002-preset-selector-and-the-recorded-preset.md

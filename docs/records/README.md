@@ -72,6 +72,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0049: The base branch moves only to a commit that passed the full check](cdr/0049-the-base-branch-moves-only-to-a-commit-that-passed-the-full-check.md) (accepted)
 - [CDR-0050: Failed full checks are counted beside accepted](cdr/0050-failed-full-checks-are-counted-beside-accepted.md) (accepted)
 - [CDR-0051: A license finding can be not judged](cdr/0051-a-license-finding-can-be-not-judged.md) (accepted)
+- [CDR-0052: Record links are local and recognized by name](cdr/0052-record-links-are-local-and-recognized-by-name.md) (accepted)
 
 
 ## Change implementation records

@@ -17,3 +17,5 @@ Status: accepted
 **Evidence.** `test_pinned_framework.py`, `test_pinned_project.py`; a scratch run by the coordinator, 2026-12-23: a source without the version was refused with nothing changed, and a changed release was refused before any of it ran.
 **Links.** RV-374, ADR-0009
 **Acceptance.** Accepted by the human 2026-12-23 (interactive decision, before the merge), both parts.
+
+**Update 2026-12-24 (RV-396, decided by the human).** A pin with a commit runs, and is written, only when the clone or CI names its source (`ravdo.source`, `RAVDO_SOURCE`). GitHub serves commits at a repository's public address that only a fork or pull request has, so such a pin could pass off unreviewed code as ravdo's. Naming the public address counts and accepts any commit it serves. Released in v0.5.1; advisory GHSA-5pfw-q59c-h4hh.

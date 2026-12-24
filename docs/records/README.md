@@ -338,3 +338,4 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CIR-0260: RV-346: real workers ran without Herdr, and what was not tried](cir/0260-rv-346-real-workers-ran-without-herdr-and-what-was-not-tried.md)
 - [CIR-0261: RV-352: the fast suite is a fifth cheaper, not under 60 seconds](cir/0261-rv-352-the-fast-suite-is-a-fifth-cheaper-not-under-60-seconds.md)
 - [CIR-0262: RV-342: ravdo is public, with v0.4.0](cir/0262-rv-342-ravdo-is-public-with-v0-4-0.md)
+- [CIR-0263: The pin's source came from files a branch controls](cir/0263-the-pin-s-source-came-from-files-a-branch-controls.md)

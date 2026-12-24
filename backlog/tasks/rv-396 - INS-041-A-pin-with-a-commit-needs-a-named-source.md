@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@rv396'
 created_date: '2026-12-24T15:19:45Z'
-updated_date: '2026-12-24T16:29:05Z'
+updated_date: '2026-12-24T17:16:23Z'
 field_updated_at:
   status: '2026-12-24T16:29:05.768Z'
   assignee: '2026-12-24T15:57:22.164Z'
-  content: '2026-12-24T16:29:05.768Z'
+  content: '2026-12-24T17:16:23.881Z'
 labels:
   - P1
   - size-S
@@ -63,4 +63,6 @@ Launched rv396: provider claude, model opus, effort medium.
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 A framework pin that names a commit runs, and is written, only when the clone or CI names its source; otherwise the message says how to move the pin to a release or name the source. The fetch, check and doctor name the commit, and the guide says how to review a changed pin. check --full green at the merge. A pinned project gets it when its pin moves to v0.5.1.
+
+Reason, second fix and release notes: CIR-0263.
 <!-- SECTION:FINAL_SUMMARY:END -->

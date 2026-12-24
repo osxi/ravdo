@@ -21,7 +21,7 @@ def _own_claude_md(cfg: Config, rel: str) -> bool:
     if rel != "CLAUDE.md" or rel in init.agent_files(cfg.get("project", "agents")):
         return False
     try:
-        return not blocks.mentions((cfg.root / rel).read_bytes(), blocks.MD)
+        return not blocks.mentions((cfg.workflow / rel).read_bytes(), blocks.MD)
     except OSError:
         return False
 
@@ -108,8 +108,10 @@ def main(cfg: Config, args: list[str] | tuple[str, ...] = ()) -> int:
             hits += 1
 
     if not writing:
-        for name in ("AGENTS.md", "CLAUDE.md"):
-            measure_file(cfg.root / name, "entry")
+        # With a separate workflow repository the instructions are there, behind stubs here.
+        for folder in dict.fromkeys((cfg.root, cfg.workflow)):
+            for name in ("AGENTS.md", "CLAUDE.md"):
+                measure_file(folder / name, "entry", base=folder)
         for path in sorted((cfg.root / "reports").rglob("*handoff*.md")):
             measure_file(path, "handoff")
     try:

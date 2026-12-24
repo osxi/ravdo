@@ -65,7 +65,9 @@ A change to the protocol needs a new number, a migration and a CHANGELOG entry (
 ## Separate workflow folder
 
 A project can keep its workflow in a second repository, cloned outside the code checkout (ADR-0009).
-Link it in the code repository, once for all its worktrees:
+`ravdo workflow external <path>` moves an existing project over and sets the link, `ravdo init
+--workflow <path>` starts a project that way, and `ravdo workflow internal` moves it back. In another
+clone, set the link yourself, once for all its worktrees:
 
 ```sh
 git config ravdo.workflow /absolute/path/to/the/workflow/clone
@@ -76,7 +78,25 @@ expanded; a global git setting is ignored. Without a link nothing changes: both 
 
 | Read from the workflow folder | Stays with the code |
 | --- | --- |
-| `ravdo.toml`, the board, records, telemetry, `.ravdo-plugins/`, `.ravdo-docs-budget.json`, and relative executable paths in `ravdo.toml` (`[commands.override]`, adapters) | `.ravdo/`, `[commands]` and check jobs, worktrees, `reports/`, the agent entry files |
+| `ravdo.toml`, the board, records, `docs/process/`, `docs/product/vision.md`, telemetry, `.ravdo-plugins/`, `.ravdo-docs-budget.json`, relative executable paths in `ravdo.toml` (`[commands.override]`, adapters), and the root agent entry files | `.ravdo/`, `[commands]` and check jobs, worktrees, `reports/`, and fixed stubs in place of the entry files |
+
+The stubs say to run `ravdo instructions`, which prints the workflow folder's entry files
+(`AGENTS.md` and, where the project has one, the second agent's); edit those. `ravdo upgrade`
+refreshes their managed blocks there, for you to commit. The board and records paths are the ones
+the adapters' `paths` capability names.
+
+**Switching** refuses, before it changes anything, when either repository has uncommitted changes,
+the code checkout is not on its base branch, a worker record or another worktree exists, a
+`worker finish` or `close` stopped before its end (`reports/finish/`; run `worker finish <ID>`
+again), or a file would be overwritten. It commits in both repositories, and a switch that fails
+puts both back. Git history keeps the old copies; ravdo never rewrites it. The workflow folder's
+ignore lines go in its `.gitignore`; the code repository's go in `.git/info/exclude`, and its
+`.gitignore` block loses the lines that name workflow files.
+
+With a link, `ravdo check` starts with a `workflow` step. It fails on a workflow file that is
+tracked, staged or not ignored in the code repository, on a changed or missing stub, and on a task id
+in the message of a commit that no remote has. Commits made before the switch are not read
+(`ravdo.workflowSince` in git config marks where to start).
 
 A link that is empty, not absolute, or names no folder with a `ravdo.toml` stops every project
 command with one message; ravdo never reads the code checkout's files instead. `ravdo doctor` names
@@ -203,7 +223,21 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
-- Separate workflow folder: `init` still writes its files in the code checkout.
+- Separate workflow folder: the privacy scan and the spelling check read only the code checkout.
+- Separate workflow folder: only the root entry files move. Entry files in subfolders, the agents'
+  settings folders and the `.gitattributes` block stay with the code.
+- Separate workflow folder: of a tool `ravdo.toml` names by relative path, only that file moves, not
+  what it loads. A relative path under `.ravdo/` or outside the project stops the switch.
+- Separate workflow folder: ignored files move only from `telemetry/` and the board and records
+  folders.
+- Separate workflow folder: a branch made before the switch still holds the files; merging it brings
+  them back, and `check` reports them.
+- Separate workflow folder: `upgrade --sync-agents` that drops an agent leaves the managed block in
+  that agent's entry file in the workflow folder.
+- Separate workflow folder: `upgrade` runs migrations on the code checkout, not the workflow folder.
+  No release has a migration yet.
+- Separate workflow folder: a switch killed outright (SIGKILL, power loss) is not undone. Look at
+  `git status`, `git log` and `git config ravdo.workflow` before you run it again.
 - Separate workflow folder: the link is per repository, so two ravdo projects in one repository share
   it.
 - Separate workflow folder: asdf and mise pick the board CLI's Node version from the workflow folder,

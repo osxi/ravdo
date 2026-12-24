@@ -66,7 +66,7 @@ def args(**over):
     base = dict(
         name=None, prefix=None, stack=None, kind=None, agents=None, push=None,
         spelling=None, license=None, license_check=None, allowlist=None,
-        board_backend=None, changelog=None, yes=False,
+        board_backend=None, changelog=None, workflow=None, yes=False,
     )  # fmt: skip
     return SimpleNamespace(**{**base, **over})
 
@@ -109,7 +109,7 @@ class CollectTest(unittest.TestCase):
             project("go.mod"), tty=True, typed=["", "", "", "", "", ""],
             name="Nine Lives", prefix="nl", stack="python", kind="cli", agents="claude",
             push="yes", spelling="en-US", license="closed", license_check="yes",
-            allowlist="mit, ISC", board_backend="flat",
+            allowlist="mit, ISC", board_backend="flat", workflow="../wf",
         )  # fmt: skip
         ask.assert_not_called()
         self.assertEqual(
@@ -124,9 +124,17 @@ class CollectTest(unittest.TestCase):
 
     def test_enter_accepts_every_default_on_a_tty(self):
         target = project("package.json")
-        answers, ask = self.collect(target, tty=True, typed=[""] * 11)
-        self.assertEqual(ask.call_count, 11)
+        answers, ask = self.collect(target, tty=True, typed=[""] * 12)
+        self.assertEqual(ask.call_count, 12)
         self.assertEqual(answers.stack, "node")
+        self.assertEqual(answers.workflow, "")
+
+    def test_the_separate_workflow_repository_is_off_unless_named(self):
+        self.assertEqual(self.collect(project())[0].workflow, "")
+        self.assertEqual(self.collect(project(), workflow="../wf")[0].workflow, "../wf")
+        answers, ask = self.collect(project(), tty=True, typed=[""] * 11 + ["../wf"])
+        self.assertEqual(answers.workflow, "../wf")
+        self.assertIn("empty: off", ask.call_args.args[0])
 
     def test_a_bad_answer_is_asked_again(self):
         answers, _ = self.collect(project(), tty=True, typed=["", "", "x1", "zz"] + [""] * 9)

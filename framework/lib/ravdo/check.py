@@ -27,6 +27,7 @@ from . import (
     suite_limits,
     telemetry,
     time_budgets,
+    workflow,
 )
 from .config import Config
 
@@ -57,6 +58,8 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
         ),
         ("docs budget", lambda: docs_budget.main(cfg)),
     ]
+    if cfg.linked:  # first: what does not belong in the code repository (ADR-0009 point 7)
+        steps.insert(0, ("workflow", lambda: workflow.guard(cfg)))
     changelog = cfg.get("project", "changelog", default=gitattributes.DEFAULT)
     guarded = cfg.get("check", "changelog_guard", default=True)  # false keeps the union rule
     if changelog != "" and guarded is not False:  # "" opts out of the union rule and the guard

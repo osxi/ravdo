@@ -33,6 +33,7 @@ from . import (
     telemetry,
     upgrade,
     worker,
+    workflow,
 )
 
 Handler = Callable[[config.Config | None, list[str]], int]
@@ -114,6 +115,8 @@ BUILTINS: dict[str, Builtin] = {
     "hotspots": Builtin(lambda cfg, rest: hotspots.main(cfg)),
     "docs-budget": Builtin(lambda cfg, rest: docs_budget.main(cfg, rest)),
     "worker": Builtin(lambda cfg, rest: worker.main(cfg, rest)),
+    "workflow": Builtin(lambda cfg, rest: workflow.main(cfg, rest)),
+    "instructions": Builtin(lambda cfg, rest: workflow.instructions(cfg, rest)),
     "test": Builtin(cmd_test),
     **{name: passthrough(name) for name in ("setup", "format", "lint", "run", "shot", "smoke")},
 }

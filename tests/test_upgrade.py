@@ -439,6 +439,24 @@ class FailedUpgradeTest(SignalingProjectCase):
 
 
 @support.slow
+class SeparateWorkflowUpgradeTest(UpgradeTestCase):
+    def test_upgrade_refreshes_the_workflows_instructions_and_leaves_the_stubs(self):
+        target = self.installed()
+        workflow = self.box.base / "workflow"
+        done = self.box.ravdo(target, "workflow", "external", str(workflow))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        stubs = [(target / name).read_bytes() for name in ("AGENTS.md", "CLAUDE.md")]
+        done = self.upgrade(target, "--from", str(self.source("0.1.1")))
+        self.assertIn(f"in {workflow}; commit it there", done.stdout)
+        self.assertEqual([(target / n).read_bytes() for n in ("AGENTS.md", "CLAUDE.md")], stubs)
+        self.assertIn("ravdo 0.1.1", (workflow / "AGENTS.md").read_text())
+        changed = self.box.git(target, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual([p for p in changed if not p.startswith(".ravdo/")], [])
+        self.assertEqual(self.box.git(target, "status", "--porcelain"), "")
+        self.assertNotIn("telemetry", (target / ".gitignore").read_text())
+
+
+@support.slow
 class UpgradeTest(UpgradeTestCase):
     def test_upgrade_adds_the_records_lock_to_an_older_gitignore_block(self):
         target = self.installed()

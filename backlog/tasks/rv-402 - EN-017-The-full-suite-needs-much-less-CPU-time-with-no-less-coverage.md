@@ -1,13 +1,16 @@
 ---
 id: RV-402
 title: '[EN-017] The full suite needs much less CPU time, with no less coverage'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv402'
 created_date: '2026-12-24T18:03:58Z'
-updated_date: '2026-12-24T18:06:23Z'
+updated_date: '2026-12-24T18:37:03Z'
 field_updated_at:
   labels: '2026-12-24T18:06:13.255Z'
-  content: '2026-12-24T18:06:23.173Z'
+  content: '2026-12-24T18:37:03.555Z'
+  status: '2026-12-24T18:37:03.555Z'
+  assignee: '2026-12-24T18:37:03.555Z'
 labels:
   - P1
   - size-L
@@ -20,6 +23,9 @@ ordinal: 399000
 workflow_history:
   - at: '2026-12-24T18:03:58Z'
     status: To Do
+  - at: '2026-12-24T18:37:03Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -58,4 +64,6 @@ Out of scope: choosing tests by what changed, dropping or weakening a test, movi
 Approved (human, 2026-12-24): claude opus medium, right after RV-398 and before RV-399.
 
 Extended by the human (2026-12-24): duplicate tests and examples may be removed or merged, and slow surroundings may be stubbed, never the code under test, with a coverage baseline first. This replaces 'dropping a test' under Out of scope; weakening one, moving it to another tier and raising a limit stay out.
+
+Launched rv402: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

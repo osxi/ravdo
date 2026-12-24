@@ -1,12 +1,15 @@
 ---
 id: RV-378
 title: '[CORE-101] A check that did nothing is not reported as passed'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv378'
 created_date: '2026-12-24T03:15:16Z'
-updated_date: '2026-12-24T03:26:21Z'
+updated_date: '2026-12-24T03:49:56Z'
 field_updated_at:
-  content: '2026-12-24T03:26:21.714Z'
+  content: '2026-12-24T03:49:56.363Z'
+  status: '2026-12-24T03:49:56.363Z'
+  assignee: '2026-12-24T03:49:56.363Z'
 labels:
   - P1
   - size-M
@@ -20,6 +23,9 @@ ordinal: 375000
 workflow_history:
   - at: '2026-12-24T03:15:16Z'
     status: To Do
+  - at: '2026-12-24T03:49:56Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -78,4 +84,6 @@ Batch 16 approved by the human 2026-12-23: provider claude, model opus, effort h
 Design constraint: the wrappers exec the real tool, so its exit status passes straight through. A bare reserved exit code would turn a real tool failure into 'not configured'. Add a test in which the underlying tool itself exits with whatever the signal uses, and check still fails. Also leave room for 'no tests ran' (RV-379), which exits 0 and is named on the result line.
 
 A CDR that follows the decisions already in this task may be written as accepted; anything beyond them is proposed.
+
+Launched rv378: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

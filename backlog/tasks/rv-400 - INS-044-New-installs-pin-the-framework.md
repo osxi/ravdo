@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@rv400'
 created_date: '2026-12-24T15:19:49Z'
-updated_date: '2026-12-24T22:31:01Z'
+updated_date: '2026-12-24T22:48:59Z'
 field_updated_at:
   status: '2026-12-24T22:03:24.754Z'
   assignee: '2026-12-24T22:03:24.754Z'
-  content: '2026-12-24T22:31:01.672Z'
+  content: '2026-12-24T22:48:59.130Z'
 labels:
   - P2
   - size-M
@@ -26,6 +26,8 @@ workflow_history:
   - at: '2026-12-24T22:03:24Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T22:48:59Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -49,7 +51,7 @@ ADR-0011.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The gate above is met and its results are in the task notes
+- [x] #1 The gate above is met and its results are in the task notes
 - [ ] #2 `init` tracks 3 files in .ravdo/; `--framework committed` gives the install of today
 - [ ] #3 `init` uses the cache when it has the release; when neither cache nor source has it, `init` refuses and names --framework committed
 - [ ] #4 `init` writes .ravdo-plugins/README.md only when the project has a plugin
@@ -72,4 +74,6 @@ ADR-0011.
 Launched rv400: provider claude, model opus, effort medium.
 
 Gate, hosted CI (2026-12-24): a project pinned to the public v0.6.0 passed doctor --offline and check on ubuntu-latest and macos-latest with an empty cache, and git status stayed clean (osxi/ravdo-pin-gate, run 51678578617). The cloud agent sandbox is still open. Handoff read, 2 commits at 3fbaaf0; the coordinator tried the default install, a second clone, --framework committed, an existing project with uncommitted edits, no source with an empty cache (refused, nothing written) and with a filled one. Merge held by the human until ravdo-volleyball has used the pin for about a week, and close to the release, because README and guide then name the new version.
+
+Gate, cloud agent sandbox (2026-12-24): passed in one Claude cloud session. The first command fetched v0.6.0 from GitHub, doctor was clean, check passed, .ravdo/docs/ was readable and git status stayed clean. doctor names bwrap and socat as missing there, so worker launch refuses Claude workers in it unless they are installed. With this the gate is met; only the human's trial week holds the merge.
 <!-- SECTION:NOTES:END -->

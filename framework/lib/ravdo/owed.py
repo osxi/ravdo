@@ -4,8 +4,9 @@ Four kinds, in this order, each with the command that settles it:
 
 - `unclaimed`   a worker's worktree exists and its task is still To Do
 - `handoff`     a worker's handoff is complete and its work is not merged
-- `merged`      the work is on the base branch and the task is not Done
 - `follow-ups`  a complete handoff names follow-ups that are not on the board
+- `merged`      the work is on the base branch and the task is not Done; last, because a Done task's
+                follow-ups are no longer listed
 
 A task that is Done owes nothing: marking it Done is the coordinator's last step, so the old
 handoffs in reports/ stay silent. Whether a worker's agent still runs is not looked at.
@@ -24,6 +25,8 @@ from .worker_state import git
 NOTHING = re.compile(r"(none|n/a)\b", re.I)  # a bullet that says there is no follow-up
 SHIPPED = re.compile(r"Shipped in code commit ([0-9a-f]{7,64})\b")  # worker_finish.note_commit
 COMMIT = re.compile(r"[0-9a-f]{7,64}")
+# `worker resume` refuses a claimed task, so a claim made first would be in its way.
+UNCLAIMED = "launched, task not claimed (agent never started? `worker resume` instead)"
 
 
 class Unknown(Exception):
@@ -174,7 +177,7 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
     for key, path, _head in waiting:
         if tasks[key].get("status") == "To Do":
             claim = f'{cfg.cli} backlog task edit {key} -s "In Progress" -a @{agent_name(key)}'
-            unclaimed.append(step("unclaimed", key, "launched, task not claimed", claim))
+            unclaimed.append(step("unclaimed", key, UNCLAIMED, claim))
         if is_complete(read(path / "reports" / f"{key.lower()}-handoff.md")):
             reason = "handoff complete, not merged"
             handoffs.append(step("handoff", key, reason, f"{finish} {key}"))
@@ -186,8 +189,10 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
             closing.append(step("merged", key, "merged, not closed out", f"{finish} {key}"))
         else:
             done = f"{cfg.cli} backlog task edit {key} -s Done && {cfg.cli} worker commit {key}"
-            closing.append(step("merged", key, "merged, not Done", done))
-    return unclaimed + handoffs + closing + follow_up_steps(cfg, tasks, files)
+            closing.append(
+                step("merged", key, "merged, not Done (first: criteria, Final Summary)", done)
+            )
+    return unclaimed + handoffs + follow_up_steps(cfg, tasks, files) + closing
 
 
 def agent_name(task: str) -> str:

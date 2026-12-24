@@ -332,6 +332,8 @@ to save `reports/resume.md`).
 
 - `resume` reads the board of the checkout it runs in. Run it in the main checkout: in a worktree,
   a claim or Done committed later is missing, so a step can be listed that is already settled.
+- `resume` does not look at whether an agent runs, so a launch whose agent never started is listed as
+  an unclaimed worker too. Use `worker resume` for it, not the claim: it refuses a claimed task.
 - `resume` takes Done as the end of close-out, so follow-ups left unfiled in the handoff of a Done
   task are not listed. File or dismiss them before marking the task Done.
 - `resume` finds complete handoffs to merge only in worktrees that still exist on this machine:

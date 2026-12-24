@@ -169,6 +169,21 @@ class OwedTest(unittest.TestCase):
         self.assertEqual(self.owed(), [("follow-ups", "RV-1", command)])
         self.assertEqual(self.follow_ups(), ["follow-ups not filed: [CORE-9]"])
 
+    def test_follow_ups_come_before_the_command_that_marks_the_task_done(self):
+        self.board(task(1))
+        self.tree(1)
+        self.merge(1)
+        self.remove(1)
+        self.report(self.root, 1, handoff(1, FOLLOW_UP))
+        steps = resume.collect(self.cfg)["owed"]
+        self.assertEqual([s["kind"] for s in steps], ["follow-ups", "merged"])
+        self.assertIn("first: criteria, Final Summary", steps[1]["reason"])
+
+    def test_an_unclaimed_worker_may_never_have_started(self):
+        self.board(task(1, "To Do"))
+        self.tree(1, commits=0)
+        self.assertIn("worker resume", resume.collect(self.cfg)["owed"][0]["reason"])
+
     def test_filed_follow_ups_are_not_owed(self):
         self.report(self.root, 1, handoff(1, FOLLOW_UP))
         for filed in (

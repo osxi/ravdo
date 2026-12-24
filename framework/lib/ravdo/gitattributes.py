@@ -1,6 +1,6 @@
 """The managed `.gitattributes` block: `merge=union` for the project's changelog (RV-187).
 
-Parallel slices each append a changelog entry; union keeps both sides when their branches merge.
+Keep both sides when branches edit the changelog.
 The block is first added at the top of the file: in `.gitattributes` a later line wins, so the
 rules already there, for the changelog too, still decide. A later refresh replaces the block where
 it is. The rest of the file is handled as bytes, so its encoding and line endings stay.
@@ -14,7 +14,7 @@ from . import blocks
 
 FILE = ".gitattributes"
 DEFAULT = "CHANGELOG.md"  # [project] changelog when ravdo.toml leaves it out; "" opts out
-NOTE = "# Parallel slices each add a changelog entry; union keeps both sides when they merge."
+NOTE = "# Keep both sides when branches edit the changelog."
 BOM = b"\xef\xbb\xbf"
 BEGIN, END = (re.escape(marker.encode()) for marker in blocks.HASH)
 BLOCK = re.compile(rb"^" + BEGIN + rb"\r?$.*?^" + END + rb"\r?(?:\n|\Z)", re.M | re.S)

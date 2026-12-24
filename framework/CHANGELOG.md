@@ -3,6 +3,12 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
+- Changelog: the managed `.gitattributes` comment uses neutral wording about keeping both sides
+  of changelog edits. New installs write it, and `upgrade` refreshes the old comment. No ravdo.toml
+  key changed.
+
 ## 0.5.0
 
 - Python preset: `lint` leaves out `.ravdo/`, as `format` does. Newer ruff releases turn on more rules

@@ -239,6 +239,23 @@ class UpgradeAttributesTest(UpgradeTestCase):
         self.box.git(target, "commit", "-q", "--allow-empty", "-m", "Older install")
         return target, path
 
+    def test_upgrade_refreshes_the_old_comment_without_changing_the_rule(self):
+        old = (
+            BEGIN + b"# Parallel slices each add a changelog entry; "
+            b"union keeps both sides when they merge.\n"
+            + b"/CHANGELOG.md merge=union\n# ravdo:end\n\n"
+            + OWN
+        )
+        target, path = self.older(old)
+        self.upgrade(target, "--from", str(self.source("0.1.1")))
+        self.assertEqual(
+            path.read_bytes(),
+            old.replace(
+                old.splitlines()[1], b"# Keep both sides when branches edit the changelog."
+            ),
+        )
+        self.assertIn("union", self.box.git(target, "check-attr", "merge", "--", "CHANGELOG.md"))
+
     def test_upgrade_adds_the_rule_without_touching_other_rules(self):
         target, path = self.older(OWN)
         self.upgrade(target, "--from", str(self.source("0.1.1")))

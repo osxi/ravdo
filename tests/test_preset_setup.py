@@ -241,9 +241,7 @@ class PythonSetupTest(SetupCase):
     @unittest.skipUnless(importlib.util.find_spec("ensurepip"), "venv cannot install pip")
     def test_real_pip_installs_in_a_virtual_environment(self):
         target = self.project("venv", "--preset", "python", files={"requirements-dev.txt": NOTHING})
-        venv = self.box.base / "venv-env"
-        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
-        self.box.env["PATH"] = f"{venv / 'bin'}:{self.box.env['PATH']}"
+        self.pip_venv()
         self.setup_output(target)
 
     def pyproject_only(self, name, manifest):
@@ -364,13 +362,8 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
         wheels.mkdir()
         for name in ("fromextra", "fromgroup"):
             self.wheel(wheels, name)
-        venv = self.box.base / "venv-env"
-        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
-        self.box.env.update(
-            PATH=f"{venv / 'bin'}:{self.box.env['PATH']}",
-            PIP_NO_INDEX="1",
-            PIP_FIND_LINKS=str(wheels),
-        )
+        venv = self.pip_venv()
+        self.box.env.update(PIP_NO_INDEX="1", PIP_FIND_LINKS=str(wheels))
         self.setup_output(target)
         listed = subprocess.run(
             [venv / "bin" / "python", "-m", "pip", "freeze"], capture_output=True, text=True
@@ -390,13 +383,8 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
         wheels.mkdir()
         for name in ("fromruntime", "fromlegacy"):
             self.wheel(wheels, name)
-        venv = self.box.base / "venv-env"
-        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
-        self.box.env.update(
-            PATH=f"{venv / 'bin'}:{self.box.env['PATH']}",
-            PIP_NO_INDEX="1",
-            PIP_FIND_LINKS=str(wheels),
-        )
+        venv = self.pip_venv()
+        self.box.env.update(PIP_NO_INDEX="1", PIP_FIND_LINKS=str(wheels))
         self.setup_output(target)
         listed = subprocess.run(
             [venv / "bin" / "python", "-m", "pip", "freeze"],
@@ -467,13 +455,8 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
         wheels = self.box.base / "wheels"
         wheels.mkdir()
         self.wheel(wheels, "fromgroup")
-        venv = self.box.base / "venv-env"
-        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
-        self.box.env.update(
-            PATH=f"{venv / 'bin'}:{self.box.env['PATH']}",
-            PIP_NO_INDEX="1",
-            PIP_FIND_LINKS=str(wheels),
-        )
+        venv = self.pip_venv()
+        self.box.env.update(PIP_NO_INDEX="1", PIP_FIND_LINKS=str(wheels))
         self.setup_output(target)
         self.setup_output(target)  # a second run changes nothing
         self.assert_tests_pass(target)
@@ -560,10 +543,15 @@ dev-dependencies = ["legacy", "group", "Demo[docs]"]
         return folder
 
     def pip_venv(self):
-        """A virtual environment with pip, first on PATH."""
+        """A virtual environment with a real pip, first on PATH: a copy of the one built once."""
+
+        def build(path):
+            subprocess.run([sys.executable, "-m", "venv", str(path)], check=True)
+
         venv = self.box.base / "pip-venv"
-        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+        shutil.copytree(support.template(("pip venv",), build), venv, symlinks=True)
         self.box.env["PATH"] = f"{venv / 'bin'}:{self.box.env['PATH']}"
+        self.box.env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"  # it would ask pypi.org
         return venv
 
     @support.slow

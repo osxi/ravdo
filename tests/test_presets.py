@@ -6,7 +6,7 @@ import unittest
 
 import support
 from ravdo import config, presets, tomlwrite
-from test_install import InstallTestCase
+from test_install import COMMITTED, InstallTestCase
 
 SYNTHETIC = """
 [preset]
@@ -231,7 +231,8 @@ class InitIntegrationTest(InstallTestCase):
         (source / "framework" / "presets" / "rails.toml").unlink()
         target = self.box.base / "unmatched"
         cli = str(source / "framework" / "ravdo")
-        done = self.box.run([cli, "init", str(target), "--stack", "rails"], self.box.base)
+        command = [cli, "init", str(target), *COMMITTED, "--stack", "rails"]
+        done = self.box.run(command, self.box.base)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("no preset for stack rails", done.stderr)
         self.assertEqual(self.toml(target)["project"]["stack"], "rails")

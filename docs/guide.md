@@ -30,20 +30,30 @@ To work on ravdo itself, see [CONTRIBUTING](../CONTRIBUTING.md#set-up).
 ## Install
 
 There is no package to install. You clone ravdo and run it once to install it *into* your project.
-After that the project carries its own copy, which git tracks unless you
-[pin it](#keep-ravdos-files-out-of-git).
+After that the project has its own copy in `.ravdo/`. Git tracks the version and checksum of that
+copy, not its files, unless you [ask for them](#keep-ravdos-files-out-of-git).
 
 ```sh
-git clone https://github.com/osxi/ravdo.git ravdo
+git clone --depth 1 --branch v0.6.0 https://github.com/osxi/ravdo.git ravdo
 ravdo/framework/ravdo init my-project --yes
 cd my-project
 ```
 
 `init` does the following:
 
-- creates `my-project` if needed and copies the framework into `.ravdo/`;
+- fetches the release it is about to pin, once per version and computer, and says from where;
+- creates `my-project` if needed and copies the framework into `.ravdo/`, where git tracks three
+  files and ignores the rest;
 - adds `ravdo.toml`, a starter board, and a managed block in `AGENTS.md` and `CLAUDE.md`;
 - commits it all as `Install ravdo`.
+
+If it cannot get the release, it writes nothing and says what to do. **To install without a
+network**, or to have ravdo's files in your repository, add `--framework committed`.
+
+Clone a release, as above, and not the main branch, which can be ahead of it: `init` does not pin
+a version that your other clones could not get. To start another project with a newer release,
+delete the `ravdo` folder and clone that one. An existing project needs no clone to
+[upgrade](#upgrade).
 
 It never overwrites a file you have. Leave out `--yes` to be asked about the name, task prefix,
 stack and agents.
@@ -313,10 +323,13 @@ What moves, what `check` guards and what is not covered yet are in
 
 ## Keep ravdo's files out of git
 
-An install adds about 180 files in `.ravdo/` to your repository, and an upgrade changes many of them.
-You can *pin* ravdo instead. Git then tracks three files there: the command, an ignore file and
-`pin.json`, which holds the version and its checksum. Your board, records and `ravdo.toml` stay where
-they are. (A project that you switched to a private workflow repository has a pin already.)
+A new project *pins* ravdo. Git tracks three files in `.ravdo/`: the command, an ignore file and
+`pin.json`, which holds the version and its checksum. Your board, records and `ravdo.toml` are in git
+as usual.
+
+A project made by v0.6.0 or older, or with `init --framework committed`, has about 180 ravdo files in
+git instead, and an upgrade changes many of them. It stays that way until you switch it. (One with a
+private workflow repository always has a pin.) Either kind can become the other:
 
 ```sh
 .ravdo/ravdo framework pin       # git tracks the version and checksum
@@ -356,6 +369,8 @@ the network for that version.
   match the checksum are never used.
 - **ravdo's own workers** need nothing: `worker launch` unpacks ravdo before the sandbox starts.
 - If a machine must work offline from a fresh clone, keep the framework committed.
+- **`init` without a network** pins a release that is in the cache. If it is not, use
+  `--framework committed`.
 
 ### Older commits
 
@@ -411,7 +426,7 @@ The public address, `https://github.com/osxi/ravdo.git`, counts as a named sourc
 you accept any commit a pin names there, not only releases, now and after every later change of the
 pin. So review each new pin before you run a command on it, and take the setting back with
 `git config --unset ravdo.source` once the pin is a release again. `framework pin`,
-`workflow external` and `init --workflow` may have stored a source in your clone:
+`workflow external` and `init` may have stored a source in your clone:
 `git config ravdo.source` shows it.
 
 ### Review a changed pin

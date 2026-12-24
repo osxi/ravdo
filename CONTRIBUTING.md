@@ -161,13 +161,17 @@ section. The rules, and how to correct a released section on purpose, are in
 A release is the maintainer's decision. With no worker running and no branch waiting to merge:
 
 1. Rename `## Unreleased` in `framework/CHANGELOG.md` to `## X.Y.Z`, and set the same version in
-   `framework/VERSION`, `framework/data/config_shape.json` and the pin example in `docs/guide.md`.
+   `framework/VERSION`, `framework/data/config_shape.json`, and the clone commands and examples in
+   `README.md` and `docs/guide.md`.
    Refresh the managed blocks with `.ravdo/ravdo init --self`.
 2. Run `check --full`, commit, push and wait for hosted CI.
-3. Test a clone of that commit: a new install, and an upgrade from the previous release.
+3. Test a clone of that commit: a new install with `--framework committed` (without the tag there
+   is nothing to pin yet), and an upgrade from the previous release.
 4. Tag that commit `vX.Y.Z` and push the tag **before any further merge**. The changelog guard
    compares released sections with their tag, so an entry merged earlier would go unnoticed.
-5. Create the GitHub release from the tag, then add a new `## Unreleased` heading with the next
+5. From the public tag, test a default install, a second clone of that project and an upgrade of a
+   pinned one, each with an empty `RAVDO_CACHE`.
+6. Create the GitHub release from the tag, then add a new `## Unreleased` heading with the next
    entry.
 
 ### Leak gate

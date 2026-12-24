@@ -9,7 +9,9 @@ This block is owned by ravdo and replaced on `.ravdo/ravdo upgrade`. Put project
 Everything runs through `.ravdo/ravdo` (project settings: `ravdo.toml`).
 
 ### Before you start
-- `.ravdo/ravdo doctor`. Pick work from the board: `.ravdo/ravdo ready`, then read the task
+- Run `.ravdo/ravdo doctor` before you open a file in `.ravdo/`: in a new clone or worktree most
+  of them are not there yet, and any ravdo command unpacks them.
+- Pick work from the board: `.ravdo/ravdo ready`, then read the task
   (`.ravdo/ravdo backlog task RV-N --plain`). **The task is the contract**: objective, scope,
   acceptance criteria, plan. Stay inside it; other work waits for its own task.
 - An edge case is a line under `## Known limitations` in the owning doc (add the section if

@@ -3,6 +3,20 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
+- Changed: `ravdo init` pins the framework of a new project. Git tracks three files in `.ravdo/`
+  instead of about 180. `init` first gets the release from the cache or its source and says what it
+  fetches; when neither has the version it writes nothing. `init --framework committed` commits all
+  the files as before and needs no source. Run `init` from a clone of a release: it refuses to pin
+  a main branch that is ahead of it. Existing projects do not change, and `upgrade` never switches.
+  No ravdo.toml key changed.
+- `ravdo init` writes `.ravdo-plugins/README.md` only in a project that has a plugin, and no longer
+  makes an empty `.ravdo-plugins/`. No ravdo.toml key changed.
+- The managed blocks in `AGENTS.md` and `CLAUDE.md` tell an agent to run `.ravdo/ravdo doctor`
+  before it opens a file in `.ravdo/`, since a new clone of a pinned project has most of them only
+  after a ravdo command. No ravdo.toml key changed.
+
 ## 0.6.0
 
 - Records: git no longer tracks the links in `backlog/decisions/` and `backlog/docs/` that show

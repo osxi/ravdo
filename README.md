@@ -66,11 +66,15 @@ permission rules that remain have gaps ([the worker sandbox](docs/guide.md#the-w
 Clone ravdo once, then install it into a new or existing project:
 
 ```sh
-git clone https://github.com/osxi/ravdo.git ravdo
+git clone --depth 1 --branch v0.6.0 https://github.com/osxi/ravdo.git ravdo
 ravdo/framework/ravdo init my-project --yes
 cd my-project
 .ravdo/ravdo doctor
 ```
+
+`init` fetches that release once and commits its version and checksum, not its files. To commit
+the files, or to install without a network, add `--framework committed`
+([the difference](docs/guide.md#keep-ravdos-files-out-of-git)).
 
 `doctor` should end with `doctor: clean`. Inside the project the command is always `.ravdo/ravdo`;
 it is not on your `PATH`.

@@ -5,7 +5,7 @@ import tomllib
 import unittest
 
 import support  # noqa: F401
-from ravdo import dispatch, presets  # noqa: E402
+from ravdo import dispatch, init, presets  # noqa: E402
 
 README = (support.REPO / "README.md").read_text(encoding="utf-8")
 GUIDE_PATH = support.REPO / "docs/guide.md"
@@ -82,6 +82,14 @@ class ReadmeCommandsTest(unittest.TestCase):
         self.assertIn("run the kickoff", quickstart)
         self.assertIn("not on your `PATH`", quickstart)
         self.assertIn("ravdo/framework/ravdo init", quickstart)
+
+    def test_new_projects_start_from_the_release_of_this_version(self):
+        """init pins only a release, and the main branch can be ahead of one (RV-400)."""
+        url = "https://github.com/osxi/ravdo.git"
+        clone = f"git clone --depth 1 --branch v{init.version()} {url} ravdo"
+        for label, text in (("README", README), ("docs/guide.md", GUIDE)):
+            with self.subTest(label):
+                self.assertIn(clone, sh_commands(text))
 
     def test_guide_kickoff_order(self):
         joined = "\n".join(sh_commands(GUIDE))

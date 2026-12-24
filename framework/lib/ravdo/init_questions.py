@@ -1,7 +1,7 @@
 """The questions `ravdo init` asks: stack detection, defaults, flags and prompts (RV-3).
 
 Every question has a flag. A flag skips its question; --yes or a missing TTY accepts the default
-for the rest without ever reading stdin. --changelog is a flag with no question.
+for the rest without ever reading stdin. --changelog and --framework are flags with no question.
 """
 
 import re

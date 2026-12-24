@@ -12,7 +12,7 @@ import support
 from ravdo import config, doctor_checks, init
 from test_changelog_merge import ENTRY_A, ENTRY_B, SEED
 from test_init_self import fake_repo
-from test_install import InstallTestCase, Sandbox
+from test_install import COMMITTED, InstallTestCase, Sandbox
 from test_upgrade import UpgradeTestCase
 
 BEGIN = b"# ravdo:begin\n"
@@ -340,7 +340,8 @@ class UpgradeAttributesTest(UpgradeTestCase):
         old = self.source("0.1.0")
         target = self.box.existing_repo()
         done = self.box.run(
-            [str(old / "framework" / "ravdo"), "init", str(target), "--yes"], self.box.base
+            [str(old / "framework" / "ravdo"), "init", str(target), *COMMITTED, "--yes"],
+            self.box.base,
         )
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         toml = target / "ravdo.toml"
@@ -356,7 +357,8 @@ class UpgradeAttributesTest(UpgradeTestCase):
         old = self.source("0.1.0")
         target = self.box.existing_repo()
         done = self.box.run(
-            [str(old / "framework" / "ravdo"), "init", str(target), "--yes"], self.box.base
+            [str(old / "framework" / "ravdo"), "init", str(target), *COMMITTED, "--yes"],
+            self.box.base,
         )
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         toml = target / "ravdo.toml"

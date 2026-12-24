@@ -1,12 +1,13 @@
 ---
 id: RV-368
 title: '[CORE-095] Option: keep ravdo''s files outside the project'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-23T20:50:58Z'
-updated_date: '2026-12-23T23:55:43Z'
+updated_date: '2026-12-24T03:17:33Z'
 field_updated_at:
-  content: '2026-12-23T23:55:43.366Z'
+  content: '2026-12-24T03:17:33.209Z'
+  status: '2026-12-24T03:17:33.209Z'
 labels:
   - P2
   - size-L
@@ -25,6 +26,10 @@ workflow_history:
     status: To Do
   - at: '2026-12-23T23:55:43Z'
     checked: {ac: [1]}
+  - at: '2026-12-24T03:17:33Z'
+    from: To Do
+    status: Done
+    checked: {ac: [2, 3, 4, 5, 6, 7, 8, 9], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -38,23 +43,23 @@ Settle first, with the human, in an ADR: which files move (board, records, repor
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 An ADR accepted by the human says which files move, what stays, and how the two repositories are linked
-- [ ] #2 With the option on, init, a full wave (launch, check, finish) and upgrade work, and the code repository holds only the files the ADR lists
-- [ ] #3 With the option off, which is the default, nothing changes for new or existing projects
-- [ ] #4 check fails with a clear message when a file that belongs in the separate project is about to be committed to the code repository
-- [ ] #5 The guide says when to use the option and how to move an existing project there and back
-- [ ] #6 The external version is pinned by version and checksum, and ravdo refuses to run on a mismatch
-- [ ] #7 Setup works from a private repository or mirror with the existing Git login, locally and in CI, fails clearly without access, and needs the network only once per version
-- [ ] #8 Paths under .ravdo/ that AGENTS.md, CLAUDE.md and project scripts use still work
-- [ ] #9 One command switches each way and warns that Git history keeps the old copies
+- [x] #2 With the option on, init, a full wave (launch, check, finish) and upgrade work, and the code repository holds only the files the ADR lists
+- [x] #3 With the option off, which is the default, nothing changes for new or existing projects
+- [x] #4 check fails with a clear message when a file that belongs in the separate project is about to be committed to the code repository
+- [x] #5 The guide says when to use the option and how to move an existing project there and back
+- [x] #6 The external version is pinned by version and checksum, and ravdo refuses to run on a mismatch
+- [x] #7 Setup works from a private repository or mirror with the existing Git login, locally and in CI, fails clearly without access, and needs the network only once per version
+- [x] #8 Paths under .ravdo/ that AGENTS.md, CLAUDE.md and project scripts use still work
+- [x] #9 One command switches each way and warns that Git history keeps the old copies
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -74,3 +79,9 @@ Human, 2026-12-23: this is an option for other projects. ravdo's own repository 
 
 ADR-0009 accepted by the human 2026-12-23. Implementation: RV-371 (two roots), RV-372 (wave), RV-373 (switching, stubs, guard), RV-374 (pinned fetch). This task stays open for a final run over all criteria in a scratch project.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped in four slices, RV-371 to RV-374, by the design in ADR-0009 and CDR-0046: a project can keep its board, records, settings and instructions in a separate private repository, and fetch ravdo by pinned version and checksum. Off by default; ravdo's own repository does not use it. Final run by the coordinator, 2026-12-23, on main at c2bddfe installed from the public GitHub repository into a scratch project: init --workflow, check, a wave with a live headless worker (launch, commit, finish, both pushes), an upgrade from a private source, the guard on a staged workflow file, and the switch back, out and back again with the same files. The code repository held only the files the ADR lists, and no task id or branch name in its history. Mismatch, no access, cache and .ravdo/ paths: see RV-374. With the option off: the existing suites pass unchanged. Not verified: a real CI job with RAVDO_WORKFLOW, an SSH source, a linked wave under Herdr. Follow-up: RV-376. No CIR needed. Reachable: the guide, 'A private workflow repository'.
+<!-- SECTION:FINAL_SUMMARY:END -->

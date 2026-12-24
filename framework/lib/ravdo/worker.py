@@ -24,6 +24,7 @@ from . import (
     open_questions,
     worker_sandbox,
     worker_state,
+    worker_traces,
 )
 
 FRAMEWORK = Path(__file__).resolve().parents[2]
@@ -564,6 +565,7 @@ def main(cfg: config.Config, args: list[str]) -> int:
         worker_state.guard(cfg.root)
     except worker_state.Refused as err:
         return fail(str(err), 1)
+    worker_traces.warn(cfg.root)
     if args[:2] == ["notifier", "conformance"]:
         from . import notifier_conformance
 

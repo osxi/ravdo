@@ -37,7 +37,7 @@ sandbox is a vulnerability
 
 | Mechanism | What it is | What it is not |
 | --- | --- | --- |
-| OS sandbox for Claude workers (Linux) | **Enforced** by bubblewrap: a worker's commands write only in its worktree and temp folder, reach no network, cannot move a git ref or change git config or hooks, and cannot read the listed credential folders. Matching deny rules hold the file tools, which run outside it. | It does not hold you: what you run on a worker's branch runs with your permissions. It does not hide the rest of your files. Its gaps are [listed](framework/docs/process/worker-sandbox.md#known-limitations). |
+| OS sandbox for Claude workers (Linux) | **Enforced** by bubblewrap: a worker's commands write only in its worktree and temp folder, reach no network, cannot change git config or hooks, cannot move a git ref except in the race below, and cannot read the listed credential files and folders, also when one is replaced. Matching deny rules hold the file tools, which run outside it. | It does not hold you: what you run on a worker's branch runs with your permissions. It does not hide the rest of your files. A write elsewhere in home or the main checkout may seem to work, but never reaches the disk. Its gaps are [listed](framework/docs/process/worker-sandbox.md#known-limitations). |
 | Claude worker settings with `sandbox = "off"` (`.claude/settings.local.json`) | Allow, deny and ask rules for tool calls, plus `worker approve` answering prompts by policy. | Not a sandbox. A command the rules match runs with your permissions. The rules are written against known spellings; a line they do not read (a variable, a redirect, a shell form they do not model) may run unprompted. |
 | Codex worker rules (`.codex/rules/worker.local.rules`) | `forbidden` rules for split commands (push, `gh`, remote, `git add`, `commit`, `rebase`, `merge`). They allow nothing, so a command runs inside Codex's own `workspace-write` sandbox. | The rules do not look inside a script (`git push 2>&1` matches none). The Codex sandbox, not the rules, then refuses the network and the git directory; it allows writes in the worktree and in `/tmp`, and it limits nothing a script reads. |
 | `check`, `scan` and the privacy scan | Catch accidental secrets, home paths and drift. | Not a security scanner, and not a gate on what a diff does when run. |
@@ -51,8 +51,11 @@ Practical consequences:
 - **A plain `git status` or `git diff` in a worker's worktree can run its code**, through the config of
   a nested repository. `ravdo worker` commands avoid that; your own, your prompt and your editor do
   not. The [limitations](framework/docs/process/worker-sandbox.md#known-limitations) give safe forms.
-- **A worker can damage the shared git objects**, and a command it left running can move a packed ref
-  after git in the main checkout rewrote that file. Keep a pushed or second copy.
+- **A worker can damage the shared git objects.** Keep a pushed or second copy.
+- **A worker command that is running while you use git in the main checkout can change `HEAD`, the
+  index or a packed ref**, because the sandbox holds a file only until git replaces it. `ravdo worker`
+  commands [detect most of this and warn](framework/docs/process/worker-sandbox.md#changes-to-the-shared-git-files);
+  they do not prevent it.
 - **With `sandbox = "off"` a Claude worker runs with your permissions.** Its settings narrow what it
   asks for; they do not confine it. Use a machine and account where a mistaken agent can do little
   harm.

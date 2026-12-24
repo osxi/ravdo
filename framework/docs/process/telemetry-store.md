@@ -159,7 +159,11 @@ Every harvest, `<ID>` or `--all`, derives outcomes from the base branch for ever
 stored or harvested attempt or a stored outcome (and for `<ID>` itself), whether or not its
 sessions still exist. So the harvest that `worker finish` and `worker close` run also updates an
 older task when a fix for it has reached the base branch. The ID limits only which sessions are
-recorded as attempts. `accepted`
+recorded as attempts.
+
+The base branch is `[telemetry] base_branch`, else `[policy] base_branch`, else the repository's
+default branch. When git does not know it, or none can be found, harvest warns on stderr, derives
+nothing from its history and still exits 0; harvest again after fixing the setting. `accepted`
 is true once a merge or done subject names the task (`[telemetry] merge_subject`,
 `done_subject`). The first first-parent merge subject naming it gives `merged` (its commit id),
 `merge_subsystems` (subsystem labels) and `merge_hotspots` (hotspot count, both against the

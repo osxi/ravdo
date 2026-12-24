@@ -87,7 +87,7 @@ DEFAULTS: dict = {
     },
     "telemetry": {
         "share": "ask",
-        "base_branch": "main",
+        "base_branch": "",  # empty: [policy] base_branch, else the detected default branch
         "subsystems": {},  # name -> list of repo path prefixes
         # Optional: branch_regex (named group n), merge_subject / done_subject ({id} placeholder),
         # fix_subject (a post-merge fix commit that also names the task).

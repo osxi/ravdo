@@ -129,7 +129,8 @@ class ConformanceTest(unittest.TestCase):
     def test_an_unsafe_advertised_path_fails_the_suite(self):
         bad = ("/synthetic/board", "../outside")  # one run names both
         spec = support.advertising(REFERENCE, ["backlog", *bad])
-        results = board_conformance.run(str(spec))
+        with support.only_check("advertised paths"):
+            results = board_conformance.run(str(spec))
         failed = {name: detail for name, ok, detail in results if not ok}
         self.assertEqual(list(failed), ["advertised paths"])
         for path in bad:

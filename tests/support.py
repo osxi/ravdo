@@ -14,6 +14,7 @@ import unittest
 import warnings
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "framework" / "lib"))
@@ -99,6 +100,22 @@ def precompile(framework: Path) -> None:
             cached = Path(importlib.util.cache_from_source(str(source)))
             cached.parent.mkdir(exist_ok=True)
             cached.write_bytes(compiled)
+
+
+@contextlib.contextmanager
+def only_check(name: str):
+    """Conformance suites run just this check: for a test of what one check refuses, where another
+    test runs the whole suite on the same adapter (RV-402)."""
+    from ravdo import adapter_conformance
+
+    real = adapter_conformance.Suite.check
+
+    def check(suite, label, test):
+        if label == name:
+            real(suite, label, test)
+
+    with patch.object(adapter_conformance.Suite, "check", check):
+        yield
 
 
 def advertising(real: Path, paths: list[str]) -> Path:

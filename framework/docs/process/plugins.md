@@ -201,6 +201,8 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
+- Separate workflow folder: `ravdo worker` does not support it yet (its claim and finish commit the
+  board in the code checkout), and `init` still writes its files in the code checkout.
 - Separate workflow folder: the link is per repository, so two ravdo projects in one repository share
   it.
 - Separate workflow folder: asdf and mise pick the board CLI's Node version from the workflow folder,

@@ -5,6 +5,15 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: `ravdo worker finish` moves the base branch only to a commit that passed `check --full`.
+  It used to merge first, so a slice that failed stayed on main. It now merges, runs `setup` and
+  `format`, and checks in a temporary worktree beside the project, then fast-forwards. After a
+  failure, correct the slice on its branch and run it again. You can claim tasks and edit the board
+  meanwhile. **Changed:** resolve a conflict in the worktree that finish names, not in the main
+  checkout; formatting changes land with the merge; and `[commands].setup` must make what a check
+  needs from ignored folders such as `node_modules`, because the main checkout's are not used.
+  Single ignored files (`*.local.*`, `.env`) are copied (`integration.md`, "The temporary
+  worktree"). No ravdo.toml key changed.
 - Workers: `ravdo resume` starts with the close-out steps still owed, each with the command that
   settles it: a launched worker whose task is not claimed, a complete handoff not merged, a merged
   task not Done, and handoff follow-ups not on the board. It works them out from git, the board,

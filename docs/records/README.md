@@ -66,6 +66,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0045: Shared git file changes are detected and credentials are hidden by hiding home](cdr/0045-shared-git-file-changes-are-detected-and-credentials-are-hidden-by-hiding-home.md) (accepted)
 - [CDR-0046: A pin names files its source has served](cdr/0046-a-pin-names-files-its-source-has-served.md) (accepted)
 - [CDR-0047: A model with two prices is costed at the short-context price](cdr/0047-a-model-with-two-prices-is-costed-at-the-short-context-price.md) (accepted)
+- [CDR-0049: The base branch moves only to a commit that passed the full check](cdr/0049-the-base-branch-moves-only-to-a-commit-that-passed-the-full-check.md) (accepted)
 
 
 ## Change implementation records

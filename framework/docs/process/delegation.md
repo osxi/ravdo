@@ -293,8 +293,9 @@ integrate from the main checkout. Nothing sandboxes it, and `policy.max_workers`
 ## Integration
 
 Contracts between workers (shared interfaces, file ownership) are written into the tasks before
-spawning, not negotiated afterwards. Merge one worker at a time, run the full check after each, and
-fix conflicts in the coordinator, not in the workers' branches.
+spawning, not negotiated afterwards. Merge one worker at a time, run the full check on each merge
+before the base branch moves, and fix conflicts as the coordinator in the
+[temporary worktree](integration.md#the-temporary-worktree), not in the workers' branches.
 
 **Changelog acceptance record.** `.ravdo/ravdo worker finish <ID>` stops before merging when the
 branch changes `.ravdo-changelog.json` since its merge base with the main checkout's HEAD; a change

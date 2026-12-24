@@ -157,7 +157,7 @@ class FinishBase(unittest.TestCase):
         if args[0] == self.fail_cli:
             return self.fail_code
         # like the real CLI, which reads ravdo.toml anew: no command, exit 2
-        empty = not check.command_for(config.load(self.root), "format", False)
+        empty = not check.command_for(config.load(cfg.root), "format", False)
         return 2 if args[0] == "format" and empty else 0
 
     def finish(self, *args, push=None, verb="finish"):
@@ -339,17 +339,20 @@ class FinishTest(FinishBase):
         (self.root / "package.json").write_text('{"name": "demo", "version": "1.0.0"}\n')
         git(self.root, "add", "package.json")
         git(self.root, "commit", "-qm", "a package without scripts")
-        recorded = self.fake_cli
+        recorded, notes = self.fake_cli, []
 
         def cli(cfg, *args):
             rc = recorded(cfg, *args)
-            return check.passthrough_main(cfg, "format", []) if args == ("format",) else rc
+            if args == ("format",):
+                rc = check.passthrough_main(cfg, "format", [])
+                notes.append((cfg.root / "reports/format.txt").read_text())
+            return rc
 
         self.fake_cli = cli
         self.cfg = config.load(self.root)
         rc, out, err = self.finish("RV-33")
         self.assertEqual(rc, 0, err)
-        self.assertIn("format skipped", (self.root / "reports/format.txt").read_text())
+        self.assertIn("format skipped", "".join(notes))
         self.assertIn(["check", "--full"], self.cli)
         self.assertFalse(self.wt.exists())
 

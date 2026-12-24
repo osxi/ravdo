@@ -99,8 +99,9 @@ overlap, and waits for your yes on a table like this:
 leaves a handoff that says what it did and what it could not verify. If a worker does not start, it
 is probably waiting at a trust prompt; see [the fix](docs/guide.md#a-worker-did-not-start).
 
-**Merge.** The coordinator reads each handoff and diff, then merges one task at a time and runs the
-full check on each. ravdo pushes nothing unless you turn that on.
+**Merge.** The coordinator reads each handoff and diff, then takes one task at a time: it merges it in
+a temporary worktree and runs the full check there. Your main branch moves only when that passes, and
+ravdo pushes nothing unless you turn that on.
 
 > **Workers are sandboxed on Linux; you are not.** The checks you run on a worker's branch run its
 > code with your permissions. Read [SECURITY.md](SECURITY.md) before your first wave.

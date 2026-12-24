@@ -84,6 +84,12 @@ dev-dependencies`. Otherwise it runs unittest discovery. Declared but not instal
 names `.ravdo/ravdo setup`. A run that collects no tests passes, and `check` names it (`no tests
 ran: test`) in place of `All checks passed.`.
 
+In a src layout with a `[project]` table, `test`, `run` and `shot` put this checkout's own `src/`
+first on `PYTHONPATH` when they run without uv, so worktrees that share a virtual environment each
+use their own code. The `.pth` file that `setup` writes there names one checkout: `setup` in a
+linked worktree leaves it alone while it names another existing checkout, and `setup` in the main
+checkout takes it back. With a `uv.lock` and uv, each worktree has its own environment.
+
 ## Format check
 
 `[commands].format_check` fails on an unformatted file, and `check` runs it before `test`
@@ -282,6 +288,13 @@ proves the suite catches broken presets.
 - Python `setup` with a `requirements-dev.txt` installs that file only: a src-layout package that
   imports a `pyproject.toml` runtime dependency the file does not list fails to import, and a src
   layout without a `[project]` table is not linked.
+- Python worktrees that share a virtual environment also share its installed dependencies, and only
+  `test`, `run` and `shot` use a worktree's own `src/`: a tool started without them (plain pytest,
+  an editor, a `[check.extra]` job) imports the checkout the `.pth` file names, normally main. When
+  main never ran `setup`, that is a worktree, until `setup` runs in main.
+- Python `test`, `run` and `shot` without uv use `src/` before an installed copy of the project and
+  the standard library: compiled modules that exist only in the installed copy are not found, and a
+  module in `src/` named like a standard one replaces it.
 - On Python before 3.11, `setup` with a `requirements-dev.txt` installs the file but does not link a src
   layout, and prints no note.
 - Python `setup` in a virtual environment without pip installs with uv, which does not read

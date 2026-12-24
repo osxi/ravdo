@@ -10,7 +10,8 @@ so this also works with a pip that has no --group. In a virtual environment with
 
 A src-layout project (Python files in src/ or one folder below) gets src/ on the virtual
 environment's import path through a .pth file, and its runtime dependencies even when nothing
-dev is declared. Exit 100 when there is nothing to install or link.
+dev is declared. In a linked git worktree, a .pth file that names another existing checkout stays
+as it is. Exit 100 when there is nothing to install or link.
 
     python dev_deps.py --declares-pytest
 
@@ -27,6 +28,7 @@ import importlib.util
 import os
 import re
 import shutil
+import subprocess
 import sys
 import sysconfig
 
@@ -49,10 +51,46 @@ def source_folder(data):
     return src if "project" in data and found else None
 
 
+def linked_worktree():
+    """Whether this folder is in a linked git worktree; False when git cannot tell."""
+    try:
+        done = subprocess.run(
+            ["git", "rev-parse", "--git-dir", "--git-common-dir"], capture_output=True, text=True
+        )
+    except OSError:
+        return False
+    folders = {os.path.realpath(line) for line in done.stdout.splitlines()}
+    return done.returncode == 0 and len(folders) == 2
+
+
+def other_checkout(path, src):
+    """The existing src/ folder of another checkout that the .pth file names, or None."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            named = handle.read().strip()
+    except (OSError, ValueError):
+        return None
+    if not os.path.isdir(named) or os.path.realpath(named) == os.path.realpath(src):
+        return None
+    return named
+
+
 def link_source(data, src):
-    """Put src/ on the virtual environment's import path, without building the project."""
+    """Put src/ on the virtual environment's import path, without building the project.
+
+    A linked worktree may share the environment with the main checkout and is removed sooner, so
+    it leaves the other checkout's link alone; python-tool puts its own src/ first (CDR-0029).
+    """
     name = re.sub(r"[^a-z0-9]+", "_", normal(data["project"].get("name", "")))
     path = os.path.join(sysconfig.get_path("purelib"), f"_ravdo_src_{name}.pth")
+    other = other_checkout(path, src)
+    if other and linked_worktree():
+        print(
+            f"python-tool: the virtual environment's src/ link belongs to another checkout "
+            f"({other}) and stays; test, run and shot use this worktree's src/",
+            file=sys.stderr,
+        )
+        return
     if os.environ.get("PYTHON_TOOL_DRY"):
         print(f"python-tool: would add {src} to {path}", file=sys.stderr)
         return

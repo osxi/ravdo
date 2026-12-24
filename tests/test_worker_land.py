@@ -149,7 +149,7 @@ class LandBase(unittest.TestCase):
 
 class FailedCheckTest(LandBase):
     def test_a_failed_check_leaves_the_base_branch_and_a_corrected_slice_lands(self):
-        """AC 1 and 2, with the task's reproduction."""
+        """AC 1 and 2, with the task's reproduction; the store has the failure and the pass."""
         self.commit(self.wt, "work", state="BAD\n")
         base = self.head(self.root)
         err = self.refused()
@@ -160,8 +160,13 @@ class FailedCheckTest(LandBase):
         self.assert_nothing_left()
         result = json.loads((self.root / "reports/check/result.json").read_text())
         self.assertEqual(result, {"passed": False, "failed": ["test"], "full": True})
+        failed = self.outcomes()["check_full"]
+        self.assertEqual((failed["value"], failed["jobs"]), (False, ["test"]))
         self.commit(self.wt, "correction", state="GOOD again\n")
         self.ok()
+        found = self.outcomes()
+        self.assertIs(found["check_full"]["value"], True)
+        self.assertEqual(found["check_failures"]["value"], 1)
         self.assertEqual((self.root / "state.txt").read_text(), "GOOD again\n")
         self.assertEqual(
             git(self.root, "log", "--first-parent", "--format=%s").splitlines(),
@@ -173,17 +178,6 @@ class FailedCheckTest(LandBase):
     def outcomes(self) -> dict:
         rows = store.resolve(config.load(self.root)).load(store.OUTCOMES)
         return {key.partition(":")[2]: row for key, row in rows.items()}
-
-    def test_a_failure_and_the_later_pass_are_both_in_the_store(self):
-        self.commit(self.wt, "work", state="BAD\n")
-        self.refused()
-        failed = self.outcomes()["check_full"]
-        self.assertEqual((failed["value"], failed["jobs"]), (False, ["test"]))
-        self.commit(self.wt, "correction", state="GOOD again\n")
-        self.ok()
-        found = self.outcomes()
-        self.assertIs(found["check_full"]["value"], True)
-        self.assertEqual(found["check_failures"]["value"], 1)
 
     def test_a_failed_job_whose_name_is_no_label_is_still_counted(self):
         self.commit(self.wt, "work", other="someone@corp.test\n")  # privacy-ok

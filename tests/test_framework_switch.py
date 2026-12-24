@@ -76,6 +76,16 @@ def newest(source: Path) -> list[str]:
     return ["upgrade", "--from", str(source), "--to", NEXT]
 
 
+def kill(case: "Base", name: str, at: int) -> bool:
+    """Whether the switch was killed at step `at`, not done before it."""
+    done = subprocess.run(
+        [sys.executable, "-c", KILLED, str(at), name],
+        cwd=case.code, env=case.env, capture_output=True, text=True,
+    )  # fmt: skip
+    case.assertIn(done.returncode, (0, -9), done.stdout + done.stderr)
+    return done.returncode != 0
+
+
 class Base(base.Base):
     def in_place(self) -> None:
         self.start(build_in_place, "pinned in place")
@@ -206,13 +216,7 @@ class RefusalTest(Base):
 
 class InterruptedTest(Base):
     def kill(self, name: str, at: int) -> bool:
-        """Whether the switch was killed at step `at`, not done before it."""
-        done = subprocess.run(
-            [sys.executable, "-c", KILLED, str(at), name],
-            cwd=self.code, env=self.env, capture_output=True, text=True,
-        )  # fmt: skip
-        self.assertIn(done.returncode, (0, -9), done.stdout + done.stderr)
-        return done.returncode != 0
+        return kill(self, name, at)
 
     def test_check_doctor_and_the_other_switches_name_it(self):
         head = self.head()

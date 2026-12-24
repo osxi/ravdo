@@ -93,6 +93,33 @@ class UpgradeTest(Base):
         self.assertIn("added: .ravdo/lib/ravdo/mine.py", self.ravdo("doctor", "--offline").stdout)
         self.refuses("framework", "pin", says="lib/ravdo/mine.py")
 
+    def hidden(self) -> str:
+        """A framework file that an ignore rule of the project kept out of an earlier commit."""
+        rel = ".ravdo/lib/ravdo/versions.py"
+        switch.write(self.code, ".gitignore", (self.code / ".gitignore").read_text() + "lib/\n")
+        self.git(self.code, "rm", "-q", "--cached", rel)
+        self.git(self.code, "commit", "-qam", "ignore lib/")
+        self.clean(self.code)
+        return rel
+
+    def test_ravdos_own_file_that_git_never_got_is_committed(self):
+        rel = self.hidden()
+        self.ok(*self.newest)
+        self.assertIn(rel, self.tracked())
+        self.clean(self.code)
+
+    def test_a_killed_pin_leaves_ravdos_own_file_that_git_never_got(self):
+        rel = self.hidden()
+        self.assertTrue(here.kill(self, "pin", 5))
+        self.ok("framework", "commit", **OFFLINE)
+        self.assertTrue((self.code / rel).is_file())
+        self.assertIn(f"managed files match {lock.PATH}", self.ravdo("doctor", "--offline").stdout)
+
+    def test_a_hidden_file_that_was_edited_is_still_refused(self):
+        path = self.code / self.hidden()
+        path.write_text(path.read_text() + "# mine\n")
+        self.refuses(*self.newest, "--force", says="lib/ravdo/versions.py")
+
     def test_a_pinned_project_changes_the_pin_and_the_blocks(self):
         self.in_place()
         out = self.ok("upgrade")
@@ -202,6 +229,12 @@ class OldReleasesTest(Base):
         differ = upgrade.drift(self.code, upgrade.read_lock(self.code)["files"])
         left = [".ravdo/docs/process/next.md", ".ravdo/migrations/0001_next.py", OTHER]
         self.assertEqual(differ, left)
+        mine = self.code / ".ravdo/lib/ravdo/mine.py"
+        mine.write_text("# mine\n")
+        out = self.ravdo("doctor", "--offline").stdout
+        self.assertIn("move .ravdo/lib/ravdo/mine.py out of .ravdo/ first", out)
+        self.assertLess(out.index("move .ravdo/lib/ravdo/mine.py"), out.index(pinned.CLEAR))
+        mine.unlink()
         self.ok("framework", "pin")
         self.assertEqual(self.tracked(), TRACKED)
 

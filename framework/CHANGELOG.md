@@ -33,8 +33,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   up unpacked files: unpacking adds a line to `.git/info/exclude`. `doctor` tells such leftovers from
   your edits. A merge conflict in `pin.json` is named, with the command that solves it. `check` also
   fails on a pin, ignore file or command that git does not track.
-- `upgrade` commits new framework files that an ignore rule hides. It refuses, with `--force` too, when
-  `.ravdo/` has a file that git does not track, because no commit would keep it.
+- `upgrade` commits framework files that an ignore rule hides, also those that an earlier upgrade left
+  out. It refuses, with `--force` too, when `.ravdo/` has a file of yours that git does not track,
+  because no commit would keep it.
 
 ## 0.5.1
 

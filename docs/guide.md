@@ -458,8 +458,8 @@ alone, except that git stops tracking ravdo's own links to records in `backlog/`
 If you edited a managed file, the upgrade stops and lists it. `--force` replaces it anyway; the old
 contents are in the commit before the upgrade.
 
-A file in `.ravdo/` that git does not track stops the upgrade even with `--force`, because no commit
-has it.
+A file of your own in `.ravdo/` that git does not track stops the upgrade even with `--force`, because
+no commit has it.
 
 In a project with a [pin](#keep-ravdos-files-out-of-git) the upgrade changes the pin instead of
 `.ravdo/`'s files. With a [private workflow repository](#a-private-workflow-repository) the workflow

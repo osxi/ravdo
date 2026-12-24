@@ -103,8 +103,13 @@ def pin(cfg: config.Config) -> None:
     if made is None:
         raise Refused(f"{pinned.FOLDER} is a link, not a framework of this project")
     tracked = workflow.listing(root, paths=[pinned.FOLDER])
-    files = pinned.entry.entries(made.tree)
-    added = {rel: x for rel, x in files.items() if f"{pinned.FOLDER}/{rel}" not in tracked}
+    left = pinned.strays(root)[0]  # replaced, so they count as added
+    added = {
+        rel: what
+        for rel, what in pinned.entry.entries(made.tree).items()
+        if (path := f"{pinned.FOLDER}/{rel}") in left
+        or (path not in tracked and not os.path.lexists(root / path))
+    }
     with switching(root, "pin", added, bool(made.setting)) as journal:
         gone = workflow.put_pin(journal, root, made)
         message = f"Pin ravdo v{made.pin['version']} instead of committing it"

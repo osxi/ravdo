@@ -163,13 +163,20 @@ def refuse_stopped(root: Path) -> None:
 
 def strays(root: Path) -> tuple[list[str], list[str]]:
     """The files in the `.ravdo/` of a committed framework that git does not track: (unchanged ones
-    that a pin unpacked, all others). The line of entry.hide() keeps both out of `git status`."""
+    that a pin unpacked, all others). The line of entry.hide() keeps both out of `git status`. A
+    file that is as lock.json has it is neither: it belongs to the install, and an ignore rule kept
+    it out of the commit."""
     listed = set(install.git(root, "ls-files", "-z", "--", FOLDER).stdout.split("\0"))
     then = entry.stamped(root / FOLDER) or {}
     left, others = [], []
     for rel, what in sorted(entry.entries(root / FOLDER).items()):
         if f"{FOLDER}/{rel}" not in listed:
             (left if then.get(rel) == what else others).append(f"{FOLDER}/{rel}")
+    if left or others:
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+            files = json.loads((root / lock.PATH).read_bytes())["files"]
+            own = {rel for rel in (*left, *others) if files.get(rel) == lock.digest(root / rel)}
+            return [p for p in left if p not in own], [p for p in others if p not in own]
     return left, others
 
 

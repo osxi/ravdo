@@ -86,6 +86,8 @@ def integrity_lines(cfg: config.Config, line) -> None:
             f"{len(left)} files in .ravdo/ are left from another ravdo version, which this clone "
             f"had pinned: {', '.join(left[:5])}{more}",
         )
+        if others := pinned.strays(cfg.root)[1]:  # git has no copy, and the command deletes them
+            print(f"fix:    move {', '.join(others)} out of .ravdo/ first")
         print(f"fix:    {pinned.CLEAR}")
     problems = [
         ("modified" if path in recorded and path in now else "added" if path in now else "removed")

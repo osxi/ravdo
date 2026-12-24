@@ -156,8 +156,8 @@ Beside a pin, `.ravdo/lock.json` is an ignored local file. It keeps the source c
 
 Unpacking adds `/.ravdo/*` to `.git/info/exclude`, for all worktrees of the clone. Older commits have
 no ignore file in `.ravdo/`, and without that line git stops at the unpacked files when it moves
-between them. `ravdo upgrade` commits new framework files in spite of it, and refuses, with `--force`
-too, when `.ravdo/` has a file that git does not track.
+between them. `ravdo upgrade` commits all framework files in spite of it, and refuses, with `--force`
+too, when `.ravdo/` has a file that git does not track and that is not as `lock.json` has it.
 
 ## Writing one
 

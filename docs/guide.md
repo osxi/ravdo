@@ -417,6 +417,9 @@ launch](../framework/docs/process/delegation.md#resuming-a-launch-that-did-not-s
 
 ## Known limitations
 
+- `worker finish` merges locally and does not open pull requests. If your main branch accepts only
+  pull requests and you may not push to it, you cannot finish a slice with ravdo
+  ([ADR-0010](records/adr/0010-ravdo-merges-locally-and-does-not-open-pull-requests.md)).
 - `init` fails with a Python traceback, not a clear message, when an answer such as `--name` is not
   valid UTF-8. It writes nothing.
 - When `npx` is an asdf shim and no Node.js version is set for the project, `init` warns that it

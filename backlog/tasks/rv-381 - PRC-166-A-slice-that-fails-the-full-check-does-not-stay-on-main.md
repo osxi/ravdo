@@ -5,17 +5,16 @@ status: Done
 assignee:
   - '@rv381'
 created_date: '2026-12-24T03:15:19Z'
-updated_date: '2026-12-24T06:06:48Z'
+updated_date: '2026-12-24T14:03:02Z'
 field_updated_at:
   status: '2026-12-24T06:06:48.172Z'
   assignee: '2026-12-24T04:39:31.828Z'
+  labels: '2026-12-24T14:03:02.556Z'
   content: '2026-12-24T06:06:48.172Z'
-  labels: '2026-12-24T06:06:48.172Z'
 labels:
   - P1
   - size-M
   - lane-process
-  - review-debt
 milestone: m-4
 dependencies:
   - RV-377

@@ -15,6 +15,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [ADR-0007: Common contract for swappable adapters](adr/0007-common-contract-for-swappable-adapters.md) (accepted)
 - [ADR-0008: The OS sandbox is the worker boundary; permission rules and worker approve are convenience](adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md) (accepted)
 - [ADR-0009: The workflow can live in a separate private repository](adr/0009-the-workflow-can-live-in-a-separate-private-repository.md) (accepted)
+- [ADR-0010: ravdo merges locally and does not open pull requests](adr/0010-ravdo-merges-locally-and-does-not-open-pull-requests.md) (accepted)
 
 
 ## Change decisions
@@ -66,7 +67,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0045: Shared git file changes are detected and credentials are hidden by hiding home](cdr/0045-shared-git-file-changes-are-detected-and-credentials-are-hidden-by-hiding-home.md) (accepted)
 - [CDR-0046: A pin names files its source has served](cdr/0046-a-pin-names-files-its-source-has-served.md) (accepted)
 - [CDR-0047: A model with two prices is costed at the short-context price](cdr/0047-a-model-with-two-prices-is-costed-at-the-short-context-price.md) (accepted)
-- [CDR-0048: A command reports that it did nothing with a last output line](cdr/0048-a-command-reports-that-it-did-nothing-with-a-last-output-line.md) (proposed; waiting on the human)
+- [CDR-0048: A command reports that it did nothing with a last output line](cdr/0048-a-command-reports-that-it-did-nothing-with-a-last-output-line.md) (accepted)
 - [CDR-0049: The base branch moves only to a commit that passed the full check](cdr/0049-the-base-branch-moves-only-to-a-commit-that-passed-the-full-check.md) (accepted)
 - [CDR-0050: Failed full checks are counted beside accepted](cdr/0050-failed-full-checks-are-counted-beside-accepted.md) (accepted)
 - [CDR-0051: A license finding can be not judged](cdr/0051-a-license-finding-can-be-not-judged.md) (accepted)

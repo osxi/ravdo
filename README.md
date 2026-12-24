@@ -106,7 +106,8 @@ is probably waiting at a trust prompt; see [the fix](docs/guide.md#a-worker-did-
 
 **Merge.** The coordinator reads each handoff and diff, then takes one task at a time: it merges it in
 a temporary worktree and runs the full check there. Your main branch moves only when that passes, and
-ravdo pushes nothing unless you turn that on.
+ravdo pushes nothing unless you turn that on. It does not open pull requests, so it does not fit a
+project whose main branch accepts nothing else.
 
 > **Workers are sandboxed on Linux; you are not.** The checks you run on a worker's branch run its
 > code with your permissions. Read [SECURITY.md](SECURITY.md) before your first wave.

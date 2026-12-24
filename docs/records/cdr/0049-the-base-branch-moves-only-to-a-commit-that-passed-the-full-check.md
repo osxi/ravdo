@@ -20,3 +20,4 @@ Status: accepted
 **Evidence.** `test_worker_land.py`, `test_worker_land_moved.py`, `test_worker_two_repositories_stops.py`.
 **Links.** RV-381, ADR-0009 (point 6, the order of pushes, is unchanged)
 **Acceptance.** The order and the rule for a moved base branch were decided by the human on 2026-12-23, before the launch; recorded on RV-381.
+**Update 2026-12-24.** The human accepted the two details that went beyond that decision: a conflict is resolved in the temporary worktree, and single ignored files are copied into it.

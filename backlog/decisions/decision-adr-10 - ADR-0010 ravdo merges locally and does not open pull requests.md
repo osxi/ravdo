@@ -1,0 +1,1 @@
+../../docs/records/adr/0010-ravdo-merges-locally-and-does-not-open-pull-requests.md

@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-24T12:44:10Z'
-updated_date: '2026-12-24T12:44:42Z'
+updated_date: '2026-12-24T14:03:03Z'
 field_updated_at:
-  content: '2026-12-24T12:44:42.375Z'
+  content: '2026-12-24T14:03:03.295Z'
 labels:
   - P2
   - size-S
@@ -42,3 +42,9 @@ Follow-up from RV-375. A Vite project on Linux made with Yarn 4 still fails with
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decided (human, 2026-12-24): list them as not judged. If nothing installed needs a missing package, and only a package excluded for this system does, it is printed as not judged and the check passes. A missing package that something installed needs still fails. CDR-0051 has the update.
+<!-- SECTION:NOTES:END -->

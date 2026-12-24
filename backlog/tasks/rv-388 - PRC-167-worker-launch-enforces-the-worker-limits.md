@@ -1,12 +1,15 @@
 ---
 id: RV-388
 title: '[PRC-167] worker launch enforces the worker limits'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv388'
 created_date: '2026-12-24T03:15:25Z'
-updated_date: '2026-12-24T03:26:23Z'
+updated_date: '2026-12-24T04:16:12Z'
 field_updated_at:
-  content: '2026-12-24T03:26:23.184Z'
+  content: '2026-12-24T04:16:12.492Z'
+  status: '2026-12-24T04:16:12.492Z'
+  assignee: '2026-12-24T04:16:12.492Z'
 labels:
   - P2
   - size-S
@@ -19,6 +22,9 @@ ordinal: 385000
 workflow_history:
   - at: '2026-12-24T03:15:25Z'
     status: To Do
+  - at: '2026-12-24T04:16:12Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -65,4 +71,6 @@ RV-70 and RV-136 for the Codex start cap.
 Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort high, wave 2.
 
 RV-387 runs beside this slice and reads launch records in resume.py: this slice owns the liveness helper; do not edit resume.py. When liveness cannot be determined, say so in the refusal and name the command that frees the slot.
+
+Launched rv388: provider claude, model sonnet, effort high.
 <!-- SECTION:NOTES:END -->

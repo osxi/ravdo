@@ -1,12 +1,15 @@
 ---
 id: RV-384
 title: '[CORE-105] Telemetry follows the project''s base branch'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv384'
 created_date: '2026-12-24T03:15:21Z'
-updated_date: '2026-12-24T03:26:20Z'
+updated_date: '2026-12-24T03:27:20Z'
 field_updated_at:
-  content: '2026-12-24T03:26:20.989Z'
+  content: '2026-12-24T03:27:20.279Z'
+  status: '2026-12-24T03:27:20.279Z'
+  assignee: '2026-12-24T03:27:20.279Z'
 labels:
   - P2
   - size-S
@@ -19,6 +22,9 @@ ordinal: 381000
 workflow_history:
   - at: '2026-12-24T03:15:21Z'
     status: To Do
+  - at: '2026-12-24T03:27:20Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -65,4 +71,6 @@ RV-96 added the policy key.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 1.
+
+Launched rv384: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -220,7 +220,10 @@ class BoardTransportTest(unittest.TestCase):
         results = board_conformance.run(str(reference))
         names = [name for name, _, _ in results]
         self.assertEqual(names[0], "capabilities")
-        self.assertEqual(names[-2:], ["capabilities change nothing", "unknown verb"])
+        self.assertEqual(
+            names[-3:],
+            ["capabilities change nothing", "unknown verb", "the code root is left alone"],
+        )
         self.assertIn("concurrent creates of one roadmap id", names)
         self.assertEqual([n for n, ok, _ in results if not ok], [])
 

@@ -127,7 +127,10 @@ def timing_copy(rec: dict) -> dict | None:
 
 def gather_timings(cfg: Settings, db: store.AdapterStore, task: str | None) -> int:
     """Import the timing records each checkout wrote to its own telemetry/ (all tasks when
-    None). A record id already stored is never written again. Returns the number imported."""
+    None). A record id already stored is never written again. Returns the number imported.
+    With a separate workflow folder no checkout has a telemetry/ of its own: nothing to import."""
+    if cfg.project.linked:
+        return 0
     known = set(db.load(store.TIMINGS))
     count = 0
     for root in cfg.task_checkouts():

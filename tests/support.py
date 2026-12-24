@@ -16,6 +16,9 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "framework" / "lib"))
 # A redirected telemetry store would be shared by every test project.
 os.environ.pop("RAVDO_TELEMETRY_DIR", None)
+# A linked workflow folder would be every test project's, and the tests write to it.
+for _name in ("RAVDO_WORKFLOW", "RAVDO_CODE_ROOT"):
+    os.environ.pop(_name, None)
 # A test project's check must not count the real checks on this machine, or they it (RV-338).
 # A test that clears RAVDO_* for a real CLI adds SHARE_OFF back.
 SHARE_OFF = {"RAVDO_CPU_DIR": "off"}

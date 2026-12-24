@@ -36,7 +36,7 @@ USAGE = (
     "  suggest --size S|M|L --category C [--lane X] [--scope project|user]\n"
     "  conformance [name|path]           test the telemetry store profile\n\n"
     f"{store.OVERRIDE}=DIR  keep the bundled jsonl store in DIR, not telemetry/ (tests, CI);\n"
-    "                        a relative DIR is relative to the project root\n"
+    "                        a relative DIR is relative to the folder of ravdo.toml\n"
 )
 
 

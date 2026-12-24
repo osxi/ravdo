@@ -5,6 +5,7 @@ import subprocess  # noqa: F401
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from . import (
     board,
@@ -87,16 +88,16 @@ BUILTINS: dict[str, Builtin] = {
     "config": Builtin(cmd_config),
     "ready": Builtin(
         lambda cfg, rest: board.main(
-            rest, cfg.root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
+            rest, cfg, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
         )
     ),
     "handoff": Builtin(lambda cfg, rest: brief.handoff_main(rest), needs_project=False),
-    "followups": Builtin(lambda cfg, rest: followups.main(rest, cfg.root)),
-    "tasks": Builtin(lambda cfg, rest: brief.tasks_main(rest, cfg.root)),
+    "followups": Builtin(lambda cfg, rest: followups.main(rest, cfg)),
+    "tasks": Builtin(lambda cfg, rest: brief.tasks_main(rest, cfg)),
     "resume": Builtin(lambda cfg, rest: resume.main(cfg, rest)),
     "backlog": Builtin(cmd_backlog),
     "board": Builtin(lambda cfg, rest: board_conformance.main(cfg, rest)),
-    "records": Builtin(lambda cfg, rest: records.main(rest, cfg.root, cfg.prefix)),
+    "records": Builtin(lambda cfg, rest: records.main(rest, cfg, cfg.prefix)),
     "release": Builtin(lambda cfg, rest: release.main(cfg, rest)),
     "preset": Builtin(lambda cfg, rest: preset_conformance.main(cfg, rest)),
     "telemetry": Builtin(lambda cfg, rest: telemetry.main(rest, cfg)),
@@ -124,7 +125,13 @@ def dispatch(cmd: str, rest: list[str], cfg: config.Config | None) -> int | None
     if cfg is None:
         if builtin and not builtin.needs_project:
             return builtin.run(None, rest)
-        print("ravdo: no ravdo.toml here or above (run init first)", file=sys.stderr)
+        hint = "run init first"
+        if config.code_root(Path.cwd()):  # installed, but ravdo.toml is not here
+            hint = (
+                "if this project keeps its workflow in a separate repository, clone that and set "
+                f"its path with {config.SET_LINK}; otherwise restore ravdo.toml"
+            )
+        print(f"ravdo: no ravdo.toml here or above ({hint})", file=sys.stderr)
         return 1
     value = plugins.override(cmd, cfg)
     if value:

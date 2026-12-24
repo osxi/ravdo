@@ -64,16 +64,16 @@ USAGE = """usage: ravdo <command> [args]
 
 def load_config(cmd: str) -> tuple[config.Config | None, int]:
     """(config or None outside a project, 0) or (None, exit code) when ravdo.toml is broken."""
-    root = config.find_root()
-    if root is None:
-        return None, 0
+    found = None
     try:
-        return config.load(root), 0
-    except (tomllib.TOMLDecodeError, OSError) as err:
+        found = config.locate()
+        return (config.load(*found) if found else None), 0
+    except (config.LinkError, tomllib.TOMLDecodeError, OSError) as err:
         builtin = dispatch.BUILTINS.get(cmd)
         if builtin and not builtin.needs_project:
             return None, 0
-        print(f"ravdo: {root / config.CONFIG_NAME}: {err}", file=sys.stderr)
+        where = f"{found[1] / config.CONFIG_NAME}: " if found else ""
+        print(f"ravdo: {where}{err}", file=sys.stderr)
         return None, 1
 
 

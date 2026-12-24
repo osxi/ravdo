@@ -112,7 +112,7 @@ def unknown_keys(raw: dict) -> list[str]:
 
 
 def config_key_lines(cfg: config.Config, line) -> None:
-    path = cfg.root / config.CONFIG_NAME
+    path = cfg.workflow / config.CONFIG_NAME
     if not path.is_file():
         return
     try:

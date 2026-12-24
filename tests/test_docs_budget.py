@@ -45,7 +45,7 @@ class DocsBudgetTest(unittest.TestCase):
             docs_budget.board, "load", return_value={"AB-1": {"body": "one two three"}}
         ) as load:
             rc, out = call(cfg, "docs-budget")
-        load.assert_called_once_with(cfg.root, include_drafts=True)
+        load.assert_called_once_with(cfg, include_drafts=True)
         self.assertEqual(rc, 1, out)
         self.assertIn("AB-1: 3 words exceeds task_description budget 2", out)
 

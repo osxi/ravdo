@@ -48,11 +48,11 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
     allow = tuple(e.lower() for e in cfg.get("privacy", "allow_emails", default=[]))
     steps = [
         ("privacy scan", lambda: privacy_scan.main(root, skip, allow)),
-        ("records", lambda: records.main(["check"], root, cfg.prefix)),
+        ("records", lambda: records.main(["check"], cfg, cfg.prefix)),
         (
             "board",
             lambda: board.main(
-                [], root, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
+                [], cfg, cfg.get("gates", "debt_label"), cfg.get("gates", "threshold")
             ),
         ),
         ("docs budget", lambda: docs_budget.main(cfg)),

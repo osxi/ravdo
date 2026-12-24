@@ -10,6 +10,15 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   run `ravdo setup` before `check`. A locked package that is not installed, such as an optional one
   for another system, has an unknown license and fails the check. Plug'n'Play installs and
   `bun.lockb` are refused with a message (`presets.md`, `licensing.md`). No ravdo.toml key changed.
+- Workflow: first part of keeping the workflow in a separate private repository (ADR-0009). With
+  `git config ravdo.workflow <path>` in the code repository, or `RAVDO_WORKFLOW`, ravdo reads
+  `ravdo.toml`, the board, records, telemetry and project plugins from that folder
+  (`plugins.md`, "Separate workflow folder"). `ravdo worker` does not support it yet, and there is no
+  command to switch a project over. Without the link nothing changes. No ravdo.toml key changed.
+- Adapters: every plugin and adapter also gets `RAVDO_CODE_ROOT`, the code checkout. The board, records
+  and telemetry conformance suites now use separate folders for it and `RAVDO_ROOT`, and fail an
+  adapter that writes in the code one. A Python board that finds `.ravdo/lib` through `RAVDO_ROOT`
+  should use `RAVDO_CODE_ROOT`.
 
 ## 0.4.0
 

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import support  # noqa: F401
 import test_worker as base
-from ravdo import monitor_herdr, worker, worker_state
+from ravdo import headless, monitor_herdr, worker, worker_state
 
 git = base.git
 
@@ -150,6 +150,26 @@ class MaxWorkersTest(LimitsBase):
     def test_two_worktrees_of_one_agent_name_hold_one_slot(self):
         self.worktree(5, "working", slug="first")
         self.worktree(5, slug="second")
+        self.assert_launched()
+
+    def test_two_headless_workers_of_one_agent_name_hold_two_slots(self):
+        for slug in ("first", "second"):
+            agent = {
+                "worker": "rv5",
+                "branch": f"feat/rv-5-{slug}",
+                "worktree": str(self.worktree(5, slug=slug)),
+                "kind": "claude",
+                "pid": os.getpid(),  # a process that runs
+                **headless.identity(os.getpid()),
+            }
+            worker_state.save_agent(self.root, agent)
+        self.assertIn("2 workers hold a slot", self.assert_refused())
+
+    def test_a_handoff_that_is_not_utf8_does_not_stop_the_launch(self):
+        self.policy(max_workers=1)
+        wt = self.worktree(5, "idle")
+        (wt / "reports").mkdir(exist_ok=True)
+        (wt / "reports" / "rv-5-handoff.md").write_bytes(b"\xff\nHANDOFF COMPLETE\n")
         self.assert_launched()
 
     def test_unknown_liveness_holds_the_slot_and_names_the_command_that_frees_it(self):

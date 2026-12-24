@@ -346,6 +346,7 @@ to save `reports/resume.md`).
 - [Worker limits](#worker-limits): launches started at the same moment can all pass, because a
   worker is counted once its agent runs. Launch one after another.
 - `worker resume` and `worker send` start or continue an agent without checking the limits.
+- A worker launched with `--allow-repo-mismatch` into another repository is not counted.
 - A worker launched by ravdo 0.4.0 or older under `AGENT_NAME` through Herdr is looked up as
   `<prefix><N>`, so it is not counted.
 

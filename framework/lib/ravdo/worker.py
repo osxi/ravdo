@@ -497,7 +497,7 @@ def git_out(wt: Path, *args: str) -> str:
 
 def last_line(path: Path) -> str:
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return ""
     return lines[-1] if lines else ""

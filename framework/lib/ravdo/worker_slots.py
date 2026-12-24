@@ -25,6 +25,7 @@ class Worker(NamedTuple):
     branch: str
     path: Path
     detached: str  # the commit of a detached HEAD, else ""
+    own: bool  # has its own process record, so it shares no agent with another of its name
 
 
 def _note_path(cfg: config.Config, branch: str) -> Path:
@@ -94,6 +95,7 @@ def workers(cfg: config.Config) -> list[Worker]:
                 branch=branch,
                 path=path,
                 detached="" if "branch" in facts else facts.get("HEAD", ""),
+                own=bool(headless),
             )
         )
     return found
@@ -150,12 +152,13 @@ def refusal(cfg: config.Config, kind: str) -> str | None:
         limit = cfg.get("policy", key)
         if len(candidates) < limit:  # no need to probe
             continue
-        live = {}  # by name: two worktrees with one agent name are one agent to the monitor
+        live = {}  # a named agent is one, however many worktrees; a headless process is its own
         for worker in candidates:
             if worker.path not in asked:
                 asked[worker.path] = holding(cfg, worker)
             if asked[worker.path]:
-                live.setdefault(worker.name, (worker, *asked[worker.path]))
+                one = worker.path if worker.own else worker.name
+                live.setdefault(one, (worker, *asked[worker.path]))
         if len(live) < limit:
             continue
         if not live:

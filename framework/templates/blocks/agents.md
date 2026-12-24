@@ -23,7 +23,8 @@ Everything runs through `.ravdo/ravdo` (project settings: `ravdo.toml`).
 
 ### Finishing
 - `.ravdo/ravdo format`, then `.ravdo/ravdo check --jobs 4` (must exit zero; `All checks passed.`
-  means no jobs were skipped; otherwise the result line names jobs not configured);
+  means every job ran; `Checks passed; not configured: ...` names jobs that did nothing. Hand off
+  with either, the second only when the project has no tool for those jobs: copy the line);
   format and lint run first; workers share one machine, so concurrent checks split its CPUs and
   `--jobs N` caps how many jobs run at once. The test command reads either as `RAVDO_JOBS`. The
   coordinator runs `.ravdo/ravdo check --full` before every merge to main.

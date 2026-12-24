@@ -37,6 +37,19 @@ class NodePresetTest(InstallTestCase):
         self.assertTrue((target / ".ravdo" / "presets" / "node" / "node-tool").is_file())
         self.assertNotIn("no preset for stack", done.stderr)
 
+    def test_check_in_a_bare_project_names_every_job_that_did_nothing(self):
+        target = self.box.base / "bare"
+        target.mkdir()
+        (target / "package.json").write_text('{"name": "bare", "version": "1.0.0"}\n')
+        self.install_ok(target, "--yes", "--allow-dirty")
+        done = self.box.ravdo(target, "check")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertRegex(
+            done.stdout.splitlines()[-1],
+            r"^Checks passed; not configured: format_check, lint, test\. \(\d+s\)$",
+        )
+        self.assertNotIn("All checks passed.", done.stdout)
+
     def test_installed_helper_runs_the_package_scripts(self):
         target, _ = self.install_fixture()
         # A stand-in npm: this machine's real one may be a version-manager shim with no version set.

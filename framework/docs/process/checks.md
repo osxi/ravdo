@@ -201,6 +201,30 @@ format_check = "ruff format --check ."
 
 A `format` you list yourself in `[check] jobs` or `[check.extra]` is run in the first stage too.
 
+## The result line
+
+The last line of a check that exits 0 is one of these:
+
+- `All checks passed.` Every job ran something.
+- `Checks passed; not configured: lint, test.` The named jobs did nothing: they have no command, or
+  the command found no tool to run. `nothing to check: lint` means there was no file for the tool.
+
+The second line is a pass too: a project without tests is not red. It is one to act on when it names
+a job the project does have a tool for, or one your change stopped from running.
+
+A command says that it did nothing by exiting 0 with this as the last line of its output (stdout or
+stderr):
+
+```text
+ravdo-skip: not configured: my-tool: no linter in this project
+```
+
+The first part is the reason, in lowercase letters and spaces: the result line groups the jobs by it.
+The rest is the detail shown beside the job. The preset helpers print this line, and a command of
+your own can. It never hides a failure: a job with a nonzero exit fails whatever it printed. It is a
+line and not an exit code because a helper ends with the exit status of the real tool, which may use
+any number.
+
 ## Sharing CPUs
 
 Workers share one machine. While a check runs its second stage it holds a share of the CPUs; when
@@ -334,6 +358,8 @@ when there is no file yet or a listed document grew, not for an unlisted one bes
 ## Known limitations
 
 - Time budgets and suite limits cover only the job named `test`.
+- Only the last line of a job's output counts as its skip line. A command that joins several tools is
+  named when the last one skipped, even if the others ran, and not when only an earlier one skipped.
 - The docs-budget baseline compares word counts by CIR number or task id: a rewrite that is no
   longer passes, and a renumbered document loses its entry.
 - Without `format_check` (an existing project, or the `generic` preset), `check` does not see

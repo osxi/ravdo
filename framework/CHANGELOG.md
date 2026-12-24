@@ -5,6 +5,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Check: a job whose command found nothing to run is no longer reported as passed. A Node project
+  without test, lint or format scripts now ends with `Checks passed; not configured: format_check,
+  lint, test.` in place of `All checks passed.`; the same goes for Python without ruff, Rails without
+  rubocop and Godot without `.gd` files (`nothing to check`). The exit status stays 0. The worker
+  contract and `AGENTS.md` say when a worker may hand off with that line. A command of your own can
+  report a skip too (`checks.md`, "The result line"). No ravdo.toml key changed.
 - Workers: `ravdo worker finish` completes in a project without a `format` command, as the generic
   preset leaves it: it says so and goes on to `check --full`. It used to stop after the merge. Run
   it again for a task left that way. No ravdo.toml key changed.

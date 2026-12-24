@@ -415,8 +415,9 @@ from the clone.
 **`doctor` says npx is missing.** Install Node.js, or choose another board backend with
 `init --board-backend`.
 
-**`check` says `skip lint` / `skip test`.** No command is set in `ravdo.toml [commands]`, so nothing
-was tested. Set the commands.
+**`check` says `skip lint` / `skip test`, or `Checks passed; not configured: ...`.** Those jobs did
+nothing. Either no command is set in `ravdo.toml [commands]`, or the preset's command found no tool:
+the `skip` line says which. Set the command or add the tool; a project without one still passes.
 
 **Can I use my own board, check runner or records store?** Yes, each is a plugin. See
 `.ravdo/docs/process/plugins.md`.

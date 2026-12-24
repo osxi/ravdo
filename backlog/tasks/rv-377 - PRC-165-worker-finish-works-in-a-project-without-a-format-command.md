@@ -1,12 +1,15 @@
 ---
 id: RV-377
 title: '[PRC-165] worker finish works in a project without a format command'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv377'
 created_date: '2026-12-24T03:15:15Z'
-updated_date: '2026-12-24T03:26:19Z'
+updated_date: '2026-12-24T03:26:57Z'
 field_updated_at:
-  content: '2026-12-24T03:26:19.544Z'
+  content: '2026-12-24T03:26:57.591Z'
+  status: '2026-12-24T03:26:57.591Z'
+  assignee: '2026-12-24T03:26:57.591Z'
 labels:
   - P1
   - size-S
@@ -19,6 +22,9 @@ ordinal: 374000
 workflow_history:
   - at: '2026-12-24T03:15:15Z'
     status: To Do
+  - at: '2026-12-24T03:26:57Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -65,4 +71,6 @@ None apply.
 
 <!-- SECTION:NOTES:BEGIN -->
 Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort medium, wave 1.
+
+Launched rv377: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

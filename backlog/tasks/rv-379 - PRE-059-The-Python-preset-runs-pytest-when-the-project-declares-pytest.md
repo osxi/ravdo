@@ -1,12 +1,15 @@
 ---
 id: RV-379
 title: '[PRE-059] The Python preset runs pytest when the project declares pytest'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv379'
 created_date: '2026-12-24T03:15:17Z'
-updated_date: '2026-12-24T03:26:23Z'
+updated_date: '2026-12-24T04:39:52Z'
 field_updated_at:
-  content: '2026-12-24T03:26:23.901Z'
+  content: '2026-12-24T04:39:52.839Z'
+  status: '2026-12-24T04:39:52.839Z'
+  assignee: '2026-12-24T04:39:52.839Z'
 labels:
   - P1
   - size-S
@@ -20,6 +23,9 @@ ordinal: 376000
 workflow_history:
   - at: '2026-12-24T03:15:17Z'
     status: To Do
+  - at: '2026-12-24T04:39:52Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -71,4 +77,6 @@ Batch 16 approved by the human 2026-12-23: provider claude, model sonnet, effort
 Decided (human, 2026-12-23): a run that collects zero tests exits 0, and the result line names it instead of 'All checks passed.' Use the signal from RV-378.
 
 Python 3.11.18 is installed as python3.11 in the user's ~/.local/bin (real path under ~/.local/share/uv/python). Synthetic local packages only, no network. If the sandbox hides it, say so in the handoff; the coordinator runs that case.
+
+Launched rv379: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

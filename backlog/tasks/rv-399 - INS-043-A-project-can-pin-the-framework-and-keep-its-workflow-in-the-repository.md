@@ -3,12 +3,15 @@ id: RV-399
 title: >-
   [INS-043] A project can pin the framework and keep its workflow in the
   repository
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv399'
 created_date: '2026-12-24T15:19:48Z'
-updated_date: '2026-12-24T18:04:00Z'
+updated_date: '2026-12-24T20:20:34Z'
 field_updated_at:
-  content: '2026-12-24T18:04:00.505Z'
+  content: '2026-12-24T20:20:34.064Z'
+  status: '2026-12-24T20:20:34.064Z'
+  assignee: '2026-12-24T20:20:34.064Z'
 labels:
   - P1
   - size-L
@@ -24,6 +27,9 @@ ordinal: 396000
 workflow_history:
   - at: '2026-12-24T15:19:48Z'
     status: To Do
+  - at: '2026-12-24T20:20:34Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -67,3 +73,9 @@ ADR-0011, ADR-0009, CDR-0046.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv399: provider claude, model opus, effort high.
+<!-- SECTION:NOTES:END -->

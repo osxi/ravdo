@@ -118,8 +118,10 @@ class ReadmeCommandsTest(unittest.TestCase):
 
     def test_readme_opens_with_badges_and_shows_the_flow(self):
         opening = README.split("\n## ", 1)[0]
-        for badge in ("actions/workflows/ci.yml/badge.svg", "/license/", "/v/tag/"):
+        for badge in ("actions/workflows/ci.yml/badge.svg", "/badge/license-MIT-", "/v/tag/"):
             self.assertIn(badge, opening)
+        # The license badge is fixed text, so it must follow the file.
+        self.assertTrue((support.REPO / "LICENSE").read_text().startswith("MIT License\n"))
         self.assertTrue((support.REPO / ".github/workflows/ci.yml").is_file())
         self.assertIn("```mermaid\n", README)
 

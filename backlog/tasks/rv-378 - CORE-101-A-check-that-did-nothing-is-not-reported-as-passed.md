@@ -1,19 +1,21 @@
 ---
 id: RV-378
 title: '[CORE-101] A check that did nothing is not reported as passed'
-status: In Progress
+status: Done
 assignee:
   - '@rv378'
 created_date: '2026-12-24T03:15:16Z'
-updated_date: '2026-12-24T03:49:56Z'
+updated_date: '2026-12-24T04:39:32Z'
 field_updated_at:
-  content: '2026-12-24T03:49:56.363Z'
-  status: '2026-12-24T03:49:56.363Z'
+  status: '2026-12-24T04:39:32.706Z'
   assignee: '2026-12-24T03:49:56.363Z'
+  content: '2026-12-24T04:39:32.706Z'
+  labels: '2026-12-24T04:39:32.706Z'
 labels:
   - P1
   - size-M
   - lane-core
+  - review-debt
 milestone: m-6
 dependencies:
   - RV-377
@@ -26,6 +28,10 @@ workflow_history:
   - at: '2026-12-24T03:49:56Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T04:39:32Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -61,19 +67,19 @@ CDR-0034: a custom Node `format` script may pass with a note. Keep the pass, cha
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A Node project whose package.json has only a name and a version prints "Checks passed; not configured: ..." naming format_check, lint and test, and exits 0
-- [ ] #2 "All checks passed." never appears when a bundled preset wrapper skipped its job; a test covers each preset that can skip
-- [ ] #3 worker finish completes in a project whose format step is skipped by its wrapper
-- [ ] #4 The worker contract and AGENTS.md tell a worker which result lines let it hand off
+- [x] #1 A Node project whose package.json has only a name and a version prints "Checks passed; not configured: ..." naming format_check, lint and test, and exits 0
+- [x] #2 "All checks passed." never appears when a bundled preset wrapper skipped its job; a test covers each preset that can skip
+- [x] #3 worker finish completes in a project whose format step is skipped by its wrapper
+- [x] #4 The worker contract and AGENTS.md tell a worker which result lines let it hand off
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -87,3 +93,9 @@ A CDR that follows the decisions already in this task may be written as accepted
 
 Launched rv378: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: check names every job that did nothing on its result line (Checks passed; not configured: ...) and still exits 0; the node, python, rails and godot wrappers report a skip; the worker contract and AGENTS.md say which result lines let a worker hand off. Merge bb1543e. Checked: check --full green at the merge; a test proves that a real tool's exit status still fails. Not verified: real ruff, rubocop, gdlint or npm (stand-ins). The skip line is a public contract: CDR-0048, proposed, waits for the human (review-debt). No CIR needed. Reachable: any new install; an existing project after ravdo upgrade.
+<!-- SECTION:FINAL_SUMMARY:END -->

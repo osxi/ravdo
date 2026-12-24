@@ -21,10 +21,6 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   Linux. A required, installed or otherwise unknown package still fails. Yarn 1 lockfiles do not
   name a package's system, so there they still fail (`licensing.md`, "Known limitations"). No
   ravdo.toml key changed.
-  library is printed as not judged on every check and no longer fails it. A required, installed or
-  otherwise unknown package still fails. Yarn 1 lockfiles do not name a package's system, so there
-  they still fail, and so does what only such a package needs under yarn 4 (`licensing.md`, "Known
-  limitations"). No ravdo.toml key changed.
 - Privacy scan: with a separate workflow repository, `scan` and `check` also read that repository's
   files, with the same `[privacy]` settings, and a finding names the workflow folder and the file.
   `check` can now fail on what is already there, and it fails when the workflow folder is not a git

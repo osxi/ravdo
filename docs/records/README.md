@@ -7,7 +7,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 ## Architecture decisions
 
 - [ADR-0001: Two layers: framework-managed and project-owned](adr/0001-two-layers-framework-managed-and-project-owned.md) (accepted)
-- [ADR-0002: The framework is vendored and pinned, with an upgrade command](adr/0002-the-framework-is-vendored-and-pinned-with-an-upgrade-command.md) (accepted)
+- [ADR-0002: The framework is vendored and pinned, with an upgrade command](adr/0002-the-framework-is-vendored-and-pinned-with-an-upgrade-command.md) (superseded)
 - [ADR-0003: Python standard library only; Backlog.md through npx](adr/0003-python-standard-library-only-backlog-md-through-npx.md) (accepted)
 - [ADR-0004: ravdo develops itself in self mode](adr/0004-ravdo-develops-itself-in-self-mode.md) (accepted)
 - [ADR-0005: Commands are executables behind a versioned protocol](adr/0005-commands-are-executables-behind-a-versioned-protocol.md) (accepted)
@@ -16,6 +16,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [ADR-0008: The OS sandbox is the worker boundary; permission rules and worker approve are convenience](adr/0008-the-os-sandbox-is-the-worker-boundary-permission-rules-and-worker-approve-are-convenience.md) (accepted)
 - [ADR-0009: The workflow can live in a separate private repository](adr/0009-the-workflow-can-live-in-a-separate-private-repository.md) (accepted)
 - [ADR-0010: ravdo merges locally and does not open pull requests](adr/0010-ravdo-merges-locally-and-does-not-open-pull-requests.md) (accepted)
+- [ADR-0011: Any project can pin the framework instead of committing it](adr/0011-any-project-can-pin-the-framework-instead-of-committing-it.md) (accepted)
 
 
 ## Change decisions

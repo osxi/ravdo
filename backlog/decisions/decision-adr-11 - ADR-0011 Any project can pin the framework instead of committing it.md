@@ -1,0 +1,1 @@
+../../docs/records/adr/0011-any-project-can-pin-the-framework-instead-of-committing-it.md

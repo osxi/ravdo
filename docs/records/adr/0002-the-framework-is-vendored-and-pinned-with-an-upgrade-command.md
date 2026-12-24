@@ -2,12 +2,12 @@
 id: decision-adr-2
 title: 'ADR-0002: The framework is vendored and pinned, with an upgrade command'
 date: '2026-10-29'
-status: accepted
+status: superseded
 ---
 
 # ADR-0002: The framework is vendored and pinned, with an upgrade command
 
-Status: accepted
+Status: superseded
 
 **Context.** Projects need framework updates by version, offline and inside worktrees and CI, without a runtime dependency on a package registry.
 
@@ -18,3 +18,5 @@ Status: accepted
 **Consequences.** Every consuming repo carries a copy of the framework in git history. Upgrades are ordinary commits and reversible.
 
 **Links.** ADR-0001
+
+**Update 2026-12-24.** Superseded by ADR-0011, which the human accepted on 2026-12-24. The committed framework it describes stays supported.

@@ -1,12 +1,15 @@
 ---
 id: RV-381
 title: '[PRC-166] A slice that fails the full check does not stay on main'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv381'
 created_date: '2026-12-24T03:15:19Z'
-updated_date: '2026-12-24T03:26:28Z'
+updated_date: '2026-12-24T04:39:31Z'
 field_updated_at:
-  content: '2026-12-24T03:26:28.310Z'
+  content: '2026-12-24T04:39:31.828Z'
+  status: '2026-12-24T04:39:31.828Z'
+  assignee: '2026-12-24T04:39:31.828Z'
 labels:
   - P1
   - size-M
@@ -21,6 +24,9 @@ ordinal: 378000
 workflow_history:
   - at: '2026-12-24T03:15:19Z'
     status: To Do
+  - at: '2026-12-24T04:39:31Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -84,4 +90,6 @@ Decided (human, 2026-12-23): if the base branch moved during the check and only 
 The temporary worktree lacks files that git ignores. leak_check.py skips itself when leak-patterns.local.txt is absent, which would silently weaken a push gate. Find every ignored file or folder that check, setup, telemetry or resume reads from the main checkout (telemetry/, reports/check/result.json, tool caches) and say how each is handled.
 
 The CDR for the new order follows the human's decisions and may be written as accepted. The coordinator probes a synthetic project before the merge: failed check, corrected rerun, moved base (board-only and code), conflict, resume after a stop, linked workflow repository.
+
+Launched rv381: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

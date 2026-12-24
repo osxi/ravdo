@@ -1,9 +1,15 @@
 ---
 id: RV-398
 title: '[CORE-109] Record links are made locally, not tracked'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv398'
 created_date: '2026-12-24T15:19:47Z'
+updated_date: '2026-12-24T17:16:38Z'
+field_updated_at:
+  status: '2026-12-24T17:16:38.464Z'
+  assignee: '2026-12-24T17:16:38.464Z'
+  content: '2026-12-24T17:16:38.464Z'
 labels:
   - P2
   - size-M
@@ -16,6 +22,9 @@ ordinal: 395000
 workflow_history:
   - at: '2026-12-24T15:19:47Z'
     status: To Do
+  - at: '2026-12-24T17:16:38Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -41,3 +50,9 @@ Why: user. `backlog/decisions/` and `backlog/docs/` hold one symbolic link per r
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv398: provider claude, model opus, effort medium.
+<!-- SECTION:NOTES:END -->

@@ -1,12 +1,15 @@
 ---
 id: RV-385
 title: '[CORE-103] The approval table''s evidence can show a bad result'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv385'
 created_date: '2026-12-24T03:15:22Z'
-updated_date: '2026-12-24T03:26:26Z'
+updated_date: '2026-12-24T05:46:54Z'
 field_updated_at:
-  content: '2026-12-24T03:26:26.811Z'
+  content: '2026-12-24T05:46:54.356Z'
+  status: '2026-12-24T05:46:54.356Z'
+  assignee: '2026-12-24T05:46:54.356Z'
 labels:
   - P2
   - size-M
@@ -22,6 +25,9 @@ ordinal: 382000
 workflow_history:
   - at: '2026-12-24T03:15:22Z'
     status: To Do
+  - at: '2026-12-24T05:46:54Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -76,4 +82,6 @@ Batch 16 approved by the human 2026-12-23: provider claude, model opus, effort m
 Decided (human, 2026-12-23): 'accepted' keeps its meaning (the slice was merged); failed full checks are stored and shown separately. A CDR that says this may be written as accepted.
 
 RV-381 changed when finish runs the full check: a failure is now recorded before anything lands.
+
+Launched rv385: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

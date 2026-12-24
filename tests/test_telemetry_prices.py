@@ -84,6 +84,19 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(rows["gpt-x-mid"]["cache_read"], 0.1)
         self.assertIsNone(rows["gpt-x-research"]["cache_write"])
 
+    def test_openai_short_and_long_context_prices_are_read_at_the_short_price(self):
+        rows = prices.parse_openai(page("openai_long_context.html"))
+        self.assertEqual(rows, prices.parse_openai(page("openai.html")))
+        self.assertEqual(rows["gpt-x-big"]["input"], 10.0)
+        self.assertEqual(rows["gpt-x-big"]["cache_write_long"], 25.0)
+
+    def test_a_malformed_two_price_cell_raises(self):
+        html = page("openai_long_context.html")
+        cell = "Short $10.00 Long $20.00"
+        for bad in ("Short $10.00", "Long $20.00 Short $10.00", cell + " Batch $5.00"):
+            with self.subTest(bad), self.assertRaises(prices.PriceError):
+                prices.parse_openai(html.replace(cell, bad, 1))
+
     def test_a_changed_layout_raises_instead_of_guessing(self):
         broken = {
             "no table": "<html><body><p>pricing moved</p></body></html>",
@@ -181,27 +194,58 @@ class RefreshTest(unittest.TestCase):
         self.assertIn("gpt-x-research", models)
         self.assertIn("gpt-x-renamed", models)
 
-    def test_unparseable_page_fails_loudly_and_writes_nothing(self):
-        for argv in ([], ["--apply"]):
-            rc, out, err = self.refresh(argv, openai="<html>moved</html>")
-            self.assertEqual(rc, 1)
-            self.assertIn("openai", err)
-            self.assertIn("nothing was written", err)
-            self.assertFalse(self.path.exists())
+    def test_one_bad_page_does_not_block_the_other_providers_prices(self):
+        for bad, good_model, bad_model in (
+            ("openai", "claude-birch-5-5", "gpt-x-mid"),
+            ("claude", "gpt-x-mid", "claude-birch-5-5"),
+        ):
+            with self.subTest(bad):
+                self.path.unlink(missing_ok=True)
+                rc, out, err = self.refresh(["--apply"], **{bad: "<html>moved</html>"})
+                self.assertEqual(rc, 1)
+                self.assertIn(f"{bad}: {prices.PAGES[bad]} no longer parses", err)
+                self.assertIn(f"{bad} prices were not updated", err)
+                self.assertIn("1 of 2 pages", out)
+                models = json.loads(self.path.read_text())["models"]
+                self.assertIn(good_model, models)
+                self.assertNotIn(bad_model, models)
 
-    def test_one_bad_page_leaves_an_existing_file_untouched(self):
+    def test_failed_providers_models_are_kept_and_not_reported_as_gone(self):
+        self.refresh(["--apply"])
+        before = json.loads(self.path.read_text())["models"]
+        cheaper = page("claude.html").replace("$2 / MTok", "$1.50 / MTok", 1)
+        rc, out, _ = self.refresh(["--apply"], claude=cheaper, openai="<html>moved</html>")
+        self.assertEqual(rc, 1)
+        self.assertNotIn("not on the page", out)
+        models = json.loads(self.path.read_text())["models"]
+        self.assertEqual(models["claude-birch-5-5"]["input"], 1.5)
+        self.assertEqual(models["gpt-x-mid"], before["gpt-x-mid"])
+
+    def test_partial_failure_exits_nonzero_for_a_proposal_and_when_up_to_date(self):
+        rc, _, _ = self.refresh([], openai="<html>moved</html>")
+        self.assertEqual(rc, 1)
+        self.assertFalse(self.path.exists())
         self.refresh(["--apply"])
         before = self.path.read_text()
-        rc, _, err = self.refresh(["--apply"], claude=page("claude.html").replace("Input", "Cost"))
+        rc, out, _ = self.refresh(["--apply"], openai="<html>moved</html>")
         self.assertEqual(rc, 1)
-        self.assertIn("claude", err)
+        self.assertIn("up to date", out)
         self.assertEqual(self.path.read_text(), before)
+
+    def test_both_pages_bad_writes_nothing(self):
+        for argv in ([], ["--apply"]):
+            rc, _, err = self.refresh(argv, claude="<html></html>", openai="<html></html>")
+            self.assertEqual(rc, 1)
+            self.assertIn("claude:", err)
+            self.assertIn("openai:", err)
+            self.assertIn("nothing was written", err)
+            self.assertFalse(self.path.exists())
 
     def test_network_failure_is_reported_not_raised(self):
         rc, _, err = self.refresh(["--apply"], claude=OSError("offline"))
         self.assertEqual(rc, 1)
         self.assertIn("offline", err)
-        self.assertFalse(self.path.exists())
+        self.assertIn("gpt-x-mid", json.loads(self.path.read_text())["models"])
 
     def test_unknown_flag_is_a_usage_error(self):
         self.assertEqual(self.refresh(["--nope"])[0], 2)
@@ -220,6 +264,18 @@ class ShippedFileTest(unittest.TestCase):
             for key in ("input", "output"):
                 self.assertGreater(rec[key], 0, model)
         self.assertEqual(prices.load()["models"], data["models"])
+
+    def test_seeded_file_prices_the_models_this_project_has_used(self):
+        table = json.loads(prices.PRICES_FILE.read_text(encoding="utf-8"))["models"]
+        for model in (
+            "claude-sonnet-5-5",
+            "claude-sonnet-5-6",
+            "claude-opus-5-5",
+            "claude-opus-5-6",
+            "claude-haiku-5-5",
+            "gpt-6.1-sol",
+        ):
+            self.assertIsNotNone(prices.rate_of(table, model), model)
 
 
 if __name__ == "__main__":

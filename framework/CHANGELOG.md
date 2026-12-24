@@ -5,6 +5,11 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Telemetry: `telemetry prices` reads each provider's page on its own. A page that cannot be
+  fetched or parsed no longer blocks the other provider's prices; it is named and the command exits
+  1. OpenAI cells with short and long context prices parse, costed at the short price, which can
+  underestimate. The shipped prices add `claude-opus-5-6` and `claude-sonnet-5-6`. No ravdo.toml
+  key changed.
 - Workflow: with a separate workflow repository, the code repository no longer holds the framework.
   `ravdo workflow external` and `ravdo init --workflow` leave three files in `.ravdo/`: the command, an
   ignore file and `pin.json` with the version and its checksum. The first command fetches that release

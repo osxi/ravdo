@@ -38,11 +38,19 @@
 # that uv.lock was not used; the exit status is the tool's.
 # The interpreter is python3 when on PATH, else python.
 # PYTHON_TOOL_DRY=1 prints the command instead of running it.
+# `resolve <command>` (`ravdo doctor` asks, for setup, test, lint, format and format-check) prints the
+# command line that would run, one argument per line, and runs nothing.
 # Extra arguments after the command go to the tool.
 set -eu
 
 cmd="${1:-}"
 [ "$#" -gt 0 ] && shift
+resolve=""
+if [ "$cmd" = resolve ]; then
+	resolve=1
+	cmd="${1:-}"
+	[ "$#" -eq 0 ] || shift
+fi
 
 has_pytest() {
 	[ -f pytest.ini ] || [ -f conftest.py ] || [ -f tests/conftest.py ] ||
@@ -108,6 +116,7 @@ elif [ "$cmd" != setup ] && in_locked_workspace; then
 elif [ -f uv.lock ] && [ -n "${PYTHON_TOOL_DRY:-}" ]; then
 	runner="uv run "
 fi
+[ -z "$resolve" ] || export PYTHON_TOOL_DRY=1 # after the runner: resolve names a uv only when it is there
 
 # The interpreter: python under uv (uv run puts the project environment first), else python3
 # when on PATH, else python.
@@ -126,6 +135,10 @@ has_ruff() {
 }
 
 go() {
+	if [ -n "$resolve" ]; then
+		printf '%s\n' "$@"
+		exit 0
+	fi
 	if [ -n "${PYTHON_TOOL_DRY:-}" ]; then
 		echo "$*"
 		exit 0
@@ -144,7 +157,7 @@ esac
 # A uv.lock with no uv: the tool runs directly, so say the lockfile was not used (stderr only).
 case "$cmd" in
 test | lint | format | format-check | run | shot)
-	if [ -z "$runner" ] && [ -f uv.lock ]; then
+	if [ -z "$runner" ] && [ -f uv.lock ] && [ -z "$resolve" ]; then
 		echo "python-tool: uv is not on PATH, so uv.lock was not used; running $cmd without uv" >&2
 	fi
 	;;
@@ -181,6 +194,10 @@ setup)
 	echo "python-tool: no uv.lock or requirements-dev.txt; setup skipped" >&2
 	;;
 test)
+	# An interpreter that does not run cannot say what is declared; doctor reports it by name.
+	if [ -n "$resolve" ] && [ -z "$runner" ] && ! "$py" -c '' >/dev/null 2>&1; then
+		go "$py"
+	fi
 	declared=""
 	! declares_pytest || declared=1
 	kind=unittest

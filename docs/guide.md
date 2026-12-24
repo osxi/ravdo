@@ -69,8 +69,10 @@ Run these in order:
 
 - `doctor` checks your tools, configuration, plugins and board, and that nobody has edited
   `.ravdo/`. It also reports a newer release; `doctor --offline` skips that lookup. It should end
-  with `doctor: clean`. A missing or broken `npx` is reported too, but does not fail it. Missing
-  tools from `[commands]` and `[check.extra]` are reported but do not fail it.
+  with `doctor: clean`. A missing or broken `npx` is reported too, but does not fail it. With a
+  preset, a lint, format or test tool that is missing or does not run fails it: install the tool, or
+  run `.ravdo/ravdo setup` when the line says so. Missing tools from your own `[commands]` and from
+  `[check.extra]` are reported but do not fail it.
 - `ready` shows the tasks you can start. A new project has one, the kickoff.
 - `check` runs your lint and tests plus ravdo's own checks. An existing project may fail it on
   [an email address](#check-reports-an-email-address). Until `ravdo.toml [commands]` has real

@@ -275,8 +275,8 @@ class GodotPresetTest(InstallTestCase):
         shutil.rmtree(self.target / "addons")
         message = self.tool("test").stderr.strip().removeprefix("godot-tool: ")
         doctor = self.box.ravdo(self.target, "doctor", "--offline")
-        self.assertEqual(doctor.returncode, present.returncode, doctor.stdout)
-        self.assertIn(f"missing {message}\n", doctor.stdout)
+        self.assertEqual(doctor.returncode, 1, doctor.stdout)  # `test` fails without it (RV-386)
+        self.assertIn(f"MISSING {message}\n", doctor.stdout)
 
     def release(self, top="gdUnit4-abc123"):
         """A stand-in release archive, and a curl that "downloads" it."""

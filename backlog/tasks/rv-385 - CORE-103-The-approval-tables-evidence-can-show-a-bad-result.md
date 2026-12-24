@@ -1,15 +1,15 @@
 ---
 id: RV-385
 title: '[CORE-103] The approval table''s evidence can show a bad result'
-status: In Progress
+status: Done
 assignee:
   - '@rv385'
 created_date: '2026-12-24T03:15:22Z'
-updated_date: '2026-12-24T05:46:54Z'
+updated_date: '2026-12-24T06:27:38Z'
 field_updated_at:
-  content: '2026-12-24T05:46:54.356Z'
-  status: '2026-12-24T05:46:54.356Z'
+  status: '2026-12-24T06:27:38.674Z'
   assignee: '2026-12-24T05:46:54.356Z'
+  content: '2026-12-24T06:27:38.674Z'
 labels:
   - P2
   - size-M
@@ -28,6 +28,10 @@ workflow_history:
   - at: '2026-12-24T05:46:54Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-24T06:27:38Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -60,18 +64,18 @@ None apply yet; propose a CDR if the meaning of `accepted` changes.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A finish that failed its full check and later passed leaves both facts in the store, and suggest shows them
-- [ ] #2 worker send correction rounds are counted unless the coordinator recorded a number
-- [ ] #3 A row with some unpriced slices shows the average of the priced ones and how many there were, and names the model versions behind the row
+- [x] #1 A finish that failed its full check and later passed leaves both facts in the store, and suggest shows them
+- [x] #2 worker send correction rounds are counted unless the coordinator recorded a number
+- [x] #3 A row with some unpriced slices shows the average of the priced ones and how many there were, and names the model versions behind the row
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -85,3 +89,9 @@ RV-381 changed when finish runs the full check: a failure is now recorded before
 
 Launched rv385: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped: suggest's evidence shows failed full checks beside the final pass, counted correction rounds, a partial cost and the model versions behind a row; worker finish records its own failed check. Merge 0c98aaa. Checked: check --full green, Linux CI green. Not verified: the counts with a live Herdr or Claude session (tests use fake agents). Slices from before show as not recorded. CDR-0050. No CIR needed. Reachable: worker launch, send, finish and telemetry suggest, with no setting.
+<!-- SECTION:FINAL_SUMMARY:END -->

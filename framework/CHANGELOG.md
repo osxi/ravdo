@@ -16,6 +16,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - The managed blocks in `AGENTS.md` and `CLAUDE.md` tell an agent to run `.ravdo/ravdo doctor`
   before it opens a file in `.ravdo/`, since a new clone of a pinned project has most of them only
   after a ravdo command. No ravdo.toml key changed.
+- Fixed: the privacy scan skipped, without saying so, any file in the code checkout whose name has
+  a non-ASCII letter (`café.py`). It reads them now, as it already did in a separate workflow
+  repository. No ravdo.toml key changed.
 
 ## 0.6.0
 

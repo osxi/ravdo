@@ -4,6 +4,7 @@ import contextlib
 import io
 import os
 import subprocess
+import unicodedata
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -91,6 +92,23 @@ class TestScan(unittest.TestCase):
         (root / "ravdo.toml").write_text('[privacy]\nallow_emails = ["@CORP.test"]\n')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(dispatch.BUILTINS["scan"].run(config.load(root), []), 0)
+
+    def test_a_committed_code_file_with_an_accented_name_fails_the_scan_command(self):
+        # RV-394: git quotes such a name unless -z; macOS git prints an NFD name as NFC.
+        for name in ("café", "café"):  # composed and decomposed
+            with self.subTest(name=ascii(name)):
+                root = self.repo("ravdo.toml", "")
+                (root / "src").mkdir()
+                (root / f"src/{name}.py").write_text(f'KEY = "sk-{TAIL}"\n', encoding="utf-8")
+                ident = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
+                subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+                subprocess.run(["git", "-C", str(root), *ident, "commit", "-qm", "add"], check=True)
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    rc = dispatch.BUILTINS["scan"].run(config.load(root), [])
+                shown = unicodedata.normalize("NFC", out.getvalue())
+                self.assertEqual(rc, 1, shown)
+                self.assertIn("src/café.py:1: possible API key", shown)
+                self.assertNotIn(TAIL, shown)
 
     def test_an_ssh_git_remote_is_not_an_email(self):
         for line in (

@@ -41,14 +41,14 @@ SKIP_SUFFIXES = (".png", ".jpg", ".ogg", ".wav", ".ttf", ".otf", ".import", ".ui
 
 
 def files(root: Path, skip_prefixes: tuple[str, ...] = ()) -> list[str]:
+    # -z: git quotes a name with non-ASCII letters, and no file has the quoted name.
     out = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard"],
+        ["git", "ls-files", "-z", "-co", "--exclude-standard"],
         cwd=root,
         capture_output=True,
-        text=True,
         check=True,
     ).stdout
-    return [f for f in out.splitlines() if scanned(f, skip_prefixes)]
+    return [f for f in os.fsdecode(out).split("\0") if f and scanned(f, skip_prefixes)]
 
 
 def scanned(rel: str, skip_prefixes: tuple[str, ...]) -> bool:

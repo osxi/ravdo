@@ -7,11 +7,11 @@ status: Done
 assignee:
   - '@coordinator'
 created_date: '2026-12-24T15:09:31Z'
-updated_date: '2026-12-25T00:49:59Z'
+updated_date: '2026-12-25T01:04:49Z'
 field_updated_at:
   status: '2026-12-25T00:49:59.159Z'
   assignee: '2026-12-25T00:35:57.675Z'
-  content: '2026-12-25T00:49:59.159Z'
+  content: '2026-12-25T01:04:49.459Z'
 labels:
   - P2
 milestone: m-11
@@ -54,5 +54,5 @@ Follow-up from RV-376.
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-The privacy scan now reads files in the code checkout whose names have a non-ASCII letter. git ls-files quoted those names, so the scan skipped them without a word; it now lists with -z, as the workflow folder already did. Commit f36609f. Checked on macOS, RED then GREEN: a committed src/café.py holding a synthetic key fails ravdo scan, spelled composed or decomposed. With git's default core.precomposeunicode, macOS git prints the decomposed name composed; Linux CI cannot show that case. check and check --full green. No CIR, no follow-ups. Users get it with the next release (CHANGELOG, Unreleased).
+The privacy scan now reads files in the code checkout whose names have a non-ASCII letter. git ls-files quoted those names, so the scan skipped them without a word; it now lists with -z, as the workflow folder already did. Commit f36609f. Checked RED then GREEN: a committed src/café.py holding a synthetic key fails ravdo scan, spelled composed or decomposed. macOS git prints the decomposed name composed (core.precomposeunicode); Linux keeps it decomposed. Both paths passed: locally on macOS, and in hosted CI on Ubuntu (3.11, 3.14) and macOS. check and check --full green. No CIR, no follow-ups. Users get it with the next release (CHANGELOG, Unreleased).
 <!-- SECTION:FINAL_SUMMARY:END -->

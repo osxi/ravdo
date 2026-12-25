@@ -1,0 +1,46 @@
+---
+id: RV-403
+title: '[INS-045] Release v0.7.0'
+status: To Do
+assignee: []
+created_date: '2026-12-25T00:23:11Z'
+labels:
+  - P1
+  - size-S
+  - lane-install
+  - lane-human
+milestone: m-3
+dependencies:
+  - RV-400
+priority: high
+type: chore
+ordinal: 400000
+workflow_history:
+  - at: '2026-12-25T00:23:11Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Why: user. New projects get the pinned framework (RV-400) only with a release. Until then README and docs/guide.md carry a note about v0.6.0.
+
+About a week after v0.6.0 (2026-12-24), with what else is merged by then. The human gives the go, after using the pin in a real project. Steps: CONTRIBUTING.md, Releasing. macOS CI has not run on RV-400 yet.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The human gave the go, and what the week with the pin turned up is fixed or filed
+- [ ] #2 The note about v0.6.0 is gone from README and docs/guide.md
+- [ ] #3 Hosted CI is green on Linux and macOS for the release commit
+- [ ] #4 From the public tag, with an empty cache each: a default install, a second clone of it, an upgrade of a pinned and of a committed project
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+<!-- DOD:END -->

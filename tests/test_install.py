@@ -30,6 +30,7 @@ FAKE_BACKLOG = support.REPO / "tests" / "fixtures" / "fake-backlog"
 SUBJECT = f"Install ravdo v{init.version()}"
 NOT_UTF8 = b"caf\xe9\n"  # Latin-1
 NEW = "Widget Shop"  # the directory of the shared new install
+COMMITTED = ("--framework", "committed")  # test_init_framework.py has the default, a pin
 
 
 def tree_bytes(target):
@@ -90,7 +91,10 @@ class Sandbox:
         return done.stdout
 
     def install(self, target, *flags):
-        return self.run([str(SOURCE_CLI), "init", str(target), *flags], self.base)
+        """init with a committed framework: a pin needs a source, and the suite has none. With
+        --workflow there is always a pin, and the test names a source."""
+        kind = () if "--workflow" in flags else COMMITTED
+        return self.run([str(SOURCE_CLI), "init", str(target), *kind, *flags], self.base)
 
     def ravdo(self, target, *args):
         support.precompile(target / ".ravdo")
@@ -909,7 +913,7 @@ class TerminatedInitTest(InstallTestCase):
 
     def init_with(self, name, disposition, target, board, *, fixture_wait=False):
         """init, started with the signal `name` set to `disposition` whatever the runner has."""
-        command = [str(SOURCE_CLI), "init", str(target), "--board-backend", board]
+        command = [str(SOURCE_CLI), "init", str(target), *COMMITTED, "--board-backend", board]
         if fixture_wait:
             command = [
                 sys.executable,
@@ -1080,8 +1084,7 @@ class ConfigLockAndTasksTest(InstallTestCase):
         self.assertEqual(
             (one / ".ravdo/lock.json").read_bytes(), (two / ".ravdo/lock.json").read_bytes()
         )
-        self.assertTrue((one / ".ravdo-plugins").is_dir())
-        self.assertIn(".ravdo-plugins/README.md", self.committed(one))
+        self.assertFalse((one / ".ravdo-plugins").exists())  # it has no plugin (RV-400)
         lock = json.loads((one / ".ravdo/lock.json").read_text())
         self.assertFalse(any(rel.startswith(".ravdo-plugins") for rel in lock["files"]))
 

@@ -108,7 +108,8 @@ How a wave runs across the two repositories is in
 
 ### Pinned framework
 
-Any project can pin the framework (ADR-0011): `ravdo framework pin` replaces the committed files with
+`init` pins the framework of a new project, unless it gets `--framework committed`. Any other project
+can pin it too (ADR-0011): `ravdo framework pin` replaces the committed files with
 a pin in one commit, and `ravdo framework commit` commits the unpacked files again, without a network.
 A project with a separate workflow folder has a pin after `workflow external` or `init --workflow`,
 and `workflow internal` keeps it. Git then tracks three files in the code repository's `.ravdo/`: the
@@ -127,7 +128,9 @@ refuses, with their names, when one was changed or added.
 The fetch uses your existing Git login and never asks for one. It is needed once per version and
 user: other checkouts unpack from the cache, and `worker launch` unpacks a worker's worktree before
 its setup runs. Several checkouts can start at once on one cache; while it is empty, each fetches for
-itself. A pin is written only when the source serves exactly the installed files.
+itself. A pin is written only when the source serves exactly the installed files. Only `init` may do
+without the source: when the cache has the files, and the release tag in the ravdo checkout it runs
+from has the same ones.
 
 A pin with a commit needs a source that you name with one of the first two settings; the public
 address counts. Without one every command refuses before it fetches, unpacks or runs anything, also
@@ -307,6 +310,8 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - Pinned framework: after an upgrade, `framework commit` in a clone that did not run that upgrade
   leaves `source_commit` in the lock empty.
 - Pinned framework: a read-only checkout runs only when it is unpacked already.
+- Pinned framework: `init` from a ravdo folder without its git history or release tag (a downloaded
+  archive) asks the source also when the cache has the release.
 - Pinned framework: commits pinned to 0.5.x have a command that does not write the line in
   `.git/info/exclude`. A clone gets it when it first unpacks a later version.
 - Separate workflow folder: a switch killed outright (SIGKILL, power loss) is not undone. Look at

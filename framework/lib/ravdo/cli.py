@@ -11,8 +11,10 @@ USAGE = """usage: ravdo <command> [args]
        [--agents A,B] [--push yes|no] [--spelling off|en-US] [--license open|closed]
        [--license-check yes|no] [--allowlist MIT,ISC]
        [--board-backend NAME] [--changelog PATH] [--workflow PATH]
+       [--framework pinned|committed]
                           install ravdo into dir (default .) and commit it; asks on a TTY
-                          (--workflow: keep the workflow in a separate private repository)
+                          (--workflow: keep the workflow in a separate private repository;
+                          --framework committed: track all of ravdo's files, not a pin)
   init [dir] --self       set up the ravdo repo itself as a ravdo project
   workflow external <path> | internal
                           move the workflow to its own repository, or back (commits in both)

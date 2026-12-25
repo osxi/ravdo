@@ -2,6 +2,7 @@
 
 Read `AGENTS.md` first; it applies fully. Claude Code specifics:
 
+- Run `.ravdo/ravdo doctor` before you open a file in `.ravdo/`; it may not be there until then.
 - Run project commands only through `.ravdo/ravdo` (configured in `ravdo.toml`).
 - `.ravdo/ravdo check` prints one line per job and the full log only for failures; every log is in
   `reports/check/`. Workers run it unpiped to avoid approval prompts.

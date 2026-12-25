@@ -9,6 +9,7 @@ import unittest
 
 import support
 from ravdo import init
+from test_install import COMMITTED
 
 SCRIPT = support.REPO / "install.sh"
 GITCONFIG = (
@@ -129,7 +130,7 @@ class InstallScriptTest(unittest.TestCase):
     def test_otherwise_it_runs_init_with_the_arguments(self):
         target = self.base / "demo"
         out = self.run_script(
-            str(target), "--yes", "--name", "demo", extra_env={"PYTHON": sys.executable}
+            str(target), "--yes", *COMMITTED, "--name", "demo", extra_env={"PYTHON": sys.executable}
         )
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / ".ravdo" / "ravdo").is_file())
@@ -146,7 +147,7 @@ class InstallScriptTest(unittest.TestCase):
     def test_it_installs_into_the_current_directory_by_default(self):
         target = self.base / "here"
         target.mkdir()
-        out = self.run_script("--yes", extra_env={"PYTHON": sys.executable}, cwd=target)
+        out = self.run_script("--yes", *COMMITTED, extra_env={"PYTHON": sys.executable}, cwd=target)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / "ravdo.toml").is_file())
 
@@ -156,7 +157,7 @@ class InstallScriptTest(unittest.TestCase):
         os.symlink(SCRIPT, link)
         target = self.base / "linked"
         out = self.run_script(
-            str(target), "--yes", extra_env={"PYTHON": sys.executable}, script=link
+            str(target), "--yes", *COMMITTED, extra_env={"PYTHON": sys.executable}, script=link
         )
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / ".ravdo" / "ravdo").is_file())
@@ -169,7 +170,11 @@ class InstallScriptTest(unittest.TestCase):
         os.symlink(os.path.join("real", "install.sh"), self.bin / "x")
         target = self.base / "chained"
         out = self.run_script(
-            str(target), "--yes", extra_env={"PYTHON": sys.executable}, script=self.bin / "x"
+            str(target),
+            "--yes",
+            *COMMITTED,
+            extra_env={"PYTHON": sys.executable},
+            script=self.bin / "x",
         )
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertTrue((target / ".ravdo" / "ravdo").is_file())
@@ -180,6 +185,7 @@ class InstallScriptTest(unittest.TestCase):
         out = self.run_script(
             str(self.base / "dashed"),
             "--yes",
+            *COMMITTED,
             extra_env={"PYTHON": sys.executable},
             shell=shutil.which("dash"),
         )
@@ -198,7 +204,7 @@ class InstallScriptTest(unittest.TestCase):
     def test_it_works_when_started_from_another_directory_by_relative_path(self):
         target = self.base / "rel"
         out = subprocess.run(
-            ["/bin/sh", os.path.relpath(SCRIPT, self.base), str(target), "--yes"],
+            ["/bin/sh", os.path.relpath(SCRIPT, self.base), str(target), "--yes", *COMMITTED],
             cwd=self.base,
             env={
                 **os.environ,

@@ -23,6 +23,7 @@ import support
 import test_install
 from ravdo import blocks, cli, config, install, record_links, upgrade
 from test_install import (
+    COMMITTED,
     NOT_UTF8,
     WITH_DISPOSITION,
     InstallTestCase,
@@ -130,7 +131,8 @@ class UpgradeTestCase(InstallTestCase):
             old = source_template("0.1.0")
             target = box.existing_repo(name) if existing else box.base / name
             done = box.run(
-                [str(old / "framework" / "ravdo"), "init", str(target), *flags], box.base
+                [str(old / "framework" / "ravdo"), "init", str(target), *COMMITTED, *flags],
+                box.base,
             )
             assert done.returncode == 0, done.stdout + done.stderr
             support.precompile(target / ".ravdo")
@@ -779,7 +781,8 @@ class PriceUpgradeTest(UpgradeTestCase):
         (old / "framework/data/telemetry_prices.local.json").write_text('{"models": {}}')
         target = self.box.existing_repo()
         done = self.box.run(
-            [str(old / "framework/ravdo"), "init", str(target), "--yes"], self.box.base
+            [str(old / "framework/ravdo"), "init", str(target), *COMMITTED, "--yes"],
+            self.box.base,
         )
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertFalse((target / local_rel).exists())

@@ -3,10 +3,11 @@
 Works for a missing or empty directory, a fresh `git init` and an existing project. It never
 overwrites a file: AGENTS.md, CLAUDE.md and .gitignore get a managed block appended and
 .gitattributes one at its top; everything else is written only when missing (an existing backlog/
-stays as it is). The commit is built in a temporary index from HEAD plus ravdo's files, so the
-user's staged and unstaged changes stay out of it (--allow-dirty). An install that fails, or is
-ended by Ctrl-C, SIGTERM or SIGHUP, before its commit is undone, so it can run again. After the
-commit it is kept, and init names the command that brings the git index up to date.
+stays as it is). Git tracks a pin for the framework, or all of its files with
+`--framework committed` (ADR-0011). The commit is built in a temporary index from HEAD plus ravdo's
+files, so the user's staged and unstaged changes stay out of it (--allow-dirty). An install
+that fails, or is ended by Ctrl-C, SIGTERM or SIGHUP, before its commit is undone, so it can run
+again. After the commit it is kept, and init names the command that brings the git index up to date.
 `init --self` sets up the ravdo repo itself (init.py).
 """
 
@@ -126,6 +127,13 @@ def parse(argv: list[str]) -> argparse.Namespace:
         "--workflow",
         metavar="PATH",
         help="keep the workflow in a separate private repository at PATH (default: off)",
+    )
+    p.add_argument(
+        "--framework",
+        choices=("pinned", "committed"),
+        default="pinned",
+        help="what git tracks of ravdo: its version and checksum, or all of its files, which "
+        "needs no source (default: pinned)",
     )
     p.add_argument("-y", "--yes", action="store_true", help="accept every default; never prompt")
     return p.parse_args(argv)
@@ -363,6 +371,7 @@ class Undo:
         self.before: dict[str, str] | None = None  # changed_paths before the first file
         self.created: set[str] | None = None  # the new paths, once the commit is about to run
         self.paths: list[str] = []  # what the commit holds, set with `created`
+        self.journal = None  # what writing the pin changed, in git's own files too
         self.problems: list[str] = []
 
     def attempt(self, what: str, action, *args) -> None:
@@ -380,6 +389,8 @@ class Undo:
             if self.paths:
                 self.name_index_repair()
             return
+        if self.journal:
+            self.journal.undo()
         ravdo = self.target / ".ravdo"
         if ravdo.exists():
             self.attempt(".ravdo", shutil.rmtree, ravdo)
@@ -641,8 +652,15 @@ def install(target: Path, args: argparse.Namespace) -> int:
     problem = init.block_problem(target, init.init_block_files(answers.agents))
     if problem:
         raise Refused(problem)
+    pinning = args.framework == "pinned"
+    if answers.workflow and not pinning:
+        raise Refused(
+            "a project with a separate workflow repository always pins ravdo; leave out "
+            "--framework committed, or the workflow folder"
+        )
     dest = workflow_folder(target, is_repo, answers.workflow)
-    pin = pin_install(target if is_repo else None) if dest else None
+    # Last: it may ask the source, and nothing is written before it has answered.
+    pin = pin_install(target if is_repo else None, bool(dest)) if pinning else None
     history = is_repo and bool(head_commit(target))
 
     undo = Undo(target, [*init.init_block_files(answers.agents), gitattributes.FILE])
@@ -670,8 +688,15 @@ def install(target: Path, args: argparse.Namespace) -> int:
             f"ravdo: the workflow is in {dest}, a repository of its own: push it to a private "
             "remote; `.ravdo/ravdo instructions` prints the project's instructions"
         )
-        if pin.note:
-            print(f"ravdo: {pin.note}")
+    elif pin:
+        print(
+            "ravdo: git tracks 3 files in .ravdo/ and ignores the rest. The first ravdo command "
+            f"in another clone or in CI fetches v{init.version()}, so a script runs one before "
+            "it uses a path in .ravdo/. To commit all of ravdo's files instead: "
+            "`.ravdo/ravdo framework commit`"
+        )
+    if pin and pin.note:
+        print(f"ravdo: {pin.note}")
     if kickoff:
         print(
             'next: cd there, run `.ravdo/ravdo doctor`, then tell an agent "run the kickoff": '
@@ -712,16 +737,43 @@ def workflow_folder(target: Path, is_repo: bool, value: str) -> Path | None:
     return dest
 
 
-def pin_install(repo: Path | None):
+def pin_install(repo: Path | None, linked: bool):
     """The pin for this checkout's framework, checked before the first write; `repo` is the target
-    when it is a repository already, whose git config may name a source."""
+    when it is a repository already, whose git config may name a source. With a separate workflow
+    (`linked`) the framework cannot be committed instead."""
     from . import pinned  # here: pinned.py uses this module's Refused
 
     origin = lock.origin_source(init.REPO)
     fallback = str(init.REPO) if origin == lock.LOCAL else origin
-    return pinned.plan(
-        repo, init.FRAMEWORK, init.version(), lock.source_commit(init.REPO), fallback
+    version, checkout = init.version(), shlex.quote(str(init.REPO))
+    advice = (
+        "Nothing was written. Check the network, or do one of these and run init again:\n"
+        f"- move this ravdo checkout to the release: git -C {checkout} checkout v{version}\n"
+        f"- name a source that has this version: {pinned.entry.SOURCE_ENV}=<url or absolute path>"
     )
+    try:
+        return pinned.plan(
+            repo,
+            init.FRAMEWORK,
+            version,
+            lock.source_commit(init.REPO),
+            fallback,
+            init_advice=advice,
+        )
+    except Refused as err:
+        if linked:
+            raise
+        raise Refused(
+            f"{err}\n- or commit all of ravdo's files, which needs no source: --framework committed"
+        ) from None
+
+
+def plugins_readme(cfg: config.Config) -> list[str]:
+    """The note in the project's plugin folder, for a project that has a plugin."""
+    rel = Path(cfg.get("plugins", "dir")) / "README.md"
+    has_one = any(path.is_file() for path in (cfg.root / rel.parent).glob("ravdo-*"))
+    wrote = has_one and init.write_if_missing(cfg.root / rel, PLUGINS_README)
+    return [rel.as_posix()] if wrote else []
 
 
 def write_and_commit(
@@ -736,7 +788,8 @@ def write_and_commit(
 ) -> tuple[list[str], list[str], bool]:
     """Everything the install writes, then its commit. Returns (committed paths, warnings,
     whether the kickoff task was created). With `dest` the workflow moves there before any commit,
-    so the code repository's history never holds it, and `pin` stands for the framework."""
+    so the code repository's history never holds it. With `pin` git tracks that and not the
+    framework; the lock stays on disk, where `framework commit` reads it."""
     target.mkdir(parents=True, exist_ok=True)
     if not is_repo:
         git(target, "init", "-q")
@@ -751,10 +804,7 @@ def write_and_commit(
     index = records.index_path(cfg)
     index_existed = bool(index and (target / index).exists())
     written += init.apply_blocks(target, cfg, preset.rules())
-    plugins_readme = Path(cfg.get("plugins", "dir")) / "README.md"
-    if init.write_if_missing(target / plugins_readme, PLUGINS_README):
-        written.append(plugins_readme.as_posix())
-    (target / cfg.get("plugins", "dir")).mkdir(parents=True, exist_ok=True)
+    written += plugins_readme(cfg)
     written += init.scaffold_project(target, cfg, sync_records=not index_existed)
     credits = cfg.get("licensing", "credits")
     if init.write_if_missing(target / credits, credits_text(answers)):
@@ -774,6 +824,14 @@ def write_and_commit(
             target, init.version(), lock.origin_source(init.REPO), lock.source_commit(init.REPO)
         )
     )
+
+    if pin and dest is None:
+        from . import pinned, workflow
+
+        undo.journal = workflow.Journal()
+        workflow.put_pin(undo.journal, target, pin)
+        written = [p for p in written if not p.startswith(f"{pinned.FOLDER}/")]
+        written += pinned.TRACKED
 
     undo.created = set(changed_paths(target)) - set(before)
     paths = undo.paths = sorted(set(written) | undo.created)

@@ -2,7 +2,7 @@
 
 The entry file (`framework/ravdo`) fetches, checks and unpacks a pinned release, because it runs
 before anything here exists. This module loads it for the commands that make, change or drop a pin:
-`framework pin|commit`, `workflow external`, `init --workflow`, `upgrade` and `worker prepare`.
+`init`, `framework pin|commit`, `workflow external`, `upgrade` and `worker prepare`.
 """
 
 import contextlib
@@ -13,6 +13,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -220,8 +221,35 @@ def differences(mine: dict, theirs: dict) -> list[str]:
     )
 
 
+ADVICE = (
+    f"Upgrade to a release first, or name a source that has this version with {entry.SET_SOURCE}"
+)
+
+
+def cached_release(checkout: Path, version: str) -> dict | None:
+    """The pin for the framework of a ravdo checkout when the cache has that release, so that no
+    source is asked. The cache also holds commits that are no release and does not say which is
+    which, so the checkout's own tag has to have the same files."""
+    with refusing():
+        found = entry.checksum(entry.entries(checkout / "framework"))
+        if not entry.intact(entry.cache() / found):
+            return None
+        refs = ("HEAD:framework", f"refs/tags/v{version}:framework")
+        done = entry.git(checkout, "rev-parse", *refs)
+    same = not done.returncode and len(set(done.stdout.split())) == 1
+    if not same or lock.source_commit(checkout).endswith("-dirty"):
+        return None
+    return {"version": version, "sha256": found}
+
+
 def pin_for(
-    framework: Path, version: str, commit: str, origin: str, named: bool, left: tuple = ()
+    framework: Path,
+    version: str,
+    commit: str,
+    origin: str,
+    named: bool,
+    left: tuple = (),
+    advice: str = ADVICE,
 ) -> dict:
     """The pin for an installed framework, made only after `origin` served the same files: the
     release's tag, else the commit it was installed from, which needs a source that the user
@@ -260,9 +288,7 @@ def pin_for(
             return {**wanted, "sha256": entry.checksum(theirs)}
     raise install.Refused(
         f"the installed ravdo v{version} cannot be fetched from {entry.shown(origin)}, so another "
-        "clone or CI could not get it:\n- " + "\n- ".join(problems) + "\n"
-        "Upgrade to a release first, or name a source that has this version with "
-        f"{entry.SET_SOURCE}"
+        "clone or CI could not get it:\n- " + "\n- ".join(problems) + f"\n{advice}"
     )
 
 
@@ -284,10 +310,18 @@ class Plan:
 
 
 def plan(
-    root: Path | None, framework: Path, version: str, commit: str, fallback: str, left: tuple = ()
+    root: Path | None,
+    framework: Path,
+    version: str,
+    commit: str,
+    fallback: str,
+    left: tuple = (),
+    init_advice: str = "",
 ) -> Plan:
     """The plan to pin `framework` in the project at `root` (None before it is a repository). Its
-    source is the configured one, else `fallback`, which is then stored for this clone."""
+    source is the configured one, else `fallback`, which is then stored for this clone. With
+    `init_advice`, which a refusal then ends with, `framework` is in a ravdo checkout: the cache
+    may have that release, and a fetch is announced."""
     with refusing():
         chosen = entry.configured(root)
     named = bool(chosen)
@@ -295,7 +329,13 @@ def plan(
         fallback = entry.PUBLIC
     setting = "" if chosen or fallback == entry.PUBLIC else fallback
     chosen = chosen or fallback
-    pin = pin_for(framework, version, commit, chosen, named, left)
+    pin = cached_release(framework.parent, version) if init_advice else None
+    if pin is None:
+        if init_advice:
+            what = f"ravdo v{version} from {shown(chosen)}"
+            print(f"ravdo: fetching {what} to pin it (once per version)", file=sys.stderr)
+        advice = init_advice or ADVICE
+        pin = pin_for(framework, version, commit, chosen, named, left, advice)
     note = ""
     if "commit" in pin:
         value = address(chosen)

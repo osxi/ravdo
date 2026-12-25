@@ -39,6 +39,9 @@ ravdo/framework/ravdo init my-project --yes
 cd my-project
 ```
 
+> **v0.6.0** still commits ravdo's files and does not know `--framework`. For the same result, run
+> `.ravdo/ravdo framework pin` after `init`. From v0.7.0 on, `init` pins, as described here.
+
 `init` does the following:
 
 - fetches the release it is about to pin, once per version and computer, and says from where;

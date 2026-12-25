@@ -91,6 +91,14 @@ class ReadmeCommandsTest(unittest.TestCase):
             with self.subTest(label):
                 self.assertIn(clone, sh_commands(text))
 
+    def test_the_note_about_v0_6_0_goes_with_v0_7_0(self):
+        """Until then the clone command gets a release whose init does not pin (RV-400)."""
+        before = tuple(int(n) for n in init.version().split(".")[:2]) < (0, 7)
+        for name in ("README.md", "docs/guide.md"):
+            with self.subTest(name):
+                noted = "does not know `--framework`" in flat(name)
+                self.assertEqual(noted, before, "the v0.6.0 note is for versions before 0.7.0")
+
     def test_guide_kickoff_order(self):
         joined = "\n".join(sh_commands(GUIDE))
         self.assertLess(joined.index("ravdo init"), joined.index("ravdo doctor"))

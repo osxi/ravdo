@@ -76,6 +76,9 @@ cd my-project
 the files, or to install without a network, add `--framework committed`
 ([the difference](docs/guide.md#keep-ravdos-files-out-of-git)).
 
+> **v0.6.0** still commits ravdo's files and does not know `--framework`. For the same result, run
+> `.ravdo/ravdo framework pin` after `init`. From v0.7.0 on, `init` pins.
+
 `doctor` should end with `doctor: clean`. Inside the project the command is always `.ravdo/ravdo`;
 it is not on your `PATH`.
 

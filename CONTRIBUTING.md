@@ -162,7 +162,8 @@ A release is the maintainer's decision. With no worker running and no branch wai
 
 1. Rename `## Unreleased` in `framework/CHANGELOG.md` to `## X.Y.Z`, and set the same version in
    `framework/VERSION`, `framework/data/config_shape.json`, and the clone commands and examples in
-   `README.md` and `docs/guide.md`.
+   `README.md` and `docs/guide.md`. With 0.7.0, remove the note about v0.6.0 below the clone command
+   in both; a test fails while it is there.
    Refresh the managed blocks with `.ravdo/ravdo init --self`.
 2. Run `check --full`, commit, push and wait for hosted CI.
 3. Test a clone of that commit: a new install with `--framework committed` (without the tag there

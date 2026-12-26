@@ -34,13 +34,13 @@ class DoneTelemetryPromptTest(unittest.TestCase):
             {"id": "claude:abc", "kind": "attempt", "provider": "claude", "task": task},
         )
 
-    def edit_done(self, cfg, rc=0):
+    def edit_done(self, cfg, rc=0, task_id="AB-1"):
         """Run the CLI Done edit (the passthrough path) and return (rc, stderr)."""
         with (
             patch.object(backlog_md.subprocess, "call", return_value=rc),
             contextlib.redirect_stderr(io.StringIO()) as errors,
         ):
-            code = backlog_md.passthrough(cfg, ["task", "edit", "AB-1", "-s", "Done"])
+            code = backlog_md.passthrough(cfg, ["task", "edit", task_id, "-s", "Done"])
         return code, errors.getvalue()
 
     def test_done_without_an_attempt_prints_the_coordinator_command(self):
@@ -59,6 +59,25 @@ class DoneTelemetryPromptTest(unittest.TestCase):
         root, cfg = self.project()
         self.assertEqual(telemetry.main(["coordinator", "AB-1"], cfg), 0)
         self.assertNotIn(HINT, self.edit_done(cfg)[1])
+
+    def test_a_bare_or_padded_number_prints_the_same_reminders(self):
+        # Backlog.md takes `1` and `01` for AB-1, so the edit is saved.
+        root, cfg = self.project()
+        cfg.data["project"]["prefix"] = "AB"
+        task = root / "backlog/tasks/ab-1.md"
+        task.write_text(task.read_text().replace("- [x] #1 Verified", "- [ ] #1 Verified"))
+        full = self.edit_done(cfg)
+        self.assertIn(HINT, full[1])
+        self.assertIn("unchecked Definition of Done", full[1])
+        for number in ("1", "01", "ab-01"):
+            self.assertEqual(self.edit_done(cfg, task_id=number), full, number)
+
+    def test_an_id_the_reminder_cannot_find_does_not_fail_a_saved_edit(self):
+        root, cfg = self.project()
+        code, errors = self.edit_done(cfg, task_id="999")
+        self.assertEqual(code, 0)
+        self.assertIn("the edit was saved", errors)
+        self.assertNotIn(HINT, errors)
 
     def test_a_failed_edit_prints_nothing(self):
         root, cfg = self.project()

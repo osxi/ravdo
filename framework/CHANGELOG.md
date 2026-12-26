@@ -43,6 +43,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   have a coordinator. So far it is only checked: `worker launch`, `resume`, `finish` and `commit`
   refuse, and `doctor` reports it, on the `sqlite` board, without `policy.push_after_integrate`, and on
   a branch without an upstream. With false nothing changes.
+- Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
+  in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.
 
 ## 0.6.0
 

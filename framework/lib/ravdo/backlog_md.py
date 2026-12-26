@@ -250,10 +250,32 @@ def passthrough(cfg: config.Config, extra: list[str], stdin=None) -> int:
         and statuses[-1].lower() == "done"
     ):
         for task_id in task_fields.values(extra[2:], ""):
-            task = _get(cfg.workflow, task_id)
-            task_fields.warn_done(task)
-            _remind_telemetry(cfg, task["id"])
+            _remind_done(cfg, task_id)
     return result
+
+
+def _remind_done(cfg: config.Config, given: str) -> None:
+    """The reminders after a saved Done edit. Never raises: the edit is on disk already.
+
+    Backlog.md also takes an id without its prefix or with zero padding (`301`, `RV-0301`).
+    """
+    from .telemetry import prompt  # not at the top: see _remind_telemetry
+
+    wanted = prompt.key(f"{cfg.prefix}-{given}" if given.isdigit() else given)
+    try:
+        tasks = load(cfg.workflow, include_drafts=True).values()
+        task = next((t for t in tasks if prompt.key(t["id"]) == wanted), None)
+    except (OSError, ValueError):
+        task = None
+    if task is None:
+        print(
+            f"ravdo: the edit was saved, but task {given} was not found for the Done reminders "
+            "(Definition of Done, telemetry)",
+            file=sys.stderr,
+        )
+        return
+    task_fields.warn_done(task)
+    _remind_telemetry(cfg, task["id"])
 
 
 def _cli_run(cfg: config.Config, args: list[str]) -> str:

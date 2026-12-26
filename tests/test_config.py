@@ -3,10 +3,71 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import config
+from ravdo import config, config_shape, doctor_checks
+
+OPTIONAL = {
+    "project.changelog",
+    "check.changelog_guard",
+    "commands.setup",
+    "commands.licenses",
+    "worker.launcher",
+    "worker.monitor",
+    "worker.notifier",
+    "worker.sandbox",
+    "worker.sandbox_write",
+    "release.adapter",
+    "telemetry.store",
+    "telemetry.branch_regex",
+    "telemetry.merge_subject",
+    "telemetry.done_subject",
+    "telemetry.fix_subject",
+}
 
 
 class ConfigTest(unittest.TestCase):
+    def test_optional_keys_are_declared_but_stay_unset_in_resolved_config(self):
+        self.assertTrue(OPTIONAL <= set(config_shape.shape(config.DEFAULTS)))
+        root = self.project("")
+        for cfg in (
+            config.load(root),
+            config.Config(root, config.DEFAULTS),
+            config.of(support.mkdtemp()),
+        ):
+            for path in OPTIONAL:
+                with self.subTest(path=path):
+                    self.assertEqual(cfg.get(*path.split("."), default="unset"), "unset")
+                    self.assertNotIn(path, config_shape.shape(cfg.data))
+            self.assertEqual(cfg.get("worker", default={}), {})
+            self.assertNotIn("worker", cfg.data)
+            self.assertNotIn("release", cfg.data)
+            self.assertNotIn("merge_subject", cfg.get("telemetry"))
+
+    def test_optional_values_survive_loading_and_having_including_false_and_empty(self):
+        cfg = config.load(
+            self.project(
+                '[worker]\nlauncher = "custom"\nsandbox_write = []\n'
+                '[check]\nchangelog_guard = false\n[telemetry]\nmerge_subject = ""\n'
+            )
+        )
+        self.assertEqual(cfg.get("worker", "launcher"), "custom")
+        self.assertEqual(cfg.get("worker", "sandbox_write"), [])
+        self.assertIs(cfg.get("check", "changelog_guard"), False)
+        self.assertEqual(cfg.get("telemetry", "merge_subject"), "")
+        self.assertEqual(
+            cfg.having({"worker": {"monitor": "custom"}}).get("worker", "monitor"), "custom"
+        )
+
+    def test_doctor_recognizes_defaults_without_a_separate_optional_allowlist(self):
+        self.assertFalse(hasattr(doctor_checks, "OPTIONAL_KEYS"))
+        for path in OPTIONAL:
+            raw = {}
+            node = raw
+            parts = path.split(".")
+            for part in parts[:-1]:
+                node = node.setdefault(part, {})
+            node[parts[-1]] = "synthetic"
+            self.assertEqual(doctor_checks.unknown_keys(raw), [], path)
+
     def project(self, toml: str) -> Path:
         root = support.mkdtemp()
         (root / "ravdo.toml").write_text(toml)

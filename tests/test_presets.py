@@ -97,7 +97,27 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(presets.problems({"commands": {"licenses": "widget licenses"}}), [])
         out = presets.problems({"commands": {"licenses": " "}})
         self.assertTrue(any("commands.licenses: a command must be" in p for p in out), out)
-        self.assertNotIn("licenses", config.DEFAULTS["commands"])  # upgrade changes nothing
+        self.assertIn("licenses", config.DEFAULTS["commands"])
+
+    def test_new_optional_defaults_do_not_expand_preset_permissions(self):
+        for table, key, value in (
+            ("worker", "sandbox", "off"),
+            ("worker", "sandbox_write", []),
+            ("worker", "launcher", "custom"),
+            ("worker", "monitor", "custom"),
+            ("worker", "notifier", "custom"),
+            ("release", "adapter", "custom"),
+            ("project", "changelog", "CHANGES.md"),
+            ("check", "changelog_guard", False),
+            ("telemetry", "store", "custom"),
+            ("telemetry", "branch_regex", "custom"),
+            ("telemetry", "merge_subject", "custom"),
+            ("telemetry", "done_subject", "custom"),
+            ("telemetry", "fix_subject", "custom"),
+        ):
+            with self.subTest(key=f"{table}.{key}"):
+                self.assertNotIn(f"{table}.{key}", presets.known_keys())
+                self.assertTrue(presets.problems({table: {key: value}}))
 
     def test_values_must_match_the_default_type(self):
         for data in (

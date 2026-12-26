@@ -17,6 +17,7 @@ from . import (
     adapter,
     board_backend,
     config,
+    config_shape,
     lock,
     pinned,
     presets,
@@ -28,23 +29,6 @@ from . import (
 
 TAG_TIMEOUT = 10  # seconds for the remote tag listing; doctor must not hang offline
 OPTIONAL_TOOLS = ("herdr", "claude", "codex")
-# Keys the code reads with its own default, so config.DEFAULTS does not list them (adding them
-# there would change the config shape and need a migration).
-OPTIONAL_KEYS = (
-    "project.changelog",
-    "check.changelog_guard",
-    "worker.launcher",
-    "worker.monitor",
-    "worker.notifier",
-    "worker.sandbox",
-    "worker.sandbox_write",
-    "release.adapter",
-    "telemetry.store",
-    "telemetry.branch_regex",
-    "telemetry.merge_subject",
-    "telemetry.done_subject",
-    "telemetry.fix_subject",
-)
 # Tables whose keys the project chooses (on top of the empty tables in config.DEFAULTS).
 OPEN_TABLES = ("commands", "board.cli", "models.tiers", "worker.approvals")
 
@@ -108,7 +92,7 @@ def integrity_lines(cfg: config.Config, line) -> None:
 
 def unknown_keys(raw: dict) -> list[str]:
     """Messages for keys in a parsed ravdo.toml that ravdo does not read."""
-    leaves = set(presets.known_keys()) | set(OPTIONAL_KEYS)
+    leaves = set(config_shape.shape(config.DEFAULTS))
     open_tables = presets.free_form_prefixes() | set(OPEN_TABLES)
     tables = {".".join(p.split(".")[:i]) for p in leaves for i in range(1, p.count(".") + 1)}
     out = []

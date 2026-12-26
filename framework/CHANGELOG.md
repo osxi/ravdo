@@ -19,6 +19,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Fixed: the privacy scan skipped, without saying so, any file in the code checkout whose name has
   a non-ASCII letter (`café.py`). It reads them now, as it already did in a separate workflow
   repository. No ravdo.toml key changed.
+- Internal: the optional ravdo.toml keys are now declared with the config
+  defaults, not in separate lists: `project.changelog`,
+  `check.changelog_guard`, `commands.setup`, `commands.licenses`, `worker.launcher`,
+  `worker.monitor`, `worker.notifier`, `worker.sandbox`, `worker.sandbox_write`, `release.adapter`,
+  `telemetry.store`, `telemetry.branch_regex`, `telemetry.merge_subject`, `telemetry.done_subject`
+  and `telemetry.fix_subject`. Unset keys stay absent from resolved settings, and presets can
+  still set only the same keys. No migration is needed.
 
 ## 0.6.0
 

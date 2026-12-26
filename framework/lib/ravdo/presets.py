@@ -42,7 +42,6 @@ ANSWERED = {
     "licensing.mode",
 }
 COMMAND_TABLES = {"commands", "commands.override", "check.extra"}  # values are command strings
-OPTIONAL_KEYS = ["commands.setup", "commands.licenses"]  # preset-settable, not in DEFAULTS
 
 
 class PresetError(Exception):
@@ -62,8 +61,12 @@ class Preset:
 
 
 def known_keys() -> list[str]:
-    """Dotted key paths a preset may set: the shape of config.DEFAULTS and OPTIONAL_KEYS."""
-    return sorted(config_shape.shape(config.DEFAULTS) + OPTIONAL_KEYS)
+    """Preset-settable defaults: optional keys are project-only, except command strings."""
+    return [
+        path
+        for path in config_shape.shape(config.DEFAULTS)
+        if _default(path) is not None or path.startswith("commands.")
+    ]
 
 
 def free_form_prefixes() -> set[str]:

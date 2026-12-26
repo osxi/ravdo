@@ -375,7 +375,7 @@ class Bench(shared_main.Aside):
             if run():
                 raise worker_finish.Stop(
                     f"{name} failed after merging onto the moved {self.name}, which did not get "
-                    f"{self.cargo}; repair it there and run finish again"
+                    f"{self.cargo}; repair it there and run the same command again"
                 )
         worker_finish.step("quick steps (only board or records files changed)", 0)
         return ask(self.top, "rev-parse", "HEAD")

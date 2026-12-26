@@ -154,6 +154,18 @@ With `[policy] shared_main = true` several clones, each with a coordinator, land
 
 Finish reads the CI run of the commit that landed the slice, not of the board commit after it.
 
+`worker launch` and `worker commit` share the board the same way, from the same `board-<id>` worktree:
+
+- **Launch** fetches, claims the task on top of what the remote has, pushes the claim, and only then
+  starts the worker. When another clone claimed the task first, it stops, names that commit and its
+  author, and has created nothing. It also stops when unpushed local commits change more than board
+  and records files, when the task is Done, and when the board and records checks fail.
+- **Whose claim it is** depends on the push that came first, not on the assignee: two clones give
+  their workers the same name. A clone notes its own claims in the ignored `reports/claims/`.
+- **When the start fails** the claim stays. Launch prints how to go on (`worker resume`, or the same
+  launch again when there is no worktree) and the line that releases the task.
+- **`worker commit <ID>`** also pushes, together with board commits that an earlier run could not push.
+
 ## Separate workflow repository
 
 With the workflow in its own repository ([plugins](plugins.md#separate-workflow-folder), ADR-0009),
@@ -179,9 +191,19 @@ the same commands work from the code checkout. The code repository gets only the
 
 ## Known limitations
 
-- Shared main branch: only `worker finish` works with the remote so far. `worker launch` and `worker
-  commit` neither fetch nor push, two clones can still use one id, and a separate workflow repository
-  is pushed without a merge.
+- Shared main branch: two clones can still use one id.
+- Shared main branch with a separate workflow repository: only the code is shared so far. The claim is
+  made after the start and not pushed, `worker commit` pushes nothing, and finish pushes the workflow
+  without a merge.
+- Shared main branch: whoever deletes `reports/claims/`, or clones again, no longer owns the claims made
+  there. Release the task (`board update-status <ID> "To Do"`, `worker commit <ID>`) and launch again.
+- Shared main branch: a claim made by hand, or before the setting was on, has no note, so launch and
+  resume refuse it. Release it in the same way.
+- Shared main branch: Backlog.md may refuse to replace the assignee of a released task when the next
+  worker has another name, and then launch stops. Change the assignee while the task is To Do
+  (`backlog task edit <ID> -a @<name>`, with the `--take-over` value it prints), run `worker commit
+  <ID>` and launch again.
+- Shared main branch: `ravdo resume` does not list a claimed task whose worker never started.
 - Shared main branch: an uncommitted edit of a file that another clone changed stops finish after the
   push, when only your local branch is behind. Commit the edit and run finish again.
 - Shared main branch: a CI setup that cancels older runs cancels the slice's when the board commit

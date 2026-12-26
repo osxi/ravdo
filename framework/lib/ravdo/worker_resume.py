@@ -3,7 +3,8 @@
 `resume` finishes a launch that stopped before the agent got its contract. The human has cleared
 what blocked the start; the launcher's `resume` verb then delivers the rendered contract in the
 retained worktree (Herdr: to the agent running there; headless: to a new process) and core claims
-the task. `read` prints a worker's progress and `send` gives it a correction.
+the task. With `[policy] shared_main` the claim comes first, and the launch that stopped has pushed
+it already (worker_claim.py). `read` prints a worker's progress and `send` gives it a correction.
 """
 
 import os
@@ -15,8 +16,10 @@ from . import (
     adapter,
     config,
     launcher,
+    shared_main,
     telemetry,
     worker,
+    worker_claim,
     worker_linked,
     worker_sandbox,
     worker_state,
@@ -62,7 +65,11 @@ def resume(cfg: config.Config, args: list[str]) -> None:
     title = worker.task_title(task)
     if not title:
         raise Stop(f"task {task_id} not found on the board")
-    if task.get("status") in ("In Progress", "Done"):
+    low = cfg.prefix.lower()
+    name = os.environ.get("AGENT_NAME") or f"{low}{num}"
+    shared = shared_main.shares_board(cfg)
+    may_be_ours = shared and not worker_claim.has_started(cfg, task_id, name)
+    if task.get("status") in (("Done",) if may_be_ours else ("In Progress", "Done")):
         raise Stop(f"{task_id} is {task['status']}; its contract was delivered or claimed already")
     refusal = worker.open_question_refusal(task_id, task) or worker_linked.problem(cfg)
     if refusal:
@@ -75,13 +82,14 @@ def resume(cfg: config.Config, args: list[str]) -> None:
     missing = [f["path"] for f in files if not (wt / f["path"]).is_file()]
     if missing:
         raise Stop(f"{wt} has no worker permissions ({', '.join(missing)}); nothing was sent")
-    low = cfg.prefix.lower()
-    name = os.environ.get("AGENT_NAME") or f"{low}{num}"
+    alone = worker.one_turn(selected)
+    if shared:
+        record = worker.claim_record(name, kind, model, effort)
+        title = worker.task_title(worker_claim.take(cfg, task_id, name, record))
     handoff = wt / "reports" / f"{low}-{num}-handoff.md"
     handoff.parent.mkdir(parents=True, exist_ok=True)
     text = worker.render_contract(
-        cfg, task_id, branch, handoff, title, refs, notes, kind, bool(settings),
-        worker.one_turn(selected),
+        cfg, task_id, branch, handoff, title, refs, notes, kind, bool(settings), alone
     )  # fmt: skip
     flags = worker_sandbox.agent_flags(settings) if settings else []
     req = {

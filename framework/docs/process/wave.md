@@ -56,7 +56,8 @@ spawn before the go, and do not carry one wave's approval to the next. See
 1. On the main branch: `.ravdo/ravdo worker launch <N> <slug> <kind> <model> <effort> "<refs>" "<notes>"`.
    It also claims the task, so do not claim it first: `worker resume` refuses a task that is
    already In Progress. If launch prints a `claim on <base>:` line, run that line
-   ([claiming after launch](delegation.md#claiming-after-launch)).
+   ([claiming after launch](delegation.md#claiming-after-launch)). With `[policy] shared_main`, a
+   launch that names another owner means: pick another task.
 2. Arm the monitor with the line it prints (`.ravdo/ravdo worker watch ...`).
 3. Tell the human in one line which workers run and on what.
 

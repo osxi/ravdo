@@ -49,8 +49,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   it, on the `sqlite` board, without `policy.push_after_integrate`, and on a branch without an
   upstream. With true, `worker finish` fetches first, merges and checks on top of what the other
   clones pushed, pushes before it closes the worker out, and starts over when a push came too late
-  (`integration.md`, "Shared main branch"). Launch, `commit` and task ids do not use the remote yet.
-  With false nothing changes.
+  (`integration.md`, "Shared main branch"). `worker launch` pushes the claim before the worker starts
+  and stops when another clone has the task; after a failed start that clone can resume it, or release
+  it with the printed command. `worker commit` pushes too. Task ids do not use the remote yet, nor do
+  claims in a separate workflow repository. With false nothing changes.
 - Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
   in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.
 - A records store can add the optional verb `renumber <old id> <new id>`, and `markdown-files` has it.

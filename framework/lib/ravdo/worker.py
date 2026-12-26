@@ -55,7 +55,8 @@ RESUME_USAGE = (
     'usage: ravdo worker resume <N> <claude|codex> <model> <effort> "<refs>" "<notes>"\n'
     "  sends the contract to the agent in the retained worktree (Herdr: the one you started\n"
     "  there; headless: a new process) and claims the task, after a launch that did not start;\n"
-    "  same arguments as that launch, without the slug"
+    "  same arguments as that launch, without the slug. With [policy] shared_main the launch has\n"
+    "  claimed the task already, and only the clone that did can resume it"
 )
 WATCH_USAGE = (
     "usage: ravdo worker watch <agent> <worktree> <handoff-file> [min-commits] [must-contain]\n"
@@ -272,29 +273,47 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
         branch = git_out(home, "rev-parse", "--abbrev-ref", "HEAD").strip()
         if branch != base:
             return f"{home} is on {branch}, not {base}"
-        backend = board_backend.resolve(cfg)
-        rel = backend.call("get", task_id).get("path")
-        if not isinstance(rel, str) or not rel:
-            return f"the board gave no task file path for {task_id}"
-        target = (home / rel).resolve()
-        if not target.is_file() or not target.is_relative_to(home.resolve()):
-            return f"the board's task file path {rel!r} is not a file in the project"
-        if git_out(home, "status", "--porcelain", "--", rel).strip():
-            return f"{rel} has uncommitted changes"
-        if "claim" in backend.capabilities(complete=False)["verbs"]:
-            backend.call("claim", task_id, f"@{name}", record)
-            if not git_out(home, "status", "--porcelain", "--", rel).strip():
-                return None  # launched again: this claim is committed already
-        else:
-            edit = ["task", "edit", task_id, "-s", "In Progress", "-a", f"@{name}"]
-            rc = backend.passthrough([*edit, "--append-notes", record], stdin=subprocess.DEVNULL)
-            if rc:
-                return f"the board's task edit exited {rc}"
-        git_out(home, "add", "--", rel)
-        git_out(home, "commit", "-q", "-m", f"Claim {task_id} for {name}", "--", rel)
+        return commit_claim(cfg, task_id, name, record)
     except (adapter.AdapterError, OSError, RuntimeError) as err:
         return str(err)
+
+
+def commit_claim(
+    cfg: config.Config, task_id: str, name: str, record: str, body: str = ""
+) -> str | None:
+    """The claim's board edit and its commit, on whatever the workflow folder has checked out.
+    None on success, otherwise why it was not done; git and the board may also raise.
+    `body` is what the commit message says below its subject.
+
+    The same claim again, committed already, is a success without a new commit.
+    """
+    home = cfg.workflow
+    backend = board_backend.resolve(cfg)
+    rel = backend.call("get", task_id).get("path")
+    if not isinstance(rel, str) or not rel:
+        return f"the board gave no task file path for {task_id}"
+    target = (home / rel).resolve()
+    if not target.is_file() or not target.is_relative_to(home.resolve()):
+        return f"the board's task file path {rel!r} is not a file in the project"
+    if git_out(home, "status", "--porcelain", "--", rel).strip():
+        return f"{rel} has uncommitted changes"
+    if "claim" in backend.capabilities(complete=False)["verbs"]:
+        backend.call("claim", task_id, f"@{name}", record)
+        if not git_out(home, "status", "--porcelain", "--", rel).strip():
+            return None
+    else:
+        edit = ["task", "edit", task_id, "-s", "In Progress", "-a", f"@{name}"]
+        rc = backend.passthrough([*edit, "--append-notes", record], stdin=subprocess.DEVNULL)
+        if rc:
+            return f"the board's task edit exited {rc}"
+    git_out(home, "add", "--", rel)
+    message = ["-m", f"Claim {task_id} for {name}", *(["-m", body] if body else [])]
+    git_out(home, "commit", "-q", *message, "--", rel)
     return None
+
+
+def claim_record(name: str, kind: str, model: str, effort: str) -> str:
+    return f"Launched {name}: provider {kind}, model {model}, effort {effort}."
 
 
 def by_hand(cfg: config.Config, task_id: str, name: str) -> tuple[str, bool]:
@@ -356,7 +375,10 @@ def launched(
     where: tuple[str, str, str, str],
     verb: str,
 ) -> None:
-    """After the contract is accepted: count a Codex start, claim the task, name the watch."""
+    """After the contract is accepted: count a Codex start, claim the task, name the watch.
+
+    With a shared main branch the claim was pushed before the start (worker_claim.py).
+    """
     kind, model, effort = provider
     branch, wt, handoff, base = where
     worker_slots.note(cfg, branch, name, kind)
@@ -364,7 +386,17 @@ def launched(
     if kind == "codex":
         record_codex_start(cfg)
     print(f"{verb} {name} ({kind} {model} {effort}) on {branch} in {wt}")
-    record = f"Launched {name}: provider {kind}, model {model}, effort {effort}."
+    if shared_main.shares_board(cfg):
+        from . import worker_claim
+
+        worker_claim.note_started(cfg, task_id, name)
+    else:
+        claim_after_start(cfg, task_id, name, base, claim_record(name, *provider))
+    print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
+
+
+def claim_after_start(cfg: config.Config, task_id: str, name: str, base: str, record: str) -> None:
+    """Claim the task, or print the command that does it: the worker runs already."""
     problem = claim(cfg, task_id, name, base, record)
     if problem is None:
         print(
@@ -377,10 +409,11 @@ def launched(
         print(f"{where}: {command}")
         if not named:
             print(f"note: that command does not record the assignee, @{name}")
-    print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
 
 
 def launch(cfg: config.Config, args: list[str]) -> int:
+    """Start a worker and claim its task. With a shared main branch the claim comes first, and the
+    task is read and judged there, after the sync: this clone's own copy may be old."""
     allow_mismatch = args[:1] == ["--allow-repo-mismatch"]
     if allow_mismatch:
         args = args[1:]
@@ -392,9 +425,9 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         return fail(refusal)
     prefix = cfg.prefix
     task_id = f"{prefix}-{num}"
-    task = fetch_task(cfg, task_id)
-    title = task_title(task)
-    if not title:
+    shared, claimed = shared_main.shares_board(cfg), False
+    task = {} if shared else fetch_task(cfg, task_id)
+    if not shared and not task_title(task):
         return fail(f"task {task_id} not found on the board", 1)
     refusal = open_question_refusal(task_id, task) or worker_linked.problem(cfg)
     if refusal:
@@ -424,6 +457,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
                 "this worker runs with your permissions",
                 file=sys.stderr,
             )
+        alone = one_turn(selected)
+        if shared:
+            from . import worker_claim
+
+            record = claim_record(name, kind, model, effort)
+            task = worker_claim.take(cfg, task_id, name, record)
+            claimed = True
         handoff_path = f"reports/{label}-handoff.md"
         req = {
             "name": name,
@@ -443,12 +483,12 @@ def launch(cfg: config.Config, args: list[str]) -> int:
                 task_id,
                 branch,
                 Path("{worktree}") / handoff_path,
-                title,
+                task_title(task),
                 refs,
                 notes,
                 kind,
                 sandboxed,
-                one_turn(selected),
+                alone,
             ),
         }
         if sandboxed:
@@ -464,11 +504,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
                 "agent starts (.ravdo/docs/process/worker-launchers.md)"
             )
         wt, handoff, base = (result[k] for k in ("worktree", "handoff", "base"))
-    except (adapter.AdapterError, OSError, RuntimeError) as err:
+    except (adapter.AdapterError, OSError, RuntimeError, shared_main.Stop) as err:
         rc = fail(str(err), 1)
-        if "worker resume" in str(err):
-            again = shlex.join([num, kind, model, effort, refs, notes])
-            print(f"resume with: {cfg.cli} worker resume {again}", file=sys.stderr)
+        again = f"{cfg.cli} worker resume {shlex.join([num, kind, model, effort, refs, notes])}"
+        if claimed:
+            worker_claim.print_ways_on(cfg, task_id, again)
+        elif "worker resume" in str(err):
+            print(f"resume with: {again}", file=sys.stderr)
         return rc
     provider, where = (kind, model, effort), (branch, wt, handoff, base)
     launched(cfg, task_id, name, provider, where, "launched")

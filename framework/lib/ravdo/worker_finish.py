@@ -31,7 +31,7 @@ what is left, also when the worktree is already gone.
 
 With `[policy] shared_main` (ADR-0012) finish fetches before anything else, lands and pushes the
 slice on the remote branch in one step, and pushes the board commit after the close-out the same way
-(worker_shared_land.py).
+(worker_shared_land.py). `worker commit` pushes its commit like that too.
 """
 
 import json
@@ -55,6 +55,7 @@ from . import (
     recordshape,
     shared_main,
     worker,
+    worker_claim,
     worker_land,
     worker_linked,
     worker_shared_land,
@@ -517,10 +518,21 @@ def report_ci(cfg: config.Config, paths: list[str], before: str, sha: str = "") 
 
 
 def commit(cfg: config.Config, task: str) -> None:
-    """`worker commit`: the board and records edits made after the close-out, nothing else."""
+    """`worker commit`: the board and records edits made after the close-out, nothing else.
+
+    With a shared main branch it also pushes them, and what an earlier run could not push.
+    """
     task, _num, _name = parse_task(cfg, task)
     need_workflow(cfg)
-    if commit_board(cfg, task, board_paths(cfg), "Record {task}"):
+    paths, shared = board_paths(cfg), shared_main.shares_board(cfg)
+    if shared:
+        bench = worker_shared_land.BoardBench(cfg, task, paths)
+        bench.tip()
+    rest = commit_board(cfg, task, paths, "Record {task}")
+    if shared:
+        worker_shared_land.publish(bench)
+        worker_claim.forget_released(cfg, task)
+    if rest:
         raise Stop("the tree is not clean: commit or revert the files named above")
 
 

@@ -76,6 +76,19 @@ class ClaimBase(worker_tests.WorkerTestBase):
         self.assertEqual(rc, 0, err)
         return out, err
 
+    def resume_waiting_codex(self) -> tuple[str, str]:
+        """`resume` for an agent that waits in the worktree a stopped launch left."""
+        git(self.root, "worktree", "add", "-qb", "feat/rv-1-slice", str(self.wt))
+        for item in worker.permission_files("codex"):
+            (self.wt / item["path"]).parent.mkdir(parents=True, exist_ok=True)
+            (self.wt / item["path"]).write_text(item["content"])
+        at = {"cwd": str(self.wt), "foreground_cwd": str(self.wt)}
+        agent = {"agent": "codex", "agent_status": "idle", "pane_id": "p9", **at}
+        os.environ["FAKE_AGENTS"] = json.dumps([agent])
+        rc, out, err = self.run_worker("resume", "1", "codex", "gpt-x", "high", "none", "n")
+        self.assertEqual(rc, 0, err)
+        return out, err
+
     def task(self) -> dict:
         return self.board.call("get", "RV-1")["task"]
 
@@ -150,16 +163,7 @@ class LaunchClaimTest(ClaimBase):
 class ResumeClaimTest(ClaimBase):
     def claims(self, backend: str) -> None:
         self.project(backend)
-        git(self.root, "worktree", "add", "-qb", "feat/rv-1-slice", str(self.wt))
-        for item in worker.permission_files("codex"):
-            (self.wt / item["path"]).parent.mkdir(parents=True, exist_ok=True)
-            (self.wt / item["path"]).write_text(item["content"])
-        at = {"cwd": str(self.wt), "foreground_cwd": str(self.wt)}
-        agent = {"agent": "codex", "agent_status": "idle", "pane_id": "p9", **at}
-        os.environ["FAKE_AGENTS"] = json.dumps([agent])
-        rc, out, err = self.run_worker("resume", "1", "codex", "gpt-x", "high", "none", "n")
-        self.assertEqual(rc, 0, err)
-        self.assert_claimed(backend, out, err)
+        self.assert_claimed(backend, *self.resume_waiting_codex())
 
     def test_resume_claims_on_flat_files(self):
         self.claims("flat-files")

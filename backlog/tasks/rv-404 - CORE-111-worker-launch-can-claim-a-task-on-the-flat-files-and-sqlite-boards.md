@@ -1,12 +1,15 @@
 ---
 id: RV-404
 title: '[CORE-111] worker launch can claim a task on the flat-files and sqlite boards'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv404'
 created_date: '2026-12-25T18:19:34Z'
-updated_date: '2026-12-26T00:41:26Z'
+updated_date: '2026-12-26T00:41:50Z'
 field_updated_at:
-  content: '2026-12-26T00:41:26.370Z'
+  content: '2026-12-26T00:41:50.660Z'
+  status: '2026-12-26T00:41:50.660Z'
+  assignee: '2026-12-26T00:41:50.660Z'
 labels:
   - P2
   - size-S
@@ -19,6 +22,9 @@ ordinal: 401000
 workflow_history:
   - at: '2026-12-25T18:19:34Z'
     status: To Do
+  - at: '2026-12-26T00:41:50Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -49,4 +55,6 @@ Related: both boards leave `paths` out of `capabilities`, so `worker finish` fal
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 coordinator: approved by the human in batch 18. Claude opus medium. Any protocol addition is optional: boards without it (a project's own, backlog-md, cli-bridge) behave as before. Cover the claim after worker resume as well as launch. The by-hand line must work on a board with neither a CLI passthrough nor a path. The claim commit holds board files only, so no lock, journal or WAL file of sqlite. Extend the conformance suite and the plugin docs.
+
+Launched rv404: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

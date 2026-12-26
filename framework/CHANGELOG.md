@@ -3,7 +3,7 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
-## Unreleased
+## 0.7.0
 
 - Changed: `ravdo init` pins the framework of a new project. Git tracks three files in `.ravdo/`
   instead of about 180. `init` first gets the release from the cache or its source and says what it

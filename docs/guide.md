@@ -35,13 +35,10 @@ After that the project has its own copy in `.ravdo/`. Git tracks the version and
 copy, not its files, unless you [ask for them](#keep-ravdos-files-out-of-git).
 
 ```sh
-git clone --depth 1 --branch v0.6.0 https://github.com/osxi/ravdo.git ravdo
+git clone --depth 1 --branch v0.7.0 https://github.com/osxi/ravdo.git ravdo
 ravdo/framework/ravdo init my-project --yes
 cd my-project
 ```
-
-> **v0.6.0** still commits ravdo's files and does not know `--framework`. For the same result, run
-> `.ravdo/ravdo framework pin` after `init`. From v0.7.0 on, `init` pins, as described here.
 
 `init` does the following:
 
@@ -330,7 +327,7 @@ What moves, what `check` guards and what is not covered yet are in
 One coordinator per project is the default. With `shared_main`, several clones can each have one: two
 people, or your desktop and your laptop. They share one main branch, and whoever pushes first owns a
 task or an id. It works with one repository and with a
-[private workflow repository](#a-private-workflow-repository), and needs a ravdo newer than v0.6.0 in
+[private workflow repository](#a-private-workflow-repository), and needs ravdo v0.7.0 or newer in
 every clone.
 
 ### Turn it on
@@ -552,7 +549,7 @@ on a branch that changes `.ravdo/`:
 2. Fetch that release yourself and print its checksum. In the project, with the pin's version:
 
    ```sh
-   git clone -q --depth 1 --branch v0.6.0 https://github.com/osxi/ravdo.git ../ravdo-release
+   git clone -q --depth 1 --branch v0.7.0 https://github.com/osxi/ravdo.git ../ravdo-release
    python3 -I -c 'import runpy; r = runpy.run_path("../ravdo-release/framework/ravdo"); print(r.get("checksum")(r.get("entries")("../ravdo-release/framework")))'
    ```
 
@@ -568,7 +565,7 @@ says that you get the same files.
 
 ## Upgrade
 
-ravdo is pre-1.0: pin a release with `upgrade --to v0.6.0`, and read the
+ravdo is pre-1.0: pin a release with `upgrade --to v0.7.0`, and read the
 [changelog](../framework/CHANGELOG.md) first.
 
 ```sh

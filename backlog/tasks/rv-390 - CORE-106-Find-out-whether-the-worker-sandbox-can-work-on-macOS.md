@@ -40,7 +40,7 @@ Each hold is tried with and without the settings, so that a refusal is shown to 
 ADR-0008, CDR-0035, CDR-0045.
 
 ## Open questions
-- [ ] How does the probe run on the Mac: the human runs a prepared script, or an agent session on that machine?
+- [x] How does the probe run on the Mac: the human runs a prepared script, or an agent session on that machine? Answer (2026-12-25): an agent session that the human starts on the Mac, with a prompt the coordinator writes.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

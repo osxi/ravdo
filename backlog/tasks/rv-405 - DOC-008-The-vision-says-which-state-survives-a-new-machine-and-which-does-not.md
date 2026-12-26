@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-25T18:19:35Z'
+updated_date: '2026-12-26T00:41:30Z'
+field_updated_at:
+  content: '2026-12-26T00:41:30.005Z'
 labels:
   - P3
   - size-S
@@ -40,3 +43,9 @@ Why: user. Pillar 3 says that claims, handoffs, records, lessons and telemetry s
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25 coordinator: approved by the human in batch 18. The coordinator does it.
+<!-- SECTION:NOTES:END -->

@@ -4,6 +4,9 @@ title: '[CORE-111] worker launch can claim a task on the flat-files and sqlite b
 status: To Do
 assignee: []
 created_date: '2026-12-25T18:19:34Z'
+updated_date: '2026-12-26T00:41:26Z'
+field_updated_at:
+  content: '2026-12-26T00:41:26.370Z'
 labels:
   - P2
   - size-S
@@ -41,3 +44,9 @@ Related: both boards leave `paths` out of `capabilities`, so `worker finish` fal
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-25 coordinator: approved by the human in batch 18. Claude opus medium. Any protocol addition is optional: boards without it (a project's own, backlog-md, cli-bridge) behave as before. Cover the claim after worker resume as well as launch. The by-hand line must work on a board with neither a CLI passthrough nor a path. The claim commit holds board files only, so no lock, journal or WAL file of sqlite. Extend the conformance suite and the plugin docs.
+<!-- SECTION:NOTES:END -->

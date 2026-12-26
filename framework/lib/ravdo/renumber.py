@@ -7,14 +7,15 @@ number, rewrites the references and commits.
 A line is unpushed when a commit that the base branch lacks wrote it. Such a line means the unpushed
 item, because its author could not know the pushed one. That does not hold when the commit already
 had the pushed item, as a merge or anything after it does, or when both sides have the same line.
-Those lines are left alone and listed for a person. A file name says which item it means, so links
-to the renamed file are always corrected.
+Those lines are left alone and listed for a person. A path to the
+renamed file says which item it means, so links to it are corrected in every unpushed line.
 
 `Clash` knows nothing about records: `references`, `rewrite` and `message` serve any item whose
 label is a prefix and a number.
 """
 
 import functools
+import posixpath
 import re
 import subprocess
 from collections.abc import Callable, Iterable
@@ -115,9 +116,27 @@ def with_new_labels(line: str, clashes: list[Clash]) -> str:
     return LABEL.sub(swap, line)
 
 
-def file_name(path: str) -> re.Pattern:
-    """Matches the path's file name in a line, with or without its extension."""
-    return re.compile(rf"(?<![\w-]){re.escape(PurePosixPath(path).stem)}(?![\w-])")
+def with_new_names(line: str, at: str, root: Path, stems: dict[str, str]) -> str:
+    """The line, from the file `at`, with the file name of each path in `stems` replaced, with or
+    without its extension. Another folder may have a file of the same name: the folder written
+    before the name decides, and without one a file of that name beside `at` does."""
+    for own, new in stems.items():
+        path = PurePosixPath(own)
+        if path.stem not in line:
+            continue
+
+        def swap(m: re.Match, own=own, path=path, new=new) -> str:
+            folders = [part for part in m[1].split("/") if part not in ("", ".", "..")]
+            if folders:
+                meant = folders[-1] == path.parent.name
+            else:
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(at), m[1], path.name))
+                meant = target == own or not (root / target).is_file()
+            return m[1] + new if meant else m[0]
+
+        name = rf"((?:[^\s/()\[\]<>\"'`]+/)*)(?<![\w-]){re.escape(path.stem)}(?![\w-])"
+        line = re.sub(name, swap, line)
+    return line
 
 
 def record_clashes(cfg: config.Config, base: str) -> list[Clash]:
@@ -222,7 +241,7 @@ def references(
     """The lines of unpushed work that name a clash. A pushed line is not among them."""
     unpushed = set(git(root, "rev-list", f"{base}..HEAD").split())
     by_label = {label_key(c.old): c for c in clashes}
-    names = [file_name(c.own) for c in clashes]
+    unnamed = {c.own: "" for c in clashes}
 
     @functools.cache
     def knew_pushed(commit: str, pushed: str) -> bool:
@@ -233,7 +252,7 @@ def references(
         found = []
         for number, line in enumerate(lines(text), 1):
             named = [by_label[key] for key in labels(line) if key in by_label]
-            if named or any(name.search(line) for name in names):
+            if named or with_new_names(line, path, root, unnamed) != line:
                 found.append((Reference(path, number, line), named))
         if not found:
             continue
@@ -256,7 +275,7 @@ def rewrite(
 ) -> tuple[list[str], list[Reference]]:
     """(files changed, references left for a person). `moved` maps each item's old path to its
     new one."""
-    names = [(file_name(old), PurePosixPath(new).stem) for old, new in moved.items()]
+    stems = {old: PurePosixPath(new).stem for old, new in moved.items()}
     old_labels = {label_key(c.old) for c in clashes}
     by_path: dict[str, list[Mention]] = {}
     for mention in mentions:
@@ -268,8 +287,7 @@ def rewrite(
         text = decoded(before).split("\n")
         for mention in found:
             at = mention.at.line - 1
-            for name, new in names:
-                text[at] = name.sub(new, text[at])
+            text[at] = with_new_names(text[at], path, root, stems)
             if mention.attributed:
                 text[at] = with_new_labels(text[at], clashes)
             elif labels(text[at]) & old_labels:

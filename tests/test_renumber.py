@@ -139,6 +139,27 @@ class RenumberTest(unittest.TestCase):
         self.assertEqual((self.ours / "docs/data.bin").read_bytes(), b"\0CDR-0002\n")
         self.assert_clean()
 
+    def test_a_record_of_another_kind_with_the_same_file_name_keeps_its_links(self):
+        self.push()
+        self.make_ours()
+        for title in ("Shared", "Ours"):
+            path = records.new("adr", title, self.ours)
+        path.write_text(path.read_text() + "[self](0002-ours.md) [cdr](../cdr/0002-ours.md)\n")
+        (self.ours / "docs/links.md").write_text(
+            "[adr](records/adr/0002-ours.md)\n[cdr](records/cdr/0002-ours.md)\n0002-ours\n"
+        )
+        commit(self.ours, "an adr with the same name")
+        merge(self.ours)
+        self.assertEqual(self.run_it().unattributed, [])
+        self.assertEqual(
+            self.read("docs/links.md"),
+            "[adr](records/adr/0002-ours.md)\n[cdr](records/cdr/0003-ours.md)\n0003-ours\n",
+        )
+        self.assertIn(
+            "[self](0002-ours.md) [cdr](../cdr/0003-ours.md)",
+            self.read("docs/records/adr/0002-ours.md"),
+        )
+
     def test_a_line_written_with_both_records_in_view_is_listed(self):
         self.push()
         self.make_ours()

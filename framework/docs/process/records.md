@@ -148,6 +148,8 @@ the unpushed one the next free number. No command calls it yet.
   messages and binary files keep the old number.
 - Renumbering: two clones that give one number the same title make one file name. Git reports that as
   a conflict in the merge; rename one by hand.
+- Renumbering: a branch forked before a renumbering and merged after it keeps the old number in its
+  own lines, and they are not listed. The `Renumbered:` commit lines say what to correct by hand.
 - Renumbering: when the other side renamed its record's file after pushing it, a line written with only
   the older name in view counts as yours.
 - After a pull or checkout that renames or removes a record, its old link is stale and `check` fails

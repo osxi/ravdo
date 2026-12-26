@@ -4,9 +4,9 @@ title: '[INS-045] Release v0.7.0'
 status: To Do
 assignee: []
 created_date: '2026-12-25T00:23:11Z'
-updated_date: '2026-12-26T14:43:01Z'
+updated_date: '2026-12-26T14:46:01Z'
 field_updated_at:
-  content: '2026-12-26T14:43:01.200Z'
+  content: '2026-12-26T14:46:01.394Z'
 labels:
   - P1
   - size-S
@@ -15,6 +15,7 @@ labels:
 milestone: m-3
 dependencies:
   - RV-400
+  - RV-408
 priority: high
 type: chore
 ordinal: 400000

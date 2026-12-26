@@ -4,9 +4,9 @@ title: '[INS-045] Release v0.7.0'
 status: To Do
 assignee: []
 created_date: '2026-12-25T00:23:11Z'
-updated_date: '2026-12-26T14:56:00Z'
+updated_date: '2026-12-26T19:54:24Z'
 field_updated_at:
-  content: '2026-12-26T14:56:00.296Z'
+  content: '2026-12-26T19:54:24.894Z'
 labels:
   - P1
   - size-S
@@ -55,4 +55,6 @@ About a week after v0.6.0 (2026-12-24), with what else is merged by then. The hu
 2026-12-26: the human kept the date at about 2026-12-31. The go is still theirs to give, after using the pin in a real project.
 
 2026-12-26: the go is still the human's, about 2026-12-31. The RV-401 slices may land before it, with the setting off by default. macOS CI has passed with RV-400 included (run 51882105482, a593b60). ravdo-volleyball is still on 0.5.1 with the framework committed, so the pin has not been tried there.
+
+2026-12-26, end of batch 19: RV-401 and its slices are Done and go into v0.7.0. Hosted CI passed on 9fe51c3 (run 51998427802). Before the release the human decides CDR-0058 (note verb) and CDR-0059, since both become public with it. Not tried yet: shared_main on two machines or with a hosted remote, and the pin in ravdo-volleyball.
 <!-- SECTION:NOTES:END -->

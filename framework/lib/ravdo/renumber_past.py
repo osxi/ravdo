@@ -8,7 +8,8 @@ item: the renumbered item's and the pushed one's.
 
 An unpushed line whose commit was made beside the renumbering, on a worker's branch or here during a
 check, follows the change when that commit had the first in view and not the second. With only the
-second it means the pushed item, and otherwise it is listed for a person.
+second it means the pushed item, and otherwise it is listed for a person. A renumbering of which it
+had neither in view does not count where the id is explained by another one.
 """
 
 import functools
@@ -83,7 +84,14 @@ def changes(root: Path, base: str, now: list[Renumbering]) -> tuple[list[Change]
         if view(change.by, commit) or view(commit, change.by):
             return False
         own, pushed = (c != UNKNOWN and view(c, commit) for c in (change.own, change.pushed))
-        return own if own != pushed else None
+        if own != pushed:
+            return own
+        return None if own or not known_otherwise(change, commit) else False
+
+    def known_otherwise(change: Renumbering, commit: str) -> bool:
+        """Whether another item had the old id in the commit's view, or has it here and now."""
+        same = [r for r in (*known, *now) if label_key(r.old) == label_key(change.old)]
+        return any(not r.by or (r.own != UNKNOWN and view(r.own, commit)) for r in same)
 
     out = [
         Change(change.old, newest(change, [*known, *now]), functools.partial(means, change))

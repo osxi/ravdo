@@ -310,6 +310,23 @@ class FlatFilesTest(IdsBase):
         self.resolve_and_finish(10)
 
     @support.slow
+    def test_an_id_that_is_pushed_while_a_person_resolves_stays_with_the_pushed_task(self):
+        self.add_task(self.root, 9, "[CORE-009] Ours")
+        self.other_pushes("their side", state="GOOD theirs\n")
+        self.commit(self.wt, "slice side", state="GOOD slice\n")
+        with self.stubbed():
+            self.assertIn("state.txt", self.refused())
+        self.commit(self.bench, "Merge both", state="GOOD both\n")
+        self.other_adds(9, "[CORE-009] Theirs")()
+        with self.stubbed():
+            self.assertIn("renumbered: RV-9 -> RV-10", self.ok())
+        self.assert_landed("board/tasks/RV-10.json")
+        self.assert_board(t9="[CORE-009] Theirs", t10="[CORE-010] Ours")
+        self.assert_same_as_theirs("board/tasks/RV-9.json")
+        self.assertEqual((self.root / "state.txt").read_text(), "GOOD both\n")
+        self.assertFalse([name for name in self.on_remote() if "unpushed" in name])
+
+    @support.slow
     def test_a_file_that_is_no_task_is_still_left_to_a_person(self):
         self.other_pushes("page", docs__records__page="theirs\n")
         self.commit(self.root, "page", docs__records__page="ours\n")

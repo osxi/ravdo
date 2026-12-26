@@ -360,6 +360,34 @@ class LateBranchTest(Clones):
         self.merge_branch("late")
         self.assertEqual(self.read("docs/late.md"), "RV-3\n")
 
+    def test_a_third_clone_with_the_same_id_follows_its_own_task(self):
+        """The earlier renumbering of RV-2 says nothing about a line that knew neither of its
+        tasks, and this clone's own RV-2 is certain."""
+        remote, third = self.ours.parent / "remote.git", support.mkdtemp() / "c"
+        support.git(self.ours.parent, "clone", "-q", str(remote), str(third))
+        support.git(third, "config", "user.name", "third")
+        support.git(third, "config", "user.email", "c@example.invalid")  # privacy-ok
+        support.git(third, "reset", "-q", "--hard", "HEAD~1")
+        self.add(third, 2, "[CORE-002] Third")
+        waiting = self.add(third, 7, "[CORE-007] Waiting", deps=("RV-2",))
+        replace(third, NOTES, "Last line.", "See RV-2 and CORE-002.")
+        self.commit(third, "third")
+        support.git(third, "checkout", "-qb", "late")
+        (third / "docs/late.md").write_text("RV-2\n")
+        self.commit(third, "late work")
+        support.git(third, "checkout", "-q", "main")
+        self.renumber_and_push()
+        merge(third)
+        done = renumber.run(config.load(third), "origin/main")
+        self.assertEqual(done, renumber.Outcome([("RV-2", "RV-8"), ("CORE-002", "CORE-008")], []))
+        self.assertIn("See RV-8 and CORE-008.", (third / NOTES).read_text())
+        self.assertIn("RV-8", (third / waiting).read_text())
+        support.git(third, "push", "-q", "origin", "HEAD:main")
+        support.git(third, "merge", "-q", "--no-ff", "--no-edit", "late")
+        late = renumber.run(config.load(third), "origin/main")
+        self.assertEqual(late.unattributed, [])
+        self.assertEqual((third / "docs/late.md").read_text(), "RV-8\n")
+
 
 class FlatFilesTest(Clones):
     """The clash of two files with one name is set aside before the merge, as finish does."""

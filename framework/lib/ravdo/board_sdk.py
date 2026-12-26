@@ -19,19 +19,22 @@ default to "nothing to report".
 A board that keeps files in the repository also sets `paths` and overrides `task_path` and
 `claim_task`: then `worker launch` can claim a task and commit it. `noted` is the claim's text.
 With `note_task`, whose text is `annotated`, `worker finish` can name the code commit on the task.
+With `task_files` and `renumber_task`, which starts with `to_renumber`, several clones can each make
+tasks (`[policy] shared_main`).
 """
 
 import contextlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
 
-from . import plugins
+from . import plugins, taskshape
 
 STALE_LOCK_SECONDS = 60  # a lock dir older than this was left by a killed process
-PAYLOAD_VERBS = ("create", "records-sync", "init")
+PAYLOAD_VERBS = ("create", "records-sync", "init", "renumber")
 METHODS = {  # verb -> Board method
     "list": "list_tasks",
     "get": "get_task",
@@ -39,6 +42,7 @@ METHODS = {  # verb -> Board method
     "update-status": "update_status",
     "claim": "claim_task",
     "note": "note_task",
+    "renumber": "renumber_task",
     "validate": "validate",
     "milestones": "milestones",
     "records-sync": "records_sync",
@@ -118,6 +122,18 @@ class Board:
         nothing."""
         raise NotImplementedError
 
+    def task_files(self, drafts: bool = False) -> list[tuple[dict, str]] | None:
+        """Optional: what `list_tasks` returns, each with its file relative to the root. Two tasks
+        with one id are both in it."""
+        return None
+
+    def renumber_task(
+        self, old: str, new: str, path: str | None = None, roadmap: str | None = None
+    ) -> tuple[dict, str]:
+        """Optional: give a task a free id, and with `roadmap` another roadmap id; returns it with
+        its file. Every line of a file stays on its line number."""
+        raise NotImplementedError
+
     def validate(self) -> list[str]:
         return []
 
@@ -163,7 +179,10 @@ class Board:
         if verb not in self.verbs():
             raise Failure(f"unknown verb {verb!r}")
         if verb == "list":
-            return {"tasks": self.list_tasks("--drafts" in args)}
+            files = self.task_files("--drafts" in args)
+            if files is None:
+                return {"tasks": self.list_tasks("--drafts" in args)}
+            return {"tasks": [task for task, _ in files], "paths": [path for _, path in files]}
         if verb == "get":
             task = self.get_task(need(args, 1, "get <id>")[0])
             path = self.task_path(task["id"])
@@ -182,6 +201,9 @@ class Board:
             if not need(args, 2, "note <id> <text>")[1].strip():
                 raise Failure("the note is empty", "invalid-input")
             return {"task": self.note_task(*args)}
+        if verb == "renumber":
+            task, path = self.renumber_task(*renumber_arguments(args, payload))
+            return {"task": task, "path": path}
         if verb == "validate":
             return {"problems": self.validate()}
         if verb == "milestones":
@@ -214,6 +236,53 @@ def with_last_note(body: str, line: str) -> str:
         return f"{before.rstrip()}\n{line}\n{end}{after}"
     section = f"## Implementation Notes\n\n{begin}\n{line}\n{end}\n"
     return f"{body.rstrip()}\n\n{section}" if body.strip() else section
+
+
+def renumber_arguments(args: list[str], payload: dict) -> tuple[str, str, str | None, str | None]:
+    """(old id, new id, path, roadmap id) of a `renumber` call."""
+    path, roadmap = payload.get("path"), payload.get("roadmap")
+    if len(args) != 2 or not isinstance(path, str | None) or not isinstance(roadmap, str | None):
+        raise Failure(
+            "usage: renumber <old id> <new id>, with an optional text `path` and `roadmap`",
+            "invalid-input",
+        )
+    return args[0], args[1], path, roadmap
+
+
+def to_renumber(
+    files: list[tuple[dict, str]], old: str, new: str, path: str | None, roadmap: str | None
+) -> tuple[dict, str]:
+    """The task that a `renumber` call means and its file, or the reason to refuse the call. `path`
+    says which one when two tasks share the old id."""
+    found = [(t, p) for t, p in files if t["id"].upper() == old.upper() and path in (None, p)]
+    if not found:
+        raise Failure(f"no task {old}" + (f" at {path}" if path else ""), "not-found")
+    if len(found) > 1:
+        named = ", ".join(p for _, p in found)
+        raise Failure(f"{old} is the id of {named}; name one as `path`", "conflict")
+    task, at = found[0]
+    prefix = old.rpartition("-")[0]
+    if not re.fullmatch(re.escape(prefix) + r"-0*[1-9]\d*", new, re.I):
+        raise Failure(f"the new id must be {prefix}-N", "invalid-input")
+    same = new.upper() == old.upper()
+    if same and not roadmap:
+        raise Failure("the new id is the old one", "invalid-input")
+    others = [t for t, p in files if p != at]
+    if not same and any(t["id"].upper() == new.upper() for t in others):
+        raise Failure(f"{new} is taken", "conflict")
+    if roadmap:
+        now = taskshape.roadmap_id(task["title"]) or ""
+        category = now.rpartition("-")[0]
+        if not category or not re.fullmatch(category + r"-\d+", roadmap):
+            raise Failure(f"the roadmap id must be one like {now or 'EN-012'}", "invalid-input")
+        if any(taskshape.roadmap_id(t["title"]) == roadmap for t in others):
+            raise Failure(f"roadmap id {roadmap} is taken", "conflict")
+    return task, at
+
+
+def only_owner(files: list[tuple[dict, str]], task_id: str) -> bool:
+    """Whether one task has this id, so that a dependency on it can mean no other."""
+    return sum(t["id"].upper() == task_id.upper() for t, _ in files) == 1
 
 
 def reclaim_stale(path: Path) -> bool:

@@ -207,12 +207,15 @@ class Bench(shared_main.Aside):
         """
         how = ("merge", "--no-ff", "-m", f"Merge branch '{self.branch}'")  # HEAD has no name
         how = worker_linked.MERGE if self.main.linked else how
-        code, text = git(self.top, *how, what)
+        code, text = git(self.top, *how, *self.strategy, what)
         merging = not git(self.top, "rev-parse", "-q", "--verify", "MERGE_HEAD")[0]
         dropped = self.drop_links()
-        unmerged = git(self.top, "diff", "--name-only", "--diff-filter=U")[1]
+        conflicts = git(self.top, "diff", "--name-only", "--diff-filter=U")[1]
+        unmerged = self.settle_generated(conflicts)
         if dropped and not unmerged and (merging or not code):  # only links were in the way
             code, text = self.commit_without_links(merging)
+        elif conflicts and not unmerged:
+            code, text = git(self.top, "commit", "-q", "--no-edit")
         if unmerged and keep_main and not self.main.linked:
             unmerged = worker_finish.keep_main_task_file(self.top, unmerged)
             code = code if unmerged else 0

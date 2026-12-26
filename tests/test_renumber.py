@@ -110,7 +110,13 @@ class RenumberTest(unittest.TestCase):
         self.assertEqual(support.git(self.ours, "rev-parse", "HEAD~1"), before)
         body = support.git(self.ours, "log", "-1", "--format=%b").splitlines()
         self.assertEqual(
-            body, ["Renumbered: CDR-0002 -> CDR-0004", "Renumbered: CDR-0003 -> CDR-0005"]
+            body[:2], ["Renumbered: CDR-0002 -> CDR-0004", "Renumbered: CDR-0003 -> CDR-0005"]
+        )
+        theirs = support.git(self.pushed, "rev-parse", "HEAD")
+        ours = support.git(self.ours, "log", "--format=%H", "--grep=^ours$")
+        self.assertEqual(
+            body[2:],
+            ["", *(f"Renumbered-from: CDR-000{n} {ours} {theirs}" for n in (2, 3))],
         )
         self.assert_clean()
 

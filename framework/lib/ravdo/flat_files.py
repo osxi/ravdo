@@ -13,10 +13,11 @@ roadmap id check to the write.
 
 import json
 import os
+import re
 from pathlib import Path
 
 from . import taskshape
-from .board_sdk import Board, Failure, annotated, noted
+from .board_sdk import Board, Failure, annotated, noted, only_owner, to_renumber
 
 DIR = Path("board")
 STARTER_MILESTONES = [
@@ -45,6 +46,11 @@ class FlatFiles(Board):
 
     def load(self) -> tuple[list[dict], list[str]]:
         """(tasks, problems): every readable task file, and a line for each that is not."""
+        files, problems = self.load_files()
+        return [task for task, _ in files], problems
+
+    def load_files(self) -> tuple[list[tuple[dict, str]], list[str]]:
+        """`load`, with the file of each task relative to the root."""
         tasks, problems = [], []
         for path in sorted(self.tasks_dir.glob("*.json")):
             try:
@@ -56,8 +62,11 @@ class FlatFiles(Board):
             if bad:
                 problems.append(f"{path.name}: {'; '.join(bad)}")
             else:
-                tasks.append(task)
-        return sorted(tasks, key=lambda t: taskshape.number(t["id"])), problems
+                tasks.append((task, path.relative_to(self.root).as_posix()))
+        return sorted(tasks, key=lambda found: taskshape.number(found[0]["id"])), problems
+
+    def task_files(self, drafts: bool = False) -> list[tuple[dict, str]]:
+        return self.load_files()[0]
 
     def list_tasks(self, drafts: bool = False) -> list[dict]:
         return self.load()[0]
@@ -107,6 +116,29 @@ class FlatFiles(Board):
             self.write(self.tasks_dir / f"{task['id']}.json", task)
         return task
 
+    def renumber_task(
+        self, old: str, new: str, path: str | None = None, roadmap: str | None = None
+    ) -> tuple[dict, str]:
+        """Depending tasks follow unless another task has the old id too: then only the caller can
+        tell which one they mean."""
+        with self.lock():
+            files = self.task_files()
+            task, at = to_renumber(files, old, new, path, roadmap)
+            source, target = self.root / at, self.tasks_dir / f"{new}.json"
+            if target != source and target.exists():
+                raise Failure(f"{target.name} exists", "conflict")
+            text, moved = renumbered(source.read_bytes().decode("utf-8"), task, new, roadmap)
+            tmp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+            tmp.write_bytes(text.encode("utf-8"))
+            tmp.replace(target)
+            if target != source:
+                source.unlink()
+            for other, its_path in files if only_owner(files, old) else []:
+                if its_path != at and task["id"] in other["dependencies"]:
+                    now = [new if d == task["id"] else d for d in other["dependencies"]]
+                    self.write(self.root / its_path, {**other, "dependencies": now})
+        return moved, target.relative_to(self.root).as_posix()
+
     def milestones(self) -> list[dict]:
         if not self.milestones_file.is_file():
             return []
@@ -129,6 +161,21 @@ class FlatFiles(Board):
         self.write(self.milestones_file, STARTER_MILESTONES)
         self.tasks_dir.mkdir(parents=True, exist_ok=True)
         return [(DIR / "milestones.json").as_posix()]
+
+
+def renumbered(text: str, task: dict, new: str, roadmap: str | None) -> tuple[str, dict]:
+    """The file's text and its task with the new ids. The text is edited, not written anew, so that
+    a file somebody formatted by hand keeps its lines."""
+    title = taskshape.with_roadmap_id(task["title"], roadmap) if roadmap else task["title"]
+    for key, old, now in (("id", task["id"], new), ("title", task["title"], title)):
+        if old != now:
+            pattern = rf'("{key}"\s*:\s*)"(?:[^"\\]|\\.)*"'
+            value = json.dumps(now)
+            text = re.sub(pattern, lambda m, value=value: m[1] + value, text, count=1)
+    moved = {**task, "id": new, "title": title}
+    if json.loads(text) != moved:
+        raise Failure(f"cannot find the id and title of {task['id']} in its file", "invalid-input")
+    return text, moved
 
 
 def new_task(payload: dict) -> dict:

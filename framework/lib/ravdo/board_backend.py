@@ -10,7 +10,7 @@ with {"error": "..."}. Contract: docs/process/plugins.md.
 import sys
 from pathlib import Path
 
-from . import adapter, backlog_md, config, plugins, taskshape
+from . import adapter, backlog_md, config, plugins, recordshape, taskshape
 from .taskshape import FIELDS  # noqa: F401  (re-exported: the normalized task keys)
 
 DEFAULT = backlog_md.NAME
@@ -23,6 +23,7 @@ RESULTS = {
     "update-status": {"task": dict},
     "claim": {"task": dict},
     "note": {"task": dict},
+    "renumber": {"task": dict, "path": str},
     "validate": {"problems": list},
     "milestones": {"milestones": list},
     "types": {"types": list},
@@ -64,6 +65,31 @@ class Backend(adapter.Adapter):
         if self.in_process:
             return backlog_md.handle(self.cfg, verb, args, payload)
         return super().exchange(verb, args, payload)
+
+    def list_with_paths(self) -> list[tuple[dict, str | None]]:
+        """Every task, drafts and archived ones too, with its file where the board names one. Two
+        may share an id, as after a merge of two clones (ADR-0012)."""
+        out = self.call("list", "--drafts")
+        tasks = out["tasks"]
+        paths = out.get("paths", [None] * len(tasks))
+        if not isinstance(paths, list) or len(paths) != len(tasks):
+            raise self.fail("list", "paths must be a list with one entry for each task")
+        if bad := [p for p in paths if p is not None and not recordshape.relative_path(p)]:
+            raise self.fail("list", f"not a project-relative path: {bad[0]!r}")
+        if bad := [problem for task in tasks for problem in taskshape.problems(task)]:
+            raise self.fail("list", "; ".join(bad))
+        return list(zip(tasks, paths, strict=True))
+
+    def renumber(self, old: str, new: str, path: str, roadmap: str | None) -> str:
+        """Give the task in the file `path` the id `new`, and the roadmap id when there is one;
+        returns its new path."""
+        payload = {"path": path, **({"roadmap": roadmap} if roadmap else {})}
+        out = self.call("renumber", old, new, payload=payload)
+        if out["task"].get("id") != new:
+            raise self.fail("renumber", f"the task has the id {out['task'].get('id')}, not {new}")
+        if not recordshape.relative_path(out["path"]):
+            raise self.fail("renumber", f"not a project-relative path: {out['path']!r}")
+        return out["path"]
 
     def passthrough(self, extra: list[str], stdin=None) -> int:
         """`ravdo backlog <extra>`: the backend's own CLI, when it has one."""

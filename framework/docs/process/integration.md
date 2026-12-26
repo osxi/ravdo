@@ -147,6 +147,11 @@ With `[policy] shared_main = true` several clones, each with a coordinator, land
   checks in one run it stops and nothing has landed.
 - **The board commit** of the close-out is pushed the same way, on its own, from `board-<id>` beside
   `finish-<id>`. It is refused when unpushed local commits change more than board and records files.
+- **An id that two clones gave out.** The pushed task or record keeps it and yours gets the next free
+  one, as does a roadmap id. Finish prints `renumbered: RV-9 -> RV-10`, and `check by hand` with each
+  line it could not attribute. It stops when your task is In Progress, since a worker uses that id.
+  How: [records](records.md#renumbering), [tasks](plugins.md#renumbering).
+- **The records index** never stops a merge: finish writes it again from the records.
 - **A conflict**, also between your board edits and another clone's, waits in the worktree that finish
   names. Resolve and commit it there and run finish again.
 - **After a stop** run `worker finish <ID>` again. Once the worker's worktree is gone it goes by
@@ -180,8 +185,8 @@ the same commands work from the code checkout. The code repository gets only the
 ## Known limitations
 
 - Shared main branch: only `worker finish` works with the remote so far. `worker launch` and `worker
-  commit` neither fetch nor push, two clones can still use one id, and a separate workflow repository
-  is pushed without a merge.
+  commit` neither fetch nor push, so an id that two clones share is changed only at the next finish. A
+  separate workflow repository is pushed without a merge, and its ids are not changed.
 - Shared main branch: an uncommitted edit of a file that another clone changed stops finish after the
   push, when only your local branch is behind. Commit the edit and run finish again.
 - Shared main branch: a CI setup that cancels older runs cancels the slice's when the board commit

@@ -49,14 +49,16 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   it, on the `sqlite` board, without `policy.push_after_integrate`, and on a branch without an
   upstream. With true, `worker finish` fetches first, merges and checks on top of what the other
   clones pushed, pushes before it closes the worker out, and starts over when a push came too late
-  (`integration.md`, "Shared main branch"). Launch, `commit` and task ids do not use the remote yet.
-  With false nothing changes.
+  (`integration.md`, "Shared main branch"). A task, roadmap or record id that another clone pushed
+  first is replaced in your unpushed work, and finish prints each change. Launch and `commit` do not
+  use the remote yet. With false nothing changes.
 - Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
   in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.
 - A records store can add the optional verb `renumber <old id> <new id>`, and `markdown-files` has it.
-  It is for `policy.shared_main`: a record whose number another clone pushed first gets the next free
-  one, and the references to it in unpushed work follow. No command calls it yet
-  (`records.md`, "Renumbering"). No ravdo.toml key changed.
+  A board can add it too, with the files of its tasks as `paths` in `list`; `backlog-md` and
+  `flat-files` have both. It is for `policy.shared_main`: the item whose id another clone pushed first
+  gets the next free one, and the references to it in unpushed work follow. Without the verb such a
+  clash stops `worker finish` (`records.md` and `plugins.md`, "Renumbering"). No ravdo.toml key changed.
 
 ## 0.6.0
 

@@ -19,15 +19,15 @@ import sys
 import time
 from pathlib import Path
 
-from . import blocks, config, record_links, task_fields
-from .taskshape import PRIORITIES, STATUSES, VERBS, roadmap_id
+from . import blocks, board_sdk, config, record_links, task_fields
+from .taskshape import PRIORITIES, SET_ASIDE, STATUSES, VERBS, roadmap_id, with_roadmap_id
 
 NAME = "backlog-md"
 TEMPLATES = Path(__file__).resolve().parents[2] / "templates" / "backlog-md"
 LOCK = ".roadmap-create.lock"  # inside backlog/
 LINK_DIRS = {"adr": "backlog/decisions", "cdr": "backlog/decisions", "cir": "backlog/docs"}
 FOLDERS = ("tasks", "completed", "archive/tasks")
-PAYLOAD_VERBS = ("create", "records-sync", "init")
+PAYLOAD_VERBS = ("create", "records-sync", "init", "renumber")
 
 
 class Failure(Exception):
@@ -102,7 +102,12 @@ def _files(root: Path, include_drafts: bool):
 
 def load(root: Path, *, include_drafts: bool = False) -> dict[str, dict]:
     """Task id (upper case) -> normalized task, archived tasks flagged; drafts only on request."""
-    tasks = {}
+    return {t["id"].upper(): t for t, _ in task_files(root, include_drafts=include_drafts)}
+
+
+def task_files(root: Path, *, include_drafts: bool = False) -> list[tuple[dict, str]]:
+    """Every task with its file relative to the root, also when two tasks share an id."""
+    tasks = []
     for folder, path in _files(root, include_drafts):
         parsed = _frontmatter(path.read_text(encoding="utf-8"))
         if parsed and "id" in parsed[0]:
@@ -110,7 +115,7 @@ def load(root: Path, *, include_drafts: bool = False) -> dict[str, dict]:
             task = normalize(
                 meta, body, archived=folder == "archive/tasks", draft=folder == "drafts"
             )
-            tasks[task["id"].upper()] = task
+            tasks.append((task, path.relative_to(root).as_posix()))
     return tasks
 
 
@@ -215,6 +220,82 @@ def create(args: list[str], root: Path, run) -> int:
     except (TimeoutError, Failure) as error:
         print(str(error), file=sys.stderr)
         return 1
+
+
+# --- renumbering ---
+
+
+def renumber(
+    root: Path, old: str, new: str, rel: str | None = None, roadmap: str | None = None
+) -> tuple[dict, str]:
+    """Give a task a free id, and with `roadmap` another roadmap id, in its file and the file's
+    name; returns it with its path. The CLI has no command for this. Depending tasks follow unless
+    another task has the old id too: then only the caller can tell which one they mean."""
+    with create_lock(root):
+        files = task_files(root, include_drafts=True)
+        task, at = board_sdk.to_renumber(files, old, new, rel, roadmap)
+        path = root / at
+        target = path.with_name(renumbered_name(path, task, new, roadmap))
+        if target != path and target.exists():
+            raise board_sdk.Failure(f"{target.name} exists", "conflict")
+        text = renumbered(path.read_bytes().decode("utf-8"), task, new, roadmap)
+        target.write_bytes(text.encode("utf-8"))
+        if target != path:
+            path.unlink()
+        for other, its_path in files if board_sdk.only_owner(files, old) else []:
+            if its_path != at and old.upper() in (d.upper() for d in other["dependencies"]):
+                file = root / its_path
+                changed = depending_on(file.read_bytes().decode("utf-8"), old, new)
+                file.write_bytes(changed.encode("utf-8"))
+    moved = target.relative_to(root).as_posix()
+    rows = task_files(root, include_drafts=True)
+    return next(task for task, found in rows if found == moved), moved
+
+
+def renumbered_name(path: Path, task: dict, new: str, roadmap: str | None) -> str:
+    """The file name with the new ids; Backlog.md starts it with both."""
+    prefix, _, number = task["id"].rpartition("-")
+    stem = path.stem.removesuffix(SET_ASIDE)
+    now = new.rpartition("-")[2]
+    stem = re.sub(rf"^({re.escape(prefix)}-){number}(?!\d)", rf"\g<1>{now}", stem, flags=re.I)
+    if roadmap:
+        stem = re.sub(rf"^(\S+ - ){roadmap_id(task['title'])}(?!\d)", rf"\g<1>{roadmap}", stem)
+    return stem + path.suffix
+
+
+def head_of(text: str) -> str:
+    """The frontmatter with its fences, line endings as they are."""
+    found = re.match(r"---\r?\n.*?\n---\r?\n", text, re.S)
+    return found[0] if found else ""
+
+
+def renumbered(text: str, task: dict, new: str, roadmap: str | None) -> str:
+    """The task file's text with the new ids in its frontmatter, and nothing else changed."""
+    head = head_of(text)
+    old, title = re.escape(task["id"]), task["title"]
+    changed = re.sub(rf"^(id:\s*['\"]?){old}(?![\w.-])", rf"\g<1>{new}", head, count=1, flags=re.M)
+    if roadmap:
+        start = r"^(title:\s*(?:[>|][+-]?\s*)?['\"]?)"
+        was = rf"\[{roadmap_id(title)}\]"
+        changed = re.sub(start + was, rf"\g<1>[{roadmap}]", changed, count=1, flags=re.M)
+        title = with_roadmap_id(title, roadmap)
+    parsed = _frontmatter(changed.replace("\r\n", "\n"))
+    if not parsed or (parsed[0].get("id"), parsed[0].get("title", "")) != (new, title):
+        raise board_sdk.Failure(
+            f"cannot find the id and title of {task['id']} in its file", "invalid-input"
+        )
+    return changed + text[len(head) :]
+
+
+def depending_on(text: str, old: str, new: str) -> str:
+    """The task file's text with `new` for `old` among its dependencies."""
+    head = head_of(text)
+    listed = r"^dependencies:.*(?:\n[ \t]*- .*)*"
+    one = rf"(?<![\w-]){re.escape(old)}(?![\w.-])"
+    changed = re.sub(
+        listed, lambda m: re.sub(one, new, m[0], flags=re.I), head, count=1, flags=re.M
+    )
+    return changed + text[len(head) :]
 
 
 # --- the Backlog.md CLI ---
@@ -469,18 +550,22 @@ def handle(
             return 0, {
                 "protocol": 1,
                 "name": NAME,
-                "verbs": [*VERBS, "init", "snapshot", "types"],
+                "verbs": [*VERBS, "init", "snapshot", "types", "renumber"],
                 "passthrough": True,
                 "paths": ["backlog"],
             }
         if verb == "list":
-            return 0, {"tasks": list(load(root, include_drafts="--drafts" in args).values())}
+            files = task_files(root, include_drafts="--drafts" in args)
+            return 0, {"tasks": [task for task, _ in files], "paths": [path for _, path in files]}
         if verb == "get" and len(args) == 1:
             return 0, {"task": _get(root, args[0]), "path": task_path(root, args[0])}
         if verb == "create":
             return 0, {"task": create_task(cfg, payload)}
         if verb == "update-status" and len(args) == 2:
             return 0, {"task": update_status(cfg, *args)}
+        if verb == "renumber":
+            task, path = renumber(root, *board_sdk.renumber_arguments(args, payload))
+            return 0, {"task": task, "path": path}
         if verb == "snapshot":
             return 0, {
                 "tasks": list(load(root).values()),
@@ -502,8 +587,10 @@ def handle(
             return 0, {
                 "created": scaffold(root, payload.get("name", ""), payload.get("prefix", "AB"))
             }
-    except Failure as error:
+    except (Failure, TimeoutError) as error:
         return 1, {"error": str(error)}
+    except board_sdk.Failure as error:
+        return 1, {"error": str(error), **({"code": error.code} if error.code else {})}
     return 1, {"error": f"unknown verb or arguments: {' '.join([verb, *args])}"}
 
 

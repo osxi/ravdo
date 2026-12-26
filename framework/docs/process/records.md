@@ -128,7 +128,8 @@ the store's layout. No new dependencies are required.
 ### Renumbering
 
 Two clones that each write the next record take the same number (ADR-0012). `ravdo/renumber.py` gives
-the unpushed one the next free number. No command calls it yet.
+the unpushed one the next free number, in the same commit as [tasks](plugins.md#renumbering) that
+clash. `worker finish` calls it with [`shared_main`](integration.md#shared-main-branch).
 
 - **The store** changes the record itself: file name, id, and the number in the title and heading. It
   changes no other text, keeps every line on its line number, and leaves the index to `sync`. An
@@ -138,6 +139,8 @@ the unpushed one the next free number. No command calls it yet.
 - **ravdo** finds the clash, picks the number, corrects the references in unpushed lines and commits
   that with one `Renumbered: CDR-0058 -> CDR-0060` line per record. It knows `CDR-0058`, `cdr-58`,
   `decision-cdr-58` and the file name.
+- **Later merges.** The commit also has a `Renumbered-from:` line per id, with the commits that added
+  the two items. A branch forked before it follows the change in its own lines when it is merged.
 - **Listed, not changed:** a line written when the pushed record was already in view, as in a merge
   or after it, and a line that both sides added.
 - Without the verb a clash stops the command and names the record.
@@ -148,8 +151,9 @@ the unpushed one the next free number. No command calls it yet.
   messages and binary files keep the old number.
 - Renumbering: two clones that give one number the same title make one file name. Git reports that as
   a conflict in the merge; rename one by hand.
-- Renumbering: a branch forked before a renumbering and merged after it keeps the old number in its
-  own lines, and they are not listed. The `Renumbered:` commit lines say what to correct by hand.
+- Renumbering: a branch forked before a renumbering follows it only through `worker finish` with
+  `shared_main`, and only while the `Renumbered-from:` lines are in the history. After a squash or a
+  merge by hand, the `Renumbered:` lines say what to correct.
 - Renumbering: when the other side renamed its record's file after pushing it, a line written with only
   the older name in view counts as yours.
 - After a pull or checkout that renames or removes a record, its old link is stale and `check` fails

@@ -1,16 +1,16 @@
 ---
 id: RV-133
 title: '[INS-018] Move doctor''s optional-key allowlist into config defaults'
-status: In Progress
+status: Done
 assignee:
   - '@rv133'
 created_date: '2026-11-09T04:09:00Z'
-updated_date: '2026-12-26T00:43:22Z'
+updated_date: '2026-12-26T01:47:40Z'
 field_updated_at:
-  labels: '2026-12-26T00:41:27.275Z'
-  content: '2026-12-26T00:43:22.587Z'
-  status: '2026-12-26T00:43:22.587Z'
+  status: '2026-12-26T01:47:40.088Z'
   assignee: '2026-12-26T00:43:22.587Z'
+  labels: '2026-12-26T00:41:27.275Z'
+  content: '2026-12-26T01:47:40.088Z'
 labels:
   - P3
   - size-S
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-26T00:43:22Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T01:47:40Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -35,16 +39,16 @@ Follow-up from RV-5: doctor_checks.py keeps an allowlist of known optional keys 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every key doctor accepts comes from config.DEFAULTS or an open table, with no separate allowlist
+- [x] #1 Every key doctor accepts comes from config.DEFAULTS or an open table, with no separate allowlist
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read and CIR linked in Final Summary
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read and CIR linked in Final Summary
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -56,3 +60,13 @@ Follow-up from RV-5: doctor_checks.py keeps an allowlist of known optional keys 
 
 Launched rv133: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged in 0126e8d. config.DEFAULTS declares every optional key as None, and doctor and the presets read their keys from there; both separate lists are gone. An unset key stays out of the resolved settings, so nothing that reads one changes. Presets can set the same keys as before: a test refuses worker.sandbox and the other project-only keys.
+
+Checked: check --full on the merged result (315 s) and hosted CI on Linux and macOS, both green. The coordinator read the whole Codex diff. One worktree check missed the fast suite limit by 2 s while other tests ran (162 s) and passed at 153 s on its own.
+
+Reachable: yes, every command that loads ravdo.toml uses it. CDR candidate dismissed: this carries out CDR-0007. No CIR needed; no follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

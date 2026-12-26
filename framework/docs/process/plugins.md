@@ -225,6 +225,7 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 | `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "type"?, "criteria"?: [text], "body"?}` | `{"task": task}` |
 | `update-status <id> <status>` | | `{"task": task}` |
 | `claim <id> <assignee> [note]` (optional) | | `{"task": task}`: In Progress, with the assignee and the note in `body`, in one write. The same claim again changes nothing; an unknown id fails. Needs `path` from `get` ([claims](#claims)) |
+| `note <id> <text>` (optional) | | `{"task": task}`: the text as a line in `body`, and nothing else changed. The same note again changes nothing; an unknown id fails ([notes and Done](#notes-and-done)) |
 | `validate` | | `{"problems": [text]}`: what only the backend can see |
 | `snapshot` (optional) | | `{"tasks", "milestones", "problems"}`: `list`, `milestones` and `validate` in one call; `ready` asks for it first and falls back to the three verbs when it fails |
 | `milestones` | | `{"milestones": [{"id", "title"}]}` |
@@ -277,7 +278,18 @@ is not claimed for you: launch prints a line to run by hand.
 | `backlog-md` | `.ravdo/ravdo backlog task edit <id> -s "In Progress" -a @<name>` |
 | Any other | `.ravdo/ravdo board update-status <id> "In Progress"`, which records no assignee; launch says so |
 
-None of these lines commits; commit the board after it.
+None of these lines commits; commit the board after it. `ravdo resume` prints the same line for a
+launched worker whose task is not claimed.
+
+### Notes and Done
+
+With a [separate workflow folder](#separate-workflow-folder), `worker finish` and `worker close` note
+`Shipped in code commit <id>.` on the task. They call `note` when the backend lists it; `flat-files`
+and `sqlite` do. For any other backend they run Backlog.md's `task edit --append-notes` through `cli`,
+and when that fails they print the line to add yourself and go on.
+
+For a merged task that is not Done, `ravdo resume` prints `.ravdo/ravdo board update-status <id> Done`,
+or Backlog.md's own `task edit <id> -s Done`, followed by `worker commit <id>`.
 
 ## Trust
 
@@ -297,7 +309,10 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
 - `sqlite` board: every task is in one file, so any uncommitted board edit stops the automatic claim.
-  Commit the board before `worker launch`, or run the line it prints.
+  Commit the board before `worker launch`, or run the line it prints. `worker finish` stops on such an
+  edit too: after a claim by hand or `followups`, run `worker commit <id>` first.
+- `flat-files` and `sqlite` boards have no command that ticks a criterion or writes the Final Summary.
+  Edit the task's JSON file by hand; on `sqlite`, change the database itself.
 - Separate workflow folder: the spelling check reads only the code checkout.
 - Separate workflow folder: only the root entry files move. Entry files in subfolders, the agents'
   settings folders and the `.gitattributes` block stay with the code.

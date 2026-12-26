@@ -17,7 +17,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from . import adapter, board, brief, config, followups, worker_linked, worker_state
+from . import adapter, board, brief, config, followups, worker, worker_linked, worker_state
 from .taskshape import number, roadmap_id
 from .telemetry import settings, store
 from .worker_state import git
@@ -176,8 +176,9 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
     unclaimed, handoffs, closing = [], [], []
     for key, path, _head in waiting:
         if tasks[key].get("status") == "To Do":
-            claim = f'{cfg.cli} backlog task edit {key} -s "In Progress" -a @{agent_name(key)}'
-            unclaimed.append(step("unclaimed", key, UNCLAIMED, claim))
+            claim, named = worker.by_hand(cfg, key, agent_name(key))
+            reason = UNCLAIMED if named else f"{UNCLAIMED}; the command records no assignee"
+            unclaimed.append(step("unclaimed", key, reason, claim))
         if is_complete(read(path / "reports" / f"{key.lower()}-handoff.md")):
             reason = "handoff complete, not merged"
             handoffs.append(step("handoff", key, reason, f"{finish} {key}"))
@@ -188,7 +189,7 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
         if key in with_tree or worker_linked.load(cfg, key):
             closing.append(step("merged", key, "merged, not closed out", f"{finish} {key}"))
         else:
-            done = f"{cfg.cli} backlog task edit {key} -s Done && {cfg.cli} worker commit {key}"
+            done = f"{worker.done_by_hand(cfg, key)} && {cfg.cli} worker commit {key}"
             closing.append(
                 step("merged", key, "merged, not Done (first: criteria, Final Summary)", done)
             )

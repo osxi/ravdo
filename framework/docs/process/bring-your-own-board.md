@@ -43,9 +43,10 @@ Rules:
   `create`, `update-status`, `validate`, `milestones` and `records-sync`; `init` (the install)
   refuses a bridge missing one and the conformance suite names them. `init` and `snapshot` are optional. `snapshot` saves `ready` two
   extra calls.
-- `claim`, `paths` and a `path` from `get` have no mapping of their own: launch prints the line for a
-  claim by hand ([claims](plugins.md#claims)), unless `get` answers a `path` and `cli` takes
-  Backlog.md's `task edit`.
+- `claim`, `note`, `paths` and a `path` from `get` have no mapping of their own: launch prints the line
+  for a claim by hand ([claims](plugins.md#claims)), unless `get` answers a `path` and `cli` takes
+  Backlog.md's `task edit`. A note goes through the same `cli`
+  ([notes and Done](plugins.md#notes-and-done)).
 - `cli = "vendor-cli"` makes `ravdo backlog <args>` run it (stdio passes through, no JSON).
 - Settings in the same table: `timeout` (seconds per call, default 60) and `base` (where
   relative paths start; `board conformance` sets it to your project root, so the same
@@ -99,10 +100,11 @@ claim a task and `worker finish` knows a board commit from a code change:
     paths = ("board/tasks",)                       # the board's files; exact, no lock or journal
     def task_path(self, task_id): ...              # the file with this task
     def claim_task(self, task_id, assignee, note=""): ...  # In Progress and noted(body, assignee, note)
+    def note_task(self, task_id, note): ...        # annotated(body, note), nothing else changed
 ```
 
-`noted` is in `ravdo.board_sdk`; `lib/ravdo/flat_files.py` shows all three. What launch does without
-them is under [claims](plugins.md#claims).
+`noted` and `annotated` are in `ravdo.board_sdk`; `lib/ravdo/flat_files.py` shows all four. What ravdo
+does without them is under [claims](plugins.md#claims) and [notes and Done](plugins.md#notes-and-done).
 
 Raise `Failure("message")` to refuse a call. `self.root` is the project root and `self.config`
 the resolved `ravdo.toml`. `.ravdo/examples/board/python-board` is the full version.

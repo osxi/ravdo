@@ -21,7 +21,7 @@ import sqlite3
 from pathlib import Path
 
 from . import taskshape
-from .board_sdk import Board, Failure, need, noted
+from .board_sdk import Board, Failure, annotated, need, noted
 from .flat_files import STARTER_MILESTONES, FlatFiles, new_task
 
 DB = Path("board") / "board.sqlite3"
@@ -159,6 +159,17 @@ class SqliteBoard(Board):
                     "UPDATE tasks SET status = ?, body = ? WHERE id = ?",
                     [task["status"], task["body"], task["id"]],
                 )
+        return task
+
+    def note_task(self, task_id: str, note: str) -> dict:
+        """The same note again leaves the file as it is, so git sees no change."""
+        with self.transaction(write=True) as db:
+            found = read_tasks(db, task_id)
+            if not found:
+                raise Failure(f"no task {task_id}", "not-found")
+            task = {**found[0], "body": annotated(found[0]["body"], note)}
+            if task != found[0]:
+                db.execute("UPDATE tasks SET body = ? WHERE id = ?", [task["body"], task["id"]])
         return task
 
     def milestones(self) -> list[dict]:

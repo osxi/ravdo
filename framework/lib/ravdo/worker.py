@@ -301,16 +301,28 @@ def by_hand(cfg: config.Config, task_id: str, name: str) -> tuple[str, bool]:
 
     `task edit` is Backlog.md's own; every board has `update-status`, which takes no assignee.
     """
-    try:
-        caps = board_backend.resolve(cfg).capabilities(complete=False)
-    except (adapter.AdapterError, OSError):
-        caps = {}
+    caps = board_capabilities(cfg)
     who = shlex.quote(f"@{name}")
     if "claim" in caps.get("verbs", ()):
         return f"{cfg.cli} board claim {task_id} {who}", True
     if caps.get("name") == board_backend.DEFAULT:
         return f'{cfg.cli} backlog task edit {task_id} -s "In Progress" -a {who}', True
     return f'{cfg.cli} board update-status {task_id} "In Progress"', False
+
+
+def done_by_hand(cfg: config.Config, task_id: str) -> str:
+    """The command that marks the task Done on the selected board."""
+    if board_capabilities(cfg).get("name") == board_backend.DEFAULT:
+        return f"{cfg.cli} backlog task edit {task_id} -s Done"
+    return f"{cfg.cli} board update-status {task_id} Done"
+
+
+def board_capabilities(cfg: config.Config) -> dict:
+    """What the selected board answers to `capabilities`; empty when it cannot be asked."""
+    try:
+        return board_backend.resolve(cfg).capabilities(complete=False)
+    except (adapter.AdapterError, OSError):
+        return {}
 
 
 def check_request(cfg: config.Config, num: str, kind: str, model: str, effort: str) -> str | None:

@@ -160,8 +160,8 @@ the same commands work from the code checkout. The code repository gets only the
   so `finish` before it pushes, fails on one in a commit that no remote has, a worker's own
   included. A branch name or title without an id passes: read `git log <base>..<branch>` for those.
   When `finish` stops on an id, reword on the branch and run it again: nothing was merged.
-- Separate workflow repository: a board whose CLI cannot append a note gets no `Shipped in` line;
-  finish prints the line to add and goes on.
+- Separate workflow repository: a board without the [`note` verb](plugins.md#notes-and-done) whose CLI
+  cannot append a note gets no `Shipped in` line; finish prints the line to add and goes on.
 - Separate workflow repository: every change of the code's base branch during a check gets a new full
   check. Board commits go to the other repository and do not move it.
 - The quick steps after a board-only move do not include your own jobs, such as a leak check in

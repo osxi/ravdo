@@ -1,12 +1,15 @@
 ---
 id: RV-411
 title: '[CORE-116] Record ids that clash with a pushed record are renumbered'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv411'
 created_date: '2026-12-26T14:55:46Z'
-updated_date: '2026-12-26T14:55:53Z'
+updated_date: '2026-12-26T15:22:14Z'
 field_updated_at:
-  content: '2026-12-26T14:55:53.413Z'
+  content: '2026-12-26T15:22:14.707Z'
+  status: '2026-12-26T15:22:14.707Z'
+  assignee: '2026-12-26T15:22:14.707Z'
 labels:
   - P2
   - size-M
@@ -20,6 +23,9 @@ ordinal: 408000
 workflow_history:
   - at: '2026-12-26T14:55:46Z'
     status: To Do
+  - at: '2026-12-26T15:22:14Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -64,4 +70,6 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 C: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
+
+Launched rv411: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

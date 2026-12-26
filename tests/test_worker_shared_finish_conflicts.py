@@ -71,6 +71,14 @@ class ConflictTest(shared.SharedBase):
         self.assert_landed()
         self.assertIn("labels: [theirs]", (self.root / TASK_FILE).read_text())
 
+    def test_so_it_does_when_the_coordinator_edits_the_task_here_during_the_check(self):
+        self.commit_label(self.wt, "worker")
+        with self.stubbed(lambda: self.commit_label(self.root, "mine")):
+            self.ok()
+        self.assert_landed()
+        self.assertEqual(self.full_checks(), 1)
+        self.assertIn("labels: [mine]", (self.root / TASK_FILE).read_text())
+
     def test_an_unpushed_board_edit_is_not_dropped_for_one_that_came_during_the_check(self):
         """The slice's merge holds it too, and there a task file gives way to the branch's."""
         self.commit_label(self.root, "mine")

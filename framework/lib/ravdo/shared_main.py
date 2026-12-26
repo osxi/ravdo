@@ -239,9 +239,10 @@ class Aside:
         """Bring the worktree to a commit that holds the remote branch, the local one, and what was
         made here before.
 
-        The remote's commit comes first, so that its own line of history stays the main one. What a
-        person resolved goes on top of it before the local branch does: the other way round would
-        ask the same conflict again.
+        The remote's commit comes first, so that its own line of history stays the main one, then
+        the local branch, then what was made here: a conflict with that is then one between it and
+        the shared branch, as in its first merge. What a person resolved goes on before the local
+        branch does, because the other way round would ask the same conflict again.
         """
         if self.seen is None:
             self.open(theirs)
@@ -252,8 +253,9 @@ class Aside:
             self.refuse_rewritten(old, new, whose)
         self.seen = now
         here, rest = self.ask(self.top, "rev-parse", "HEAD"), [mine]
-        if not self.within(theirs, here):
-            print(f"the remote's {self.name} moved to {theirs[:12]}; merging again", flush=True)
+        made_here = here != theirs and not self.held
+        if not self.within(theirs, here) or (made_here and not self.within(mine, here)):
+            print(f"{self.name} moved here or on the remote; merging again", flush=True)
             self.ask(self.top, "checkout", "-q", "--detach", theirs)
             rest = [here, mine] if self.held else [mine, here]
         for commit in rest:

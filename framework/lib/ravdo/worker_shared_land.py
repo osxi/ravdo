@@ -2,8 +2,8 @@
 
 `land` puts the slice on the remote branch and then on the local one, before the worker is closed
 out: the remote branch, the local one and the slice are merged beside the checkout, checked, pushed
-and only then taken over by a fast-forward. `publish_board` does the same for the board commit of
-the close-out, which holds no code and so needs only the quick steps.
+and only then taken over by a fast-forward. `publish` with a `BoardBench` does the same for the
+board commit of the close-out, which holds no code and so needs only the quick steps.
 
 What moved during a check is judged as in CDR-0049, for the remote and the local branch alike: board
 and records files get the quick steps, anything else another full check, up to FULL_CHECKS in a run.
@@ -99,12 +99,8 @@ def land(cfg: config.Config, task: str, branch: str, paths: list[str]) -> dict:
         return publish(SliceBench(cfg, task, branch, paths))
 
 
-def publish_board(cfg: config.Config, task: str, paths: list[str]) -> None:
-    """Share the local branch's board and records commits. It is done when there are none."""
-    publish(BoardBench(cfg, task, paths))
-
-
 def publish(bench: SliceBench | BoardBench) -> dict:
+    """Put what the bench builds on both branches; see `land` for the answer."""
     try:
         done = bench.publish(bench.build)
     finally:

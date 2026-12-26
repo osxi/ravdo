@@ -366,12 +366,18 @@ def note_commit(cfg: config.Config, task: str, commit: str) -> None:
 
 
 def settle(cfg: config.Config, task: str, paths: list[str], progress: dict) -> None:
-    """The half of a finish or close that comes after the worker is closed out: the board."""
+    """The half of a finish or close that comes after the worker is closed out: the board.
+
+    With a shared main branch it is committed only while that branch is checked out: a second run
+    may come from another one, and the board would stay there.
+    """
     if cfg.linked:
         settle_workflow(cfg, task, paths, progress)
         return
+    bench = worker_shared_land.BoardBench(cfg, task, paths)
+    bench.tip()
     commit_board(cfg, task, paths)
-    worker_shared_land.publish_board(cfg, task, paths)
+    worker_shared_land.publish(bench)
 
 
 def settle_workflow(cfg: config.Config, task: str, paths: list[str], progress: dict) -> None:
@@ -622,6 +628,11 @@ def codex_uncommitted(cfg: config.Config, wt: Path) -> str:
 def finish(
     cfg: config.Config, task: str, delete_branch: bool = False, changelog_reviewed: bool = False
 ) -> None:
+    """Land the worker's branch, close the worker out and commit the board.
+
+    Where the board is pushed by itself, in a linked project or with a shared main branch, the code
+    goes first: a stop in between leaves the board behind the code, never ahead of it.
+    """
     task, _num, name = parse_task(cfg, task)
     need_workflow(cfg)
     shared = shared_main.enabled(cfg)
@@ -653,7 +664,7 @@ def finish(
         "telemetry outcome check_full",
         run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),
     )
-    if cfg.linked or shared:  # the code first: a stop in between leaves the board behind, not ahead
+    if cfg.linked or shared:
         if cfg.linked:
             progress = start_progress(cfg, task, branch)
         else:

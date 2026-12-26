@@ -99,6 +99,21 @@ class RefusedPushTest(shared.SharedBase):
         self.assertEqual(self.full_checks(), 0)
         self.assert_landed("backlog/new.md", "other1.txt")
 
+    def test_a_second_run_on_another_branch_does_not_commit_the_board_there(self):
+        with self.stubbed(), patch.object(worker_finish, "commit_board", side_effect=OSError("x")):
+            self.refused()
+        self.assertFalse(self.wt.exists())
+        git(self.root, "checkout", "-qb", "side")
+        before = self.head(self.root)
+        with self.stubbed():
+            self.assertIn("no longer on main", self.refused())
+        self.assertEqual(self.head(self.root), before)
+        self.assertIn("backlog/new.md", git(self.root, "status", "--porcelain", "-uall"))
+        git(self.root, "checkout", "-q", "main")
+        with self.stubbed():
+            self.ok()
+        self.assert_landed("backlog/new.md")
+
     def test_code_committed_during_the_close_out_is_not_pushed_unchecked(self):
         real = worker_finish.keep_handoff
 

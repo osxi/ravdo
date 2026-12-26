@@ -202,7 +202,8 @@ class Bench(shared_main.Aside):
         """Merge the branch, or the commit that already has it, into the worktree's HEAD.
 
         A conflict in task files only is settled in favor of the base branch with `keep_main`, and
-        otherwise left to a person, as in any other file.
+        otherwise left to a person, as in any other file. In a linked project it always is: the
+        board's task files are in the other repository, and files with such names here are code.
         """
         how = ("merge", "--no-ff", "-m", f"Merge branch '{self.branch}'")  # HEAD has no name
         how = worker_linked.MERGE if self.main.linked else how
@@ -212,7 +213,7 @@ class Bench(shared_main.Aside):
         unmerged = git(self.top, "diff", "--name-only", "--diff-filter=U")[1]
         if dropped and not unmerged and (merging or not code):  # only links were in the way
             code, text = self.commit_without_links(merging)
-        if unmerged and keep_main and not self.main.linked:  # a linked project's are not here
+        if unmerged and keep_main and not self.main.linked:
             unmerged = worker_finish.keep_main_task_file(self.top, unmerged)
             code = code if unmerged else 0
         if unmerged:
@@ -279,12 +280,13 @@ class Bench(shared_main.Aside):
             raise worker_finish.Stop(str(err)) from None
 
     def prepare(self) -> None:
-        """What a new worktree lacks: `equip`, and the project's tools and dependencies."""
+        """What a new worktree lacks: `equip`, and the project's tools and dependencies. What the
+        install changes in tracked files, such as a rewritten lockfile, is undone."""
         self.equip()
         if not check.command_for(self.cfg, "setup", False):
             return
         worker_finish.step("setup", worker_finish.run_cli(self.cfg, "setup"))
-        if edited := self.changed():  # an install may rewrite its lockfile
+        if edited := self.changed():
             ask(self.top, "reset", "-q", "--hard")
             print(f"note: undid what setup changed in tracked files: {edited}", flush=True)
 

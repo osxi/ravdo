@@ -31,6 +31,7 @@ from . import (
     record_links,
     records_store,
     recordshape,
+    shared_main,
     worker_linked,
     worker_state,
 )
@@ -379,8 +380,8 @@ def check_finished(cfg: config.Config) -> None:
         return
     names = ", ".join(f"{worker_linked.FOLDER}/{p.name}" for p in records)
     again = " and ".join(f"`.ravdo/ravdo worker finish {p.stem.upper()}`" for p in records)
-    # Without the link `worker finish` does not read the record.
-    first = "" if cfg.linked else f"link its workflow folder again (git config {config.LINK_KEY}), "
+    readable = cfg.linked or shared_main.enabled(cfg)
+    first = "" if readable else f"link its workflow folder again (git config {config.LINK_KEY}), "
     raise Refused(f"a finish or close stopped before its end ({names}); {first}run {again} again")
 
 

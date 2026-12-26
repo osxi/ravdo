@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@rv413'
 created_date: '2026-12-26T14:55:48Z'
-updated_date: '2026-12-26T16:38:53Z'
+updated_date: '2026-12-26T17:26:00Z'
 field_updated_at:
-  content: '2026-12-26T16:38:53.509Z'
   status: '2026-12-26T16:38:53.509Z'
   assignee: '2026-12-26T16:38:53.509Z'
+  content: '2026-12-26T17:26:00.785Z'
 labels:
   - P2
   - size-M
@@ -78,4 +78,6 @@ Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV
 From RV-411: renumber.run(cfg, base) needs the merge committed and a clean tree, and raises renumber.Stopped or AdapterError; print both Outcome lists. Put task clashes in the same references/rewrite pass and the same commit: in a second pass, lines the first one rewrote would count as written with the pushed item in view.
 
 Launched rv413: provider claude, model opus, effort medium.
+
+Coordinator, live with Backlog.md 2.0.5 in two throwaway clones: task list failed before the renumbering and works after it; the pushed task is unchanged; dependency and text followed; a later task edit kept the renamed file. CDR candidates (the verb's payload, the Renumbered-from lines) dismissed: they carry out ADR-0012 points 6 and 7 and are documented in plugins.md and records.md.
 <!-- SECTION:NOTES:END -->

@@ -1,12 +1,15 @@
 ---
 id: RV-415
 title: '[CORE-120] Several coordinators: race tests and the guide'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv415'
 created_date: '2026-12-26T14:55:50Z'
-updated_date: '2026-12-26T14:55:56Z'
+updated_date: '2026-12-26T18:51:59Z'
 field_updated_at:
-  content: '2026-12-26T14:55:56.870Z'
+  content: '2026-12-26T18:51:59.498Z'
+  status: '2026-12-26T18:51:59.498Z'
+  assignee: '2026-12-26T18:51:59.498Z'
 labels:
   - P2
   - size-M
@@ -20,6 +23,9 @@ ordinal: 412000
 workflow_history:
   - at: '2026-12-26T14:55:50Z'
     status: To Do
+  - at: '2026-12-26T18:51:59Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -65,4 +71,6 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 G: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
+
+Launched rv415: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

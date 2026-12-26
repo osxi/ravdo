@@ -21,6 +21,7 @@ RESULTS = {
     "get": {"task": dict},
     "create": {"task": dict},
     "update-status": {"task": dict},
+    "claim": {"task": dict},
     "validate": {"problems": list},
     "milestones": {"milestones": list},
     "types": {"types": list},

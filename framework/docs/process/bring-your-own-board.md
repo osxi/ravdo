@@ -43,6 +43,9 @@ Rules:
   `create`, `update-status`, `validate`, `milestones` and `records-sync`; `init` (the install)
   refuses a bridge missing one and the conformance suite names them. `init` and `snapshot` are optional. `snapshot` saves `ready` two
   extra calls.
+- `claim`, `paths` and a `path` from `get` have no mapping of their own: launch prints the line for a
+  claim by hand ([claims](plugins.md#claims)), unless `get` answers a `path` and `cli` takes
+  Backlog.md's `task edit`.
 - `cli = "vendor-cli"` makes `ravdo backlog <args>` run it (stdio passes through, no JSON).
 - Settings in the same table: `timeout` (seconds per call, default 60) and `base` (where
   relative paths start; `board conformance` sets it to your project root, so the same
@@ -88,6 +91,18 @@ class MyBoard(Board):
 
 serve(MyBoard)
 ```
+
+A board that keeps its files in the repository should also name them, so that `worker launch` can
+claim a task and `worker finish` knows a board commit from a code change:
+
+```python
+    paths = ("board/tasks",)                       # the board's files; exact, no lock or journal
+    def task_path(self, task_id): ...              # the file with this task
+    def claim_task(self, task_id, assignee, note=""): ...  # In Progress and noted(body, assignee, note)
+```
+
+`noted` is in `ravdo.board_sdk`; `lib/ravdo/flat_files.py` shows all three. What launch does without
+them is under [claims](plugins.md#claims).
 
 Raise `Failure("message")` to refuse a call. `self.root` is the project root and `self.config`
 the resolved `ravdo.toml`. `.ravdo/examples/board/python-board` is the full version.

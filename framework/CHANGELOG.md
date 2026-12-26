@@ -19,6 +19,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Fixed: the privacy scan skipped, without saying so, any file in the code checkout whose name has
   a non-ASCII letter (`café.py`). It reads them now, as it already did in a separate workflow
   repository. No ravdo.toml key changed.
+- Fixed: `worker launch` and `worker resume` could not claim a task on the `flat-files` and `sqlite`
+  boards, so it stayed To Do. They now set it In Progress with the worker's name in its notes and
+  commit that board file alone. When a claim fails, the line launch prints works on the selected
+  board. A board commit during `worker finish` no longer costs a second full check on these boards,
+  and `finish`, `close` and `commit` now commit their files. A board of your own can add the optional
+  `claim` verb (`plugins.md`, "Claims"); without it nothing changes but the printed line. No
+  ravdo.toml key changed.
 
 ## 0.6.0
 

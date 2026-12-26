@@ -338,8 +338,9 @@ every clone.
 Do this once, in the clone that has a coordinator now.
 
 1. Finish or close your running workers. A task claimed before this has no owner that ravdo knows.
-2. Set both keys in `ravdo.toml`. The second one lets a coordinator push each slice that passed the
-   full check, without asking you:
+2. In `ravdo.toml`, add `shared_main` to the `[policy]` table that is there already, and change
+   `push_after_integrate` to true. The second key lets a coordinator push each slice that passed the
+   full check, without asking you. The table then has these two lines among its others:
 
    ```toml
    [policy]

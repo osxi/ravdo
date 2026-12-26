@@ -8,6 +8,7 @@ telemetry, so a wave can resume after a context clear.
 
 ## 1. Pick
 
+- With `[policy] shared_main`, pull first: `ready` shows this clone's board.
 - `.ravdo/ravdo doctor`, then `.ravdo/ravdo ready`. Read each candidate with
   `.ravdo/ravdo backlog task <ID> --plain`. Skip `lane-human` tasks and anything waiting on
   a `needs-decision` label or a proposed record.

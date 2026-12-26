@@ -154,6 +154,9 @@ class LinkedBase(shared.SharedBase):
         return worker.fetch_task(self.cfg(self.root), f"RV-{number}")["body"]
 
     def flow_hook(self, script: str) -> Path:
+        no_pause = patch.object(shared_main, "REFUSED_PAUSES", ())
+        no_pause.start()
+        self.addCleanup(no_pause.stop)
         path = self.flow_remote / "hooks/pre-receive"
         path.parent.mkdir(exist_ok=True)
         path.write_text(f"#!/bin/sh\n{script}\n")

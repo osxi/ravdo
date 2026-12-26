@@ -10,6 +10,7 @@ The detail behind the [README](../README.md).
 - [Day to day](#day-to-day)
 - [Changelog merges](#changelog-merges)
 - [A private workflow repository](#a-private-workflow-repository)
+- [Several coordinators](#several-coordinators)
 - [Keep ravdo's files out of git](#keep-ravdos-files-out-of-git)
 - [Upgrade](#upgrade)
 - [Troubleshooting](#troubleshooting)
@@ -323,6 +324,113 @@ otherwise every command there stops because the workflow folder has no `ravdo.to
 
 What moves, what `check` guards and what is not covered yet are in
 [plugins.md](../framework/docs/process/plugins.md#separate-workflow-folder).
+
+## Several coordinators
+
+One coordinator per project is the default. With `shared_main`, several clones can each have one: two
+people, or your desktop and your laptop. They share one main branch, and whoever pushes first owns a
+task or an id. It works with one repository and with a
+[private workflow repository](#a-private-workflow-repository), and needs a ravdo newer than v0.6.0 in
+every clone.
+
+### Turn it on
+
+Do this once, in the clone that has a coordinator now.
+
+1. Finish or close your running workers. A task claimed before this has no owner that ravdo knows.
+2. Set both keys in `ravdo.toml`. The second one lets a coordinator push each slice that passed the
+   full check, without asking you:
+
+   ```toml
+   [policy]
+   shared_main = true
+   push_after_integrate = true
+   ```
+
+3. Commit it and push main with an upstream: `git push -u origin main`, or your main branch's name. With
+   a private workflow repository, `ravdo.toml` is there: commit it there, and push both repositories
+   this way.
+4. Run `.ravdo/ravdo doctor`. It should print
+   `ok      shared main: other clones may have a coordinator`.
+
+### Set up another coordinator
+
+On the other machine, or in another folder:
+
+1. Clone the project and go into it. A clone has its upstream already.
+2. Only with a private workflow repository: clone that too, outside the project, and link it with its
+   absolute path. Every clone of the project needs a workflow clone of its own.
+
+   ```sh
+   git clone git@git.example.com:me/my-project-workflow.git ../my-project-workflow
+   git config ravdo.workflow "$(cd ../my-project-workflow && pwd)"
+   ```
+
+3. Check that you may push to main, in both repositories if there are two. ravdo pushes there directly
+   and opens no pull requests.
+4. Give the clone a git name that tells it apart, also when both are yours: a refused launch names the
+   owner by it. Set it in the workflow clone if there is one, because claims are committed there.
+
+   ```sh
+   git config user.name "Sam (laptop)"
+   ```
+
+5. Copy over what git ignores and your checks need, such as `.env` or `*.local.*` files.
+6. Run `.ravdo/ravdo setup` if the project has a setup command, then `.ravdo/ravdo doctor`, which
+   should print the `shared main` line, and `.ravdo/ravdo check`.
+7. Open your agent there and say "run a wave". The project had its kickoff already.
+
+### Work side by side
+
+- **Pull before you pick**, in both repositories if there are two: `ready` shows the board of your
+  own clone. `worker launch` fetches by itself, so an old board cannot give you a task that is taken.
+  It does not fetch code from a separate code repository.
+- **`worker launch` claims first.** It pushes the claim and then starts the worker. If the other clone
+  has the task, it stops, names the owner and has started nothing. Pick another task.
+- **`worker finish` lands on what the others pushed.** It merges their work with yours, runs the full
+  check on the result and pushes that. When another push comes first, it does so again, up to three
+  full checks. Then it stops with nothing landed: run it again when less is landing.
+- **Share a new task or record** with `.ravdo/ravdo worker commit <ID>`, where the ID is any task's.
+  Until it is pushed its number can change: when the other clone pushed the same one first, yours gets
+  the next free one, and a line such as `renumbered: MP-9 -> MP-10` says so. Look at each line that
+  follows `check by hand`.
+- **After a stop** run the same command again. If it names a folder with a conflict, resolve and commit
+  there first. Never force-push main.
+
+### What is refused
+
+`worker launch`, `resume`, `finish` and `commit` stop in one line, and `doctor` says the same:
+
+| Refused | Do this |
+| --- | --- |
+| The `sqlite` board, one binary file that git cannot merge | Use `backlog-md` or `flat-files` |
+| `push_after_integrate` is not true | Set it to true: work that is not pushed never reaches the others |
+| Main has no upstream, in either repository | `git push -u origin <branch>` |
+
+They also stop when the remote does not answer. `worker launch` and `worker commit` stop when you have
+unpushed commits with more than board and records files, because those have not passed a full check: let
+the next `worker finish` land them, or check and push them yourself.
+
+### What the clones do not share
+
+Only what git pushes is shared: code, board, claims and records. Each clone, or each machine, keeps
+for itself:
+
+- **Workers.** Their worktrees, logs and handoffs are where they were launched. Only that clone can
+  resume or finish them, so finish your workers before you change machines.
+- **Limits.** `max_workers`, `max_codex` and `codex_starts_per_hour` are counted per clone: two clones
+  can run twice as many.
+- **Telemetry.** Costs, outcomes and model suggestions come from the slices finished in that clone.
+- **`reports/`**, which also holds the notes that say which claims are this clone's. Do not delete it
+  while a task is In Progress.
+- **Git settings**, such as the link to the workflow repository and a
+  [mirror of ravdo](#get-ravdo-from-a-mirror-or-a-private-repository), and other ignored files.
+
+Merging stays the bottleneck: slices land one after another, and each one that meets new code needs
+another full check. More coordinators help when workers take much longer than the check.
+
+The rules in full, and rarer cases, are in
+[integration.md](../framework/docs/process/integration.md#shared-main-branch).
 
 ## Keep ravdo's files out of git
 

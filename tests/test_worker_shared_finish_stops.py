@@ -33,6 +33,9 @@ class RefusedPushTest(shared.SharedBase):
 
     def hook(self, script: str) -> Path:
         """A hook of the remote that judges each push; it reads `old new ref`."""
+        no_pause = patch.object(shared_main, "REFUSED_PAUSES", ())
+        no_pause.start()
+        self.addCleanup(no_pause.stop)
         path = self.remote / "hooks/pre-receive"
         path.parent.mkdir(exist_ok=True)
         path.write_text(f"#!/bin/sh\n{script}\n")

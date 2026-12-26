@@ -54,7 +54,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   it with the printed command. `worker commit` pushes too. A task, roadmap or record id that another
   clone pushed first is replaced in your unpushed work, and the command prints each change. With a
   separate workflow repository the code lands first, and claims, board commits and new ids go to the
-  workflow's own remote; none of them shows in the code repository. With false nothing changes.
+  workflow's own remote; none of them shows in the code repository. The guide has the steps for a
+  second coordinator ("Several coordinators"). With false nothing changes.
 - Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
   in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.
 - A records store can add the optional verb `renumber <old id> <new id>`, and `markdown-files` has it.
@@ -62,6 +63,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `flat-files` have both. It is for `policy.shared_main`: the item whose id another clone pushed first
   gets the next free one, and the references to it in unpushed work follow. Without the verb such a
   clash stops the command (`records.md` and `plugins.md`, "Renumbering"). No ravdo.toml key changed.
+- Fixed: `worker finish` or a headless `worker launch` could stop with "No such file or directory"
+  when a project or clone in the same parent folder removed its last temporary worktree at that
+  moment. No ravdo.toml key changed.
 
 ## 0.6.0
 

@@ -2,7 +2,9 @@
 
 import contextlib
 import io
+import os
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import support
@@ -98,6 +100,24 @@ class TwoClonesTest(unittest.TestCase):
         for clone in (a, b):
             self.assertEqual(support.git(clone, "rev-parse", "--abbrev-ref", "@{u}"), "origin/main")
             self.assertEqual(support.git(clone, "status", "--porcelain"), "")
+
+    def test_a_clone_beside_this_one_may_remove_the_folder_they_share_meanwhile(self):
+        _remote, a, _b = support.two_clones(support.mkdtemp(), {"f.txt": "x\n"})
+        aside = shared_main.Aside(a, "main", "finish-x")
+        real, removed = os.mkdir, []
+
+        def mkdir(path, *args, **options):
+            real(path, *args, **options)
+            if Path(path).name == ".ravdo-worktrees" and not removed:
+                os.rmdir(path)
+                removed.append(path)
+
+        with patch.object(os, "mkdir", mkdir), contextlib.redirect_stdout(io.StringIO()):
+            aside.add_worktree("main")
+        self.assertEqual(len(removed), 1)
+        self.assertTrue((aside.top / "f.txt").is_file())
+        aside.close()
+        self.assertFalse(aside.top.parent.parent.exists())
 
 
 if __name__ == "__main__":

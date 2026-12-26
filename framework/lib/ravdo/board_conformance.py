@@ -168,6 +168,19 @@ def checks(s: Suite) -> None:
             assert s.call("claim", *again)["task"] == task, "the same claim again changed the task"
         s.fails("claim", "CF-9999", "@cf2")
 
+    def note():
+        if not s.backend.has("note"):
+            return "no note verb (optional)"
+        before = s.call("get", s.made["second"]["id"])["task"]
+        args = (before["id"], "Shipped: a synthetic note.")
+        task = s.shaped(s.call("note", *args)["task"])
+        for text in (args[1], *before["body"].split("\n")):
+            assert text in task["body"], f"{text!r} is not in the body {task['body']!r}"
+        assert {**task, "body": ""} == {**before, "body": ""}, f"it changed more: {task}"
+        assert s.call("get", before["id"])["task"] == task, "get differs from what note answered"
+        assert s.call("note", *args)["task"] == task, "the same note again changed the task"
+        s.fails("note", "CF-9999", args[1])
+
     def listing():
         tasks = [s.shaped(t) for t in s.call("list")["tasks"]]
         titles = sorted(t["title"] for t in tasks)
@@ -243,6 +256,7 @@ def checks(s: Suite) -> None:
         ("create with a dependency", dependency),
         ("update-status", update_status),
         ("claim", claim),
+        ("note", note),
         ("list", listing),
         ("concurrent creates of one roadmap id", concurrent_same_id),
         ("concurrent creates of distinct ids", concurrent_distinct_ids),

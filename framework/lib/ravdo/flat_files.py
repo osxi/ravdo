@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 
 from . import taskshape
-from .board_sdk import Board, Failure, noted
+from .board_sdk import Board, Failure, annotated, noted
 
 DIR = Path("board")
 STARTER_MILESTONES = [
@@ -97,6 +97,13 @@ class FlatFiles(Board):
         with self.lock():
             task = self.get_task(task_id)
             task.update(status="In Progress", body=noted(task["body"], assignee, note))
+            self.write(self.tasks_dir / f"{task['id']}.json", task)
+        return task
+
+    def note_task(self, task_id: str, note: str) -> dict:
+        with self.lock():
+            task = self.get_task(task_id)
+            task["body"] = annotated(task["body"], note)
             self.write(self.tasks_dir / f"{task['id']}.json", task)
         return task
 

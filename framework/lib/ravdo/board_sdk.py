@@ -18,6 +18,7 @@ default to "nothing to report".
 
 A board that keeps files in the repository also sets `paths` and overrides `task_path` and
 `claim_task`: then `worker launch` can claim a task and commit it. `noted` is the claim's text.
+With `note_task`, whose text is `annotated`, `worker finish` can name the code commit on the task.
 """
 
 import contextlib
@@ -37,6 +38,7 @@ METHODS = {  # verb -> Board method
     "create": "create_task",
     "update-status": "update_status",
     "claim": "claim_task",
+    "note": "note_task",
     "validate": "validate",
     "milestones": "milestones",
     "records-sync": "records_sync",
@@ -111,6 +113,11 @@ class Board:
         same claim again changes nothing."""
         raise NotImplementedError
 
+    def note_task(self, task_id: str, note: str) -> dict:
+        """Optional: the note in the body, and nothing else changed. The same note again changes
+        nothing."""
+        raise NotImplementedError
+
     def validate(self) -> list[str]:
         return []
 
@@ -171,6 +178,10 @@ class Board:
             if not args[1].strip():
                 raise Failure("the assignee is empty", "invalid-input")
             return {"task": self.claim_task(*args)}
+        if verb == "note":
+            if not need(args, 2, "note <id> <text>")[1].strip():
+                raise Failure("the note is empty", "invalid-input")
+            return {"task": self.note_task(*args)}
         if verb == "validate":
             return {"problems": self.validate()}
         if verb == "milestones":
@@ -186,8 +197,17 @@ class Board:
 def noted(body: str, assignee: str, note: str = "") -> str:
     """`body` with the claim as the last line of its Implementation Notes, unless it is there."""
     line = " ".join(f"Claimed by {assignee}. {note}".split())
-    if line in body:
-        return body
+    return body if line in body else with_last_note(body, line)
+
+
+def annotated(body: str, note: str) -> str:
+    """`body` with the note as the last line of its Implementation Notes, unless a line says it."""
+    line = " ".join(note.split())
+    return body if line in body.splitlines() else with_last_note(body, line)
+
+
+def with_last_note(body: str, line: str) -> str:
+    """`body` with `line` at the end of its Implementation Notes, a section it gets if missing."""
     begin, end = NOTES
     before, found, after = body.partition(end)
     if found and begin in before:

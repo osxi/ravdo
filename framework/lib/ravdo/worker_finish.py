@@ -349,6 +349,9 @@ def note_commit(cfg: config.Config, task: str, commit: str) -> None:
         backend = board_backend.resolve(cfg)
         if note in (backend.call("get", task)["task"].get("body") or ""):
             return
+        if "note" in backend.capabilities(complete=False)["verbs"]:
+            backend.call("note", task, note)
+            return
         edit = ["task", "edit", task, "--append-notes", note]
         rc = backend.passthrough(edit, stdin=subprocess.DEVNULL)
         why = f"the board's task edit exited {rc}" if rc else ""

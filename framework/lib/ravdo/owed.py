@@ -17,7 +17,17 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from . import adapter, board, brief, config, followups, worker_linked, worker_state
+from . import (
+    adapter,
+    board,
+    board_backend,
+    brief,
+    config,
+    followups,
+    worker,
+    worker_linked,
+    worker_state,
+)
 from .taskshape import number, roadmap_id
 from .telemetry import settings, store
 from .worker_state import git
@@ -157,7 +167,7 @@ def follow_up_steps(cfg: config.Config, tasks: dict[str, dict], files: list[Path
         # `followups` files a handoff whole or not at all.
         partly = " (first delete the filed bullets there)" if len(left) < count else ""
         where = path.relative_to(cfg.root) if path.is_relative_to(cfg.root) else path
-        command = f"{cfg.cli} followups {shlex.quote(str(where))}"
+        command = committed(cfg, source, f"{cfg.cli} followups {shlex.quote(str(where))}")
         out.append(step("follow-ups", source, f"follow-ups not filed: {shown}{partly}", command))
     return sorted(out, key=lambda s: number(s["task"]))
 
@@ -176,8 +186,9 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
     unclaimed, handoffs, closing = [], [], []
     for key, path, _head in waiting:
         if tasks[key].get("status") == "To Do":
-            claim = f'{cfg.cli} backlog task edit {key} -s "In Progress" -a @{agent_name(key)}'
-            unclaimed.append(step("unclaimed", key, UNCLAIMED, claim))
+            claim, named = worker.by_hand(cfg, key, agent_name(key))
+            reason = UNCLAIMED if named else f"{UNCLAIMED}; the command records no assignee"
+            unclaimed.append(step("unclaimed", key, reason, committed(cfg, key, claim)))
         if is_complete(read(path / "reports" / f"{key.lower()}-handoff.md")):
             reason = "handoff complete, not merged"
             handoffs.append(step("handoff", key, reason, f"{finish} {key}"))
@@ -188,11 +199,21 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
         if key in with_tree or worker_linked.load(cfg, key):
             closing.append(step("merged", key, "merged, not closed out", f"{finish} {key}"))
         else:
-            done = f"{cfg.cli} backlog task edit {key} -s Done && {cfg.cli} worker commit {key}"
+            done = f"{worker.done_by_hand(cfg, key)} && {cfg.cli} worker commit {key}"
             closing.append(
                 step("merged", key, "merged, not Done (first: criteria, Final Summary)", done)
             )
     return unclaimed + handoffs + follow_up_steps(cfg, tasks, files) + closing
+
+
+def committed(cfg: config.Config, task: str, command: str) -> str:
+    """`command` and then a commit of the board, or `worker finish` refuses the edited checkout.
+
+    Backlog.md's commands stay as they were: there the coordinator commits the task files.
+    """
+    if worker.board_capabilities(cfg).get("name") == board_backend.DEFAULT:
+        return command
+    return f"{command} && {cfg.cli} worker commit {task}"
 
 
 def agent_name(task: str) -> str:

@@ -8,15 +8,18 @@ steps. The claim that `worker launch` pushes is built on that one (worker_claim.
 
 What moved during a check is judged as in CDR-0049, for the remote and the local branch alike: board
 and records files get the quick steps, anything else another full check, up to FULL_CHECKS in a run.
+
+After each merge, unpushed ids that a pushed record or task also has are renumbered
+(worker_shared_ids.py).
 """
 
-from . import config, shared_main, worker_land
+from . import config, shared_main, worker_land, worker_shared_ids
 from .worker_land import some
 
 FULL_CHECKS = 3
 
 
-class SharedBench(worker_land.Bench):
+class SharedBench(worker_shared_ids.Ids):
     """A worktree that holds what the remote and the local branch have, and the slice if any."""
 
     def __init__(self, cfg: config.Config, task: str, branch: str, paths: list[str]):
@@ -33,16 +36,12 @@ class SharedBench(worker_land.Bench):
             self.merge(self.branch, mine)
         self.renumber(theirs)
 
-    def renumber(self, theirs: str) -> None:
-        """Where RV-413 gives new numbers to unpushed ids that `theirs`, the remote's commit, also
-        has (ADR-0012 point 6). Everything is merged here and nothing is checked yet, so a commit
-        made here is judged like any other. Until then this does nothing."""
-
     def join(self, commit: str) -> None:
         """What was made here before holds the slice. Its task files give way to the branch's, as
         in the first merge, unless a person's resolution is among them."""
         if self.branch and self.within(self.branch, commit):
-            self.merge(commit, self.name, keep_main=not self.held)
+            with self.apart(commit) as what:
+                self.merge(what, self.name, keep_main=not self.held)
         else:
             super().join(commit)
 

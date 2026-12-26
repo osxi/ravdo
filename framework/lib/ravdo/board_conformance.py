@@ -4,7 +4,7 @@
 over the JSON protocol against a fresh scratch project, including concurrent creates, and exits
 1 on any failure. The shared adapter checks (adapter_conformance) run first and last.
 `ravdo board <verb> [args]` calls one verb and prints its JSON (stdin is the payload for create,
-records-sync and init).
+records-sync, init and renumber).
 """
 
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import adapter_conformance, board_backend, config, plugins, recordshape, taskshape
 
-PAYLOAD_VERBS = ("create", "records-sync", "init")
+PAYLOAD_VERBS = ("create", "records-sync", "init", "renumber")
 RACERS = 4
 
 
@@ -206,6 +206,39 @@ def checks(s: Suite) -> None:
         ids = {out["task"]["id"].upper() for _, out in results}
         assert len(ids) == RACERS, f"concurrent creates got ids {sorted(ids)}"
 
+    def renumber():
+        if not s.backend.has("renumber"):
+            return "no renumber verb (optional)"
+        old = s.call("create", payload=s.payload("[CF-030] Moved", body="Kept text."))["task"]
+        waiting = s.call("create", payload=s.payload("[CF-031] Waits", dependencies=[old["id"]]))[
+            "task"
+        ]
+        rows = {task["id"]: path for task, path in s.backend.list_with_paths()}
+        assert rows[old["id"]], "`list` must give `paths`, or two tasks cannot be told apart"
+        prefix, _, number = waiting["id"].rpartition("-")
+        new, more = (f"{prefix}-{int(number) + n}" for n in (5, 6))
+        payload = {"path": rows[old["id"]], "roadmap": "CF-040"}
+        out = s.call("renumber", old["id"], new, payload=payload)
+        task = s.shaped(out["task"])
+        assert task == {**old, "id": new, "title": "[CF-040] Moved"}, f"it changed more: {task}"
+        assert s.call("get", new)["task"] == task, "get differs from what renumber answered"
+        assert (s.backend.home / out["path"]).is_file(), f"not a file: {out['path']}"
+        s.fails("get", old["id"])
+        found = s.call("get", waiting["id"])["task"]
+        assert found == {**waiting, "dependencies": [new]}, f"the depending task: {found}"
+        first = s.made["first"]["id"]
+
+        def refuse():
+            s.fails("renumber", old["id"], more)
+            s.fails("renumber", new, first)
+            s.fails("renumber", new, new)
+            s.fails("renumber", new, "OTHER-1")
+            s.fails("renumber", new, new, payload={"roadmap": "CF-001"})
+            s.fails("renumber", new, new, payload={"roadmap": "OTHER-1"})
+            s.fails("renumber", new, more, payload={"path": rows[first]})
+
+        adapter_conformance.unchanged(s, refuse)
+
     def validate():
         problems = s.call("validate")["problems"]
         assert problems == [], problems
@@ -260,6 +293,7 @@ def checks(s: Suite) -> None:
         ("list", listing),
         ("concurrent creates of one roadmap id", concurrent_same_id),
         ("concurrent creates of distinct ids", concurrent_distinct_ids),
+        ("renumber", renumber),
         ("validate", validate),
         ("records-sync", records_sync),
         ("snapshot", snapshot),

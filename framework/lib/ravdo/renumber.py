@@ -1,54 +1,66 @@
 """Ids that clash with a pushed one are renumbered in unpushed work (ADR-0012, points 6 and 7).
 
 `run` works on a clean checkout whose HEAD holds the fetched base branch merged with the unpushed
-work. It never fetches. The store changes the item itself; this module finds the clash, picks the
-number, rewrites the references and commits.
+work. It never fetches. The records store and the board change the item itself; this module finds
+the clashes, picks the numbers, has the references rewritten (id_lines.py) and commits all of it at
+once. In a second pass the lines that the first one rewrote would count as written with the pushed
+item in view.
 
-A line is unpushed when a commit that the base branch lacks wrote it. Such a line means the unpushed
-item, because its author could not know the pushed one. That does not hold when the commit already
-had the pushed item, as a merge or anything after it does, or when both sides have the same line.
-Those lines are left alone and listed for a person. A path to the
-renamed file says which item it means, so links to it are corrected in every unpushed line.
+A line means the unpushed item, because its author could not know the pushed one. That does not hold
+when its commit already had the pushed item, as a merge or anything after it does.
 
-`Clash` knows nothing about records: `references`, `rewrite` and `message` serve any item whose
-label is a prefix and a number.
+A task has two ids, its own and the roadmap id in its title, and either may clash. Unpushed work
+that was forked before an earlier renumbering follows that too (renumber_past.py).
 """
 
 import functools
-import posixpath
-import re
-import subprocess
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
-from . import config, records, records_store, recordshape
+from . import board_backend, config, records, records_store, recordshape, renumber_past, taskshape
+from .id_lines import (
+    LABEL,
+    Change,
+    Reference,
+    Stopped,
+    git,
+    has,
+    label_key,
+    labels,
+    lines,
+    references,
+    rewrite,
+    with_number,
+    within,
+    writers,
+)
+from .renumber_past import UNKNOWN, Renumbering
 
-LABEL = re.compile(r"(?<!\w)([A-Za-z][A-Za-z0-9]*)-(\d+)(?!\w)")
 VERB = "renumber"
 
 
-class Stopped(Exception):
-    """The ids cannot be renumbered here."""
+@dataclass(frozen=True)
+class Item:
+    """A record or a task under one of its ids."""
+
+    label: str
+    path: str | None
+    row: dict = field(compare=False)
 
 
 @dataclass(frozen=True)
 class Clash:
-    """An unpushed item (`own`, its path) with the id of a `pushed` one. `change` gives it the new
-    id in its store and returns its new path."""
+    """An unpushed item (`own`, its path) with an id of a `pushed` one. `change` gives the item all
+    its new ids in its store and returns its new path. With `ambiguous` the id may also be one of
+    another sort, so that no line can be said to mean this item."""
 
     old: str
     new: str
     pushed: str
     own: str
     change: Callable[[], str] = field(compare=False)
-
-
-@dataclass(frozen=True)
-class Reference:
-    path: str
-    line: int
-    text: str
+    ambiguous: bool = False
 
 
 @dataclass(frozen=True)
@@ -57,142 +69,81 @@ class Outcome:
     unattributed: list[Reference]
 
 
-@dataclass(frozen=True)
-class Mention:
-    """A line of unpushed work that names a clashing id or the file that has it."""
-
-    at: Reference
-    attributed: bool
-
-
-def git(root: Path, *args: str) -> str:
-    """What git prints, byte for byte; Stopped when it fails."""
-    done = subprocess.run(
-        ["git", "--literal-pathspecs", "-c", "blame.ignoreRevsFile=", "-C", str(root), *args],
-        capture_output=True,
-        check=False,
-    )
-    if done.returncode:
-        detail = done.stderr.decode("utf-8", "replace").strip()
-        raise Stopped(f"git {args[0]} failed in {root}: {detail}")
-    return decoded(done.stdout)
-
-
-def decoded(data: bytes) -> str:
-    return data.decode("utf-8", "surrogateescape")
-
-
-def lines(text: str) -> list[str]:
-    """The lines as git counts them, without the end of a CRLF line."""
-    return [line.removesuffix("\r") for line in text.split("\n")]
-
-
-def has(root: Path, commit: str, path: str) -> bool:
-    return bool(git(root, "ls-tree", "-z", "--name-only", commit, "--", path))
-
-
 def next_numbers(taken: Iterable[int], count: int) -> list[int]:
     start = max(taken, default=0) + 1
     return list(range(start, start + count))
 
 
-def label_key(label: str) -> tuple[str, int]:
-    prefix, _, number = label.rpartition("-")
-    return prefix.upper(), int(number)
-
-
-def labels(line: str) -> set[tuple[str, int]]:
-    return {(m[1].upper(), int(m[2])) for m in LABEL.finditer(line)}
-
-
-def with_new_labels(line: str, clashes: list[Clash]) -> str:
-    """The line with each old label replaced, in the case and zero padding it was written in."""
-    wanted = {label_key(c.old): label_key(c.new)[1] for c in clashes}
-
-    def swap(m: re.Match) -> str:
-        number = wanted.get((m[1].upper(), int(m[2])))
-        return m[0] if number is None else f"{m[1]}-{str(number).zfill(len(m[2]))}"
-
-    return LABEL.sub(swap, line)
-
-
-def with_new_names(line: str, at: str, root: Path, stems: dict[str, str]) -> str:
-    """The line, from the file `at`, with the file name of each path in `stems` replaced, with or
-    without its extension. Another folder may have a file of the same name: the folder written
-    before the name decides, and without one a file of that name beside `at` does."""
-    for own, new in stems.items():
-        path = PurePosixPath(own)
-        if path.stem not in line:
+def clashing_pairs(
+    cfg: config.Config, base: str, store: str, noun: str, items: list[Item]
+) -> list[tuple[Item, Item]]:
+    """(pushed item, unpushed item) for each id that both have."""
+    same_id: dict[object, list[Item]] = {}
+    for item in items:
+        key = label_key(item.label) if LABEL.fullmatch(item.label) else item.label.upper()
+        same_id.setdefault(key, []).append(item)
+    pairs = []
+    for sharing in same_id.values():
+        if len(sharing) < 2:
             continue
+        label = sharing[0].label
+        if any(item.path is None for item in sharing):
+            raise Stopped(
+                f"{store} has two {noun}s {label} without a `path`, so the pushed one "
+                "cannot be told from the other. Renumber the unpushed one by hand"
+            )
+        pushed = [item for item in sharing if has(cfg.workflow, base, item.path)]
+        own = [item for item in sharing if item not in pushed]
+        if not pushed or not own:
+            continue
+        paths = ", ".join(sorted(item.path for item in own))
+        if len(own) > 1:
+            raise Stopped(f"{label} is pushed, and {paths} have it too. Renumber one by hand")
+        if not LABEL.fullmatch(label):
+            raise Stopped(f"{label} is pushed, and {paths} has it too. Renumber it by hand")
+        pairs.append((pushed[0], own[0]))
+    return pairs
 
-        def swap(m: re.Match, own=own, path=path, new=new) -> str:
-            folders = [part for part in m[1].split("/") if part not in ("", ".", "..")]
-            if folders:
-                meant = folders[-1] == path.parent.name
-            else:
-                target = posixpath.normpath(posixpath.join(posixpath.dirname(at), m[1], path.name))
-                meant = target == own or not (root / target).is_file()
-            return m[1] + new if meant else m[0]
 
-        name = rf"((?:[^\s/()\[\]<>\"'`]+/)*)(?<![\w-]){re.escape(path.stem)}(?![\w-])"
-        line = re.sub(name, swap, line)
-    return line
+def require_verb(store, noun: str, pairs: list[tuple[Item, Item]]) -> None:
+    if pairs and not store.has(VERB):
+        named = ", ".join(f"{own.path} ({own.label})" for _, own in pairs)
+        raise Stopped(
+            f"{store.label} has no `{VERB}` verb, and these unpushed {noun}s have the id of a "
+            f"pushed one: {named}. Renumber them by hand"
+        )
+
+
+def new_labels(pairs: list[tuple[Item, Item]], items: list[Item]) -> dict[str, str]:
+    """Unpushed item's path -> its new id: the next free numbers of each prefix."""
+    out = {}
+    taken = [label_key(item.label) for item in items if LABEL.fullmatch(item.label)]
+    for prefix in dict.fromkeys(label_key(own.label)[0] for _, own in pairs):
+        of_prefix = [own for _, own in pairs if label_key(own.label)[0] == prefix]
+        numbers = next_numbers((n for p, n in taken if p == prefix), len(of_prefix))
+        for own, number in zip(of_prefix, numbers, strict=True):
+            out[own.path] = with_number(own.label, number)
+    return out
 
 
 def record_clashes(cfg: config.Config, base: str) -> list[Clash]:
     """The unpushed records with the id of a record on `base`, each with the next free number."""
     store = records_store.resolve(cfg)
-    rows = store.list_with_clashes()
-    pairs = clashing_pairs(cfg, base, store, rows)
-    if pairs and not store.has(VERB):
-        named = ", ".join(f"{own['path']} ({recordshape.label(own)})" for _, own in pairs)
-        raise Stopped(
-            f"{store.label} has no `{VERB}` verb, and these unpushed records have the id of a "
-            f"pushed one: {named}. Renumber them by hand"
+    items = [Item(recordshape.label(r), r.get("path"), r) for r in store.list_with_clashes()]
+    items.sort(key=lambda item: recordshape.KINDS.index(item.row["kind"]))
+    pairs = clashing_pairs(cfg, base, store.label, "record", items)
+    require_verb(store, "record", pairs)
+    new = new_labels(pairs, items)
+    return [
+        Clash(
+            old=own.label,
+            new=new[own.path],
+            pushed=pushed.path,
+            own=own.path,
+            change=functools.partial(move_record, store, own.row, label_key(new[own.path])[1]),
         )
-    out = []
-    for kind in recordshape.KINDS:
-        of_kind = [pair for pair in pairs if pair[1]["kind"] == kind]
-        numbers = next_numbers((r["number"] for r in rows if r["kind"] == kind), len(of_kind))
-        for (pushed, own), number in zip(of_kind, numbers, strict=True):
-            out.append(
-                Clash(
-                    old=recordshape.label(own),
-                    new=recordshape.label({**own, "number": number}),
-                    pushed=pushed["path"],
-                    own=own["path"],
-                    change=functools.partial(move_record, store, own, number),
-                )
-            )
-    return out
-
-
-def clashing_pairs(
-    cfg: config.Config, base: str, store: records_store.Store, rows: list[dict]
-) -> list[tuple[dict, dict]]:
-    """(pushed record, unpushed record) for each id that both have."""
-    same_id: dict[str, list[dict]] = {}
-    for rec in rows:
-        same_id.setdefault(rec["id"], []).append(rec)
-    pairs = []
-    for sharing in same_id.values():
-        if len(sharing) < 2:
-            continue
-        label = recordshape.label(sharing[0])
-        if any("path" not in rec for rec in sharing):
-            raise Stopped(
-                f"{store.label} has two records {label} without a `path`, so the pushed one "
-                "cannot be told from the other. Renumber the unpushed one by hand"
-            )
-        pushed = [rec for rec in sharing if has(cfg.workflow, base, rec["path"])]
-        own = [rec for rec in sharing if rec not in pushed]
-        if not pushed or not own:
-            continue
-        if len(own) > 1:
-            paths = ", ".join(sorted(rec["path"] for rec in own))
-            raise Stopped(f"{label} is pushed, and {paths} have it too. Renumber one by hand")
-        pairs.append((pushed[0], own[0]))
-    return pairs
+        for pushed, own in pairs
+    ]
 
 
 def move_record(store: records_store.Store, rec: dict, number: int) -> str:
@@ -203,128 +154,139 @@ def move_record(store: records_store.Store, rec: dict, number: int) -> str:
     return moved["path"]
 
 
-def added_by_unpushed(root: Path, base: str, path: str) -> set[str]:
-    """The lines that unpushed commits added to the file, merges left out. Git would skip those of a
-    side that left the merged file as the other side had it; --full-history keeps them."""
-    commits = ("--full-history", "--no-merges", f"{base}..HEAD")
-    shown = ("--format=", "--no-color", "--no-ext-diff", "--no-textconv", "--text")
-    log = git(root, "log", "-p", "-U0", *shown, *commits, "--", path)
-    return {line[1:] for line in lines(log) if line.startswith("+")}
+def task_clashes(cfg: config.Config, base: str) -> list[Clash]:
+    """The unpushed tasks with the id or the roadmap id of a task on `base`: a clash for each of
+    the two, and both change in one call."""
+    board = board_backend.resolve(cfg)
+    rows = board.list_with_paths()
+    ids = [Item(task["id"], path, task) for task, path in rows]
+    roadmaps = [
+        Item(roadmap, path, task)
+        for task, path in rows
+        if (roadmap := taskshape.roadmap_id(task["title"]))
+    ]
+    id_pairs = clashing_pairs(cfg, base, board.label, "task", ids)
+    roadmap_pairs = clashing_pairs(cfg, base, board.label, "task", roadmaps)
+    pairs = [*id_pairs, *roadmap_pairs]
+    require_verb(board, "task", pairs)
+    for _, own in pairs:
+        if own.row["status"] == "In Progress":
+            raise Stopped(
+                f"{own.label} is pushed, and {own.path} has it too and is In Progress. The id of "
+                "a task with a worker does not change; finish or release it, or renumber it by hand"
+            )
+    new_ids, new_roadmaps = new_labels(id_pairs, ids), new_labels(roadmap_pairs, roadmaps)
+    prefixes = {item.label.rpartition("-")[0].upper() for item in ids}
+    mixed = prefixes & {item.label.rpartition("-")[0].upper() for item in roadmaps}
+    changes = {
+        own.path: functools.partial(
+            board.renumber,
+            own.row["id"],
+            new_ids.get(own.path, own.row["id"]),
+            own.path,
+            new_roadmaps.get(own.path),
+        )
+        for _, own in pairs
+    }
+    return [
+        Clash(
+            old=own.label,
+            new=new[own.path],
+            pushed=pushed.path,
+            own=own.path,
+            change=changes[own.path],
+            ambiguous=label_key(own.label)[0] in mixed,
+        )
+        for found, new in ((id_pairs, new_ids), (roadmap_pairs, new_roadmaps))
+        for pushed, own in found
+    ]
 
 
-def writers(root: Path, base: str, path: str) -> dict[int, str]:
-    """Line number -> the commit that wrote the line."""
-    blame = git(root, "blame", "--porcelain", f"{base}..HEAD", "--", path)
-    heads = re.finditer(r"^([0-9a-f]{40,64}) \d+ (\d+)", blame, re.M)
-    return {int(m[2]): m[1] for m in heads}
+def adding_commits(root: Path, base: str, path: str) -> list[str]:
+    """The commits of the base branch that added the file, newest first."""
+    chosen = ("--full-history", "--diff-filter=A", "--no-renames", base)
+    return git(root, "log", "--format=%H", *chosen, "--", path).split()
 
 
-def changed_files(root: Path, base: str, generated: Iterable[str]) -> list[tuple[str, str]]:
-    """(path, text) of the text files that unpushed commits or their merges touched. One that ends
-    as the base branch has it counts too: both sides may have made the same change."""
-    shown = ("--name-only", "-z", "--no-renames", "--relative")
-    merged = git(root, "diff", *shown, base, "HEAD")
-    written = git(root, "log", "--format=", "--no-merges", *shown, f"{base}..HEAD")
-    out = []
-    for path in sorted({name.strip("\n") for name in (merged + "\0" + written).split("\0")} - {""}):
-        file = root / path
-        if path not in generated and file.is_file() and not file.is_symlink():
-            text = decoded(file.read_bytes())
-            if "\0" not in text:
-                out.append((path, text))
-    return out
-
-
-def references(
-    root: Path, base: str, clashes: list[Clash], generated: Iterable[str] = ()
-) -> list[Mention]:
-    """The lines of unpushed work that name a clash. A pushed line is not among them."""
-    unpushed = set(git(root, "rev-list", f"{base}..HEAD").split())
-    by_label = {label_key(c.old): c for c in clashes}
-    unnamed = {c.own: "" for c in clashes}
+def change_of(root: Path, base: str, clash: Clash) -> Change:
+    """What the old id means in a line. The pushed file being there is no proof that its item was:
+    where a file is named after its id, an unpushed commit had its own file of that name."""
+    added = adding_commits(root, base, clash.pushed)
 
     @functools.cache
-    def knew_pushed(commit: str, pushed: str) -> bool:
-        return has(root, commit, pushed)
+    def means(commit: str) -> bool | None:
+        knew_pushed = has(root, commit, clash.pushed) and (
+            not added or any(within(root, one, commit) for one in added)
+        )
+        return None if knew_pushed or clash.ambiguous else True
 
-    out = []
-    for path, text in changed_files(root, base, generated):
-        found = []
-        for number, line in enumerate(lines(text), 1):
-            named = [by_label[key] for key in labels(line) if key in by_label]
-            if named or with_new_names(line, path, root, unnamed) != line:
-                found.append((Reference(path, number, line), named))
-        if not found:
-            continue
-        on_base = has(root, base, path)
-        pushed_lines = set(lines(git(root, "show", f"{base}:./{path}"))) if on_base else set()
-        ours = added_by_unpushed(root, base, path) if on_base else set()
-        wrote = writers(root, base, path)
-        for at, named in found:
-            if at.text in pushed_lines:
-                if named and at.text in ours:
-                    out.append(Mention(at, attributed=False))
-            elif (commit := wrote.get(at.line)) in unpushed:
-                guess = any(knew_pushed(commit, clash.pushed) for clash in named)
-                out.append(Mention(at, attributed=not guess))
-    return out
+    return Change(clash.old, clash.new, means)
 
 
-def rewrite(
-    root: Path, mentions: list[Mention], clashes: list[Clash], moved: dict[str, str]
-) -> tuple[list[str], list[Reference]]:
-    """(files changed, references left for a person). `moved` maps each item's old path to its
-    new one."""
-    stems = {old: PurePosixPath(new).stem for old, new in moved.items()}
-    old_labels = {label_key(c.old) for c in clashes}
-    by_path: dict[str, list[Mention]] = {}
-    for mention in mentions:
-        by_path.setdefault(moved.get(mention.at.path, mention.at.path), []).append(mention)
-    changed, left = [], []
-    for path, found in by_path.items():
-        file = root / path
-        before = file.read_bytes()
-        text = decoded(before).split("\n")
-        for mention in found:
-            at = mention.at.line - 1
-            text[at] = with_new_names(text[at], path, root, stems)
-            if mention.attributed:
-                text[at] = with_new_labels(text[at], clashes)
-            elif labels(text[at]) & old_labels:
-                left.append(Reference(path, mention.at.line, text[at].removesuffix("\r")))
-        after = "\n".join(text).encode("utf-8", "surrogateescape")
-        if after != before:
-            file.write_bytes(after)
-            changed.append(path)
-    return changed, left
+def origins(root: Path, base: str, clash: Clash) -> Renumbering:
+    """The clash with the commits that gave the id to each of the two items."""
+    text = lines((root / clash.own).read_text(encoding="utf-8", errors="surrogateescape"))
+    naming = [n for n, line in enumerate(text, 1) if label_key(clash.old) in labels(line)]
+    wrote = writers(root, f"{base}..HEAD", clash.own) if naming else {}
+    own = wrote.get(naming[0], UNKNOWN) if naming else UNKNOWN
+    added = [] if clash.ambiguous else adding_commits(root, base, clash.pushed)
+    return Renumbering(clash.old, clash.new, own, added[-1] if added else UNKNOWN)
 
 
-def message(clashes: list[Clash]) -> str:
-    told = "".join(f"Renumbered: {c.old} -> {c.new}\n" for c in clashes)
-    return f"Renumber ids that a pushed commit already uses\n\n{told}"
+def message(renumberings: list[Renumbering]) -> str:
+    if not renumberings:
+        return "Follow ids that were renumbered after this work was forked\n"
+    subject = "Renumber ids that a pushed commit already uses"
+    return f"{subject}\n\n{renumber_past.told(renumberings)}"
 
 
 def require_merged(root: Path, base: str) -> None:
     if git(root, "status", "--porcelain", "--untracked-files=no"):
         raise Stopped(f"{root} has uncommitted changes; commit the merge before renumbering")
-    if git(root, "rev-list", "-n", "1", base, "^HEAD"):
+    if not within(root, base, "HEAD"):
         raise Stopped(f"{base} is not merged into HEAD in {root}; merge it before renumbering")
 
 
+def move(root: Path, clashes: list[Clash]) -> dict[str, str]:
+    """Give each item its new ids; returns its old path -> its new one."""
+    moved = {}
+    for clash in clashes:
+        if clash.own in moved:
+            continue
+        before = (root / clash.own).read_bytes().count(b"\n")
+        moved[clash.own] = clash.change()
+        if (root / moved[clash.own]).read_bytes().count(b"\n") != before:
+            raise Stopped(
+                f"`{VERB}` moved the lines of {clash.own}, so references cannot be corrected"
+            )
+    return moved
+
+
 def run(cfg: config.Config, base: str) -> Outcome:
-    """Renumber the unpushed records that clash with one on `base`, in one commit. Without a clash
-    nothing is written. Stopped comes before the first write unless git itself fails later."""
+    """Renumber the unpushed records and tasks that clash with one on `base`, and correct unpushed
+    lines from before an earlier renumbering, in one commit. Without anything to change nothing is
+    written. Stopped comes before the first write unless git or a store fails later."""
     root = cfg.workflow
     require_merged(root, base)
-    clashes = record_clashes(cfg, base)
-    if not clashes:
+    clashes = [*record_clashes(cfg, base), *task_clashes(cfg, base)]
+    made = [origins(root, base, clash) for clash in clashes]
+    late, late_files = renumber_past.changes(root, base, made)
+    if not clashes and not late:
         return Outcome([], [])
     index = records.index_path(cfg)
     generated = [index] if index else []
-    mentions = references(root, base, clashes, generated)
-    moved = {clash.own: clash.change() for clash in clashes}
-    changed, left = rewrite(root, mentions, clashes, moved)
-    records.sync(cfg)
-    git(root, "add", "-A", "--", *sorted({*moved, *moved.values(), *changed, *generated}))
-    git(root, "commit", "-q", "-m", message(clashes))
-    return Outcome([(c.old, c.new) for c in clashes], left)
+    changes = [*(change_of(root, base, clash) for clash in clashes), *late]
+    renamed = {*late_files, *(clash.own for clash in clashes)}
+    mentions = references(
+        root, base, changes, renamed, generated, pushed=[clash.pushed for clash in clashes]
+    )
+    now = move(root, clashes)
+    moved = {old: now.get(new, new) for old, new in late_files.items()} | now
+    changed, left = rewrite(root, mentions, moved)
+    if now or changed:
+        records.sync(cfg)
+        git(root, "add", "-A", "--", *sorted({*now, *now.values(), *changed, *generated}))
+        git(root, "commit", "-q", "-m", message(made))
+    followed = {(c.old, c.new) for mention in mentions for c in mention.follows}
+    told = [(clash.old, clash.new) for clash in clashes]
+    return Outcome([*told, *sorted(followed - {*told})], left)

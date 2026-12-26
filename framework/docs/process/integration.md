@@ -147,6 +147,11 @@ With `[policy] shared_main = true` several clones, each with a coordinator, land
   checks in one run it stops and nothing has landed.
 - **The board commit** of the close-out is pushed the same way, on its own, from `board-<id>` beside
   `finish-<id>`. It is refused when unpushed local commits change more than board and records files.
+- **An id that two clones gave out.** The pushed task or record keeps it and yours gets the next free
+  one, as does a roadmap id. The command prints `renumbered: RV-9 -> RV-10`, and `check by hand` with each
+  line it could not attribute. It stops when your task is In Progress, since a worker uses that id.
+  Launch and `worker commit` do the same. How: [records](records.md#renumbering), [tasks](plugins.md#renumbering).
+- **The records index** never stops a merge: finish writes it again from the records.
 - **A conflict**, also between your board edits and another clone's, waits in the worktree that finish
   names. Resolve and commit it there and run finish again.
 - **After a stop** run `worker finish <ID>` again. Once the worker's worktree is gone it goes by
@@ -191,10 +196,9 @@ the same commands work from the code checkout. The code repository gets only the
 
 ## Known limitations
 
-- Shared main branch: two clones can still use one id.
 - Shared main branch with a separate workflow repository: only the code is shared so far. The claim is
   made after the start and not pushed, `worker commit` pushes nothing, and finish pushes the workflow
-  without a merge.
+  without a merge. Ids there are not changed.
 - Shared main branch: whoever deletes `reports/claims/`, or clones again, no longer owns the claims made
   there. Release the task (`board update-status <ID> "To Do"`, `worker commit <ID>`) and launch again.
 - Shared main branch: a claim made by hand, or before the setting was on, has no note, so launch and

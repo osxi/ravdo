@@ -220,12 +220,13 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 | Verb | Input | Result |
 | --- | --- | --- |
 | `capabilities` | | `{"protocol": 1, "name", "verbs": [...], "passthrough": bool}`, plus an optional `"paths": [relative path]` (the board's files; `worker finish`, `close` and `commit` commit them; default `["backlog"]`; conformance fails an absolute, `..` or backslash path) |
-| `list [--drafts]` | | `{"tasks": [task, ...]}`, archived tasks included and flagged |
+| `list [--drafts]` | | `{"tasks": [task, ...]}`, archived tasks included and flagged, plus an optional `"paths": [path, ...]`, the file of each task in the same order (needed for `renumber`) |
 | `get <id>` | | `{"task": task}`, plus an optional `"path"` (the file that holds the task, relative to the root; `worker launch` commits it, and only it, when claiming); an unknown id fails |
 | `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "type"?, "criteria"?: [text], "body"?}` | `{"task": task}` |
 | `update-status <id> <status>` | | `{"task": task}` |
 | `claim <id> <assignee> [note]` (optional) | | `{"task": task}`: In Progress, with the assignee and the note in `body`, in one write. The same claim again changes nothing; an unknown id fails. Needs `path` from `get` ([claims](#claims)) |
 | `note <id> <text>` (optional) | | `{"task": task}`: the text as a line in `body`, and nothing else changed. The same note again changes nothing; an unknown id fails ([notes and Done](#notes-and-done)) |
+| `renumber <old id> <new id>` (optional) | `{"path"?, "roadmap"?}` | `{"task": task, "path": path}`: the task with its new id and file ([renumbering](#renumbering)) |
 | `validate` | | `{"problems": [text]}`: what only the backend can see |
 | `snapshot` (optional) | | `{"tasks", "milestones", "problems"}`: `list`, `milestones` and `validate` in one call; `ready` asks for it first and falls back to the three verbs when it fails |
 | `milestones` | | `{"milestones": [{"id", "title"}]}` |
@@ -293,9 +294,24 @@ and when that fails they print the line to add yourself and go on.
 For a merged task that is not Done, `ravdo resume` prints `.ravdo/ravdo board update-status <id> Done`,
 or Backlog.md's own `task edit <id> -s Done`, followed by `worker commit <id>`.
 
-A records store has its own [verb table](records.md#records-profile-protocol-1). Its optional verb
-`renumber <old id> <new id>` gives a record that clashes with a pushed one a new number
-([renumbering](records.md#renumbering)).
+### Renumbering
+
+With [`shared_main`](integration.md#shared-main-branch), a task whose id or roadmap id another clone
+pushed first gets the next free one through `renumber`. `backlog-md` and `flat-files` have the verb;
+without it a clash stops the command and names the task.
+
+- **The board** changes the id, the file name and, with `roadmap`, the roadmap id in the title. With
+  `roadmap` the old and new id may be equal. It changes no other text and keeps every line on its line
+  number. Tasks that depend on the old id follow only when no other task has that id.
+- **Two tasks with one id** must both be in `list`, each with its path; `path` then says which one.
+- **Refusals** change nothing: `not-found` for an unknown id or path, `conflict` for a taken id or an
+  old id that is not unique without `path`, `invalid-input` for the rest.
+- **ravdo** does the rest, as for [records](records.md#renumbering), which have a `renumber` verb too.
+- **One file name for two tasks**, as on `flat-files`: ravdo first renames yours to
+  `<name>-unpushed.<ext>` in a commit of its own. The board must read a task from that name too, and
+  `renumber` gives it the normal name again.
+
+A records store has its own [verb table](records.md#records-profile-protocol-1).
 
 ## Trust
 
@@ -314,6 +330,13 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
+- Renumbering: subtask ids such as `RV-12.1` and milestone ids are not changed.
+- Renumbering: on `flat-files`, a task that a worker's branch adds under a pushed task's file name is
+  a conflict for you to resolve in the worktree finish names.
+- Renumbering: where the task prefix is also a roadmap category, text that names a changed id is
+  listed, not corrected.
+- Renumbering: an edit of a task in the main checkout while finish gives it a new id can end in a
+  conflict on its `-unpushed` file. Make the edit in the task's new file and delete that one.
 - `sqlite` board: every task is in one file, so any uncommitted board edit stops the automatic claim.
   Commit the board before `worker launch`, or run the line it prints.
 - `flat-files` and `sqlite` boards have no command that ticks a criterion or writes the Final Summary.

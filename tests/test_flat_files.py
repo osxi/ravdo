@@ -40,6 +40,7 @@ class FlatFilesBackendTest(unittest.TestCase):
         self.assertEqual(details["task file path"], "board/tasks/CF-1.json")
         self.assertEqual(details["claim"] or "", "")  # it ran: a skipped check says why
         self.assertEqual(details["note"] or "", "")
+        self.assertEqual(details["renumber"] or "", "")
 
     def test_conformance_fails_a_claim_that_keeps_no_assignee(self):
         exe = self.cfg.root / "forgetful"

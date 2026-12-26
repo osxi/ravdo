@@ -33,8 +33,8 @@ FILES = {
 }
 
 
-def build(at: Path) -> None:
-    _remote, a, b = support.two_clones(at, FILES)
+def build(at: Path, files: dict[str, str]) -> None:
+    _remote, a, b = support.two_clones(at, files)
     (a / ".ravdo").symlink_to(support.REPO / "framework")
     with contextlib.redirect_stdout(io.StringIO()):
         records.main(["sync"], config.load(a), "RV")
@@ -48,6 +48,7 @@ class SharedBase(land.LandBase):
     """Coordinator a has a finished worker on RV-8; coordinator b shares the remote main."""
 
     real = False
+    board, files = "backlog-md", FILES
 
     def setUp(self):
         self.tmp = support.mkdtemp()
@@ -69,7 +70,8 @@ class SharedBase(land.LandBase):
 
     def project(self, name: str) -> None:
         at = self.tmp / name
-        shutil.copytree(support.template(("two clones",), build), at, symlinks=True)
+        made = support.template(("two clones", self.board), lambda to: build(to, self.files))
+        shutil.copytree(made, at, symlinks=True)
         self.remote, self.root, self.other = at / "remote.git", at / "a", at / "b"
         for clone in (self.root, self.other):
             git(clone, "remote", "set-url", "origin", str(self.remote))

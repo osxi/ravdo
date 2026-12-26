@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
+import test_renumber_tasks as tasks
 import test_worker_land as land
 import test_worker_shared_finish as shared
 from ravdo import (
@@ -24,7 +25,6 @@ from ravdo import (
     worker,
     worker_finish,
     worker_sandbox,
-    worker_shared_land,
 )
 
 git = support.git
@@ -72,7 +72,8 @@ class ClaimBase(shared.SharedBase):
 
     def project(self, name: str) -> None:
         at = self.tmp / name
-        shutil.copytree(support.template(("two clones",), shared.build), at, symlinks=True)
+        made = support.template(("two clones",), lambda to: shared.build(to, self.files))
+        shutil.copytree(made, at, symlinks=True)
         self.remote, self.a, self.b = at / "remote.git", at / "a", at / "b"
         self.root, self.other = self.a, self.b
         for clone in (self.a, self.b):
@@ -324,14 +325,23 @@ class LaunchTest(ClaimBase):
         self.assertEqual(*self.tips())
         self.assertEqual(git(self.remote, "show", "main:backlog/same.txt"), "both")
 
-    def test_a_task_that_gets_a_new_id_is_not_claimed_under_the_old_one(self):
-        def renumber(bench, _theirs):
-            git(bench.top, "commit", "-q", "--allow-empty", "-m", "x\n\nRenumbered: RV-8 -> RV-9")
-
-        with patch.object(worker_shared_land.SharedBench, "renumber", renumber):
-            self.assertIn("yours becomes RV-9", self.stops(self.launch(self.a)))
-        self.assert_nothing_started(self.a, self.start)
-        self.assertEqual(self.head(self.remote), self.start)
+    def test_a_task_whose_id_another_clone_pushed_is_launched_under_its_new_one(self):
+        for clone, title in ((self.b, "Theirs"), (self.a, "Ours")):
+            name = f"backlog/tasks/rv-9 - CORE-009-{title}.md"
+            self.write(clone, name, tasks.backlog_task(9, f"[CORE-009] {title}"))
+            self.commit(clone, f"Add {title}")
+        git(self.b, "push", "-q")
+        before = self.head(self.remote)
+        start = ("slice", "claude", "opus", "medium", "none", "n")
+        self.assertIn("yours becomes RV-10", self.stops(self.run_in(self.a, "launch", "9", *start)))
+        self.assertEqual((self.fakes[self.a].calls, self.head(self.remote)), ([], before))
+        shared_by_commit = self.works(self.run_in(self.a, "commit", "RV-9"))
+        self.assertIn("renumbered: RV-9 -> RV-10", shared_by_commit)
+        self.assertEqual(*self.tips())
+        self.works(self.run_in(self.a, "launch", "10", *start))
+        self.assertEqual(self.subjects()[0], "Claim RV-10 for rv10")
+        titles = {n: worker.fetch_task(config.load(self.a), f"RV-{n}")["title"] for n in (9, 10)}
+        self.assertEqual(titles, {9: "[CORE-009] Theirs", 10: "[CORE-010] Ours"})
 
 
 @support.slow

@@ -154,7 +154,8 @@ class Aside:
     `repo` is the checkout that has `base` checked out; it moves only by a fast-forward. While
     `held`, a person's work is in the worktree, and it is not removed before that has landed. `seen`
     is the remote and the local commit it was last brought to: None before it is opened, and empty
-    in a new one.
+    in a new one. `made` is the commit that was here before the newest `gather`, and `strategy` are
+    options for the merge that is being made.
     """
 
     def __init__(self, repo: Path, base: str, folder: str):
@@ -164,6 +165,8 @@ class Aside:
         self.onto = f"refs/heads/{base}"
         self.held = False
         self.seen: tuple[str, ...] | None = None
+        self.made = ""
+        self.strategy: tuple[str, ...] = ()
 
     def git(self, where: Path, *args: str) -> tuple[int, str]:
         return run(where, *args)
@@ -259,6 +262,7 @@ class Aside:
             self.refuse_rewritten(old, new, whose)
         self.seen = now
         here, rest = self.ask(self.top, "rev-parse", "HEAD"), [mine]
+        self.made = here
         made_here = here != theirs and not self.held
         if not self.within(theirs, here) or (made_here and not self.within(mine, here)):
             print(f"{self.name} moved here or on the remote; merging again", flush=True)
@@ -288,8 +292,11 @@ class Aside:
 
     def join(self, commit: str) -> None:
         """Merge the two sides. A file that both changed is left to a person, never guessed."""
-        code, text = self.git(self.top, *MERGE, commit)
-        unmerged = self.git(self.top, "diff", "--name-only", "--diff-filter=U")[1]
+        code, text = self.git(self.top, *MERGE, *self.strategy, commit)
+        conflicts = self.git(self.top, "diff", "--name-only", "--diff-filter=U")[1]
+        unmerged = self.settle_generated(conflicts)
+        if conflicts and not unmerged:
+            code, text = self.git(self.top, "commit", "-q", "--no-edit")
         if unmerged:
             self.hold(*(self.seen or ()))
             raise Stop(
@@ -299,6 +306,11 @@ class Aside:
             )
         if code:
             raise Stop(f"merging the remote's {self.name} with the local one failed: {text}")
+
+    def settle_generated(self, unmerged: str) -> str:
+        """The unmerged paths that are left for a person, after a subclass settled and staged those
+        it can make again."""
+        return unmerged
 
     def advance(self, commit: str) -> bool:
         """Move the local branch to `commit`; False when it has work that `commit` lacks."""

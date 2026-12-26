@@ -1,4 +1,7 @@
-"""The normalized task shape every board backend returns (ADR-0006). Core computes on this only."""
+"""The normalized task shape every board backend returns (ADR-0006). Core computes on this only.
+
+A task file whose name ends in SET_ASIDE made room for a pushed task's file of the same name
+(worker_shared_ids.py); the verb `renumber` gives it a name of its own."""
 
 import re
 
@@ -31,11 +34,17 @@ VERBS = (
     "milestones",
     "records-sync",
 )
+SET_ASIDE = "-unpushed"
 
 
 def roadmap_id(title: str) -> str | None:
     m = re.match(r"\[([A-Z]+-\d+)\]", title)
     return m.group(1) if m else None
+
+
+def with_roadmap_id(title: str, new: str) -> str:
+    """The title with the roadmap id `new` in place of the one it starts with."""
+    return re.sub(r"^\[[A-Z]+-\d+\]", f"[{new}]", title)
 
 
 def number(task_id: str) -> int:

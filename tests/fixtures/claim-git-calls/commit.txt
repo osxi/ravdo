@@ -1,0 +1,7 @@
+-C <main> ls-files -s -z -- backlog/decisions backlog/docs
+-C <main> ls-tree -r -z HEAD -- backlog/decisions backlog/docs
+-C <main> check-ignore --no-index -z --stdin
+-C <main> status --porcelain -- backlog docs/records
+-C <main> add -A -- backlog docs/records
+-C <main> commit --only -m Record RV-8: board and records -- backlog docs/records
+-C <main> status --porcelain --untracked-files=no

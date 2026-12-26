@@ -1,0 +1,16 @@
+-C <main> worktree list --porcelain
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> worktree list --porcelain
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> symbolic-ref --quiet refs/remotes/origin/HEAD
+-C <main> rev-parse --verify refs/heads/main
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --abbrev-ref HEAD
+-C <main> status --porcelain -- board/tasks/RV-1.json
+-C <main> status --porcelain -- board/tasks/RV-1.json
+-C <main> add -- board/tasks/RV-1.json
+-C <main> commit -q -m Claim RV-1 for rv1 -- board/tasks/RV-1.json

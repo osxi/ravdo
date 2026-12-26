@@ -2,8 +2,9 @@
 
 `land` puts the slice on the remote branch and then on the local one, before the worker is closed
 out: the remote branch, the local one and the slice are merged beside the checkout, checked, pushed
-and only then taken over by a fast-forward. `publish` with a `BoardBench` does the same for the
-board commit of the close-out, which holds no code and so needs only the quick steps.
+and only then taken over by a fast-forward. `publish` with a `BoardBench` does the same for a board
+commit, of the close-out or of `worker commit`, which holds no code and so needs only the quick
+steps. The claim that `worker launch` pushes is built on that one (worker_claim.py).
 
 What moved during a check is judged as in CDR-0049, for the remote and the local branch alike: board
 and records files get the quick steps, anything else another full check, up to FULL_CHECKS in a run.
@@ -70,7 +71,7 @@ class SliceBench(SharedBench):
 
 
 class BoardBench(SharedBench):
-    """Builds the commit that shares what the close-out changed on the board."""
+    """Builds the commit that shares what was changed on the board here."""
 
     purpose = "board"
     cargo = "the board commit"
@@ -82,14 +83,18 @@ class BoardBench(SharedBench):
         if shared_main.within(self.repo, mine, theirs):
             return theirs
         self.unite(theirs, mine)
+        self.refuse_code(theirs)
+        self.equip()
+        return self.quick_steps()
+
+    def refuse_code(self, theirs: str) -> None:
+        """Stop when more than the board would be pushed: that has not passed a check here."""
         if other := self.beyond_board(theirs):
             raise shared_main.Stop(
                 f"{self.name} has commits that are not pushed and change more than the board and "
                 f"records ({some(other)}), so they need a full check first. Let the next slice's "
-                "finish land them, or check and push them yourself; then run finish again"
+                "finish land them, or check and push them yourself; then run the same command again"
             )
-        self.equip()
-        return self.quick_steps()
 
 
 def land(cfg: config.Config, task: str, branch: str, paths: list[str]) -> dict:

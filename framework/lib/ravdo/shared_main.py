@@ -42,6 +42,12 @@ def enabled(cfg: config.Config) -> bool:
     return cfg.get("policy", "shared_main") is True
 
 
+def shares_board(cfg: config.Config) -> bool:
+    """Whether a claim and `worker commit` go to the remote. A project with a separate workflow
+    repository commits them there and does not push them yet."""
+    return enabled(cfg) and not cfg.linked
+
+
 def problem(cfg: config.Config) -> str | None:
     """Why the setting cannot be used in this project, as one line; None when it is off or fine."""
     value = cfg.get("policy", "shared_main", default=False)

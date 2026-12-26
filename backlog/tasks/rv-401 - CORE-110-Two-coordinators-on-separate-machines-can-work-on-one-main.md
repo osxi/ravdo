@@ -4,17 +4,23 @@ title: '[CORE-110] Two coordinators on separate machines can work on one main'
 status: To Do
 assignee: []
 created_date: '2026-12-24T17:43:36Z'
-updated_date: '2026-12-26T14:42:58Z'
+updated_date: '2026-12-26T14:55:57Z'
 field_updated_at:
   labels: '2026-12-26T14:42:58.645Z'
-  content: '2026-12-26T14:42:58.645Z'
+  content: '2026-12-26T14:55:57.756Z'
 labels:
   - P3
   - size-L
   - lane-core
 milestone: m-11
 dependencies:
-  - RV-403
+  - RV-409
+  - RV-410
+  - RV-411
+  - RV-412
+  - RV-413
+  - RV-414
+  - RV-415
 priority: low
 type: feature
 ordinal: 398000
@@ -54,3 +60,9 @@ Outline: finish fetches, merges onto the remote main and redoes the merge when a
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: the human dropped the wait for v0.7.0 (RV-403) and approved the split into RV-409, RV-410, RV-411, RV-412, RV-413, RV-414, RV-415. Both layouts; refused on sqlite and without push_after_integrate. This task closes when they are Done.
+<!-- SECTION:NOTES:END -->

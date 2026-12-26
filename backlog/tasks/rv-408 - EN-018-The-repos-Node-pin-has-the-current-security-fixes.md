@@ -4,6 +4,9 @@ title: '[EN-018] The repo''s Node pin has the current security fixes'
 status: To Do
 assignee: []
 created_date: '2026-12-26T14:46:00Z'
+updated_date: '2026-12-26T14:55:59Z'
+field_updated_at:
+  content: '2026-12-26T14:55:59.447Z'
 labels:
   - P1
   - size-S
@@ -42,3 +45,9 @@ Preventive maintenance: ravdo's core is Python and uses Node only to run Backlog
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-26 (batch 19), done by the coordinator.
+<!-- SECTION:NOTES:END -->

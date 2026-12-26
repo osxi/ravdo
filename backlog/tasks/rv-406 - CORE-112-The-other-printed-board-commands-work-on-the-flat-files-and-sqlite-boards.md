@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T01:58:06Z'
-updated_date: '2026-12-26T14:42:59Z'
+updated_date: '2026-12-26T14:55:58Z'
 field_updated_at:
-  content: '2026-12-26T14:42:59.491Z'
+  content: '2026-12-26T14:55:58.603Z'
 labels:
   - P2
   - size-S
@@ -48,4 +48,6 @@ Follow-up from RV-404.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 for the next session, with a Claude worker, so it can be in v0.7.0.
+
+Batch 19: claude opus medium. The commands that fail today: owed.py prints `backlog task edit <ID> -s ... -a ...` (unclaimed) and `backlog task edit <ID> -s Done` (merged) for every board; worker_finish.note_commit calls the board's passthrough with `task edit --append-notes`. RV-404 added the optional `claim` verb and worker.by_hand, which prints the right line per board (CDR-0057).
 <!-- SECTION:NOTES:END -->

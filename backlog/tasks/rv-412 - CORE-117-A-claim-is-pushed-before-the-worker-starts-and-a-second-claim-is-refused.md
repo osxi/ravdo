@@ -1,0 +1,70 @@
+---
+id: RV-412
+title: >-
+  [CORE-117] A claim is pushed before the worker starts, and a second claim is
+  refused
+status: To Do
+assignee: []
+created_date: '2026-12-26T14:55:47Z'
+updated_date: '2026-12-26T14:55:54Z'
+field_updated_at:
+  content: '2026-12-26T14:55:54.268Z'
+labels:
+  - P2
+  - size-M
+  - lane-core
+milestone: m-11
+dependencies:
+  - RV-410
+priority: medium
+type: feature
+ordinal: 409000
+workflow_history:
+  - at: '2026-12-26T14:55:47Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Objective
+Two clones that claim one task end with one owner.
+
+## Why (user value)
+Why: user. Part of RV-401. Today the claim is a local commit made after the worker started, so two machines can build the same task.
+
+## Scope
+With the setting on, `worker launch` syncs, claims, and pushes the claim before the agent starts; `worker resume` accepts a task that this clone claimed. What happens to a pushed claim when the start fails follows the ADR.
+
+## Out of scope
+Worker limits across machines: they stay per machine.
+
+## Verification
+Failing tests first, with the two-clone fixture and a fake launcher.
+
+## Decisions
+The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that pushes second renumbers its own unpushed ids and their references, pushed ids never change; both layouts (workflow in the same repository or a separate one); the key is refused on the sqlite board and when `push_after_integrate` is false. The design record of the first slice (RV-401 A) fixes names and interfaces; read it first. CDR-0049 (nothing lands unchecked), ADR-0009, ADR-0010.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Of two clones that claim the same task at once, one worker starts; the other launch stops before it creates anything and names the owner
+- [ ] #2 A start that fails after the claim was pushed can be resumed from the same clone, or released with a printed command
+- [ ] #3 Only the claim and already committed board or records work is pushed; unpushed code commits stop the launch with a message
+- [ ] #4 With the setting off, launch makes the same git calls as before
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 check --full is green
+- [ ] #2 Privacy scan is clean
+- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [ ] #4 Docs updated if behavior changed
+- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+<!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 D: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
+<!-- SECTION:NOTES:END -->

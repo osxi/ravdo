@@ -152,12 +152,13 @@ class SqliteBoard(Board):
             found = read_tasks(db, task_id)
             if not found:
                 raise Failure(f"no task {task_id}", "not-found")
-            task = found[0]
-            task.update(status="In Progress", body=noted(task["body"], assignee, note))
-            db.execute(
-                "UPDATE tasks SET status = ?, body = ? WHERE id = ?",
-                [task["status"], task["body"], task["id"]],
-            )
+            changes = {"status": "In Progress", "body": noted(found[0]["body"], assignee, note)}
+            task = {**found[0], **changes}
+            if task != found[0]:  # the same claim again leaves the file as it is
+                db.execute(
+                    "UPDATE tasks SET status = ?, body = ? WHERE id = ?",
+                    [task["status"], task["body"], task["id"]],
+                )
         return task
 
     def milestones(self) -> list[dict]:

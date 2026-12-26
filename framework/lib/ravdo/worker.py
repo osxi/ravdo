@@ -282,6 +282,8 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
             return f"{rel} has uncommitted changes"
         if "claim" in backend.capabilities(complete=False)["verbs"]:
             backend.call("claim", task_id, f"@{name}", record)
+            if not git_out(home, "status", "--porcelain", "--", rel).strip():
+                return None  # launched again: this claim is committed already
         else:
             edit = ["task", "edit", task_id, "-s", "In Progress", "-a", f"@{name}"]
             rc = backend.passthrough([*edit, "--append-notes", record], stdin=subprocess.DEVNULL)

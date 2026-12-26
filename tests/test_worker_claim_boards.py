@@ -125,6 +125,20 @@ class LaunchClaimTest(ClaimBase):
     def test_launch_claims_on_sqlite(self):
         self.claims("sqlite")
 
+    def claims_twice(self, backend: str) -> None:
+        """A second launch, after the first worker was removed, finds its own claim."""
+        self.project(backend)
+        for _ in range(2):
+            self.assertIsNone(worker.claim(self.cfg, "RV-1", "rv1", "main", "Launched rv1."))
+            self.assertEqual(self.subjects(), ["Claim RV-1 for rv1", "base"])
+            self.assertEqual(git(self.root, "status", "--porcelain"), "")
+
+    def test_the_same_claim_again_succeeds_without_a_commit_on_flat_files(self):
+        self.claims_twice("flat-files")
+
+    def test_the_same_claim_again_succeeds_without_a_commit_on_sqlite(self):
+        self.claims_twice("sqlite")
+
     def test_uncommitted_board_edits_are_not_swept_into_the_claim(self):
         self.project("sqlite")
         self.board.call("create", payload={"title": "[CORE-002] Another"})

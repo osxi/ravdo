@@ -4,9 +4,9 @@ title: '[CORE-118] Task and roadmap ids that clash with a pushed task are renumb
 status: To Do
 assignee: []
 created_date: '2026-12-26T14:55:48Z'
-updated_date: '2026-12-26T14:55:55Z'
+updated_date: '2026-12-26T15:50:16Z'
 field_updated_at:
-  content: '2026-12-26T14:55:55.135Z'
+  content: '2026-12-26T15:50:16.462Z'
 labels:
   - P2
   - size-M
@@ -51,6 +51,8 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 - [ ] #2 Dependencies, record links and text references in unpushed work follow the renumbered task; a reference that cannot be attributed is listed, never guessed
 - [ ] #3 Two tasks with the same roadmap id end with different ones, by the same rule
 - [ ] #4 Finish and launch print each change as old id -> new id
+- [ ] #5 Two clones that each add a record or a task merge without a stop in a generated file such as docs/records/README.md
+- [ ] #6 Merging a branch forked before a Renumbered: commit rewrites the old id in the branch's own lines, or lists them (RV-411's proposed CORE-121, ADR-0012 point 6)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -66,4 +68,6 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 E: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
+
+From RV-411: renumber.run(cfg, base) needs the merge committed and a clean tree, and raises renumber.Stopped or AdapterError; print both Outcome lists. Put task clashes in the same references/rewrite pass and the same commit: in a second pass, lines the first one rewrote would count as written with the pushed item in view.
 <!-- SECTION:NOTES:END -->

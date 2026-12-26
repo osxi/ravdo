@@ -1,15 +1,15 @@
 ---
 id: RV-413
 title: '[CORE-118] Task and roadmap ids that clash with a pushed task are renumbered'
-status: In Progress
+status: Done
 assignee:
   - '@rv413'
 created_date: '2026-12-26T14:55:48Z'
-updated_date: '2026-12-26T17:26:00Z'
+updated_date: '2026-12-26T17:51:10Z'
 field_updated_at:
-  status: '2026-12-26T16:38:53.509Z'
+  status: '2026-12-26T17:51:10.869Z'
   assignee: '2026-12-26T16:38:53.509Z'
-  content: '2026-12-26T17:26:00.785Z'
+  content: '2026-12-26T17:51:09.924Z'
 labels:
   - P2
   - size-M
@@ -27,6 +27,11 @@ workflow_history:
   - at: '2026-12-26T16:38:53Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T17:51:09Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6], dod: [1, 2, 3, 4, 5]}
+  - at: '2026-12-26T17:51:10Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -53,21 +58,21 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Tasks made in two clones with the same id end with different ids on both boards, and the pushed one is unchanged
-- [ ] #2 Dependencies, record links and text references in unpushed work follow the renumbered task; a reference that cannot be attributed is listed, never guessed
-- [ ] #3 Two tasks with the same roadmap id end with different ones, by the same rule
-- [ ] #4 Finish and launch print each change as old id -> new id
-- [ ] #5 Two clones that each add a record or a task merge without a stop in a generated file such as docs/records/README.md
-- [ ] #6 Merging a branch forked before a Renumbered: commit rewrites the old id in the branch's own lines, or lists them (RV-411's proposed CORE-121, ADR-0012 point 6)
+- [x] #1 Tasks made in two clones with the same id end with different ids on both boards, and the pushed one is unchanged
+- [x] #2 Dependencies, record links and text references in unpushed work follow the renumbered task; a reference that cannot be attributed is listed, never guessed
+- [x] #3 Two tasks with the same roadmap id end with different ones, by the same rule
+- [x] #4 Finish and launch print each change as old id -> new id
+- [x] #5 Two clones that each add a record or a task merge without a stop in a generated file such as docs/records/README.md
+- [x] #6 Merging a branch forked before a Renumbered: commit rewrites the old id in the branch's own lines, or lists them (RV-411's proposed CORE-121, ADR-0012 point 6)
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -81,3 +86,9 @@ Launched rv413: provider claude, model opus, effort medium.
 
 Coordinator, live with Backlog.md 2.0.5 in two throwaway clones: task list failed before the renumbering and works after it; the pushed task is unchanged; dependency and text followed; a later task edit kept the renamed file. CDR candidates (the verb's payload, the Renumbered-from lines) dismissed: they carry out ADR-0012 points 6 and 7 and are documented in plugins.md and records.md.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+With shared_main on, an unpushed task, roadmap or record id that another clone pushed first gets the next free one in one commit; dependencies, links and text in unpushed lines follow, unclear lines are listed, the records index merges without a stop, and branches forked before a renumbering follow it through Renumbered-from lines. Finish, launch and worker commit print old -> new; the join with RV-412 is tested with a real clash (launch stops, commit shares, launch under the new id). Merge a7f50df; check --full green (399s), Linux CI green. Live with Backlog.md 2.0.5: OK. No CIR, no follow-ups; limits are under Known limitations.
+<!-- SECTION:FINAL_SUMMARY:END -->

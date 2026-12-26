@@ -7,11 +7,11 @@ status: Done
 assignee:
   - '@rv412'
 created_date: '2026-12-26T14:55:47Z'
-updated_date: '2026-12-26T17:25:59Z'
+updated_date: '2026-12-26T17:51:11Z'
 field_updated_at:
   status: '2026-12-26T17:25:59.858Z'
   assignee: '2026-12-26T16:38:41.452Z'
-  content: '2026-12-26T17:25:58.984Z'
+  content: '2026-12-26T17:51:11.830Z'
 labels:
   - P2
   - size-M
@@ -80,6 +80,8 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 D: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
 
 Launched rv412: provider claude, model opus, effort medium.
+
+Coordinator, live with Backlog.md 2.0.5 in two throwaway clones (launcher faked): the claim is made in the temporary worktree and pushed, and the second clone is refused with the owner named.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

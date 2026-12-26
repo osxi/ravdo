@@ -9,6 +9,8 @@ from pathlib import Path
 
 CONFIG_NAME = "ravdo.toml"
 
+# None declares an optional key without supplying a runtime value. Resolved configs omit it;
+# callers retain their own defaults and can distinguish an unset adapter from a selection.
 DEFAULTS: dict = {
     "ravdo": {"mode": "installed", "protocol": 1},  # mode "self" for the ravdo repo itself
     "project": {
@@ -18,8 +20,8 @@ DEFAULTS: dict = {
         "stack": "generic",
         "agents": ["claude", "codex"],  # which agents the project is set up for
         "spelling": "off",  # "en-US" turns the British-spelling lint on
-        # Optional "changelog": the file .gitattributes merges with union (gitattributes.py)
-        # and whose headings `check` guards (changelog_check.py).
+        # The file .gitattributes merges with union and whose headings `check` guards.
+        "changelog": None,
     },
     "commands": {
         "format": "",
@@ -30,6 +32,8 @@ DEFAULTS: dict = {
         "format_check": "",  # fails on unformatted files; `check` runs it before `test`
         "shot": "",
         "smoke": "",
+        "setup": None,
+        "licenses": None,
         "override": {},  # <cmd> = "<path to an executable>" replaces that command (ADR-0005)
     },
     "plugins": {"dir": ".ravdo-plugins"},  # where project plugins (ravdo-<cmd>) live
@@ -43,7 +47,7 @@ DEFAULTS: dict = {
         "time_budget": {},
         # [check.suite_limit] fast, full (seconds for the `test` job); empty means off.
         "suite_limit": {},
-        # Optional "changelog_guard": false drops the `changelog` step (check.py).
+        "changelog_guard": None,  # false drops the `changelog` step (check.py)
     },
     "board": {
         # Bundled; another name runs ravdo-board-<name>, or give a path (ADR-0006).
@@ -61,6 +65,14 @@ DEFAULTS: dict = {
         "exclude": [],  # path globs the lint skips
     },
     "privacy": {"skip_prefixes": [], "allow_emails": []},
+    "worker": {
+        "launcher": None,
+        "monitor": None,
+        "notifier": None,
+        "sandbox": None,
+        "sandbox_write": None,
+    },
+    "release": {"adapter": None},
     "models": {
         "allowed": ["opus", "sonnet", "haiku"],
         "ask_first": ["xhigh", "max"],
@@ -89,8 +101,11 @@ DEFAULTS: dict = {
         "share": "ask",
         "base_branch": "",  # empty: [policy] base_branch, else the detected default branch
         "subsystems": {},  # name -> list of repo path prefixes
-        # Optional: branch_regex (named group n), merge_subject / done_subject ({id} placeholder),
-        # fix_subject (a post-merge fix commit that also names the task).
+        "store": None,
+        "branch_regex": None,  # named group n
+        "merge_subject": None,  # {id} placeholder
+        "done_subject": None,  # {id} placeholder
+        "fix_subject": None,  # a post-merge fix commit that also names the task
     },
 }
 
@@ -128,8 +143,15 @@ def worker_base(cfg: "Config", root: Path | None = None) -> str:
 
 
 def merge(base: dict, over: dict) -> dict:
-    """`over` laid on a copy of `base`, tables merged key by key."""
-    out = copy.deepcopy(base)
+    """`over` laid on a copy of `base`, tables merged key by key; None defaults stay unset."""
+    out = {}
+    for key, value in base.items():
+        if value is None:
+            continue
+        resolved = merge(value, {}) if isinstance(value, dict) else copy.deepcopy(value)
+        if isinstance(value, dict) and value and not resolved:
+            continue  # a table containing only unset keys also stays absent
+        out[key] = resolved
     for key, value in over.items():
         if isinstance(value, dict) and isinstance(out.get(key), dict):
             out[key] = merge(out[key], value)
@@ -146,7 +168,7 @@ class Config:
     def __init__(self, root: Path, data: dict, workflow: Path | None = None):
         self.root = root
         self.workflow = workflow or root
-        self.data = data
+        self.data = merge(data, {})
 
     @property
     def linked(self) -> bool:

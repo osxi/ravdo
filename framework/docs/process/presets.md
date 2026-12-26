@@ -35,9 +35,12 @@ EN = "engineering"
 
 Rules, enforced by `presets.problems` on load and by `tests/test_presets.py` for every bundled preset:
 
-- Only keys from `config.DEFAULTS`, `commands.setup` and `commands.licenses` (plus any key under
+- Only keys with runtime defaults in `config.DEFAULTS`, plus optional command strings such as
+  `commands.setup` and `commands.licenses` (plus any key under
   `board.roadmap_categories`, `hotspots.files`, `check.extra`, `commands.override` and the other
   free-form tables). Values match the default's type.
+- Other optional keys declared as `None` in `config.DEFAULTS` are project-only; presets cannot
+  select worker adapters or turn off `worker.sandbox`. Resolved configs omit unset optional keys.
 - Command strings (`[commands]`, `[check.extra]`) are non-empty or absent.
 - Keys `init` always answers (`project.*`, `board.backend`, `policy.base_branch`,
   `policy.push_after_integrate`, `licensing.mode`, `ravdo.*`) are refused: the answer would win anyway.

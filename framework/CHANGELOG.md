@@ -22,6 +22,13 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Godot preset: `lint`, `format` and the format check no longer use a gdtoolkit 3.x from PATH, which
   cannot read Godot 4 code. They run the pinned 4.x through `uvx`, or fail in one line that names the
   version found. No ravdo.toml key changed.
+- Internal: the optional ravdo.toml keys are now declared with the config
+  defaults, not in separate lists: `project.changelog`,
+  `check.changelog_guard`, `commands.setup`, `commands.licenses`, `worker.launcher`,
+  `worker.monitor`, `worker.notifier`, `worker.sandbox`, `worker.sandbox_write`, `release.adapter`,
+  `telemetry.store`, `telemetry.branch_regex`, `telemetry.merge_subject`, `telemetry.done_subject`
+  and `telemetry.fix_subject`. Unset keys stay absent from resolved settings, and presets can
+  still set only the same keys. No migration is needed.
 
 ## 0.6.0
 

@@ -10,6 +10,7 @@ RESULTS = {
     "create": {"record": dict},
     "validate": {"problems": list},
     "sync": {"changes": int},
+    "renumber": {"record": dict},
 }
 
 
@@ -32,12 +33,20 @@ class Store(adapter.Adapter):
             return markdown_records.handle(self.cfg, verb, args, payload or {})
         return super().exchange(verb, args, payload)
 
+    def list_with_clashes(self) -> list[dict]:
+        """What `list` answers, also when two records share an id, as after a merge (ADR-0012)."""
+        rows = super().call("list")["records"]
+        for rec in rows:
+            if bad := recordshape.problems(rec):
+                raise self.fail("list", "; ".join(bad))
+        return rows
+
     def call(self, verb, *args, payload=None):
         out = super().call(verb, *args, payload=payload)
         found = (
             out.get("records", [])
             if verb == "list"
-            else ([out["record"]] if verb in ("get", "create") else [])
+            else ([out["record"]] if verb in ("get", "create", "renumber") else [])
         )
         seen = set()
         for rec in found:
@@ -47,6 +56,8 @@ class Store(adapter.Adapter):
             if rec["id"] in seen:
                 raise self.fail(verb, "duplicate record id")
             seen.add(rec["id"])
+        if verb == "renumber" and out["record"]["id"] != args[1]:
+            raise self.fail(verb, f"the record has the id {out['record']['id']}, not {args[1]}")
         if verb == "validate" and not all(isinstance(p, str) for p in out["problems"]):
             raise self.fail(verb, "problems must be text")
         if verb == "sync" and (type(out["changes"]) is not int or out["changes"] < 0):

@@ -279,6 +279,10 @@ is not claimed for you: launch prints a line to run by hand.
 
 None of these lines commits; commit the board after it.
 
+A records store has its own [verb table](records.md#records-profile-protocol-1). Its optional verb
+`renumber <old id> <new id>` gives a record that clashes with a pushed one a new number
+([renumbering](records.md#renumbering)).
+
 ## Trust
 
 A plugin or override is code the project already chose to run, the same as `[commands]`. ravdo

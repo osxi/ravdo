@@ -74,7 +74,7 @@ Safety, before anything else:
 Setup:
 1. Record `sw_vers`, `uname -m`, `claude --version`, `git --version`, `python3 --version`, and the file system's case sensitivity.
 2. Read framework/docs/process/worker-sandbox.md, framework/lib/ravdo/worker_sandbox.py, ADR-0008, CDR-0035 and CDR-0045.
-3. `worker launch` refuses on macOS (`unavailable()`). In the fresh clone only, make that function return None on darwin, uncommitted, and let `worker prepare` write settings.json. Keep a copy of the file, and note each setting that errors or is ignored.
+3. `worker launch` refuses on macOS (`unavailable()`). In the fresh clone only, make that function return None on darwin, uncommitted, and let `worker prepare` write settings.json. Keep a copy of the file, and note each setting that errors or is ignored. Install into the throwaway repository from that patched clone with `framework/ravdo init <dir> --framework committed`: a default `init` pins a release, which would not have the patch.
 4. Run each probe as `claude -p` with `agent_flags()` and that file, on a small model, asking for one plain command. Judge by the disk and the real exit code from outside, not by what the agent says.
 
 Probes, each run WITH the settings and again as a control with only the setting under test removed. A refusal counts only when the control succeeds. Never use a control on a real credential or a real shared file.

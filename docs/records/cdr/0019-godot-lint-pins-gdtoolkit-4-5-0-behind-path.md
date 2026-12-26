@@ -14,4 +14,4 @@ Status: accepted
 **Consequences.** Reproducible: 4.5.0 is the version CIR-0201 ran. The pin is bumped by hand. A gdtoolkit on PATH wins whatever its version, even 3.x (RV-301). Alternative not taken: an open `4.*` spec (drifts).
 **Links.** RV-291, CIR-0204, CIR-0201. Evidence: tests and an offline real run through `uvx`.
 **Acceptance.** Accepted as built by the human 2026-12-13 (interactive decision during batch 10).
-**Update 2026-12-25 (RV-301, approved by the human in batch 18).** A gdlint or gdformat on PATH that reports 3.x no longer wins: the pinned spec runs through `uvx`, and without `uvx` one line names the version found. A 4.x, or a version that cannot be read, still wins.
+**Update 2026-12-25 (RV-301; behavior chosen by the coordinator within the task's criterion, not yet confirmed by the human).** A gdlint or gdformat on PATH that reports 3.x no longer wins: the pinned spec runs through `uvx`, and without `uvx` one line names the version found. A 4.x, or a version that cannot be read, still wins.

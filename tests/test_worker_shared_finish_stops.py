@@ -203,6 +203,7 @@ class StopBase(shared.SharedBase):
 
 
 class StopTest(StopBase):
+    @support.slow
     def test_a_stop_right_after_a_push_is_completed(self):
         steps = self.steps()
         pushes = [n for n, step in enumerate(steps) if step.startswith("run push")]

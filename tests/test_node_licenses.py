@@ -304,6 +304,7 @@ BUN = """{
 class OtherLockfilesTest(LicensesTestCase):
     """pnpm, yarn and bun locks name no license: the installed packages do (RV-369)."""
 
+    @support.slow
     def test_absent_optional_packages_are_reported_without_a_license_judgment(self):
         locks = {
             "pnpm-lock.yaml": "lockfileVersion: '9.0'\npackages:\n  tool@1.0.0:\n"

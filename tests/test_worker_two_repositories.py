@@ -424,6 +424,7 @@ class RerunTest(RerunBase):
             [*checked, "git_run push", "worktree remove", "git_run commit", "git_run push"],
         )
 
+    @support.slow
     def test_a_stop_after_the_worktree_is_gone_is_completed(self):
         steps = self.steps()
         gone = max(n for n, step in enumerate(steps) if "worktree remove" in step)
@@ -713,6 +714,7 @@ class ReadOnlyTest(WaveBase):
             path.chmod(mode & ~0o222)
         self.addCleanup(lambda: [p.chmod(m) for p, m in modes.items()])
 
+    @support.slow
     @unittest.skipIf(os.geteuid() == 0, "root writes read-only files")
     def test_a_worker_reads_the_board_and_records_and_its_check_passes(self):
         made = self.ravdo("records", "new", "adr", "Synthetic choice", cwd=self.code)

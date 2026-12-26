@@ -301,6 +301,7 @@ class DoctorTest(unittest.TestCase):
 
 
 class InitWithAdapterTest(InstallTestCase):
+    @support.slow
     def test_init_installs_a_byo_executable_preset_into_a_new_directory(self):
         target = self.box.base / "byo"
         self.install_ok(target, "--preset", str(FIXTURE))

@@ -42,6 +42,7 @@ class FlatFilesBackendTest(unittest.TestCase):
         self.assertEqual(details["note"] or "", "")
         self.assertEqual(details["renumber"] or "", "")
 
+    @support.slow
     def test_conformance_fails_a_claim_that_keeps_no_assignee(self):
         exe = self.cfg.root / "forgetful"
         exe.write_text(
@@ -86,6 +87,7 @@ class FlatFilesBackendTest(unittest.TestCase):
         with self.assertRaisesRegex(board_backend.BackendError, "usage: note"):
             self.backend.call("note", "AB-1")
 
+    @support.slow
     def test_conformance_fails_a_note_that_changes_the_status(self):
         exe = self.cfg.root / "reopening"
         exe.write_text(

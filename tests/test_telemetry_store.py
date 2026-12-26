@@ -143,6 +143,7 @@ class TelemetryStoreTest(unittest.TestCase):
                 self.assertEqual(telemetry.timed(self.cfg, "synthetic", False, lambda: 7), 7)
         self.assertFalse((self.root / "telemetry").exists())
 
+    @support.slow
     def test_harvest_outcomes_reports_and_command_timings_use_selected_store(self):
         cfg = make_project()
         self.addCleanup(shutil.rmtree, cfg.root)

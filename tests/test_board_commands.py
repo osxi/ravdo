@@ -77,6 +77,7 @@ class PrintedByResumeTest(land.LandBase):
     def test_the_claim_line_runs_on_flat_files(self):
         self.unclaimed("flat-files")
 
+    @support.slow
     def test_the_claim_line_runs_on_sqlite(self):
         self.unclaimed("sqlite")
 
@@ -197,6 +198,7 @@ class NoteInTheWorkflowTest(two.Base):
     def test_finish_notes_the_commit_on_flat_files(self):
         self.finished("flat-files")
 
+    @support.slow
     def test_finish_notes_the_commit_on_sqlite(self):
         self.finished("sqlite")
 

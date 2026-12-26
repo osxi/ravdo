@@ -148,6 +148,7 @@ else:
         self.assertNotIn("READY", out.getvalue())
         self.assertIn("git status failed", err.getvalue())
 
+    @support.slow
     def test_the_bundled_monitor_passes_the_shared_suite(self):
         from ravdo import monitor_conformance
 

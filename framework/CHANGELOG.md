@@ -39,6 +39,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - `doctor` prints the `[commands]` line to add for `setup` in a project that recorded a preset with
   a setup default and has no setup command, such as one installed before presets had one. It does
   not change `ravdo.toml` or the exit status. No ravdo.toml key changed.
+- New ravdo.toml key `policy.shared_main`, false by default, for several clones of a project that each
+  have a coordinator. So far it is only checked: `worker launch`, `resume`, `finish` and `commit`
+  refuse, and `doctor` reports it, on the `sqlite` board, without `policy.push_after_integrate`, and on
+  a branch without an upstream. With false nothing changes.
 
 ## 0.6.0
 

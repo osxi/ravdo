@@ -17,6 +17,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [ADR-0009: The workflow can live in a separate private repository](adr/0009-the-workflow-can-live-in-a-separate-private-repository.md) (accepted)
 - [ADR-0010: ravdo merges locally and does not open pull requests](adr/0010-ravdo-merges-locally-and-does-not-open-pull-requests.md) (accepted)
 - [ADR-0011: Any project can pin the framework instead of committing it](adr/0011-any-project-can-pin-the-framework-instead-of-committing-it.md) (accepted)
+- [ADR-0012: Several coordinators can share one main branch](adr/0012-several-coordinators-can-share-one-main-branch.md) (accepted)
 
 
 ## Change decisions

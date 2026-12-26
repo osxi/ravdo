@@ -24,6 +24,7 @@ from . import (
     notifier,
     open_questions,
     pinned,
+    shared_main,
     telemetry,
     worker_linked,
     worker_sandbox,
@@ -620,6 +621,9 @@ def main(cfg: config.Config, args: list[str]) -> int:
         from . import launcher_conformance
 
         return launcher_conformance.main(cfg, args[1:])
+    refusal = shared_main.problem(cfg) if args[:1] and args[0] in shared_main.VERBS else None
+    if refusal:
+        return fail(refusal, 1)
     modules.load_all()  # `finish` lands other versions of these files, and `watch` runs for hours
     if args[:1] == ["finish"]:
         from . import worker_finish

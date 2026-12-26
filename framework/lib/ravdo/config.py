@@ -81,6 +81,7 @@ DEFAULTS: dict = {
     "policy": {
         "base_branch": "",  # empty: detect the repository's default branch
         "push_after_integrate": False,
+        "shared_main": False,  # several clones, each with a coordinator (shared_main.py)
         "approval_table": True,
         "max_workers": 3,
         "max_codex": 1,

@@ -49,6 +49,7 @@
     "policy.max_codex",
     "policy.max_workers",
     "policy.push_after_integrate",
+    "policy.shared_main",
     "policy.wait_on_limits",
     "privacy.allow_emails",
     "privacy.skip_prefixes",

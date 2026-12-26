@@ -59,6 +59,37 @@ def mkdtemp(**kwargs) -> Path:
     return path
 
 
+def git(where: Path, *args: str) -> str:
+    """The output of a git command that has to work."""
+    done = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True)
+    if done.returncode:
+        raise AssertionError(f"git {' '.join(args)} failed in {where}: {done.stderr}")
+    return done.stdout.strip()
+
+
+def two_clones(at: Path, files: dict[str, str]) -> tuple[Path, Path, Path]:
+    """(bare remote, clone a, clone b) under `at`: both clones on `main`, which has `files` and
+    tracks the remote's (ADR-0012). The two coordinators have different git names."""
+    remote, clones = at / "remote.git", (at / "a", at / "b")
+    at.mkdir(parents=True, exist_ok=True)
+    git(at, "init", "-q", "--bare", "-b", "main", str(remote))
+    for clone in clones:
+        git(at, "clone", "-q", str(remote), str(clone))
+        git(clone, "symbolic-ref", "HEAD", "refs/heads/main")
+        git(clone, "config", "user.name", f"coordinator {clone.name}")
+        git(clone, "config", "user.email", f"{clone.name}@example.invalid")  # privacy-ok
+    for rel, text in files.items():
+        path = clones[0] / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    git(clones[0], "add", "-A")
+    git(clones[0], "commit", "-qm", "base")
+    git(clones[0], "push", "-q", "-u", "origin", "main")
+    git(clones[1], "pull", "-q", "origin", "main")
+    git(clones[1], "branch", "-q", "--set-upstream-to=origin/main", "main")
+    return remote, *clones
+
+
 TEMPLATES: dict[tuple, Path] = {}  # built once per test module, copied for each test
 
 

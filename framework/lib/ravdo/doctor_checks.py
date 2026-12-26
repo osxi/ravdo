@@ -22,6 +22,7 @@ from . import (
     pinned,
     plugins,
     presets,
+    shared_main,
     tomlwrite,
     upgrade,
     versions,
@@ -212,6 +213,13 @@ def sandbox_lines(cfg: config.Config, line) -> None:
         line(False, str(err))
         return
     line(reason is None, reason or "worker sandbox: bubblewrap runs and holds", required=False)
+
+
+def shared_main_lines(cfg: config.Config, line) -> None:
+    """Only when [policy] shared_main is set. It fails doctor: launch and finish refuse too."""
+    problem = shared_main.problem(cfg)
+    if problem or shared_main.enabled(cfg):
+        line(problem is None, problem or "shared main: other clones may have a coordinator")
 
 
 def tool_lines(cfg: config.Config) -> None:

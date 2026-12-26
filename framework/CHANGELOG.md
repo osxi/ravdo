@@ -19,6 +19,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - Fixed: the privacy scan skipped, without saying so, any file in the code checkout whose name has
   a non-ASCII letter (`café.py`). It reads them now, as it already did in a separate workflow
   repository. No ravdo.toml key changed.
+- Godot preset: `lint`, `format` and the format check no longer use a gdtoolkit 3.x from PATH, which
+  cannot read Godot 4 code. They run the pinned 4.x through `uvx`, or fail in one line that names the
+  version found. No ravdo.toml key changed.
 
 ## 0.6.0
 

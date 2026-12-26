@@ -13,7 +13,7 @@ import support
 from ravdo import config, init
 from test_install import InstallTestCase
 
-FAKE = '#!/bin/sh\necho "$(basename "$0") $*" >> "$FAKE_LOG"\n'
+FAKE = '#!/bin/sh\n[ "${1:-}" != --version ] || exit 0\necho "$(basename "$0") $*" >> "$FAKE_LOG"\n'
 CATEGORIES = {"GP", "UX", "AR", "AU", "CT", "AC", "DS", "EN", "HU"}
 
 
@@ -251,6 +251,63 @@ class GodotPresetTest(InstallTestCase):
         self.assertIn("scripts/main.gd", lint)
         self.assertNotIn("addons", lint)
         self.assertIn("uvx --from gdtoolkit==4.3.4 gdformat ", fmt)
+
+    def versioned_tool(self, name, version, status=0):
+        self.fake(
+            name,
+            '#!/bin/sh\nif [ "${1:-}" = --version ]; then\n'
+            f"echo '{version}'\nexit {status}\nfi\n" + FAKE.split("\n", 1)[1],
+        )
+
+    def test_gdtoolkit_3_on_path_uses_uvx_for_execution_and_resolution(self):
+        self.fake("uvx")
+        for command, name in (
+            ("lint", "gdlint"),
+            ("format", "gdformat"),
+            ("format-check", "gdformat"),
+        ):
+            with self.subTest(command=command):
+                self.versioned_tool(name, f"{name} 3.5.0")
+                resolved = self.tool("resolve", command)
+                args = ["uvx", "--from", "gdtoolkit==4.5.0", name]
+                if command == "format-check":
+                    args.append("--check")
+                self.assertEqual(resolved.returncode, 0, resolved.stderr)
+                self.assertEqual(resolved.stdout.splitlines(), args)
+                done = self.tool(command)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertTrue(self.calls()[-1].startswith(" ".join(args) + " "), self.calls())
+
+    def test_gdtoolkit_3_without_uvx_fails_in_one_line_naming_the_version(self):
+        for command, name in (
+            ("lint", "gdlint"),
+            ("format", "gdformat"),
+            ("format-check", "gdformat"),
+        ):
+            self.versioned_tool(name, f"{name} 3.5.0")
+            for prefix in ((), ("resolve",)):
+                done = self.tool(*prefix, command)
+                self.assertNotEqual(done.returncode, 0)
+                self.assertEqual(len(done.stderr.splitlines()), 1, done.stderr)
+                self.assertIn(f"{name} 3.5.0", done.stderr)
+                self.assertIn('uv tool install "gdtoolkit==4.5.0"', done.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_gdtoolkit_4_or_unreadable_version_keeps_path_priority(self):
+        self.fake("uvx")
+        for name, command in (("gdlint", "lint"), ("gdformat", "format")):
+            for version, status in (
+                (f"{name} 4.5.0", 0),
+                ("", 0),
+                ("unknown", 0),
+                (f"{name} 3.5.0", 1),
+            ):
+                with self.subTest(name=name, version=version, status=status):
+                    self.versioned_tool(name, version, status)
+                    self.assertEqual(self.tool("resolve", command).stdout.splitlines(), [name])
+                    done = self.tool(command)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    self.assertTrue(self.calls()[-1].startswith(name + " "), self.calls())
 
     def test_without_gdtoolkit_and_uvx_one_line_names_the_install_command(self):
         for command, name in (("lint", "gdlint"), ("format", "gdformat")):

@@ -1,12 +1,13 @@
 ---
 id: RV-403
 title: '[INS-045] Release v0.7.0'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-25T00:23:11Z'
-updated_date: '2026-12-26T20:42:50Z'
+updated_date: '2026-12-26T21:54:36Z'
 field_updated_at:
-  content: '2026-12-26T20:42:50.999Z'
+  content: '2026-12-26T21:54:36.085Z'
+  status: '2026-12-26T21:54:36.962Z'
 labels:
   - P1
   - size-S
@@ -24,6 +25,11 @@ ordinal: 400000
 workflow_history:
   - at: '2026-12-25T00:23:11Z'
     status: To Do
+  - at: '2026-12-26T21:54:36Z'
+    checked: {ac: [1, 2, 3, 4], dod: [1, 2, 3, 4, 5]}
+  - at: '2026-12-26T21:54:36Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -36,19 +42,19 @@ About a week after v0.6.0 (2026-12-24), with what else is merged by then. The hu
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The human gave the go, and what the week with the pin turned up is fixed or filed
-- [ ] #2 The note about v0.6.0 is gone from README and docs/guide.md
-- [ ] #3 Hosted CI is green on Linux and macOS for the release commit
-- [ ] #4 From the public tag, with an empty cache each: a default install, a second clone of it, an upgrade of a pinned and of a committed project
+- [x] #1 The human gave the go, and what the week with the pin turned up is fixed or filed
+- [x] #2 The note about v0.6.0 is gone from README and docs/guide.md
+- [x] #3 Hosted CI is green on Linux and macOS for the release commit
+- [x] #4 From the public tag, with an empty cache each: a default install, a second clone of it, an upgrade of a pinned and of a committed project
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -62,3 +68,9 @@ About a week after v0.6.0 (2026-12-24), with what else is merged by then. The hu
 
 2026-12-26: the human gave the GO for v0.7.0 as soon as RV-416 and RV-417 are merged, CI is green on Linux and macOS, and a trial of shared_main with two clones and a private GitHub repository passed. No wait for ravdo-volleyball. CDR-0058, CDR-0059 accepted, ADR-0012 confirmed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+v0.7.0 is released from 0a35c30: check --full green (400s), hosted CI green on Linux and macOS (run 52012484696). From the public tag, each with an empty cache: a default (pinned) install, a second clone of it, an install with committed files, and upgrades from v0.6.0 of a pinned and of a committed project, all with doctor clean and check passing. The human gave the go on 2026-12-26 and dropped the wait for ravdo-volleyball, which has not tried the pin yet. The v0.6.0 note is gone from README and docs/guide.md. The next changelog entry adds a new Unreleased heading.
+<!-- SECTION:FINAL_SUMMARY:END -->

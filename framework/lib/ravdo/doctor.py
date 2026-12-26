@@ -78,6 +78,7 @@ def main(
     if cfg.is_self:
         print("ok      self-hosted (managed files are the working tree)")
     setup_hint(cfg)
+    doctor_checks.setup_default_lines(cfg)
     print("doctor: clean" if not bad else f"doctor: {bad} problem(s)")
     return 1 if bad else 0
 

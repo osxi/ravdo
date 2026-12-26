@@ -20,7 +20,9 @@ from . import (
     config_shape,
     lock,
     pinned,
+    plugins,
     presets,
+    tomlwrite,
     upgrade,
     versions,
     worker_sandbox,
@@ -219,6 +221,30 @@ def tool_lines(cfg: config.Config) -> None:
     if cfg.get("board", "backend") in (None, "", board_backend.DEFAULT):
         pinned = cfg.get("board", "backlog_version")
         print(f"info    backlog.md {pinned} (pinned; npx fetches it on first use)")
+
+
+def setup_default_lines(cfg: config.Config) -> None:
+    """The recorded preset's `setup` line, for a project without one. Information only.
+
+    Bundled presets only, since doctor runs no preset adapter. A key that is there but empty
+    counts as set: a second `setup =` line would not be valid TOML.
+    """
+    name = presets.selected(cfg)
+    unset = cfg.get("commands", "setup") is None and not plugins.override("setup", cfg)
+    if not name or not unset:
+        return
+    try:
+        choice = presets.locate(name, cfg)
+        if not (choice.adapter and choice.adapter.in_process):
+            return
+        command = presets.describe(choice.adapter, name).config.get("commands", {}).get("setup")
+    except (presets.PresetError, OSError, ValueError):
+        return  # a preset that cannot be read has nothing to offer
+    if command:
+        print(
+            f"info    no setup command; the {name} preset has one, add under [commands] in "
+            f"{config.CONFIG_NAME}: setup = {tomlwrite.value(command)}"
+        )
 
 
 def release_lines(cfg: config.Config) -> None:

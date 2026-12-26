@@ -36,6 +36,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   and `finish`, `close` and `commit` now commit their files. A board of your own can add the optional
   `claim` verb (`plugins.md`, "Claims"); without it nothing changes but the printed line. No
   ravdo.toml key changed.
+- `doctor` prints the `[commands]` line to add for `setup` in a project that recorded a preset with
+  a setup default and has no setup command, such as one installed before presets had one. It does
+  not change `ravdo.toml` or the exit status. No ravdo.toml key changed.
 
 ## 0.6.0
 

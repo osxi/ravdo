@@ -73,7 +73,9 @@ at the workspace root, they run locked against that one (uv needs the member's `
 With a `uv.lock` but no uv, the `python` preset's `test`, `lint`, `format`, `format_check`, `run`
 and `shot` run the tool directly and say on stderr that `uv.lock` was not used; the exit status is the tool's.
 
-Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one.
+Init writes the default into a new `ravdo.toml`. Upgrade does not add it to an existing one. In a
+project that recorded a bundled preset with a default and has no `setup` key, `doctor` prints the
+line to add under `[commands]`; it changes nothing and its exit status stays the same.
 An existing Rust project keeps plain `cargo test` and `cargo clippy` until it sets
 `test = "sh .ravdo/presets/rust/rust-tool test"` and
 `lint = "sh .ravdo/presets/rust/rust-tool lint --all-targets -- -D warnings"` under `[commands]`.
@@ -361,3 +363,6 @@ proves the suite catches broken presets.
   Shards are balanced by test count, not by time.
 - A suite that only inherits its tests and does not load in a shard does not fail it: the text
   cannot tell it from a helper. The run names the files without `func test_` that reported none.
+- `doctor` offers a bundled preset's `setup` default only, never one from a preset adapter. The
+  recorded line holds a name, so a preset file given by path that shares a bundled name gets the
+  bundled default, and `setup = ""` counts as set.

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from . import adapter_conformance, config, records, records_store, recordshape
 
+BODY = "Synthetic body.\n\nIts second line.\n"
+
 
 def checks(s):
     cfg, root = s.backend.cfg, s.backend.home
@@ -124,6 +126,34 @@ def checks(s):
             s.fails("create", payload={"kind": "cir", "title": "Invalid", **extra})
         s.fails("create", payload={"kind": "adr", "title": "Invalid", "cir_draft": draft})
 
+    def renumber():
+        if not s.backend.has("renumber"):
+            return "no renumber verb (optional)"
+        old, other = (
+            s.call("create", payload={"kind": "adr", "title": title, "body": BODY})["record"]
+            for title in ("Moved choice", "Kept choice")
+        )
+        number = other["number"] + 5
+        new = recordshape.identifier("adr", number)
+        rec = s.call("renumber", old["id"], new)["record"]
+        assert (rec["id"], rec["number"]) == (new, number), rec
+        assert "Moved choice" in rec["title"], rec["title"]
+        assert recordshape.label(old) not in rec["title"], f"old number in {rec['title']!r}"
+        assert rec["body"] == BODY, f"the body changed: {rec['body']!r}"
+        assert all(rec[key] == old[key] for key in ("kind", "status", "date")), rec
+        assert s.call("get", new)["record"] == rec, "get differs from what renumber answered"
+        s.fails("get", old["id"])
+        assert s.call("get", other["id"])["record"] == other, "another record changed"
+
+        def refuse():
+            s.fails("renumber", old["id"], recordshape.identifier("adr", number + 1))
+            s.fails("renumber", new, other["id"])
+            s.fails("renumber", new, recordshape.identifier("cdr", number))
+
+        adapter_conformance.unchanged(s, refuse)
+        records.sync(cfg)
+        assert records.validate(cfg) == []
+
     adapter_conformance.first(s)
     adapter_conformance.paths(s)
     for name, test in (
@@ -139,6 +169,7 @@ def checks(s):
         ("validate without mutation", validate),
         ("proposed decisions and board views", board_view),
         ("seeded CIR framing and explicit body round-trip", cir_draft),
+        ("renumber (optional)", renumber),
     ):
         s.check(name, test)
     adapter_conformance.last(s)

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import config, recordshape
 
+VERBS = (*recordshape.VERBS, "renumber")
 STATUSES = {"proposed", "accepted", "superseded", "deprecated", "rejected"}
 KINDS = {
     "adr": {"dir": "docs/records/adr", "prefix": "decision-adr-"},
@@ -203,19 +204,21 @@ def new(
             "record the date, evidence and linked task outcome here.\n"
         )
         head = header(kind, number, f"{label}: {title}", status, date)
+    publish(path, (head + ("\n" + template if body is None else body)).encode("utf-8"))
+    return path
+
+
+def publish(path: Path, data: bytes) -> None:
+    """Write a whole new file in one step, refusing an existing destination."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Publish complete bytes atomically, refusing an existing destination.
-    with tempfile.NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False
-    ) as stream:
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
         staged = Path(stream.name)
         try:
-            stream.write(head + ("\n" + template if body is None else body))
+            stream.write(data)
             stream.flush()
             os.link(staged, path)
         finally:
             staged.unlink()
-    return path
 
 
 def listing(root: Path, kind: str | None = None) -> list[dict]:
@@ -232,6 +235,48 @@ def listing(root: Path, kind: str | None = None) -> list[dict]:
                     }
                 )
     return out
+
+
+class Refused(ValueError):
+    """A request that the store refuses with a code of its own."""
+
+    def __init__(self, message: str, code: str):
+        super().__init__(message)
+        self.code = code
+
+
+def renumbered(text: str, kind: str, old: int, new: int) -> str:
+    """The record's text with a new number in its id, title and heading, and nowhere else."""
+    _, body = parse(text)
+    head = text[: len(text) - len(body)]
+    prefix = KINDS[kind]["prefix"]
+    label = rf"{kind.upper()}-{old:04d}(?!\w)"
+    wanted = rf"\g<1>{kind.upper()}-{new:04d}"
+    head = re.sub(rf"^(id:\s*'?){prefix}{old}\b", rf"\g<1>{prefix}{new}", head, count=1, flags=re.M)
+    head = re.sub(rf"^(title:\s*'?){label}", wanted, head, count=1, flags=re.M)
+    return head + re.sub(rf"^(# ){label}", wanted, body, count=1, flags=re.M)
+
+
+def renumber(root: Path, old: str, new: str, rel: str | None = None) -> None:
+    """Give the record `old` the free id `new`. `rel` is its path, for when two records share the
+    id, as after a merge of two clones (ADR-0012)."""
+    found = [r for r in listing(root) if r["id"] == old and rel in (None, r["path"])]
+    if not found:
+        raise Refused(f"no record {old}" + (f" at {rel}" if rel else ""), "not-found")
+    if len(found) > 1:
+        paths = ", ".join(r["path"] for r in found)
+        raise Refused(f"{old} is the id of {paths}; name one as `path`", "conflict")
+    kind, path = found[0]["kind"], root / found[0]["path"]
+    prefix = KINDS[kind]["prefix"]
+    if not re.fullmatch(re.escape(prefix) + r"[1-9][0-9]{0,3}", new):
+        raise ValueError(f"the new id must be {prefix}N, with N from 1 to 9999")
+    number = int(new.removeprefix(prefix))
+    if any(taken == number for taken, _ in records(kind, root)):
+        raise Refused(f"{new} is taken", "conflict")
+    text = path.read_bytes().decode("utf-8")
+    target = path.with_name(f"{number:04d}{path.name[4:]}")
+    publish(target, renumbered(text, kind, found[0]["number"], number).encode("utf-8"))
+    path.unlink()
 
 
 @contextlib.contextmanager
@@ -259,7 +304,7 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict) -> tup
             return 0, {
                 "protocol": 1,
                 "name": "markdown-files",
-                "verbs": list(recordshape.VERBS),
+                "verbs": list(VERBS),
                 "index": INDEX,
                 "paths": ["docs/records"],
             }
@@ -290,6 +335,13 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict) -> tup
                 )
             rec = next(r for r in listing(root) if r["path"] == path.relative_to(root).as_posix())
             return handle(cfg, "get", [rec["id"]], {})
+        if verb == "renumber":
+            rel = payload.get("path")
+            if len(args) != 2 or not isinstance(rel, str | None):
+                raise ValueError("usage: renumber <old id> <new id>, with an optional text `path`")
+            with write_lock(root):
+                renumber(root, *args, rel)
+            return handle(cfg, "get", [args[1]], {})
         if verb == "validate":
             return 0, {"problems": validate(root)}
         if verb == "sync":
@@ -298,6 +350,8 @@ def handle(cfg: config.Config, verb: str, args: list[str], payload: dict) -> tup
                 changes = sync(root)
             return 0, {"changes": changes, "index": INDEX, "created": [] if existed else [INDEX]}
         return 1, {"error": f"unknown verb {verb!r}", "code": "unsupported-verb"}
+    except Refused as err:
+        return 1, {"error": str(err), "code": err.code}
     except (ValueError, OSError) as err:
         return 1, {"error": str(err), "code": "invalid-input"}
 

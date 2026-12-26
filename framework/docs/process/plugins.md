@@ -293,6 +293,10 @@ and when that fails they print the line to add yourself and go on.
 For a merged task that is not Done, `ravdo resume` prints `.ravdo/ravdo board update-status <id> Done`,
 or Backlog.md's own `task edit <id> -s Done`, followed by `worker commit <id>`.
 
+A records store has its own [verb table](records.md#records-profile-protocol-1). Its optional verb
+`renumber <old id> <new id>` gives a record that clashes with a pushed one a new number
+([renumbering](records.md#renumbering)).
+
 ## Trust
 
 A plugin or override is code the project already chose to run, the same as `[commands]`. ravdo

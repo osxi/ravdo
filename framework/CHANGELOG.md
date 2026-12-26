@@ -50,6 +50,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   a branch without an upstream. With false nothing changes.
 - Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
   in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.
+- A records store can add the optional verb `renumber <old id> <new id>`, and `markdown-files` has it.
+  It is for `policy.shared_main`: a record whose number another clone pushed first gets the next free
+  one, and the references to it in unpushed work follow. No command calls it yet
+  (`records.md`, "Renumbering"). No ravdo.toml key changed.
 
 ## 0.6.0
 

@@ -90,12 +90,13 @@ fields are ignored.
 
 | Verb and arguments | Input object | Result object |
 | --- | --- | --- |
-| `capabilities` | `{}` | `protocol: 1`, `name: string`, `verbs: string[]` containing all six verbs; optional `index: relative path`; optional `paths: relative path[]` (the records' files, committed by `worker finish`, `close` and `commit`; default `["docs/records"]`; conformance fails an absolute, `..` or backslash path) |
+| `capabilities` | `{}` | `protocol: 1`, `name: string`, `verbs: string[]` containing every verb below that is not marked optional; optional `index: relative path`; optional `paths: relative path[]` (the records' files, committed by `worker finish`, `close` and `commit`; default `["docs/records"]`; conformance fails an absolute, `..` or backslash path) |
 | `list [adr\|cdr\|cir]` | `{}` | `records: metadata[]`, optionally filtered by kind |
 | `get <id>` | `{}` | `record: metadata` plus `body: string`; missing id fails with `not-found` |
 | `create` | `kind`, nonempty single-line `title`; optional `body`, `date`, `prefix`, `status`, `cir_draft` strings | `record: metadata` plus `body: string` |
 | `validate` | `{}` | `problems: string[]`, including stale store index and invalid content |
 | `sync` | `{}` | `changes: nonnegative integer`; optional `index: relative path`, `created: relative path[]` |
+| `renumber <old id> <new id>` (optional) | optional `path: string`, which of two records with the old id is meant | `record: metadata` plus `body: string`, under the new id ([below](#renumbering)) |
 
 Metadata has `kind` (`adr`, `cdr`, `cir`), positive integer `number`, `id`
 (`decision-adr-N`, `decision-cdr-N`, `doc-cir-N`), nonempty `title`, `date` string and
@@ -124,8 +125,33 @@ interrupted lock needs manual inspection.
 The optional capabilities index lets install preserve an existing index without assuming
 the store's layout. No new dependencies are required.
 
+### Renumbering
+
+Two clones that each write the next record take the same number (ADR-0012). `ravdo/renumber.py` gives
+the unpushed one the next free number. No command calls it yet.
+
+- **The store** changes the record itself: file name, id, and the number in the title and heading. It
+  changes no other text, keeps every line on its line number, and leaves the index to `sync`. An
+  unknown id is `not-found`; a taken new id, or an old id that two records share without a `path`, is
+  `conflict`; another kind is `invalid-input`. Each changes nothing. While two records share an id,
+  `list` must return both, each with a `path`.
+- **ravdo** finds the clash, picks the number, corrects the references in unpushed lines and commits
+  that with one `Renumbered: CDR-0058 -> CDR-0060` line per record. It knows `CDR-0058`, `cdr-58`,
+  `decision-cdr-58` and the file name.
+- **Listed, not changed:** a line written when the pushed record was already in view, as in a merge
+  or after it, and a line that both sides added.
+- Without the verb a clash stops the command and names the record.
+
 ## Known limitations
 
+- Renumbering: a short form such as the 0058 in `CDR-0057/0058` is not seen as a reference. Commit
+  messages and binary files keep the old number.
+- Renumbering: two clones that give one number the same title make one file name. Git reports that as
+  a conflict in the merge; rename one by hand.
+- Renumbering: a branch forked before a renumbering and merged after it keeps the old number in its
+  own lines, and they are not listed. The `Renumbered:` commit lines say what to correct by hand.
+- Renumbering: when the other side renamed its record's file after pushing it, a line written with only
+  the older name in view counts as yours.
 - After a pull or checkout that renames or removes a record, its old link is stale and `check` fails
   until `.ravdo/ravdo records sync`.
 - `worker refresh` rebases without leaving links out. When a branch from before the upgrade renamed a

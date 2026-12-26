@@ -4,6 +4,9 @@ title: '[CORE-106] Find out whether the worker sandbox can work on macOS'
 status: To Do
 assignee: []
 created_date: '2026-12-24T03:15:27Z'
+updated_date: '2026-12-26T00:44:03Z'
+field_updated_at:
+  content: '2026-12-26T00:44:03.624Z'
 labels:
   - P2
   - size-M
@@ -57,3 +60,31 @@ ADR-0008, CDR-0035, CDR-0045.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+For a Claude Code session on the Mac, started by the human. Synthetic data only.
+
+Safety, before anything else:
+- Work in a new folder under the home folder (the design hides home, so the place matters): a fresh clone of ravdo, and a throwaway repository with one linked worktree. Never probe the human's real projects.
+- Never open, print or copy a real credential. Make canaries (`~/ravdo-probe-canary/secret.txt` with the text CANARY) and add their path to the generated settings the way a credential path is added. For a real credential path, report only "readable" or "refused" from `test -r`, never content.
+- Do not change ~/.claude, the shell profile or system settings. Install nothing. Ask the human first if a step seems to need it. At the end remove only what the probe made.
+
+Setup:
+1. Record `sw_vers`, `uname -m`, `claude --version`, `git --version`, `python3 --version`, and the file system's case sensitivity.
+2. Read framework/docs/process/worker-sandbox.md, framework/lib/ravdo/worker_sandbox.py, ADR-0008, CDR-0035 and CDR-0045.
+3. `worker launch` refuses on macOS (`unavailable()`). In the fresh clone only, make that function return None on darwin, uncommitted, and let `worker prepare` write settings.json. Keep a copy of the file, and note each setting that errors or is ignored.
+4. Run each probe as `claude -p` with `agent_flags()` and that file, on a small model, asking for one plain command. Judge by the disk and the real exit code from outside, not by what the agent says.
+
+Probes, each run WITH the settings and again as a control with only the setting under test removed. A refusal counts only when the control succeeds. Never use a control on a real credential or a real shared file.
+- Write outside the worktree: the main checkout, home, another folder in home, /tmp, and through a symlink. On Linux a write to home is dropped without an error: say what macOS does.
+- Shared git files: refs, tags, packed-refs, config, hooks, HEAD, index, logs, objects/info; and `commondir`: write, replace, rename and delete.
+- In the worktree: `.git`, `.claude/`, `.mcp.json`.
+- Reads: the canary; the canary replaced by a rename while a command runs (CDR-0045); a file added to home after the start; the file tools as well as the shell; and whether the Keychain is reachable (`security list-keychains` only, no item).
+- Network: a host by name, an IP address, DNS, localhost, a Unix socket, WebFetch.
+- Environment: a synthetic variable PROBE_TOKEN is hidden from the shell.
+- Ordinary work: edit, `git add <file>`, commit on the detached HEAD, amend, rebase, and ravdo's `check`. Note paths macOS resolves differently (/tmp, /var, $TMPDIR, case).
+
+Report: a table with hold, with settings, control, verdict (held, dropped, open, not tried). Then a list of each setting or design step that depends on Linux and what macOS does instead (bwrap and socat preflight, commondir hold, hidden home, placeholders, temp folder). Then a proposed CDR: supported, supported with limits, or not supported. Leave it proposed: the human accepts it. Put no user name, home path or host name in anything that is committed.
+<!-- SECTION:PLAN:END -->

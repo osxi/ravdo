@@ -278,8 +278,10 @@ is not claimed for you: launch prints a line to run by hand.
 | `backlog-md` | `.ravdo/ravdo backlog task edit <id> -s "In Progress" -a @<name>` |
 | Any other | `.ravdo/ravdo board update-status <id> "In Progress"`, which records no assignee; launch says so |
 
-None of these lines commits; commit the board after it. `ravdo resume` prints the same line for a
-launched worker whose task is not claimed.
+None of these lines commits; commit the board after it, since `worker finish` refuses a checkout with
+uncommitted changes. For a launched worker whose task is not claimed, `ravdo resume` prints the same
+line; on any board but `backlog-md` it adds `&& .ravdo/ravdo worker commit <id>`, as it does after
+`followups`.
 
 ### Notes and Done
 
@@ -309,8 +311,7 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
 - `sqlite` board: every task is in one file, so any uncommitted board edit stops the automatic claim.
-  Commit the board before `worker launch`, or run the line it prints. `worker finish` stops on such an
-  edit too: after a claim by hand or `followups`, run `worker commit <id>` first.
+  Commit the board before `worker launch`, or run the line it prints.
 - `flat-files` and `sqlite` boards have no command that ticks a criterion or writes the Final Summary.
   Edit the task's JSON file by hand; on `sqlite`, change the database itself.
 - Separate workflow folder: the spelling check reads only the code checkout.

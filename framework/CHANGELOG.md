@@ -37,7 +37,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   `claim` verb (`plugins.md`, "Claims"); without it nothing changes but the printed line. No
   ravdo.toml key changed.
 - Fixed: on the `flat-files` and `sqlite` boards, the commands `ravdo resume` printed to claim a task
-  or mark it Done failed; they now fit the selected board. With a separate workflow repository,
+  or mark it Done failed; they now fit the selected board, and the claim and `followups` ones
+  also commit it so that `worker finish` can run next. With a separate workflow repository,
   `worker finish` and `worker close` now note the code commit on the task there too. A board of your
   own can add the optional `note` verb (`plugins.md`, "Notes and Done"). No ravdo.toml key changed.
 - `doctor` prints the `[commands]` line to add for `setup` in a project that recorded a preset with

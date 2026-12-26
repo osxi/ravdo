@@ -80,6 +80,34 @@ class PrintedByResumeTest(land.LandBase):
     def test_the_claim_line_runs_on_sqlite(self):
         self.unclaimed("sqlite")
 
+    def unclaimed_and_ready(self, backend: str) -> None:
+        """The claim line leaves a checkout that the finish line printed beside it accepts."""
+        self.project(backend)
+        self.commit(self.tree, "work", more="x\n")
+        self.write(self.tree, "reports/rv-1-handoff.md", HANDOFF.replace(FOLLOW_UP, "None.\n"))
+        steps = self.owed()
+        self.assertEqual([s["kind"] for s in steps], ["unclaimed", "handoff"])
+        for step in steps:
+            self.settle(step)
+        self.assertTrue((self.root / "more.txt").is_file())
+        self.assertEqual(self.task()["status"], "In Progress")
+
+    @support.slow
+    def test_a_claim_line_and_then_the_finish_line_run_on_flat_files(self):
+        self.unclaimed_and_ready("flat-files")
+
+    @support.slow
+    def test_a_claim_line_and_then_the_finish_line_run_on_sqlite(self):
+        self.unclaimed_and_ready("sqlite")
+
+    def test_a_board_without_a_claim_verb_is_said_to_record_no_assignee(self):
+        self.project("flat-files")
+        with patch.object(worker, "board_capabilities", return_value={"name": "own"}):
+            (step,) = self.owed()
+        self.assertIn("records no assignee", step["reason"])
+        self.settle(step)
+        self.assertEqual(self.task()["status"], "In Progress")
+
     def merged(self, backend: str) -> None:
         """Follow-ups, the close-out and Done: every line a merged task gets, one after another."""
         self.project(backend)
@@ -89,7 +117,6 @@ class PrintedByResumeTest(land.LandBase):
         self.settle(self.owed()[0])
         titles = [t["title"] for t in self.board.call("list")["tasks"]]
         self.assertIn("[CORE-009] Later work", titles)
-        self.assertEqual(run_printed(".ravdo/ravdo worker commit RV-1", self.root).returncode, 0)
         (finish,) = self.owed()
         self.assertIn("worker finish", finish["command"])
         self.settle(finish)
@@ -104,9 +131,11 @@ class PrintedByResumeTest(land.LandBase):
         )
         self.assertEqual(self.owed(), [])
 
+    @support.slow
     def test_the_lines_for_a_merged_task_run_on_flat_files(self):
         self.merged("flat-files")
 
+    @support.slow
     def test_the_lines_for_a_merged_task_run_on_sqlite(self):
         self.merged("sqlite")
 
@@ -182,9 +211,11 @@ class NoteInTheWorkflowTest(two.Base):
         self.finish()
         self.assert_noted(backend, "Done")
 
+    @support.slow
     def test_a_second_run_keeps_one_note_and_the_status_on_flat_files(self):
         self.stopped_after_the_note("flat-files")
 
+    @support.slow
     def test_a_second_run_keeps_one_note_and_the_status_on_sqlite(self):
         self.stopped_after_the_note("sqlite")
 

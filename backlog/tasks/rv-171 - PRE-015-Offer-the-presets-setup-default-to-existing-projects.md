@@ -1,13 +1,16 @@
 ---
 id: RV-171
 title: '[PRE-015] Offer the preset''s setup default to existing projects'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv171'
 created_date: '2026-11-26T03:47:00Z'
-updated_date: '2026-12-26T00:41:29Z'
+updated_date: '2026-12-26T01:47:52Z'
 field_updated_at:
   labels: '2026-12-26T00:41:29.107Z'
-  content: '2026-12-26T00:41:29.107Z'
+  content: '2026-12-26T01:47:52.570Z'
+  status: '2026-12-26T01:47:52.570Z'
+  assignee: '2026-12-26T01:47:52.570Z'
 labels:
   - P3
   - size-S
@@ -16,6 +19,10 @@ dependencies: []
 priority: low
 type: feature
 ordinal: 168000
+workflow_history:
+  - at: '2026-12-26T01:47:52Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -42,4 +49,6 @@ A new project records its preset's setup command in `ravdo.toml` at `init`. A pr
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-25 coordinator: approved by the human in batch 18. Claude sonnet medium, launched after RV-133 lands (same doctor code).
+
+Launched rv171: provider claude, model sonnet, effort medium.
 <!-- SECTION:NOTES:END -->

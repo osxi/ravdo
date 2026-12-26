@@ -31,7 +31,8 @@ what is left, also when the worktree is already gone.
 
 With `[policy] shared_main` (ADR-0012) finish fetches before anything else, lands and pushes the
 slice on the remote branch in one step, and pushes the board commit after the close-out the same way
-(worker_shared_land.py). `worker commit` pushes its commit like that too.
+(worker_shared_land.py). `worker commit` pushes its commit like that too. With a separate workflow
+repository both remotes are fetched first, and the board goes to that repository's own.
 """
 
 import json
@@ -375,11 +376,13 @@ def settle(cfg: config.Config, task: str, paths: list[str], progress: dict) -> N
     With a shared main branch it is committed only while that branch is checked out: a second run
     may come from another one, and the board would stay there.
     """
-    if cfg.linked:
+    if cfg.linked and not (shared_main.enabled(cfg) and progress.get("pushed")):
         settle_workflow(cfg, task, paths, progress)
         return
-    bench = worker_shared_land.BoardBench(cfg, task, paths)
+    bench = worker_shared_land.BoardBench(cfg, task, paths, progress.get("workflow", ""))
     bench.tip()
+    if cfg.linked:
+        note_commit(cfg, task, progress["commit"])
     commit_board(cfg, task, paths)
     worker_shared_land.publish(bench)
 
@@ -524,7 +527,7 @@ def commit(cfg: config.Config, task: str) -> None:
     """
     task, _num, _name = parse_task(cfg, task)
     need_workflow(cfg)
-    paths, shared = board_paths(cfg), shared_main.shares_board(cfg)
+    paths, shared = board_paths(cfg), shared_main.enabled(cfg)
     if shared:
         bench = worker_shared_land.BoardBench(cfg, task, paths)
         bench.tip()
@@ -652,7 +655,8 @@ def finish(
     need_workflow(cfg)
     shared = shared_main.enabled(cfg)
     if shared:
-        shared_main.fetch(cfg.root, config.worker_base(cfg))
+        for repo, base in shared_main.bases(cfg).items():
+            shared_main.fetch(repo, base)
     left = unfinished(cfg, task)
     if left:
         report_end(task, complete(cfg, task, name, left, delete_branch))
@@ -672,7 +676,9 @@ def finish(
 
     landed = {}
     if shared:
+        workflow = worker_shared_land.BoardBench(cfg, task, paths).tip()
         landed = worker_shared_land.land(cfg, task, branch, paths)
+        landed |= {"workflow": workflow} if cfg.linked else {}
     else:
         worker_land.land(cfg, task, branch, paths)
     step(

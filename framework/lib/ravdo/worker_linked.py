@@ -4,7 +4,7 @@ The code repository gets the merge, with a message that says nothing about the w
 workflow repository gets the claim and the board and records commits. `worker finish` can stop
 between the two, so it keeps a record of the closed worker in the main checkout's ignored
 `reports/finish/` until both are done; with it a second run does only what is left. A project with
-`[policy] shared_main` has the same two halves in one repository, and the same record.
+`[policy] shared_main` has the same two halves and the same record, also in one repository.
 """
 
 import contextlib

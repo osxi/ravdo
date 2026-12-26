@@ -386,7 +386,7 @@ def launched(
     if kind == "codex":
         record_codex_start(cfg)
     print(f"{verb} {name} ({kind} {model} {effort}) on {branch} in {wt}")
-    if shared_main.shares_board(cfg):
+    if shared_main.enabled(cfg):
         from . import worker_claim
 
         worker_claim.note_started(cfg, task_id, name)
@@ -425,7 +425,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         return fail(refusal)
     prefix = cfg.prefix
     task_id = f"{prefix}-{num}"
-    shared, claimed = shared_main.shares_board(cfg), False
+    shared, claimed = shared_main.enabled(cfg), False
     task = {} if shared else fetch_task(cfg, task_id)
     if not shared and not task_title(task):
         return fail(f"task {task_id} not found on the board", 1)

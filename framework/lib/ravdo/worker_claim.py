@@ -7,7 +7,8 @@ claim is: the owner is the clone whose note names the newest claim commit. The n
 before the push, and also says which workers got their contract. It is in the main checkout's
 ignored `reports/claims/`, not in `reports/workers/`, where every folder counts as a live worker.
 
-A separate workflow repository is not covered: see `shared_main.shares_board`.
+With a separate workflow repository the claim is made and pushed there. The note stays in the code
+checkout.
 """
 
 import contextlib

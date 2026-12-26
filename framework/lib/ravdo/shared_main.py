@@ -42,10 +42,13 @@ def enabled(cfg: config.Config) -> bool:
     return cfg.get("policy", "shared_main") is True
 
 
-def shares_board(cfg: config.Config) -> bool:
-    """Whether a claim and `worker commit` go to the remote. A project with a separate workflow
-    repository commits them there and does not push them yet."""
-    return enabled(cfg) and not cfg.linked
+def bases(cfg: config.Config) -> dict[Path, str]:
+    """The branch that the clones share in each repository of the project, the code's first.
+    `[policy] base_branch` is the code's; a separate workflow repository has its default branch."""
+    found = {cfg.root: config.worker_base(cfg)}
+    if cfg.linked:
+        found[cfg.workflow] = config.default_branch(cfg.workflow)
+    return found
 
 
 def problem(cfg: config.Config) -> str | None:
@@ -67,12 +70,10 @@ def problem(cfg: config.Config) -> str | None:
             "reaches the other coordinators"
         )
     try:
-        bases = {cfg.root: config.worker_base(cfg)}
-        if cfg.linked:
-            bases[cfg.workflow] = config.default_branch(cfg.workflow)
+        shared = bases(cfg)
     except (RuntimeError, OSError, subprocess.SubprocessError) as err:
         return f"{KEY}: {err}"
-    for repo, base in bases.items():
+    for repo, base in shared.items():
         if git(repo, "rev-parse", "--verify", "-q", f"{base}@{{upstream}}")[0]:
             return (
                 f"{KEY}: branch {base} in {repo} has no upstream to share; push it with "
@@ -106,6 +107,11 @@ def ask(where: Path, *args: str) -> str:
 
 def within(where: Path, commit: str, target: str) -> bool:
     return not run(where, "merge-base", "--is-ancestor", commit, target)[0]
+
+
+def unpushed(repo: Path, base: str) -> bool:
+    """Whether the local branch has commits that its remote one lacked when git last heard of it."""
+    return ask(repo, "rev-list", "--count", f"{base}@{{upstream}}..{base}") != "0"
 
 
 def upstream(repo: Path, base: str) -> tuple[str, str]:
@@ -155,8 +161,10 @@ class Aside:
     `held`, a person's work is in the worktree, and it is not removed before that has landed. `seen`
     is the remote and the local commit it was last brought to: None before it is opened, and empty
     in a new one. `made` is the commit that was here before the newest `gather`, and `strategy` are
-    options for the merge that is being made.
+    options for the merge that is being made. `place` is what messages call `repo`.
     """
+
+    place = "the main checkout"
 
     def __init__(self, repo: Path, base: str, folder: str):
         self.repo, self.name = repo, base
@@ -189,7 +197,7 @@ class Aside:
         """The commit the local branch is on now."""
         if self.git(self.repo, "symbolic-ref", "-q", "HEAD")[1] != self.onto:
             raise Stop(
-                f"the main checkout is no longer on {self.name}; check it out and run the same "
+                f"{self.place} is no longer on {self.name}; check it out and run the same "
                 "command again"
             )
         return self.ask(self.repo, "rev-parse", "HEAD")

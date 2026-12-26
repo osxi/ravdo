@@ -149,21 +149,30 @@ def some(names: list[str], most: int = 10) -> str:
 
 
 class Bench(shared_main.Aside):
-    """The worktree one slice is merged and checked in."""
+    """The worktree one slice is merged and checked in.
+
+    `has_board` says whether its repository holds the board and records. The code repository of a
+    linked project does not: files with such paths there are code.
+    """
 
     purpose = "finish"
     cargo = "the slice"
 
     def __init__(self, cfg: config.Config, task: str, branch: str, paths: list[str]):
-        super().__init__(cfg.root, "", f"{self.purpose}-{task.lower()}")
+        super().__init__(self.home(cfg), "", f"{self.purpose}-{task.lower()}")
+        self.has_board = self.repo == cfg.workflow
         self.main, self.task, self.branch = cfg, task, branch
-        self.prefix = ask(cfg.root, "rev-parse", "--show-prefix")  # a project in a subfolder
+        self.prefix = ask(self.repo, "rev-parse", "--show-prefix")  # a project in a subfolder
         self.project = self.top / self.prefix
-        # In a linked project these paths are in the other repository, and code in this one.
-        known = [] if cfg.linked else [PurePosixPath(path) for path in paths]
+        known = [PurePosixPath(path) for path in paths] if self.has_board else []
         self.board = [(self.prefix / p).as_posix() for p in known if p != PurePosixPath(".")]
-        self.onto = git(cfg.root, "symbolic-ref", "-q", "HEAD")[1]
+        self.onto = git(self.repo, "symbolic-ref", "-q", "HEAD")[1]
         self.name = self.onto.removeprefix("refs/heads/") or "the main checkout"
+
+    @staticmethod
+    def home(cfg: config.Config) -> Path:
+        """The checkout whose branch this bench moves."""
+        return cfg.root
 
     def git(self, where: Path, *args: str) -> tuple[int, str]:
         return git(where, *args)
@@ -206,7 +215,7 @@ class Bench(shared_main.Aside):
         board's task files are in the other repository, and files with such names here are code.
         """
         how = ("merge", "--no-ff", "-m", f"Merge branch '{self.branch}'")  # HEAD has no name
-        how = worker_linked.MERGE if self.main.linked else how
+        how = how if self.has_board else worker_linked.MERGE
         code, text = git(self.top, *how, *self.strategy, what)
         merging = not git(self.top, "rev-parse", "-q", "--verify", "MERGE_HEAD")[0]
         dropped = self.drop_links()
@@ -216,7 +225,7 @@ class Bench(shared_main.Aside):
             code, text = self.commit_without_links(merging)
         elif conflicts and not unmerged:
             code, text = git(self.top, "commit", "-q", "--no-edit")
-        if unmerged and keep_main and not self.main.linked:
+        if unmerged and keep_main and self.has_board:
             unmerged = worker_finish.keep_main_task_file(self.top, unmerged)
             code = code if unmerged else 0
         if unmerged:
@@ -231,7 +240,7 @@ class Bench(shared_main.Aside):
     def drop_links(self) -> bool:
         """Remove the record links that the branch tracks, adds or renames: git ignores them, and
         a branch from before that conflicts with their removal. True when there were any."""
-        links = [] if self.main.linked else record_links.tracked(self.project)
+        links = record_links.tracked(self.project) if self.has_board else []
         if links:
             ask(self.project, "--literal-pathspecs", "rm", "-qf", "--ignore-unmatch", "--", *links)
         return bool(links)
@@ -275,12 +284,14 @@ class Bench(shared_main.Aside):
 
     def equip(self) -> None:
         """What ravdo's own checks need in a new worktree: local files and the pinned framework."""
-        source = Path(ask(self.main.root, "rev-parse", "--show-toplevel"))
-        bring_local_files(source, self.top)
+        self.bring_local()
         try:
             pinned.unpack_for_worker(self.main.root, self.project)
         except install.Refused as err:
             raise worker_finish.Stop(str(err)) from None
+
+    def bring_local(self) -> None:
+        bring_local_files(Path(ask(self.repo, "rev-parse", "--show-toplevel")), self.top)
 
     def prepare(self) -> None:
         """What a new worktree lacks: `equip`, and the project's tools and dependencies. What the
@@ -371,9 +382,12 @@ class Bench(shared_main.Aside):
                 if key not in known:
                     db.append(store.TIMINGS, row)
 
+    def steps(self) -> list[tuple[str, object]]:
+        return check.quick_steps(self.cfg)
+
     def quick_steps(self) -> str:
         """The board and records files differ from what was checked: judge those."""
-        for name, run in check.quick_steps(self.cfg):
+        for name, run in self.steps():
             print(f"== {name}", flush=True)
             if run():
                 raise worker_finish.Stop(

@@ -337,7 +337,7 @@ class FlatFilesTest(IdsBase):
 class LinkedTest(unittest.TestCase):
     def test_the_code_repository_of_a_linked_project_has_no_ids(self):
         bench = object.__new__(worker_shared_ids.Ids)
-        bench.main, bench.has_aside = type("Linked", (), {"linked": True})(), False
+        bench.has_board, bench.has_aside = False, False
         with patch.object(renumber, "run", side_effect=AssertionError("it was called")):
             bench.renumber("theirs")
         with bench.apart("commit") as what:

@@ -49,9 +49,9 @@ def command_for(cfg: Config, name: str, full: bool) -> str:
     return cmds.get(name) or cfg.get("check", "extra", default={}).get(name, "")
 
 
-def quick_steps(cfg: Config) -> list[tuple[str, object]]:
-    root = cfg.root
-    steps = [
+def board_steps(cfg: Config) -> list[tuple[str, object]]:
+    """The quick steps that judge the board and the records."""
+    return [
         ("privacy scan", lambda: privacy_scan.from_config(cfg)),
         ("records", lambda: records.main(["check"], cfg, cfg.prefix)),
         (
@@ -62,6 +62,10 @@ def quick_steps(cfg: Config) -> list[tuple[str, object]]:
         ),
         ("docs budget", lambda: docs_budget.main(cfg)),
     ]
+
+
+def quick_steps(cfg: Config) -> list[tuple[str, object]]:
+    root, steps = cfg.root, board_steps(cfg)
     if cfg.linked:  # first: what does not belong in the code repository (ADR-0009 point 7)
         steps.insert(0, ("workflow", lambda: workflow.guard(cfg)))
     elif framework.guarded(root):

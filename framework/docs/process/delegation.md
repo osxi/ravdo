@@ -253,7 +253,8 @@ With a separate workflow repository the claim is a commit there, on its default 
 
 With `[policy] shared_main` the claim comes first instead: launch pushes it before the worker starts
 and stops when it cannot, so there is no `claim on <base>:` line. After a failed start only the clone
-that claimed the task can resume it ([shared main branch](integration.md#shared-main-branch)).
+that claimed the task can resume it ([shared main branch](integration.md#shared-main-branch)). A
+separate workflow repository gets the claim on its own remote.
 
 A claim whose assignee does not match the launched worker name is **not flagged** by ravdo. Why:
 the assignee is free text that `backlog task edit -a` writes to the board, and no ravdo command reads

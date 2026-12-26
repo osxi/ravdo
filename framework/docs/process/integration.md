@@ -171,11 +171,25 @@ Finish reads the CI run of the commit that landed the slice, not of the board co
   launch again when there is no worktree) and the line that releases the task.
 - **`worker commit <ID>`** also pushes, together with board commits that an earlier run could not push.
 
+With a [separate workflow repository](#separate-workflow-repository) each half goes to its own remote:
+
+- **The code** lands and is pushed as above, and shows nothing of the workflow. **The board** follows in
+  the workflow repository, on its default branch: claims, close-outs, `worker commit` and new ids. Its
+  `board-<id>` worktree is in `.ravdo-worktrees/<workflow folder>/`, beside the workflow folder.
+- **Finish** fetches both remotes first. When one does not answer, or the workflow folder is on another
+  branch, no code lands. A workflow push that comes too late is merged and made again; after any other
+  stop run finish again, without a pull.
+- **Other workflow files**, such as `ravdo.toml` or process docs, that you committed there and did not
+  push: finish pushes those it ran the full check with. Launch and `worker commit` stop on them.
+- **Unpushed code** stops launch and `worker commit` too, since the board must not get ahead of the code.
+  After a merge by hand and `worker close`, push the code, then run `worker commit <ID>`.
+
 ## Separate workflow repository
 
 With the workflow in its own repository ([plugins](plugins.md#separate-workflow-folder), ADR-0009),
 the same commands work from the code checkout. The code repository gets only the merge; the claim,
-`Close out <ID>` and `Record <ID>` commits go to the workflow repository.
+`Close out <ID>` and `Record <ID>` commits go to the workflow repository. What differs with
+`shared_main` is [above](#shared-main-branch).
 
 - **Message.** The merge says `Merge finished work`: no task id, title or branch. The contract tells
   workers to leave the task id and the branch name out of their commit messages too. Agent
@@ -187,18 +201,22 @@ the same commands work from the code checkout. The code repository gets only the
   hand, push the code first.
 - **After a stop** run `worker finish <ID>` again, at whatever step it stopped: it repeats no merge
   or commit. Once the worktree is gone it goes by `reports/finish/<id>.json` in the main checkout, so
-  do not delete that file. If a push of the workflow was refused, pull there first.
+  do not delete that file. If a push of the workflow was refused, pull there first (not with
+  `shared_main`).
 - **Before launch** the workflow folder must be a clone of its own with a branch checked out; launch,
   `finish`, `close` and `commit` stop before changing anything otherwise. The claim goes to that
   repository's default branch.
-- `worker commit` commits later board edits there and pushes nothing. It also fails on uncommitted
-  changes in the code checkout.
+- `worker commit` commits later board edits there and, without `shared_main`, pushes nothing. It also
+  fails on uncommitted changes in the code checkout.
 
 ## Known limitations
 
-- Shared main branch with a separate workflow repository: only the code is shared so far. The claim is
-  made after the start and not pushed, `worker commit` pushes nothing, and finish pushes the workflow
-  without a merge. Ids there are not changed.
+- Shared main branch with a separate workflow repository: launch does not bring the code up to date, so a
+  worker may start on an older base. Finish merges what the others pushed.
+- Shared main branch with a separate workflow repository: when two clones both changed other workflow
+  files, such as `ravdo.toml`, finish pushes their merge although the full check ran with yours alone.
+- Shared main branch with a separate workflow repository: while a board commit is built, a board or
+  records adapter of your own gets the temporary worktree as `RAVDO_CODE_ROOT` too.
 - Shared main branch: whoever deletes `reports/claims/`, or clones again, no longer owns the claims made
   there. Release the task (`board update-status <ID> "To Do"`, `worker commit <ID>`) and launch again.
 - Shared main branch: a claim made by hand, or before the setting was on, has no note, so launch and

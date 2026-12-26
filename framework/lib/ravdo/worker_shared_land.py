@@ -11,9 +11,14 @@ and records files get the quick steps, anything else another full check, up to F
 
 After each merge, unpushed ids that a pushed record or task also has are renumbered
 (worker_shared_ids.py).
+
+In a linked project the slice lands in the code repository and a board commit in the workflow one,
+each on that repository's own branch and remote.
 """
 
-from . import config, shared_main, worker_land, worker_shared_ids
+from pathlib import Path
+
+from . import check, config, shared_main, worker_land, worker_shared_ids
 from .worker_land import some
 
 FULL_CHECKS = 3
@@ -24,7 +29,7 @@ class SharedBench(worker_shared_ids.Ids):
 
     def __init__(self, cfg: config.Config, task: str, branch: str, paths: list[str]):
         super().__init__(cfg, task, branch, paths)
-        self.name = config.worker_base(cfg)
+        self.name = shared_main.bases(cfg)[self.repo]
         self.onto = f"refs/heads/{self.name}"
 
     def hold(self, *_commits: str) -> None:
@@ -70,13 +75,40 @@ class SliceBench(SharedBench):
 
 
 class BoardBench(SharedBench):
-    """Builds the commit that shares what was changed on the board here."""
+    """Builds the commit that shares what was changed on the board here.
+
+    `checked` is for a finish in a linked project: the workflow commit that its full check ran with.
+    What that commit has may go along, whatever it is.
+    """
 
     purpose = "board"
     cargo = "the board commit"
 
-    def __init__(self, cfg: config.Config, task: str, paths: list[str]):
+    def __init__(self, cfg: config.Config, task: str, paths: list[str], checked: str = ""):
         super().__init__(cfg, task, "", paths)
+        self.checked = checked
+        if cfg.linked:
+            self.place = f"the workflow folder {self.repo}"
+
+    @staticmethod
+    def home(cfg: config.Config) -> Path:
+        return cfg.workflow
+
+    @property
+    def cfg(self) -> config.Config:
+        """The settings of this worktree alone. In a linked project that leaves out the code
+        checkout: what a person has open there must not hold up the board."""
+        return config.load(self.project)
+
+    def steps(self) -> list[tuple[str, object]]:
+        return check.board_steps(self.cfg) if self.main.linked else super().steps()
+
+    def equip(self) -> None:
+        """A linked project's framework is in the code repository, so its board needs none."""
+        if self.main.linked:
+            self.bring_local()
+        else:
+            super().equip()
 
     def build(self, theirs: str, mine: str) -> str:
         if shared_main.within(self.repo, mine, theirs):
@@ -88,11 +120,28 @@ class BoardBench(SharedBench):
 
     def refuse_code(self, theirs: str) -> None:
         """Stop when more than the board would be pushed: that has not passed a check here."""
-        if other := self.beyond_board(theirs):
+        if self.main.linked and not self.checked:
+            self.refuse_unpushed_code()
+        other = self.beyond_board(theirs)
+        if self.checked:
+            later = self.ask(self.top, "diff", "--name-only", "-z", self.checked, self.tip())
+            other = sorted({*other} & {*later.split("\0")})
+        if other:
             raise shared_main.Stop(
                 f"{self.name} has commits that are not pushed and change more than the board and "
                 f"records ({some(other)}), so they need a full check first. Let the next slice's "
                 "finish land them, or check and push them yourself; then run the same command again"
+            )
+
+    def refuse_unpushed_code(self) -> None:
+        """The board is never ahead of the code (ADR-0009 point 6). A finish pushed it already."""
+        code = self.main.root
+        base = shared_main.bases(self.main)[code]
+        if shared_main.unpushed(code, base):
+            raise shared_main.Stop(
+                f"{base} in {code} has commits that are not pushed, and the board must not get "
+                "ahead of the code. Let the next slice's finish land them, or check and push them "
+                "yourself; then run the same command again"
             )
 
 

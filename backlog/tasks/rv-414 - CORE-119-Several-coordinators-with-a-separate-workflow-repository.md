@@ -1,12 +1,15 @@
 ---
 id: RV-414
 title: '[CORE-119] Several coordinators with a separate workflow repository'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv414'
 created_date: '2026-12-26T14:55:49Z'
-updated_date: '2026-12-26T14:55:56Z'
+updated_date: '2026-12-26T17:51:24Z'
 field_updated_at:
-  content: '2026-12-26T14:55:56.006Z'
+  content: '2026-12-26T17:51:24.094Z'
+  status: '2026-12-26T17:51:24.094Z'
+  assignee: '2026-12-26T17:51:24.094Z'
 labels:
   - P2
   - size-M
@@ -21,6 +24,9 @@ ordinal: 411000
 workflow_history:
   - at: '2026-12-26T14:55:49Z'
     status: To Do
+  - at: '2026-12-26T17:51:24Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -65,4 +71,6 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 F: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
+
+Launched rv414: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

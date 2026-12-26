@@ -462,7 +462,7 @@ def launch(cfg: config.Config, args: list[str]) -> int:
             from . import worker_claim
 
             record = claim_record(name, kind, model, effort)
-            task = worker_claim.take(cfg, task_id, name, record)
+            task = worker_claim.take(cfg, task_id, name, record, new_worktree=True)
             claimed = True
         handoff_path = f"reports/{label}-handoff.md"
         req = {

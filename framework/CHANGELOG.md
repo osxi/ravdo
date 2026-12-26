@@ -54,7 +54,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   it with the printed command. `worker commit` pushes too. A task, roadmap or record id that another
   clone pushed first is replaced in your unpushed work, and the command prints each change. With a
   separate workflow repository the code lands first, and claims, board commits and new ids go to the
-  workflow's own remote; none of them shows in the code repository. The guide has the steps for a
+  workflow's own remote; none of them shows in the code repository. There `worker launch` also moves
+  the code checkout's base branch up to its remote before the claim, as a fast-forward, and stops with
+  nothing claimed when it cannot. The guide has the steps for a
   second coordinator ("Several coordinators"). With false nothing changes.
 - Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
   in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.

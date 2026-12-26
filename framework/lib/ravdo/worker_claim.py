@@ -8,7 +8,10 @@ before the push, and also says which workers got their contract. It is in the ma
 ignored `reports/claims/`, not in `reports/workers/`, where every folder counts as a live worker.
 
 With a separate workflow repository the claim is made and pushed there. The note stays in the code
-checkout.
+checkout. A launch also brings that checkout's base branch up to its remote, since the worktree is
+made from it: after the board was fetched, because a finish pushes its code before its board, so the
+code is then never older than what the board says; and before the claim is made, so that a checkout
+that cannot move stops the launch with nothing claimed.
 """
 
 import contextlib
@@ -25,6 +28,7 @@ from . import (
     board_backend,
     config,
     cpu_share,
+    shared_main,
     worker,
     worker_finish,
     worker_shared_land,
@@ -101,9 +105,18 @@ class ClaimBench(worker_shared_land.BoardBench):
 
     cargo = "the claim"
 
-    def __init__(self, cfg: config.Config, task: str, paths: list[str], name: str, record: str):
+    def __init__(
+        self,
+        cfg: config.Config,
+        task: str,
+        paths: list[str],
+        name: str,
+        record: str,
+        new_worktree: bool,
+    ):
         super().__init__(cfg, task, paths)
         self.agent, self.record = name, record
+        self.brings_code = new_worktree and cfg.linked
         self.wrote = False
 
     def build(self, theirs: str, mine: str) -> str:
@@ -114,11 +127,19 @@ class ClaimBench(worker_shared_land.BoardBench):
         self.refuse_code(theirs)
         self.refuse_renumbered(theirs)
         self.equip()
-        if self.claimable():
+        claimable = self.claimable()
+        if self.brings_code:
+            self.bring_code()
+        if claimable:
             self.write()
         elif self.within(mine, theirs):
             return theirs
         return self.quick_steps()
+
+    def bring_code(self) -> None:
+        code = self.main.root
+        base = shared_main.bases(self.main)[code]
+        shared_main.catch_up(worker_state.main_checkout(code), base)
 
     def undo_unpushed_claim(self, theirs: str) -> None:
         """Another push came first: judge the task again, without the claim made here."""
@@ -194,12 +215,18 @@ def refuse_uncommitted(cfg: config.Config, task: str) -> None:
         raise Stop(f"{rel} has uncommitted changes; run `{cfg.cli} worker commit {task}` first")
 
 
-def take(cfg: config.Config, task: str, name: str, record: str) -> dict:
-    """Own the task on the remote, or raise Stop. Returns it as the board has it afterwards."""
+def take(
+    cfg: config.Config, task: str, name: str, record: str, *, new_worktree: bool = False
+) -> dict:
+    """Own the task on the remote, or raise Stop. Returns it as the board has it afterwards.
+
+    `new_worktree` says that the worker's worktree is still to be made, so a separate code checkout
+    has to be up to date. `resume` has one already, which a newer base branch would not change."""
     try:
         with one_at_a_time(cfg):
             refuse_uncommitted(cfg, task)
-            bench = ClaimBench(cfg, task, worker_finish.board_paths(cfg), name, record)
+            paths = worker_finish.board_paths(cfg)
+            bench = ClaimBench(cfg, task, paths, name, record, new_worktree)
             worker_shared_land.publish(bench)
     except (adapter.AdapterError, RuntimeError, OSError, subprocess.SubprocessError) as err:
         raise Stop(f"could not claim {task}: {err}") from None

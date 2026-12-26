@@ -23,8 +23,10 @@ lessons are written down as they happen. It works for games, CLIs, web apps and 
    not in anyone's head or context window.
 2. **One gate.** `check` is the only definition of green; workers, the coordinator and CI run the
    same command.
-3. **State lives in the repo.** Claims, handoffs, records, lessons and telemetry survive a
-   `/clear`, a crashed agent or a new machine.
+3. **State lives in files, not in a chat.** All of it survives a `/clear` or a crashed agent. The
+   board with its claims, the records and the lessons are in git, so once pushed they reach a new
+   machine too. Handoffs (`reports/`) and telemetry (`telemetry/`) are ignored by git and stay on the
+   machine that made them.
 4. **Humans decide the human things.** Cost, scope, release and anything about feel or taste go
    through an explicit table, gate or `needs-decision` task.
 5. **Framework and project stay separate.** ravdo owns `.ravdo/` and marked blocks; the project owns

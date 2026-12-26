@@ -594,7 +594,8 @@ the `skip` line says which. Set the command or add the tool; a project without o
 `.ravdo/docs/process/plugins.md`.
 
 **Is anything sent anywhere?** ravdo does not send your data anywhere by default. Worker telemetry
-stays in your project, and `reports/` is ignored by git. A few commands do reach the network, for
+and handoffs stay in your project folder: git ignores `telemetry/` and `reports/`, so a clone on
+another machine does not have them. A few commands do reach the network, for
 example to look for a newer release or fetch the board tool; the
 [vision](product/vision.md#non-goals) lists them. Your agents talk to their own providers as usual.
 `check` also runs `.ravdo/ravdo scan`, which looks for secrets and personal data before they reach

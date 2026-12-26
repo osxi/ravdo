@@ -49,7 +49,7 @@ git.
 - One command, `check`, for your lint, your tests and ravdo's own checks. Workers, the coordinator
   and CI can all run it.
 - Decisions, handoffs and lessons saved as files, so a new session can pick up where the last one
-  stopped.
+  stopped. Handoffs stay on your machine; the rest is in git.
 - Presets for Python, Node, Rails, Rust, Go and Godot 4. For anything else, set your own commands.
 
 ## Quickstart

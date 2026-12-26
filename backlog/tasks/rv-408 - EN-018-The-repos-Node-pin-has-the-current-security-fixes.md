@@ -1,12 +1,15 @@
 ---
 id: RV-408
 title: '[EN-018] The repo''s Node pin has the current security fixes'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@coordinator'
 created_date: '2026-12-26T14:46:00Z'
-updated_date: '2026-12-26T14:55:59Z'
+updated_date: '2026-12-26T14:56:21Z'
 field_updated_at:
   content: '2026-12-26T14:55:59.447Z'
+  status: '2026-12-26T14:56:21.900Z'
+  assignee: '2026-12-26T14:56:21.900Z'
 labels:
   - P1
   - size-S
@@ -21,6 +24,9 @@ ordinal: 405000
 workflow_history:
   - at: '2026-12-26T14:46:00Z'
     status: To Do
+  - at: '2026-12-26T14:56:21Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

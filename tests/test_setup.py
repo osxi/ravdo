@@ -7,12 +7,13 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import config, doctor
+from ravdo import config, doctor, presets
 
 LAUNCHER = support.REPO / "framework" / "ravdo"
 OLD = "(3, 9, 6, 'final', 0)"
@@ -234,6 +235,83 @@ class DoctorSetupHintTest(unittest.TestCase):
         rc, out = self.report(self.UVX, uvx_found=False)
         self.assertEqual(rc, 0, out)
         self.assertIn("missing commands.format: uvx", out)
+
+
+class DoctorPresetSetupTest(unittest.TestCase):
+    """RV-171: doctor offers the recorded preset's setup default to a project without one."""
+
+    MARK = "add under [commands] in ravdo.toml: "
+
+    def report(self, preset: str | None = "python", tables: str = ""):
+        root = support.mkdtemp()
+        (root / ".ravdo").mkdir()
+        head = presets.header(preset) if preset else ""
+        text = f'{head}[project]\nname = "synthetic"\n{tables}'
+        (root / "ravdo.toml").write_text(text, encoding="utf-8")
+        output = io.StringIO()
+        with (
+            contextlib.redirect_stdout(output),
+            patch.object(doctor.shutil, "which", return_value="tool"),
+        ):
+            rc = doctor.main(config.load(root), args=["--offline"])
+        self.assertEqual((root / "ravdo.toml").read_text(encoding="utf-8"), text)
+        return rc, output.getvalue()
+
+    def offered(self, out: str) -> list[str]:
+        return [line.split(self.MARK)[1] for line in out.splitlines() if self.MARK in line]
+
+    def test_prints_the_line_each_preset_with_a_default_offers(self):
+        with_default = []
+        for name in presets.names():
+            expected = presets.load(name).config.get("commands", {}).get("setup")
+            if not expected:
+                continue
+            with_default.append(name)
+            with self.subTest(preset=name):
+                rc, out = self.report(name)
+                self.assertEqual(rc, 0, out)
+                (added,) = self.offered(out)
+                self.assertEqual(
+                    tomllib.loads(f"[commands]\n{added}")["commands"]["setup"], expected
+                )
+                self.assertIn(f"info    no setup command; the {name} preset", out)
+        self.assertIn("python", with_default)
+
+    def test_silent_when_there_is_nothing_to_offer(self):
+        cases = {
+            "setup set": ("python", '[commands]\nsetup = "true"\n'),
+            # A second `setup =` line under [commands] would not be valid TOML.
+            "setup empty": ("python", '[commands]\nsetup = ""\n'),
+            "setup overridden": ("python", '[commands.override]\nsetup = "tools/setup"\n'),
+            "no preset recorded": (None, ""),
+            "godot has no default": ("godot", ""),
+            "generic has no default": ("generic", ""),
+            "unknown preset": ("synthetic-unknown", ""),
+            "a preset file, not a name": ("./synthetic.toml", ""),
+        }
+        for label, (preset, tables) in cases.items():
+            with self.subTest(label):
+                _, out = self.report(preset, tables)
+                self.assertEqual(self.offered(out), [], out)
+                self.assertIn("doctor: ", out)
+
+    def test_an_unreadable_preset_does_not_break_doctor(self):
+        for label, content in (("not TOML", b"[commands\n"), ("not UTF-8", b"\xff\xfe")):
+            folder = support.mkdtemp()
+            (folder / "python.toml").write_bytes(content)
+            with self.subTest(label), patch.object(presets, "PRESET_DIR", folder):
+                rc, out = self.report()
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(self.offered(out), [], out)
+
+    def test_a_project_preset_adapter_is_not_run_and_hides_the_bundled_default(self):
+        marker = support.mkdtemp() / "ran"
+        plugin = support.mkdtemp() / "ravdo-preset-python"
+        plugin.write_text(f"#!/bin/sh\ntouch '{marker}'\n", encoding="utf-8")
+        plugin.chmod(0o755)
+        _, out = self.report(tables=f'[plugins]\ndir = "{plugin.parent}"\n')
+        self.assertEqual(self.offered(out), [], out)
+        self.assertFalse(marker.exists())
 
 
 if __name__ == "__main__":

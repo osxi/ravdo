@@ -4,6 +4,9 @@ title: '[INS-045] Release v0.7.0'
 status: To Do
 assignee: []
 created_date: '2026-12-25T00:23:11Z'
+updated_date: '2026-12-26T14:43:01Z'
+field_updated_at:
+  content: '2026-12-26T14:43:01.200Z'
 labels:
   - P1
   - size-S
@@ -44,3 +47,9 @@ About a week after v0.6.0 (2026-12-24), with what else is merged by then. The hu
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-26: the human kept the date at about 2026-12-31. The go is still theirs to give, after using the pin in a real project.
+<!-- SECTION:NOTES:END -->

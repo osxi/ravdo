@@ -4,6 +4,9 @@ title: '[CORE-113] Marking a task Done by its number alone does not end in a tra
 status: To Do
 assignee: []
 created_date: '2026-12-26T01:58:07Z'
+updated_date: '2026-12-26T14:43:00Z'
+field_updated_at:
+  content: '2026-12-26T14:43:00.346Z'
 labels:
   - P3
   - size-S
@@ -38,3 +41,9 @@ Why: user. Found on 2026-12-25. `.ravdo/ravdo backlog task edit 301 -s Done` sav
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-26 for the next session, done by the coordinator, so it can be in v0.7.0.
+<!-- SECTION:NOTES:END -->

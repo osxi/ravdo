@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T01:58:06Z'
+updated_date: '2026-12-26T14:42:59Z'
+field_updated_at:
+  content: '2026-12-26T14:42:59.491Z'
 labels:
   - P2
   - size-S
@@ -40,3 +43,9 @@ Follow-up from RV-404.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-26 for the next session, with a Claude worker, so it can be in v0.7.0.
+<!-- SECTION:NOTES:END -->

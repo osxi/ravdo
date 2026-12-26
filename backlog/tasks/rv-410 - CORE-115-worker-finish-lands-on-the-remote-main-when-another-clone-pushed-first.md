@@ -3,12 +3,15 @@ id: RV-410
 title: >-
   [CORE-115] worker finish lands on the remote main when another clone pushed
   first
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv410'
 created_date: '2026-12-26T14:55:45Z'
-updated_date: '2026-12-26T14:55:52Z'
+updated_date: '2026-12-26T15:21:56Z'
 field_updated_at:
-  content: '2026-12-26T14:55:52.542Z'
+  content: '2026-12-26T15:21:56.788Z'
+  status: '2026-12-26T15:21:56.788Z'
+  assignee: '2026-12-26T15:21:56.788Z'
 labels:
   - P2
   - size-M
@@ -22,6 +25,9 @@ ordinal: 407000
 workflow_history:
   - at: '2026-12-26T14:55:45Z'
     status: To Do
+  - at: '2026-12-26T15:21:56Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -67,4 +73,6 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 B: claude opus high. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
+
+Launched rv410: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

@@ -150,7 +150,7 @@ def checkout(cfg, req) -> tuple[Path, str]:
     # A folder with the checkout's name, so telemetry still knows it once it is removed.
     wt = repo.parent / ".ravdo-worktrees" / repo.name / req["branch"].replace("/", "-")
     try:
-        wt.parent.mkdir(parents=True, exist_ok=True)
+        worker_state.make_worktree_home(wt.parent)
     except OSError as err:
         raise RuntimeError(f"cannot make the worktree folder {wt.parent}: {err}") from None
     done = subprocess.run(

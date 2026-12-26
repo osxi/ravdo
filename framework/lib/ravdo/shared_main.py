@@ -19,6 +19,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
@@ -31,6 +32,7 @@ VERBS = ("launch", "resume", "finish", "commit")  # what refuses when the settin
 MARK = "ravdo-conflict"
 NETWORK_SECONDS = 600
 ROUNDS = 10
+REFUSED_PAUSES = (0.25, 0.5, 1, 2)
 MERGE = ("merge", "--no-ff", "--no-log", "-m", "Merge the shared branch")
 
 
@@ -133,16 +135,21 @@ def fetch(repo: Path, base: str) -> str:
 
 def push(where: Path, base: str, commit: str) -> bool:
     """Offer `commit` to the remote branch of `base`: True when the branch has it afterwards, False
-    when the branch had moved to something else first. Any other refusal stops with git's reason."""
+    when the branch had moved to something else first. Any other refusal stops with git's reason.
+
+    A remote that is still storing another clone's push refuses this one while its branch is where
+    it was, so after a refusal the branch is read again for some seconds (`REFUSED_PAUSES`)."""
     remote, ref = upstream(where, base)
     code, text = run(where, "push", remote, f"{commit}:{ref}")
     if not code:
         return True
-    now = fetch(where, base)
-    if within(where, commit, now):
-        return True
-    if not within(where, now, commit):
-        return False
+    for pause in (0, *REFUSED_PAUSES):
+        time.sleep(pause)
+        now = fetch(where, base)
+        if within(where, commit, now):
+            return True
+        if not within(where, now, commit):
+            return False
     raise Stop(f"{remote} did not take the push of {base}: {text}")
 
 
@@ -204,7 +211,7 @@ class Aside:
 
     def add_worktree(self, commit: str) -> None:
         """`--force`, because git may still know a worktree here whose folder is gone."""
-        self.top.parent.mkdir(parents=True, exist_ok=True)
+        worker_state.make_worktree_home(self.top.parent)
         add = ("worktree", "add", "--force", "--detach", str(self.top), commit)
         code, text = self.git(self.repo, *add)
         if code:

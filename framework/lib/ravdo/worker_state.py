@@ -30,6 +30,7 @@ KEYS = ("task", "branch", "worktree", "tip")
 # How long the project's setup may take in a new worktree, and all of `ravdo worker prepare`.
 SETUP_SECONDS = 900
 PREPARE_SECONDS = SETUP_SECONDS + 60
+MAKE_TRIES = 5
 
 
 class Refused(Exception):
@@ -51,6 +52,17 @@ def main_checkout(root: Path) -> Path:
     code, text = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
     common = Path(text) if not code and text else None
     return common.parent if common is not None and common.name == ".git" else root
+
+
+def make_worktree_home(path: Path) -> None:
+    """Make the folder that a project's worktrees are in. Its parent, `.ravdo-worktrees`, is shared
+    with the projects and clones beside this one, and the cleanup of another one may remove it while
+    it is empty, so it is made again then."""
+    for _ in range(MAKE_TRIES - 1):
+        with contextlib.suppress(FileNotFoundError):
+            path.mkdir(parents=True, exist_ok=True)
+            return
+    path.mkdir(parents=True, exist_ok=True)
 
 
 def folder(root: Path, branch: str) -> Path:

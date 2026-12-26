@@ -134,7 +134,8 @@ uses is handled:
 ## Shared main branch
 
 With `[policy] shared_main = true` several clones, each with a coordinator, land on one remote branch
-(ADR-0012). `worker finish` then differs in this:
+(ADR-0012). It is refused on the `sqlite` board, without `push_after_integrate = true` and on a branch
+without an upstream; `doctor` says so. `worker finish` then differs in this:
 
 - **Fetch first.** When the remote does not answer, it stops before it changes anything.
 - **What is checked** is the remote branch, your local one and the slice, merged in the temporary
@@ -142,6 +143,8 @@ With `[policy] shared_main = true` several clones, each with a coordinator, land
 - **Push, then move.** The commit that passed is pushed from there, never with force, and only then is
   your local branch moved to it. The worker is closed out after that, so a refused push still finds
   its worktree.
+- **A refused push** is looked at for about four seconds before finish stops: a remote that is still
+  storing another clone's push refuses yours before its branch has moved.
 - **When either branch moved** during the check, or another clone's push came first, it merges
   again. Board and records files get the quick steps, anything else a full check. After three full
   checks in one run it stops and nothing has landed.
@@ -211,6 +214,14 @@ the same commands work from the code checkout. The code repository gets only the
 
 ## Known limitations
 
+- Shared main branch: worker limits (`policy.max_workers`, `policy.max_codex`,
+  `policy.codex_starts_per_hour`) are counted per clone, so two clones can run twice as many workers.
+- Shared main branch: telemetry is not shared. Costs, outcomes and `telemetry suggest` cover the slices
+  that this clone finished.
+- Shared main branch: merging stays the bottleneck. Slices land one after another, and each one that
+  meets new code needs another full check.
+- Shared main branch: a commit message keeps the id it was written with, also after that task or record
+  was renumbered. The `Renumbered: <old> -> <new>` line of a later commit says what it became.
 - Shared main branch with a separate workflow repository: launch syncs the board but not the
   code, so a worker may start without the code of a task that another clone finished. Pull in the code
   checkout before you launch a task that depends on one.

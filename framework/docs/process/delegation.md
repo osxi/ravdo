@@ -205,7 +205,8 @@ agent is working or blocked, or idle without a handoff that ends in HANDOFF COMP
 ended or crashed, a finished handoff under a waiting agent, or a removed worktree (`worker finish`,
 `worker close`) frees the slot. When nothing can tell whether the agent runs (the monitor's probe
 fails, or a custom launcher has no `[worker] monitor`), the worker holds its slot and the refusal
-prints the commands that free it. `worker resume` is not refused.
+prints the commands that free it. `worker resume` is not refused. With `[policy] shared_main` each
+clone counts its own workers only.
 
 ### Resuming a launch that did not start
 
@@ -318,7 +319,8 @@ launch counts it only on a `feat/<prefix>-N-*` branch with an agent the monitor 
 
 Contracts between workers (shared interfaces, file ownership) are written into the tasks before
 spawning, not negotiated afterwards. Merge one worker at a time, run the full check on each merge
-before the base branch moves, and fix conflicts as the coordinator in the
+before the base branch moves (other clones may land in between with
+[`shared_main`](integration.md#shared-main-branch)), and fix conflicts as the coordinator in the
 [temporary worktree](integration.md#the-temporary-worktree), not in the workers' branches.
 
 **Changelog acceptance record.** `.ravdo/ravdo worker finish <ID>` stops before merging when the

@@ -39,6 +39,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - `doctor` prints the `[commands]` line to add for `setup` in a project that recorded a preset with
   a setup default and has no setup command, such as one installed before presets had one. It does
   not change `ravdo.toml` or the exit status. No ravdo.toml key changed.
+- Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
+  in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.
 
 ## 0.6.0
 

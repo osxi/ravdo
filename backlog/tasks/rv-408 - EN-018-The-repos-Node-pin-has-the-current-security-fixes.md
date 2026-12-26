@@ -1,15 +1,15 @@
 ---
 id: RV-408
 title: '[EN-018] The repo''s Node pin has the current security fixes'
-status: In Progress
+status: Done
 assignee:
   - '@coordinator'
 created_date: '2026-12-26T14:46:00Z'
-updated_date: '2026-12-26T15:09:56Z'
+updated_date: '2026-12-26T16:20:30Z'
 field_updated_at:
-  status: '2026-12-26T14:56:21.900Z'
+  status: '2026-12-26T16:20:30.361Z'
   assignee: '2026-12-26T14:56:21.900Z'
-  content: '2026-12-26T15:09:56.792Z'
+  content: '2026-12-26T16:20:27.687Z'
 labels:
   - P1
   - size-S
@@ -29,6 +29,11 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T15:09:56Z'
     checked: {ac: [1]}
+  - at: '2026-12-26T16:20:27Z'
+    checked: {ac: [2], dod: [1, 2, 3, 4, 5]}
+  - at: '2026-12-26T16:20:30Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -42,16 +47,16 @@ Preventive maintenance: ravdo's core is Python and uses Node only to run Backlog
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 `.tool-versions` pins Node 22.24.0 or a later 22.x security release
-- [ ] #2 `check --full` passes locally on the new version, and hosted CI is green on Linux and macOS
+- [x] #2 `check --full` passes locally on the new version, and hosted CI is green on Linux and macOS
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -61,3 +66,9 @@ Approved by the human on 2026-12-26 (batch 19), done by the coordinator.
 
 Merged and pushed as 3d3fc35. check --full green (tests 339 s of 420). Hosted run 51965123448: both Linux jobs green, macOS waiting for a machine. The suite limits went to 180/420 s in the same commit (the human, 2026-12-26).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+.tool-versions pins Node 22.24.0, the newest 22.x security release on 2026-12-26. Done by the coordinator, commit 3d3fc35, with the suite limits raised to 180/420 s on the human's word. Local check --full green; hosted CI green on Linux and macOS for 39a46b5, which contains it (earlier macOS jobs got no machine or were superseded). No CIR, no follow-ups.
+<!-- SECTION:FINAL_SUMMARY:END -->

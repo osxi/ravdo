@@ -278,9 +278,12 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
         return str(err)
 
 
-def commit_claim(cfg: config.Config, task_id: str, name: str, record: str) -> str | None:
+def commit_claim(
+    cfg: config.Config, task_id: str, name: str, record: str, body: str = ""
+) -> str | None:
     """The claim's board edit and its commit, on whatever the workflow folder has checked out.
     None on success, otherwise why it was not done; git and the board may also raise.
+    `body` is what the commit message says below its subject.
 
     The same claim again, committed already, is a success without a new commit.
     """
@@ -304,7 +307,8 @@ def commit_claim(cfg: config.Config, task_id: str, name: str, record: str) -> st
         if rc:
             return f"the board's task edit exited {rc}"
     git_out(home, "add", "--", rel)
-    git_out(home, "commit", "-q", "-m", f"Claim {task_id} for {name}", "--", rel)
+    message = ["-m", f"Claim {task_id} for {name}", *(["-m", body] if body else [])]
+    git_out(home, "commit", "-q", *message, "--", rel)
     return None
 
 

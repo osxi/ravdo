@@ -134,8 +134,8 @@ class ClaimBase(shared.SharedBase):
 
 
 class RaceTest(ClaimBase):
-    def test_of_two_claims_at_once_one_starts_and_the_other_names_the_owner(self):
-        """AC 1: b claims between a's look at the remote and a's push."""
+    def launch_as_b_claims(self) -> str:
+        """a's launch, which stops: b claims between a's look at the remote and a's push."""
         real, left = shared_main.push, [lambda: self.works(self.launch(self.b))]
 
         def push(*args):
@@ -144,7 +144,23 @@ class RaceTest(ClaimBase):
             return real(*args)
 
         with patch.object(shared_main, "push", push):
-            said = self.stops(self.launch(self.a))
+            return self.stops(self.launch(self.a))
+
+    def test_one_person_on_two_machines_in_the_same_second_has_two_claims(self):
+        """AC 1, with nothing but the clone to tell the two claims apart."""
+        for clone in (self.a, self.b):
+            git(clone, "config", "user.name", "one person")
+            git(clone, "config", "user.email", "one@example.invalid")  # privacy-ok
+        second = "2026-01-01T00:00:00+0000"
+        same = {"GIT_AUTHOR_DATE": second, "GIT_COMMITTER_DATE": second}
+        with patch.dict(os.environ, same):
+            self.assertIn("In Progress already", self.launch_as_b_claims())
+        self.assert_nothing_started(self.a, self.start)
+        self.assertEqual(self.fakes[self.b].calls, ["launch"])
+
+    def test_of_two_claims_at_once_one_starts_and_the_other_names_the_owner(self):
+        """AC 1."""
+        said = self.launch_as_b_claims()
         self.assertIn("coordinator b", said)
         self.assertIn(git(self.remote, "rev-parse", "--short=12", "main"), said)
         self.assert_nothing_started(self.a, self.start)
@@ -291,6 +307,22 @@ class LaunchTest(ClaimBase):
         self.assertEqual((self.a / "backlog/same.txt").read_text(), "both\n")
         self.assertEqual(self.subjects().count(CLAIM), 1)
         self.assertFalse(bench.exists())
+
+    def test_a_resolved_conflict_is_not_lost_when_another_clone_has_the_task(self):
+        self.other_pushes("theirs", backlog__same="theirs\n")
+        self.commit(self.a, "mine", backlog__same="mine\n")
+        self.stops(self.launch(self.a))
+        bench = self.a.parent / ".ravdo-worktrees/a/board-rv-8"
+        self.write(bench, "backlog/same.txt", "both\n")
+        git(bench, "add", "backlog/same.txt")
+        git(bench, "commit", "-q", "--no-edit")
+        self.works(self.launch(self.b))
+        said = self.stops(self.launch(self.a))
+        self.assertIn("coordinator b", said)
+        self.assertIn(f"worker commit {TASK}` shares the merge you resolved", said)
+        self.works(self.run_in(self.a, "commit", TASK))
+        self.assertEqual(*self.tips())
+        self.assertEqual(git(self.remote, "show", "main:backlog/same.txt"), "both")
 
     def test_a_task_that_gets_a_new_id_is_not_claimed_under_the_old_one(self):
         def renumber(bench, _theirs):

@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 from . import (
@@ -150,7 +151,11 @@ class ClaimBench(worker_shared_land.BoardBench):
         if commit and commit == _load(self.main, self.task)["commit"]:
             return False
         forget(self.main, self.task)
-        raise Stop(f"{self.task} is In Progress already, {owner}. Nothing was started here")
+        share = f"`{self.main.cli} worker commit {self.task}` shares the merge you resolved"
+        resolved = f". {share} in {self.top}" if self.held else ""
+        raise Stop(
+            f"{self.task} is In Progress already, {owner}. Nothing was started here{resolved}"
+        )
 
     def newest_claim(self) -> tuple[str, str]:
         """(the commit that claimed the task last, whose it is), by history and not by date: the
@@ -164,8 +169,11 @@ class ClaimBench(worker_shared_land.BoardBench):
         return commit, f"claimed by {author} in {commit[:12]} ({subject})"
 
     def write(self) -> None:
+        """Commit the claim with a random id in its message. One person's two machines may claim in
+        the same second: without it both commits would be one, and each clone would own the task."""
         before = self.ask(self.top, "rev-parse", "HEAD")
-        problem = worker.commit_claim(self.cfg, self.task, self.agent, self.record)
+        unique = f"Claim-Id: {uuid.uuid4().hex}"
+        problem = worker.commit_claim(self.cfg, self.task, self.agent, self.record, unique)
         commit = self.ask(self.top, "rev-parse", "HEAD")
         if problem or commit == before:
             raise Stop(f"could not claim {self.task}: {problem or 'the board changed nothing'}")

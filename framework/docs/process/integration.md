@@ -199,6 +199,10 @@ the same commands work from the code checkout. The code repository gets only the
   there. Release the task (`board update-status <ID> "To Do"`, `worker commit <ID>`) and launch again.
 - Shared main branch: a claim made by hand, or before the setting was on, has no note, so launch and
   resume refuse it. Release it in the same way.
+- Shared main branch: Backlog.md may refuse to replace the assignee of a released task when the next
+  worker has another name, and then launch stops. Change the assignee while the task is To Do
+  (`backlog task edit <ID> -a @<name>`, with the `--take-over` value it prints), run `worker commit
+  <ID>` and launch again.
 - Shared main branch: `ravdo resume` does not list a claimed task whose worker never started.
 - Shared main branch: an uncommitted edit of a file that another clone changed stops finish after the
   push, when only your local branch is behind. Commit the edit and run finish again.

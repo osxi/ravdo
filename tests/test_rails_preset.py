@@ -50,6 +50,7 @@ class RailsPresetTest(SetupCase):
         self.assertIn("stub-bundle exec rubocop", (logs / "lint.log").read_text())
         self.assertIn("stub-bundle exec rails test", (logs / "test.log").read_text())
 
+    @support.slow
     def test_check_scans_the_stock_kamal_sample_and_accepts_its_git_remote(self):
         # `rails new` writes this sample with a bare GitHub SSH remote prefix.
         stock = ".kamal/hooks/pre-deploy.sample"
@@ -104,6 +105,7 @@ class RailsPresetTest(SetupCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(done.stdout.strip(), call)
 
+    @support.slow
     def test_doctor_warns_when_an_rspec_project_has_no_test_full(self):
         target = self.project("doctor", fixture="rails", files={".rspec": ""})
         toml = target / "ravdo.toml"
@@ -135,6 +137,7 @@ class RailsPresetTest(SetupCase):
             (target / ".rspec").unlink()
             self.assertNotIn(warning, doctor(without).stdout)
 
+    @support.slow
     def test_a_failing_test_command_fails_check(self):
         target = self.project("red", fixture="rails")
         self.stub("bundle", code=1)

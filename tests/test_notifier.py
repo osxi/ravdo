@@ -187,6 +187,7 @@ class NotifierTest(unittest.TestCase):
             self.assertIn(f"notifier: {text}", out.getvalue())
             self.assertEqual(rc, int(value == "missing"))
 
+    @support.slow
     def test_the_bundled_notifier_passes_the_shared_suite(self):
         from ravdo import notifier_conformance
 

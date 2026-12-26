@@ -1246,6 +1246,7 @@ class InstalledProjectTest(InstallTestCase):
         self.assertIn("release notes/NEWS.md:5: 1 line in '## 0.2.0' is not in tag v0.2.0", out)
         self.assertIn("FAILED: changelog", out)
 
+    @support.slow
     def test_a_reviewed_correction_is_accepted_and_a_late_entry_still_fails(self):  # e2e
         self.project()
         released = SEED.replace("## Unreleased", "## 0.2.0")

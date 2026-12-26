@@ -195,6 +195,7 @@ class FailedCheckTest(LandBase):
         self.assertIn("check --full failed", err)
         self.assertIn("could not record the failed check", err)
 
+    @support.slow
     def test_a_second_slice_does_not_merge_on_top_of_a_failed_one(self):
         self.commit(self.wt, "work", state="BAD\n")
         other = self.worker("feat/rv-9-other")
@@ -229,6 +230,7 @@ class TreeTest(LandBase):
         self.assertEqual(git(self.root, "show", "HEAD:state.txt"), "GOOD\n")
         self.assert_nothing_left()
 
+    @support.slow
     def test_formatting_after_a_merge_by_hand_lands_too(self):
         link = self.track_link(self.wt, 1, "A")  # and so does the removal of a record link
         self.commit(self.wt, "work", state="GOOD  \n")
@@ -258,6 +260,7 @@ class TreeTest(LandBase):
         self.assertEqual(git(bench.top, "status", "--porcelain"), "")
         bench.remove()
 
+    @support.slow
     def test_new_files_of_the_formatter_do_not_land_and_are_not_checked(self):
         text = TOML + 'format = "echo x > made.txt"\ntest = "! test -e made.txt"\n'
         self.write(self.wt, "ravdo.toml", text)
@@ -313,6 +316,7 @@ class LocalFilesTest(LandBase):
         self.assertIn("match in tracked content", self.log("leak"))
         self.assertEqual(self.head(self.root), base)
 
+    @support.slow
     def test_a_clean_slice_passes_a_leak_check_that_ran(self):
         self.write(self.root, LEAK, "SYNTHETIC-[0-9]+\n")
         self.commit(self.wt, "work", more="nothing\n")
@@ -369,6 +373,7 @@ class LocalFilesTest(LandBase):
         self.assertEqual((dest / "link.local.txt").read_text(), "a file now\n")
         self.assertEqual((dest / "state.txt").read_text(), "GOOD\n")
 
+    @support.slow
     def test_what_git_says_on_the_side_is_not_read_as_file_names(self):
         self.write(self.root, LEAK, "SYNTHETIC-[0-9]+\n")
         self.commit(self.wt, "work", more="nothing\n")

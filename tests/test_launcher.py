@@ -102,6 +102,7 @@ runpy.run_path({str(plugins.BUNDLED / "ravdo-launcher-herdr")!r}, run_name="__ma
 
 
 class LauncherConformanceTest(unittest.TestCase):
+    @support.slow
     def test_launchers_pass_the_same_suite(self):
         from ravdo import launcher_conformance
 

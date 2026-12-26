@@ -76,6 +76,7 @@ class PythonExampleTest(unittest.TestCase):
         failed = [f"{n}: {d}" for n, ok, d in board_conformance.run(str(PYTHON)) if not ok]
         self.assertEqual(failed, [])
 
+    @support.slow
     def test_the_one_line_conformance_entry_point(self):
         out = subprocess.run(
             [str(PYTHON), "--conformance"], capture_output=True, text=True, timeout=120
@@ -83,6 +84,7 @@ class PythonExampleTest(unittest.TestCase):
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("conformance: all", out.stdout)
 
+    @support.slow
     def test_a_python_backend_can_also_be_a_bridge_command(self):
         cfg = config.load(
             project(

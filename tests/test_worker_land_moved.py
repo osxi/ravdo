@@ -148,6 +148,7 @@ class ConflictTest(Base):
         self.assertIn("worktree remove --force", err)
         self.assertTrue(self.bench.exists())
 
+    @support.slow
     def test_a_resolution_that_fails_the_check_stays_for_another_try(self):
         self.conflict()
         self.commit(self.bench, "resolved", state="BAD\n")
@@ -171,6 +172,7 @@ class ConflictTest(Base):
 class SubfolderTest(land.LandBase):
     """A project that is not at the top of its repository."""
 
+    @support.slow
     def test_the_project_and_its_board_are_found_below_the_top(self):
         app = self.root / "app"
         app.mkdir()
@@ -194,6 +196,7 @@ class SubfolderTest(land.LandBase):
 
 
 class RerunTest(Base):
+    @support.slow
     def test_what_a_killed_run_left_is_replaced(self):
         self.commit(self.wt, "work", more="x\n")
         self.bench.parent.mkdir(parents=True)

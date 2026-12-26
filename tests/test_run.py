@@ -73,6 +73,7 @@ class RunnerTempGuardTest(unittest.TestCase):
         rc, out = self.go("test_clean")
         self.assertEqual(rc, 0, out)
 
+    @support.slow
     def test_plugin_suite_passes_with_a_symlinked_temp_root(self):
         target = self.tmp / "target"
         target.mkdir()

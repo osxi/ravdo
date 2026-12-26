@@ -120,6 +120,7 @@ class ConformanceTest(unittest.TestCase):
         self.assertGreaterEqual(len(results), 10)
         return [name for name, _, _ in results]
 
+    @support.slow
     def test_backlog_md_conforms(self):
         self.assertConforms("backlog-md", FAKE_CLI)
 

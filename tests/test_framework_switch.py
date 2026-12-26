@@ -218,6 +218,7 @@ class InterruptedTest(Base):
     def kill(self, name: str, at: int) -> bool:
         return kill(self, name, at)
 
+    @support.slow
     def test_check_doctor_and_the_other_switches_name_it(self):
         head = self.head()
         self.assertTrue(self.kill("pin", 5))

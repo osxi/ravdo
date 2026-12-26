@@ -358,6 +358,26 @@ class RailsTest(ToolsCase):
 class GodotTest(ToolsCase):
     preset = "godot"
 
+    def test_gdtoolkit_3_resolution_agrees_with_execution(self):
+        self.write(a__gd="extends Node\n")
+        self.fake("gdlint", 'echo "gdlint 3.5.0"\n')
+        self.fake("gdformat", 'echo "gdformat 3.5.0"\n')
+        self.fake("uvx", 'test "$*" = --version || exit 1\n')
+        commands = self.tool("lint", "format", "format_check")
+        rc, out = self.doctor(**commands)
+        self.assertEqual(rc, 0, out)
+        for job, name in (
+            ("lint", "gdlint"),
+            ("format", "gdformat"),
+            ("format_check", "gdformat"),
+        ):
+            self.assertIn(f"commands.{job}: {name} through uvx", out)
+        (self.bin / "uvx").unlink()
+        rc, out = self.doctor(**commands)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("gdlint 3.5.0", out)
+        self.assertIn("gdformat 3.5.0", out)
+
     def test_godot_and_gdtoolkit(self):
         self.write(a__gd="extends Node\n")
         self.file("addons/gdUnit4/bin/GdUnitCmdTool.gd")

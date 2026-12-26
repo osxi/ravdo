@@ -30,8 +30,8 @@
 #   GdUnit4      a project addon under addons/gdUnit4/, committed with the project. Copy a release
 #                there yourself or run `setup` once, then commit it. By Mike Schulze, MIT:
 #                https://github.com/MikeSchulze/gdUnit4. You commit it, so credit it.
-#   gdtoolkit    gdlint and gdformat from PATH when there (whatever their version; Godot 4 needs
-#                4.x), else run through uvx as GDTOOLKIT_SPEC (default gdtoolkit==4.5.0).
+#   gdtoolkit    gdlint and gdformat from PATH unless they report 3.x; else run through uvx as
+#                GDTOOLKIT_SPEC (default gdtoolkit==4.5.0). Unreadable versions keep PATH priority.
 #                By Pawel Lampe, MIT: https://github.com/Scony/godot-gdscript-toolkit
 set -eu
 
@@ -62,12 +62,33 @@ each_gd_file() {
 		echo "ravdo-skip: nothing to check: godot-tool: no .gd files to $tool" >&2
 		return 0
 	fi
+	path_tool=""
+	old_version=""
 	if command -v "$tool" >/dev/null 2>&1; then
+		path_tool=1
+		if version="$("$tool" --version 2>/dev/null)"; then
+			# Both tools report '<tool> <version>'; also accept a bare version.
+			version="${version#"$tool "}"
+			case "$version" in
+			3.[0-9]*)
+				# Keep the diagnostic on one line even with extra version output.
+				old_version="${version%%"
+"*}"
+				path_tool=""
+				;;
+			esac
+		fi
+	fi
+	if [ -n "$path_tool" ]; then
 		set -- "$tool" "$@"
 	elif command -v uvx >/dev/null 2>&1; then
 		set -- uvx --from "$gdtoolkit_spec" "$tool" "$@"
 	else
-		echo "godot-tool: $tool and uvx not found: run \`uv tool install \"$gdtoolkit_spec\"\` or \`pipx install \"$gdtoolkit_spec\"\`" >&2
+		if [ -n "$old_version" ]; then
+			echo "godot-tool: $tool $old_version on PATH needs gdtoolkit 4.x; uvx not found: run \`uv tool install \"$gdtoolkit_spec\"\` or \`pipx install \"$gdtoolkit_spec\"\`" >&2
+		else
+			echo "godot-tool: $tool and uvx not found: run \`uv tool install \"$gdtoolkit_spec\"\` or \`pipx install \"$gdtoolkit_spec\"\`" >&2
+		fi
 		exit 127
 	fi
 	if [ -n "$resolve" ]; then

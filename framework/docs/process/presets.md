@@ -228,9 +228,12 @@ The Godot preset has three prerequisites. Godot 4 is yours to install (on PATH, 
 GdUnit4 is a project addon committed under `addons/gdUnit4/`: copy a release there, or run
 `sh .ravdo/presets/godot/godot-tool setup` once, which downloads GdUnit4 6.2.3 (MIT) and never
 overwrites an existing addon; `ravdo setup` does not run it. Without the addon `test` fails before
-Godot starts, and `doctor` says the same and exits 1. `lint` and `format` use `gdlint` and `gdformat` from PATH
-(Godot 4 needs gdtoolkit 4.x), else run them through `uvx` as `GDTOOLKIT_SPEC` (default
-`gdtoolkit==4.5.0`), else fail naming the install command.
+Godot starts, and `doctor` says the same and exits 1. `lint`, `format` and `format-check` use
+`gdlint` and `gdformat` from PATH unless `--version` reports 3.x (Godot 4 needs gdtoolkit 4.x).
+Otherwise they run through `uvx` as `GDTOOLKIT_SPEC` (default `gdtoolkit==4.5.0`), or fail in one
+line naming the version found and the install command when uvx is missing. Missing PATH tools
+use the same fallback. A 4.x or unreadable version keeps PATH priority. `doctor` resolves the
+same tool that runs.
 The tools are GdUnit4 by Mike Schulze (MIT, https://github.com/MikeSchulze/gdUnit4) and gdtoolkit by
 Pawel Lampe (MIT, https://github.com/Scony/godot-gdscript-toolkit). Your project commits GdUnit4, so
 credit it in your `CREDITS.md`; gdtoolkit is only run, not copied into the project.

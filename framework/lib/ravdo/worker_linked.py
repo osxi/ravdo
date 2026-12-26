@@ -3,14 +3,15 @@
 The code repository gets the merge, with a message that says nothing about the workflow. The
 workflow repository gets the claim and the board and records commits. `worker finish` can stop
 between the two, so it keeps a record of the closed worker in the main checkout's ignored
-`reports/finish/` until both are done; with it a second run does only what is left.
+`reports/finish/` until both are done; with it a second run does only what is left. A project with
+`[policy] shared_main` has the same two halves in one repository, and the same record.
 """
 
 import contextlib
 import json
 from pathlib import Path
 
-from . import config, worker_state
+from . import config, shared_main, worker_state
 from .worker_state import git
 
 # Fixed on purpose: the task's title and the branch name are the workflow's.
@@ -77,8 +78,9 @@ def save(cfg: config.Config, record: dict) -> None:
 
 
 def load(cfg: config.Config, task: str) -> dict | None:
-    """The record of a `finish` or `close` that did not get to its end."""
-    if not cfg.linked:
+    """The record of a `finish` or `close` that did not get to its end. Only a project whose board
+    is pushed after the code has one: a linked one, or one that shares its main branch."""
+    if not cfg.linked and not shared_main.enabled(cfg):
         return None
     try:
         data = json.loads(_path(cfg, task).read_text(encoding="utf-8"))

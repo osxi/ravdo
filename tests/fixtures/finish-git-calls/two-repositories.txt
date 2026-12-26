@@ -1,0 +1,63 @@
+-C <workflow> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <workflow> symbolic-ref -q HEAD
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> worktree list --porcelain
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> status --porcelain --untracked-files=no
+-C <worker> status --porcelain --ignore-submodules=dirty
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> diff --quiet --no-ext-diff --no-textconv HEAD...feat/rv-8-slice -- .ravdo-changelog.json
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --show-prefix
+-C <main> symbolic-ref -q HEAD
+-C <main> symbolic-ref -q HEAD
+-C <main> rev-parse HEAD
+-C <main> worktree add --force --detach <bench> <id>
+-C <bench> merge-base --is-ancestor feat/rv-8-slice <id>
+-C <bench> merge --no-ff --no-log -m Merge finished work feat/rv-8-slice
+-C <bench> rev-parse -q --verify MERGE_HEAD
+-C <bench> diff --name-only --diff-filter=U
+-C <main> symbolic-ref -q HEAD
+-C <main> rev-parse HEAD
+-C <main> rev-parse --show-toplevel
+-C <main> ls-files -z -o -i --exclude-standard --directory
+-C <main> check-ignore -z --stdin
+-C <main> check-ignore -z --stdin
+-C <bench> ls-files -z
+-C <bench> ls-files -z -o --exclude-standard
+-C <bench> ls-files -z -o --exclude-standard
+-C <bench> add -u
+-C <bench> diff --name-only HEAD --ignore-submodules=dirty
+-C <bench> rev-parse HEAD
+-C <bench> diff --name-only HEAD --ignore-submodules=dirty
+-C <main> symbolic-ref -q HEAD
+-C <main> rev-parse HEAD
+-C <main> merge -q --ff-only <id>
+-C <main> worktree remove --force <bench>
+-C <main> rev-list --first-parent feat/rv-8-slice..HEAD
+-C <main> merge-base --is-ancestor feat/rv-8-slice <id>
+-C <main> rev-parse --verify -q @{u}
+-C <main> push
+-C <main> rev-parse HEAD
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> worktree remove <worker>
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <main> rev-parse --path-format=absolute --git-common-dir
+-C <workflow> ls-files -s -z -- backlog/decisions backlog/docs
+-C <workflow> ls-tree -r -z HEAD -- backlog/decisions backlog/docs
+-C <workflow> check-ignore --no-index -z --stdin
+-C <workflow> status --porcelain -- backlog
+-C <workflow> add -A -- backlog
+-C <workflow> commit --only -m Close out RV-8: board and records -- backlog
+-C <main> status --porcelain --untracked-files=no
+-C <workflow> status --porcelain --untracked-files=no
+-C <workflow> remote
+-C <workflow> push
+-C <main> diff --name-only <id> <id>
+-C <main> rev-parse --path-format=absolute --git-common-dir

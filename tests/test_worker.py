@@ -355,9 +355,16 @@ class LaunchTest(WorkerTestBase):
         self.assertIn(
             f"watch: .ravdo/ravdo worker watch rv8 {self.wt} {self.wt}/reports/rv-8-handoff.md", out
         )
-        self.assertIn(
-            'task edit RV-8 -s "In Progress"', out
-        )  # no task file here: the manual claim line
+        self.assertIn(  # no task file here: the manual claim line, one that every board has
+            'claim on main: .ravdo/ravdo board update-status RV-8 "In Progress"', out
+        )
+
+    def test_the_manual_claim_line_on_backlog_md_is_its_own_task_edit(self):
+        cfg = self.cfg.having({"board": {"backend": "backlog-md"}})
+        self.assertEqual(
+            worker.by_hand(cfg, "RV-8", "rv8"),
+            ('.ravdo/ravdo backlog task edit RV-8 -s "In Progress" -a @rv8', True),
+        )
 
     def seed_task_file(self, rel="backlog/tasks/rv-8 - worker.md"):
         git(self.root, "config", "user.name", "t")

@@ -15,6 +15,9 @@ runs the conformance suite against it. Raise `Failure("message")` to refuse a ca
 Tasks are dicts in the normalized shape (`ravdo.taskshape.FIELDS`). Wrap writes in `lock()`.
 `snapshot` defaults to list + milestones + validate; `validate`, `milestones` and `records_sync`
 default to "nothing to report".
+
+A board that keeps files in the repository also sets `paths` and overrides `task_path` and
+`claim_task`: then `worker launch` can claim a task and commit it. `noted` is the claim's text.
 """
 
 import contextlib
@@ -33,11 +36,13 @@ METHODS = {  # verb -> Board method
     "get": "get_task",
     "create": "create_task",
     "update-status": "update_status",
+    "claim": "claim_task",
     "validate": "validate",
     "milestones": "milestones",
     "records-sync": "records_sync",
     "init": "init",
 }
+NOTES = ("<!-- SECTION:NOTES:BEGIN -->", "<!-- SECTION:NOTES:END -->")  # `ravdo resume` reads it
 
 
 class Failure(Exception):
@@ -50,6 +55,7 @@ class Failure(Exception):
 
 class Board:
     name = "python-board"
+    paths: tuple[str, ...] = ()  # the board's files, relative to the root; () lists none
 
     def __init__(self):
         self.root = Path(os.environ.get("RAVDO_ROOT") or ".")
@@ -96,6 +102,15 @@ class Board:
     def update_status(self, task_id: str, status: str) -> dict:
         raise NotImplementedError
 
+    def task_path(self, task_id: str) -> str | None:
+        """Optional: the file that holds this task, relative to the root."""
+        return None
+
+    def claim_task(self, task_id: str, assignee: str, note: str = "") -> dict:
+        """Optional: In Progress, with the assignee and the note in the body, in one write. The
+        same claim again changes nothing."""
+        raise NotImplementedError
+
     def validate(self) -> list[str]:
         return []
 
@@ -136,17 +151,26 @@ class Board:
                 "name": self.name,
                 "verbs": self.verbs(),
                 "passthrough": False,
+                **({"paths": list(self.paths)} if self.paths else {}),
             }
         if verb not in self.verbs():
             raise Failure(f"unknown verb {verb!r}")
         if verb == "list":
             return {"tasks": self.list_tasks("--drafts" in args)}
         if verb == "get":
-            return {"task": self.get_task(need(args, 1, "get <id>")[0])}
+            task = self.get_task(need(args, 1, "get <id>")[0])
+            path = self.task_path(task["id"])
+            return {"task": task, **({"path": path} if path else {})}
         if verb == "create":
             return {"task": self.create_task(payload)}
         if verb == "update-status":
             return {"task": self.update_status(*need(args, 2, "update-status <id> <status>"))}
+        if verb == "claim":
+            if len(args) != 3:  # the note is optional
+                need(args, 2, "claim <id> <assignee> [note]")
+            if not args[1].strip():
+                raise Failure("the assignee is empty", "invalid-input")
+            return {"task": self.claim_task(*args)}
         if verb == "validate":
             return {"problems": self.validate()}
         if verb == "milestones":
@@ -157,6 +181,19 @@ class Board:
         if verb == "init":
             return {"created": self.init(payload.get("name", ""), payload.get("prefix", ""))}
         return self.snapshot()
+
+
+def noted(body: str, assignee: str, note: str = "") -> str:
+    """`body` with the claim as the last line of its Implementation Notes, unless it is there."""
+    line = " ".join(f"Claimed by {assignee}. {note}".split())
+    if line in body:
+        return body
+    begin, end = NOTES
+    before, found, after = body.partition(end)
+    if found and begin in before:
+        return f"{before.rstrip()}\n{line}\n{end}{after}"
+    section = f"## Implementation Notes\n\n{begin}\n{line}\n{end}\n"
+    return f"{body.rstrip()}\n\n{section}" if body.strip() else section
 
 
 def reclaim_stale(path: Path) -> bool:

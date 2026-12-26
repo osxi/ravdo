@@ -243,7 +243,9 @@ Progress, the assignee and a note with provider, model and effort, then commits 
 (`Claim RV-N for <name>`). No manual step. When it cannot (the checkout is not on the base branch,
 the task file has uncommitted changes, the board edit fails) the worker keeps running, launch says
 why on stderr and prints a `claim on <base>:` line; run that line on the main branch and copy it
-rather than typing the assignee by hand. The assignee is
+rather than typing the assignee by hand, then commit the board. The line fits the selected board
+([claims](plugins.md#claims)). On `sqlite` the task file is the whole database, so commit other
+board edits before you launch. The assignee is
 `@<prefix><N>` (`@rv124` for RV-124), or `@<AGENT_NAME>` when `AGENT_NAME` is set. Launch and `worker finish` derive the name the same way, and
 the watch line launch prints already carries it, so a copied claim line matches the worker.
 With a separate workflow repository the claim is a commit there, on its default branch

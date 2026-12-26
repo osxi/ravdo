@@ -221,9 +221,10 @@ protocol 1, a `name`, a `verbs` list holding every verb below that is not marked
 | --- | --- | --- |
 | `capabilities` | | `{"protocol": 1, "name", "verbs": [...], "passthrough": bool}`, plus an optional `"paths": [relative path]` (the board's files; `worker finish`, `close` and `commit` commit them; default `["backlog"]`; conformance fails an absolute, `..` or backslash path) |
 | `list [--drafts]` | | `{"tasks": [task, ...]}`, archived tasks included and flagged |
-| `get <id>` | | `{"task": task}`, plus an optional `"path"` (the task file, relative to the root; `worker launch` commits it when claiming); an unknown id fails |
+| `get <id>` | | `{"task": task}`, plus an optional `"path"` (the file that holds the task, relative to the root; `worker launch` commits it, and only it, when claiming); an unknown id fails |
 | `create` | `{"title", "status"?, "labels"?, "milestone"?, "dependencies"?, "priority"?, "type"?, "criteria"?: [text], "body"?}` | `{"task": task}` |
 | `update-status <id> <status>` | | `{"task": task}` |
+| `claim <id> <assignee> [note]` (optional) | | `{"task": task}`: In Progress, with the assignee and the note in `body`, in one write. The same claim again changes nothing; an unknown id fails. Needs `path` from `get` ([claims](#claims)) |
 | `validate` | | `{"problems": [text]}`: what only the backend can see |
 | `snapshot` (optional) | | `{"tasks", "milestones", "problems"}`: `list`, `milestones` and `validate` in one call; `ready` asks for it first and falls back to the three verbs when it fails |
 | `milestones` | | `{"milestones": [{"id", "title"}]}` |
@@ -263,6 +264,21 @@ that changes no file, and an unknown verb refused with exit 1, an error and no c
 A backend is done when it passes.
 `ravdo board <verb> [args]` calls one verb and prints its JSON, for debugging.
 
+### Claims
+
+`worker launch` and `worker resume` claim the task on the board and commit the file that `get` names
+in `path`. They call `claim` when the backend lists it; `flat-files` and `sqlite` do. For any other
+backend they run Backlog.md's `task edit` through `cli`. A backend with neither, or without `path`,
+is not claimed for you: launch prints a line to run by hand.
+
+| Backend | Line for a claim by hand |
+| --- | --- |
+| Lists `claim` | `.ravdo/ravdo board claim <id> @<name>` |
+| `backlog-md` | `.ravdo/ravdo backlog task edit <id> -s "In Progress" -a @<name>` |
+| Any other | `.ravdo/ravdo board update-status <id> "In Progress"`, which records no assignee; launch says so |
+
+None of these lines commits; commit the board after it.
+
 ## Trust
 
 A plugin or override is code the project already chose to run, the same as `[commands]`. ravdo
@@ -280,6 +296,8 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.
+- `sqlite` board: every task is in one file, so any uncommitted board edit stops the automatic claim.
+  Commit the board before `worker launch`, or run the line it prints.
 - Separate workflow folder: the spelling check reads only the code checkout.
 - Separate workflow folder: only the root entry files move. Entry files in subfolders, the agents'
   settings folders and the `.gitattributes` block stay with the code.

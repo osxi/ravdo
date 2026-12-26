@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import adapter_conformance, board_backend, config, plugins, taskshape
+from . import adapter_conformance, board_backend, config, plugins, recordshape, taskshape
 
 PAYLOAD_VERBS = ("create", "records-sync", "init")
 RACERS = 4
@@ -124,6 +124,15 @@ def checks(s: Suite) -> None:
         assert s.shaped(s.call("get", first["id"])["task"])["title"] == first["title"]
         s.fails("get", "CF-9999")
 
+    def task_file():
+        path = s.call("get", s.made["first"]["id"]).get("path")
+        if path is None:
+            return "none given (optional)"
+        assert recordshape.relative_path(path), f"not project-relative: {path!r}"
+        assert (s.backend.home / path).is_file(), f"not a file: {path}"
+        s.made["path"] = path
+        return path
+
     def duplicate():
         message = s.fails("create", payload=s.payload("[CF-001] Same roadmap id"))
         assert "CF-001" in message, message
@@ -134,12 +143,30 @@ def checks(s: Suite) -> None:
             s.call("create", payload=s.payload("[CF-002] Second", dependencies=[first]))["task"]
         )
         assert [d.upper() for d in task["dependencies"]] == [first.upper()], task["dependencies"]
+        s.made["second"] = task
 
     def update_status():
         first = s.made["first"]["id"]
         assert s.call("update-status", first, "In Progress")["task"]["status"] == "In Progress"
         assert s.call("get", first)["task"]["status"] == "In Progress"
         s.fails("update-status", first, "Bogus")
+
+    def claim():
+        if not s.backend.has("claim"):
+            return "no claim verb (optional)"
+        assert s.made.get("path"), "`get` must give a path, or `worker launch` cannot commit"
+        before = s.made["second"]
+        args = (before["id"], "@cf2", "Launched cf2: a note.")
+        task = s.shaped(s.call("claim", *args)["task"])
+        assert task["status"] == "In Progress", task["status"]
+        for text in ("@cf2", "Launched cf2: a note.", before["body"].strip()):
+            assert text in task["body"], f"{text!r} is not in the body {task['body']!r}"
+        kept = [k for k in before if k not in ("status", "body")]
+        assert all(task[k] == before[k] for k in kept), f"it changed more: {task}"
+        assert s.call("get", before["id"])["task"] == task, "get differs from what claim answered"
+        for again in (args, args[:2]):  # with the note, and as typed by hand
+            assert s.call("claim", *again)["task"] == task, "the same claim again changed the task"
+        s.fails("claim", "CF-9999", "@cf2")
 
     def listing():
         tasks = [s.shaped(t) for t in s.call("list")["tasks"]]
@@ -210,10 +237,12 @@ def checks(s: Suite) -> None:
         ("milestones", milestones),
         ("create", create),
         ("get", get),
+        ("task file path", task_file),
         ("duplicate roadmap id refused", duplicate),
         ("malformed stdin is invalid-input", malformed_stdin),
         ("create with a dependency", dependency),
         ("update-status", update_status),
+        ("claim", claim),
         ("list", listing),
         ("concurrent creates of one roadmap id", concurrent_same_id),
         ("concurrent creates of distinct ids", concurrent_distinct_ids),

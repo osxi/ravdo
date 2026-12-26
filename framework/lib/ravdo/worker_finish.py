@@ -428,11 +428,11 @@ def pushed_paths(cfg: config.Config, before: str, sha: str = "HEAD") -> list[str
 
 
 def docs_only(changed: list[str] | None, paths: list[str]) -> bool:
-    """True when every changed path is under the board, records or a `docs` directory."""
+    """True when every changed path is a board or records file, or in a `docs` directory."""
     if not changed:  # unknown or empty: never skip
         return False
     roots = tuple(p.rstrip("/") + "/" for p in paths)
-    return all(c.startswith(roots) or "docs" in Path(c).parts[:-1] for c in changed)
+    return all(c in paths or c.startswith(roots) or "docs" in Path(c).parts[:-1] for c in changed)
 
 
 def read_ci(cfg: config.Config, sha: str) -> tuple[str, str]:

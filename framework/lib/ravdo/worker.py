@@ -280,27 +280,37 @@ def claim(cfg: config.Config, task_id: str, name: str, base: str, record: str) -
             return f"the board's task file path {rel!r} is not a file in the project"
         if git_out(home, "status", "--porcelain", "--", rel).strip():
             return f"{rel} has uncommitted changes"
-        rc = backend.passthrough(
-            [
-                "task",
-                "edit",
-                task_id,
-                "-s",
-                "In Progress",
-                "-a",
-                f"@{name}",
-                "--append-notes",
-                record,
-            ],
-            stdin=subprocess.DEVNULL,
-        )
-        if rc:
-            return f"the board's task edit exited {rc}"
+        if "claim" in backend.capabilities(complete=False)["verbs"]:
+            backend.call("claim", task_id, f"@{name}", record)
+            if not git_out(home, "status", "--porcelain", "--", rel).strip():
+                return None  # launched again: this claim is committed already
+        else:
+            edit = ["task", "edit", task_id, "-s", "In Progress", "-a", f"@{name}"]
+            rc = backend.passthrough([*edit, "--append-notes", record], stdin=subprocess.DEVNULL)
+            if rc:
+                return f"the board's task edit exited {rc}"
         git_out(home, "add", "--", rel)
         git_out(home, "commit", "-q", "-m", f"Claim {task_id} for {name}", "--", rel)
     except (adapter.AdapterError, OSError, RuntimeError) as err:
         return str(err)
     return None
+
+
+def by_hand(cfg: config.Config, task_id: str, name: str) -> tuple[str, bool]:
+    """(the command that claims the task on the selected board, whether it records the name).
+
+    `task edit` is Backlog.md's own; every board has `update-status`, which takes no assignee.
+    """
+    try:
+        caps = board_backend.resolve(cfg).capabilities(complete=False)
+    except (adapter.AdapterError, OSError):
+        caps = {}
+    who = shlex.quote(f"@{name}")
+    if "claim" in caps.get("verbs", ()):
+        return f"{cfg.cli} board claim {task_id} {who}", True
+    if caps.get("name") == board_backend.DEFAULT:
+        return f'{cfg.cli} backlog task edit {task_id} -s "In Progress" -a {who}', True
+    return f'{cfg.cli} board update-status {task_id} "In Progress"', False
 
 
 def check_request(cfg: config.Config, num: str, kind: str, model: str, effort: str) -> str | None:
@@ -349,8 +359,11 @@ def launched(
         )
     else:
         print(f"ravdo: worker: could not claim {task_id}: {problem}", file=sys.stderr)
-        by_hand = f"claim and commit it in {cfg.workflow}" if cfg.linked else f"claim on {base}"
-        print(f'{by_hand}: {cfg.cli} backlog task edit {task_id} -s "In Progress" -a @{name}')
+        where = f"claim and commit it in {cfg.workflow}" if cfg.linked else f"claim on {base}"
+        command, named = by_hand(cfg, task_id, name)
+        print(f"{where}: {command}")
+        if not named:
+            print(f"note: that command does not record the assignee, @{name}")
     print(f"watch: {cfg.cli} worker watch {name} {wt} {handoff}")
 
 

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import support
-from ravdo import board_backend, board_conformance, config, install
+from ravdo import board_backend, board_conformance, board_sdk, config, install, resume
 from test_install import InstallTestCase
 
 PLUGIN = support.REPO / "framework" / "plugins" / "ravdo-board-flat-files"
@@ -36,6 +36,42 @@ class FlatFilesBackendTest(unittest.TestCase):
         results = board_conformance.run("flat-files", self.cfg)
         self.assertEqual([f"{n}: {d}" for n, ok, d in results if not ok], [])
         self.assertIn("concurrent creates of one roadmap id", [n for n, _, _ in results])
+        details = {n: d for n, _, d in results}
+        self.assertEqual(details["task file path"], "board/tasks/CF-1.json")
+        self.assertEqual(details["claim"] or "", "")  # it ran: a skipped check says why
+
+    def test_conformance_fails_a_claim_that_keeps_no_assignee(self):
+        exe = self.cfg.root / "forgetful"
+        exe.write_text(
+            "#!/usr/bin/env python3\nimport sys\n"
+            f"sys.path.insert(0, {str(support.REPO / 'framework/lib')!r})\n"
+            "from ravdo.board_sdk import serve\nfrom ravdo.flat_files import FlatFiles\n"
+            "class Forgetful(FlatFiles):\n"
+            "    def claim_task(self, task_id, assignee, note=''):\n"
+            "        return self.update_status(task_id, 'In Progress')\n"
+            "serve(Forgetful)\n"
+        )
+        exe.chmod(0o755)
+        failed = {n: d for n, ok, d in board_conformance.run(str(exe), self.cfg) if not ok}
+        self.assertEqual(list(failed), ["claim"])
+        self.assertIn("'@cf2' is not in the body", failed["claim"])
+
+    def test_a_claim_is_the_latest_note_and_is_written_once(self):
+        first = board_sdk.noted("Text.\n", "@ab1", "Launched ab1:\nmodel x.")
+        self.assertTrue(first.startswith("Text.\n\n## Implementation Notes\n"), first)
+        self.assertEqual(resume.latest_note(first), "Claimed by @ab1. Launched ab1: model x.")
+        self.assertEqual(board_sdk.noted(first, "@ab1"), first)
+        second = board_sdk.noted(first, "@ab2")
+        self.assertEqual(resume.latest_note(second), "Claimed by @ab2.")
+        self.assertEqual(second.count("## Implementation Notes"), 1)
+        self.assertIn("Launched ab1", second)
+
+    def test_a_claim_without_an_assignee_is_refused(self):
+        self.backend.call("create", payload={"title": "[X-1] T"})
+        with self.assertRaisesRegex(board_backend.BackendError, "assignee is empty"):
+            self.backend.call("claim", "AB-1", " ")
+        with self.assertRaisesRegex(board_backend.BackendError, "usage: claim"):
+            self.backend.call("claim", "AB-1")
 
     def test_tasks_are_one_readable_json_file_each(self):
         self.backend.call("init", payload={"name": "demo", "prefix": "AB"})

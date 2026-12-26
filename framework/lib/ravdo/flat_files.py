@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 
 from . import taskshape
-from .board_sdk import Board, Failure
+from .board_sdk import Board, Failure, noted
 
 DIR = Path("board")
 STARTER_MILESTONES = [
@@ -27,6 +27,7 @@ STARTER_MILESTONES = [
 
 class FlatFiles(Board):
     name = "flat-files"
+    paths = ((DIR / "tasks").as_posix(), (DIR / "milestones.json").as_posix())
 
     @property
     def tasks_dir(self) -> Path:
@@ -86,6 +87,16 @@ class FlatFiles(Board):
         with self.lock():
             task = self.get_task(task_id)
             task["status"] = status
+            self.write(self.tasks_dir / f"{task['id']}.json", task)
+        return task
+
+    def task_path(self, task_id: str) -> str:
+        return (DIR / "tasks" / f"{task_id}.json").as_posix()
+
+    def claim_task(self, task_id: str, assignee: str, note: str = "") -> dict:
+        with self.lock():
+            task = self.get_task(task_id)
+            task.update(status="In Progress", body=noted(task["body"], assignee, note))
             self.write(self.tasks_dir / f"{task['id']}.json", task)
         return task
 

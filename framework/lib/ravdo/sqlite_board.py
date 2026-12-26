@@ -9,6 +9,7 @@ under the root, in normalized tables (tasks plus ordered labels, dependencies an
   transaction; a version newer than this code is refused.
 - `create` runs the roadmap id check, the next number and the insert in one `BEGIN IMMEDIATE`
   transaction, so the database is the lock (a UNIQUE roadmap column backs it up).
+- `paths` names the database file alone, so that no commit takes a journal or WAL file beside it.
 - Reads on a board that does not exist yet answer empty and create nothing.
 - `export <dir>` writes the board in the flat-files layout under `<dir>` with that backend's own
   writer, so `[board] backend = "flat-files"` can read it; `import <dir>` loads such a layout
@@ -20,7 +21,7 @@ import sqlite3
 from pathlib import Path
 
 from . import taskshape
-from .board_sdk import Board, Failure, need
+from .board_sdk import Board, Failure, need, noted
 from .flat_files import STARTER_MILESTONES, FlatFiles, new_task
 
 DB = Path("board") / "board.sqlite3"
@@ -67,6 +68,7 @@ SCALARS = ("id", "title", "status", "lane", "milestone", "priority", "size", "bo
 
 class SqliteBoard(Board):
     name = "sqlite"
+    paths = (DB.as_posix(),)
 
     @property
     def path(self) -> Path:
@@ -141,6 +143,23 @@ class SqliteBoard(Board):
             if not done.rowcount:
                 raise Failure(f"no task {task_id}", "not-found")
         return self.get_task(task_id)
+
+    def task_path(self, task_id: str) -> str:
+        return DB.as_posix()
+
+    def claim_task(self, task_id: str, assignee: str, note: str = "") -> dict:
+        with self.transaction(write=True) as db:
+            found = read_tasks(db, task_id)
+            if not found:
+                raise Failure(f"no task {task_id}", "not-found")
+            changes = {"status": "In Progress", "body": noted(found[0]["body"], assignee, note)}
+            task = {**found[0], **changes}
+            if task != found[0]:  # the same claim again leaves the file as it is
+                db.execute(
+                    "UPDATE tasks SET status = ?, body = ? WHERE id = ?",
+                    [task["status"], task["body"], task["id"]],
+                )
+        return task
 
     def milestones(self) -> list[dict]:
         with self.transaction() as db:

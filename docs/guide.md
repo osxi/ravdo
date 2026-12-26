@@ -384,8 +384,10 @@ On the other machine, or in another folder:
 ### Work side by side
 
 - **Pull before you pick**, in both repositories if there are two: `ready` shows the board of your
-  own clone. `worker launch` fetches by itself, so an old board cannot give you a task that is taken.
-  It does not fetch code from a separate code repository.
+  own clone. `worker launch` fetches by itself, so an old board cannot give you a task that is taken,
+  and the worker starts on the newest code. With a private workflow repository it moves the main branch
+  of your code checkout forward for that. If it cannot, for example because a file you edited is in the
+  way, it says so and has claimed nothing.
 - **`worker launch` claims first.** It pushes the claim and then starts the worker. If the other clone
   has the task, it stops, names the owner and has started nothing. Pick another task.
 - **`worker finish` lands on what the others pushed.** It merges their work with yours, runs the full

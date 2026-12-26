@@ -133,6 +133,42 @@ def fetch(repo: Path, base: str) -> str:
     return ask(repo, "rev-parse", "--verify", f"{base}@{{upstream}}^{{commit}}")
 
 
+def catch_up(repo: Path, base: str) -> None:
+    """Move the local branch `base` to the remote's commit, as a fast-forward, or raise Stop with
+    one line. What is checked out matters only when there is something to bring in.
+
+    The local branch is read before the remote one: a `worker finish` of this clone pushes first
+    and moves the local branch after that, so the other order could take its commit for an unpushed
+    one. A file with uncommitted changes, an untracked and an ignored one all stop the move, and
+    `merge.autoStash` is not followed, since it could leave them in conflict."""
+    mine = ask(repo, "rev-parse", "--verify", f"refs/heads/{base}^{{commit}}")
+    try:
+        theirs = fetch(repo, base)
+    except Stop as err:
+        raise Stop(f"{repo}: {one_line(str(err))}") from None
+    if mine == theirs:
+        return
+    if not within(repo, mine, theirs):
+        raise Stop(
+            f"{base} in {repo} has commits that the remote's {base} lacks, so a fast-forward "
+            "cannot bring it up to date; reconcile the two, then run the same command again"
+        )
+    if run(repo, "symbolic-ref", "-q", "HEAD")[1] != f"refs/heads/{base}":
+        raise Stop(
+            f"{repo} is not on {base}, which is behind the remote's; check {base} out, then run "
+            "the same command again"
+        )
+    forward = ("merge", "-q", "--ff-only", "--no-overwrite-ignore", theirs)
+    code, text = run(repo, "-c", "merge.autoStash=false", *forward)
+    if code:
+        raise Stop(f"cannot bring {base} in {repo} up to {theirs[:12]}: {one_line(text)}")
+    print(f"ok: move {base} in {repo} to {theirs[:12]}", flush=True)
+
+
+def one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
 def push(where: Path, base: str, commit: str) -> bool:
     """Offer `commit` to the remote branch of `base`: True when the branch has it afterwards, False
     when the branch had moved to something else first. Any other refusal stops with git's reason.

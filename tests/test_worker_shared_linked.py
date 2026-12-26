@@ -434,5 +434,135 @@ class LaunchAndCommitTest(LinkedBase):
         self.assert_both_landed()
 
 
+@support.slow
+class LaunchBringsTheCodeTest(LinkedBase):
+    """`worker launch` first moves the code checkout to its remote's base branch (RV-416)."""
+
+    def other_code_pushes(self, **files: str) -> str:
+        git(self.other, "pull", "-q", "--ff-only")
+        made = self.commit(self.other, "Add other work", **files)
+        git(self.other, "push", "-q")
+        return made
+
+    def assert_starts_on(self, commit: str) -> None:
+        self.assertEqual(self.head(self.fakes[self.root].wt), commit)
+        self.assertEqual(self.tips(), (commit, commit))
+        self.assertEqual(self.flow_subjects()[0], claims.CLAIM)
+
+    def assert_stops_before_the_claim(self, *told: str) -> None:
+        code, flow = git(self.root, "rev-parse", "main"), self.flow_tips()
+        said = self.stops(self.root, *self.launch_line())
+        apart = ("ok: ", "ravdo: worker: launching without the OS sandbox")
+        errors = [line for line in said.splitlines() if not line.startswith(apart)]
+        self.assertEqual(len(errors), 1, said)
+        for words in (str(self.root), *told):
+            self.assertIn(words, errors[0])
+        self.assertEqual(self.fakes[self.root].calls, [])
+        self.assertEqual(git(self.root, "rev-parse", "main"), code)
+        self.assertEqual(self.flow_tips(), flow)
+        self.assertFalse((self.root / "reports/claims/rv-8.json").exists())
+
+    def test_the_worker_has_the_code_that_another_clone_finished(self):
+        self.works(self.other, *self.launch_line(7))
+        self.commit(self.fakes[self.other].wt, "Add other work", second="y\n")
+        with self.stubbed():
+            self.works(self.other, "finish", "RV-7")
+        landed = self.head(self.remote)
+        self.assertNotEqual(landed, self.start)
+        said = self.works(self.root, *self.launch_line())
+        self.assertIn(f"ok: move main in {self.root} to {landed[:12]}", said)
+        self.assert_starts_on(landed)
+        self.assertTrue((self.fakes[self.root].wt / "second.txt").is_file())
+        self.assert_code_is_silent()
+
+    def test_code_pushed_while_the_claim_is_made_again_comes_along(self):
+        def other_lands() -> None:
+            self.other_code_pushes(second="y\n")
+            self.other_flow_pushes("edit", backlog__other="x\n")
+
+        with self.before_flow_push(other_lands):
+            self.works(self.root, *self.launch_line())
+        self.assertIn("second.txt", self.on_remote())
+        self.assert_starts_on(self.head(self.remote))
+
+    def test_a_second_launch_after_a_failed_one_brings_newer_code(self):
+        self.fakes[self.root].broken = "early"
+        self.stops(self.root, *self.launch_line())
+        newest = self.other_code_pushes(second="y\n")
+        self.fakes[self.root].broken = ""
+        self.works(self.root, *self.launch_line())
+        self.assert_starts_on(newest)
+
+    def test_edits_that_are_not_in_the_way_stay(self):
+        self.write(self.root, "state.txt", "half done\n")
+        self.write(self.root, "notes.txt", "mine\n")
+        newest = self.other_code_pushes(second="y\n")
+        self.works(self.root, *self.launch_line())
+        self.assert_starts_on(newest)
+        self.assertEqual((self.root / "state.txt").read_text(), "half done\n")
+        self.assertEqual((self.root / "notes.txt").read_text(), "mine\n")
+
+    def test_an_edited_file_in_the_way_stops_it_and_stays(self):
+        git(self.root, "config", "merge.autoStash", "true")
+        self.other_code_pushes(state="NEW\n")
+        self.write(self.root, "state.txt", "mine\n")
+        self.assert_stops_before_the_claim("state.txt")
+        self.assertEqual((self.root / "state.txt").read_text(), "mine\n")
+
+    def test_an_untracked_file_in_the_way_stops_it_and_stays(self):
+        self.other_code_pushes(second="y\n")
+        self.write(self.root, "second.txt", "mine\n")
+        self.assert_stops_before_the_claim("second.txt")
+        self.assertEqual((self.root / "second.txt").read_text(), "mine\n")
+
+    def test_an_ignored_file_in_the_way_stops_it_and_stays(self):
+        self.write(self.other, "key.local.txt", "theirs\n")
+        git(self.other, "add", "-f", "key.local.txt")
+        git(self.other, "commit", "-qm", "Add a key file")
+        git(self.other, "push", "-q")
+        self.write(self.root, "key.local.txt", "mine\n")
+        self.assert_stops_before_the_claim("key.local.txt")
+        self.assertEqual((self.root / "key.local.txt").read_text(), "mine\n")
+
+    def test_another_branch_checked_out_stops_it_only_when_there_is_newer_code(self):
+        git(self.root, "checkout", "-qb", "side")
+        self.other_code_pushes(second="y\n")
+        self.assert_stops_before_the_claim("is not on main")
+        git(self.root, "fetch", "-q", "origin", "main:main")
+        self.works(self.root, *self.launch_line())
+        self.assertEqual(self.head(self.fakes[self.root].wt), self.head(self.remote))
+
+    def test_a_remote_that_lost_commits_stops_it(self):
+        self.other_code_pushes(second="y\n")
+        git(self.root, "pull", "-q", "--ff-only")
+        git(self.other, "reset", "-q", "--hard", self.start)
+        self.commit(self.other, "Instead", third="z\n")
+        git(self.other, "push", "-q", "--force")
+        self.assert_stops_before_the_claim("has commits that", "fast-forward")
+
+    def test_unpushed_code_beside_newer_code_stops_it(self):
+        self.other_code_pushes(second="y\n")
+        self.commit(self.root, "code", unchecked="x\n")
+        self.assert_stops_before_the_claim("has commits that are not pushed")
+
+    def test_a_silent_code_remote_stops_it(self):
+        self.remote.rename(self.remote.with_name("gone.git"))
+        self.assert_stops_before_the_claim("cannot fetch main")
+
+    def test_a_task_that_another_clone_has_leaves_the_code_alone(self):
+        self.works(self.other, *self.launch_line())
+        self.other_code_pushes(second="y\n")
+        self.assertIn("claimed by coordinator b", self.stops(self.root, *self.launch_line()))
+        self.assertEqual(git(self.root, "rev-parse", "main"), self.start)
+
+    def test_resume_leaves_the_code_alone(self):
+        self.fakes[self.root].broken = "late"
+        self.stops(self.root, *self.launch_line())
+        self.other_code_pushes(second="y\n")
+        self.works(self.root, "resume", "8", "claude", "opus", "medium", "none", "n")
+        self.assertEqual(self.fakes[self.root].calls, ["launch", "resume"])
+        self.assertEqual(git(self.root, "rev-parse", "main"), self.start)
+
+
 if __name__ == "__main__":
     unittest.main()

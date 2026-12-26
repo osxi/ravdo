@@ -186,6 +186,12 @@ With a [separate workflow repository](#separate-workflow-repository) each half g
   push: finish pushes those it ran the full check with. Launch and `worker commit` stop on them.
 - **Unpushed code** stops launch and `worker commit` too, since the board must not get ahead of the code.
   After a merge by hand and `worker close`, push the code, then run `worker commit <ID>`.
+- **Launch brings in the code.** Before it claims, it moves the code checkout's base branch to the
+  remote's newest commit, only as a fast-forward, so the worker starts on what the other clones landed.
+  When it cannot, it stops with one line and claims nothing: the remote does not answer, the two
+  branches went apart, a file of yours is in the way, or another branch is checked out. Your other
+  uncommitted files stay as they are. `worker resume` does not do this: its worktree exists already,
+  and `worker finish` merges the newer code in.
 
 ## Separate workflow repository
 
@@ -222,9 +228,8 @@ the same commands work from the code checkout. The code repository gets only the
   meets new code needs another full check.
 - Shared main branch: a commit message keeps the id it was written with, also after that task or record
   was renumbered. The `Renumbered: <old> -> <new>` line of a later commit says what it became.
-- Shared main branch with a separate workflow repository: launch syncs the board but not the
-  code, so a worker may start without the code of a task that another clone finished. Pull in the code
-  checkout before you launch a task that depends on one.
+- Shared main branch with a separate workflow repository: when launch stops after it brought in the
+  code, for example because the claim was refused, the code checkout stays on the newer commit.
 - Shared main branch with a separate workflow repository: when two clones both changed other workflow
   files, such as `ravdo.toml`, finish pushes their merge although the full check ran with yours alone.
 - Shared main branch with a separate workflow repository: while a board commit is built, a board or

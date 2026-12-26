@@ -3,12 +3,15 @@ id: RV-412
 title: >-
   [CORE-117] A claim is pushed before the worker starts, and a second claim is
   refused
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv412'
 created_date: '2026-12-26T14:55:47Z'
-updated_date: '2026-12-26T14:55:54Z'
+updated_date: '2026-12-26T16:38:41Z'
 field_updated_at:
-  content: '2026-12-26T14:55:54.268Z'
+  content: '2026-12-26T16:38:41.452Z'
+  status: '2026-12-26T16:38:41.452Z'
+  assignee: '2026-12-26T16:38:41.452Z'
 labels:
   - P2
   - size-M
@@ -22,6 +25,9 @@ ordinal: 409000
 workflow_history:
   - at: '2026-12-26T14:55:47Z'
     status: To Do
+  - at: '2026-12-26T16:38:41Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -67,4 +73,6 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 D: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
+
+Launched rv412: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

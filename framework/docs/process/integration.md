@@ -211,8 +211,9 @@ the same commands work from the code checkout. The code repository gets only the
 
 ## Known limitations
 
-- Shared main branch with a separate workflow repository: launch does not bring the code up to date, so a
-  worker may start on an older base. Finish merges what the others pushed.
+- Shared main branch with a separate workflow repository: launch syncs the board but not the
+  code, so a worker may start without the code of a task that another clone finished. Pull in the code
+  checkout before you launch a task that depends on one.
 - Shared main branch with a separate workflow repository: when two clones both changed other workflow
   files, such as `ravdo.toml`, finish pushes their merge although the full check ran with yours alone.
 - Shared main branch with a separate workflow repository: while a board commit is built, a board or

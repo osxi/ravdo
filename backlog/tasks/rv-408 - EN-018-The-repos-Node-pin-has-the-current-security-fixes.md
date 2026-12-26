@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@coordinator'
 created_date: '2026-12-26T14:46:00Z'
-updated_date: '2026-12-26T14:56:21Z'
+updated_date: '2026-12-26T15:09:56Z'
 field_updated_at:
-  content: '2026-12-26T14:55:59.447Z'
   status: '2026-12-26T14:56:21.900Z'
   assignee: '2026-12-26T14:56:21.900Z'
+  content: '2026-12-26T15:09:56.792Z'
 labels:
   - P1
   - size-S
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-26T14:56:21Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-26T15:09:56Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -39,7 +41,7 @@ Preventive maintenance: ravdo's core is Python and uses Node only to run Backlog
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `.tool-versions` pins Node 22.24.0 or a later 22.x security release
+- [x] #1 `.tool-versions` pins Node 22.24.0 or a later 22.x security release
 - [ ] #2 `check --full` passes locally on the new version, and hosted CI is green on Linux and macOS
 <!-- AC:END -->
 
@@ -56,4 +58,6 @@ Preventive maintenance: ravdo's core is Python and uses Node only to run Backlog
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-26 (batch 19), done by the coordinator.
+
+Merged and pushed as 3d3fc35. check --full green (tests 339 s of 420). Hosted run 51965123448: both Linux jobs green, macOS waiting for a machine. The suite limits went to 180/420 s in the same commit (the human, 2026-12-26).
 <!-- SECTION:NOTES:END -->

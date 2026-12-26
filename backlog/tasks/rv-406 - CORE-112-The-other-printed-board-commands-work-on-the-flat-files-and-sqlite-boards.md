@@ -7,17 +7,16 @@ status: Done
 assignee:
   - '@rv406'
 created_date: '2026-12-26T01:58:06Z'
-updated_date: '2026-12-26T15:50:29Z'
+updated_date: '2026-12-26T20:42:36Z'
 field_updated_at:
   status: '2026-12-26T15:50:29.206Z'
   assignee: '2026-12-26T15:02:27.303Z'
-  labels: '2026-12-26T15:50:27.345Z'
+  labels: '2026-12-26T20:42:36.390Z'
   content: '2026-12-26T15:50:27.345Z'
 labels:
   - P2
   - size-S
   - lane-core
-  - review-debt
 milestone: m-11
 dependencies: []
 priority: medium

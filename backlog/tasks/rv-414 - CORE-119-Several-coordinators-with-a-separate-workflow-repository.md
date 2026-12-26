@@ -5,17 +5,16 @@ status: Done
 assignee:
   - '@rv414'
 created_date: '2026-12-26T14:55:49Z'
-updated_date: '2026-12-26T18:51:41Z'
+updated_date: '2026-12-26T20:42:37Z'
 field_updated_at:
   status: '2026-12-26T18:51:41.225Z'
   assignee: '2026-12-26T17:51:24.094Z'
-  labels: '2026-12-26T18:51:40.348Z'
+  labels: '2026-12-26T20:42:37.273Z'
   content: '2026-12-26T18:51:40.349Z'
 labels:
   - P2
   - size-M
   - lane-core
-  - review-debt
 milestone: m-11
 dependencies:
   - RV-412

@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-26T18:51:24Z'
-updated_date: '2026-12-26T18:51:39Z'
+updated_date: '2026-12-26T20:42:38Z'
 field_updated_at:
-  content: '2026-12-26T18:51:39.476Z'
+  content: '2026-12-26T20:42:38.149Z'
 labels:
   - P2
 milestone: m-11
@@ -45,4 +45,6 @@ Follow-up from RV-414.
 
 <!-- SECTION:NOTES:BEGIN -->
 Filed from RV-414; NOT approved to start. ADR-0012 point 5 says that launch syncs; with a separate workflow repository it syncs the board only. Until this is done, pull in the code checkout first (integration.md, Known limitations).
+
+Approved by the human on 2026-12-26 to be in v0.7.0: claude opus medium.
 <!-- SECTION:NOTES:END -->

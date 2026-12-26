@@ -71,4 +71,5 @@ machine and telemetry is not shared. Commit messages keep an old id.
 **Links.** RV-401, RV-409 to RV-415, CDR-0049, ADR-0009, ADR-0010, CDR-0057
 **Acceptance.** Accepted under the approval the human gave for the batch on 2026-12-26: records that
 follow their answers (opt-in key, both layouts, the second push renumbers, the two refusals) land as
-accepted. The human has not read this text yet.
+accepted. The human confirmed it later that day from the
+coordinator's summary of the design.

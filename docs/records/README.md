@@ -79,8 +79,8 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0055: A killed framework switch is finished or undone by the two switch commands](cdr/0055-a-killed-framework-switch-is-finished-or-undone-by-the-two-switch-commands.md) (accepted)
 - [CDR-0056: Init pins from the cache only with the release tag](cdr/0056-init-pins-from-the-cache-only-with-the-release-tag.md) (accepted)
 - [CDR-0057: Boards may offer a claim verb](cdr/0057-boards-may-offer-a-claim-verb.md) (accepted)
-- [CDR-0058: Boards may offer a note verb](cdr/0058-boards-may-offer-a-note-verb.md) (proposed; waiting on the human)
-- [CDR-0059: What a shared workflow push may carry](cdr/0059-what-a-shared-workflow-push-may-carry.md) (proposed; waiting on the human)
+- [CDR-0058: Boards may offer a note verb](cdr/0058-boards-may-offer-a-note-verb.md) (accepted)
+- [CDR-0059: What a shared workflow push may carry](cdr/0059-what-a-shared-workflow-push-may-carry.md) (accepted)
 
 
 ## Change implementation records

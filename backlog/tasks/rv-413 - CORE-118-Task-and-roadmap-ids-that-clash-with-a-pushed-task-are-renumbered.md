@@ -1,12 +1,15 @@
 ---
 id: RV-413
 title: '[CORE-118] Task and roadmap ids that clash with a pushed task are renumbered'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv413'
 created_date: '2026-12-26T14:55:48Z'
-updated_date: '2026-12-26T15:50:16Z'
+updated_date: '2026-12-26T16:38:53Z'
 field_updated_at:
-  content: '2026-12-26T15:50:16.462Z'
+  content: '2026-12-26T16:38:53.509Z'
+  status: '2026-12-26T16:38:53.509Z'
+  assignee: '2026-12-26T16:38:53.509Z'
 labels:
   - P2
   - size-M
@@ -21,6 +24,9 @@ ordinal: 410000
 workflow_history:
   - at: '2026-12-26T14:55:48Z'
     status: To Do
+  - at: '2026-12-26T16:38:53Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -70,4 +76,6 @@ The human, 2026-12-26: an opt-in `[policy]` key, off by default; the clone that 
 Approved by the human on 2026-12-26 (batch 19, all waves, Claude only). Slice RV-401 E: claude opus medium. Records that follow the answers in the task land as accepted; anything beyond them is proposed with review-debt.
 
 From RV-411: renumber.run(cfg, base) needs the merge committed and a clean tree, and raises renumber.Stopped or AdapterError; print both Outcome lists. Put task clashes in the same references/rewrite pass and the same commit: in a second pass, lines the first one rewrote would count as written with the pushed item in view.
+
+Launched rv413: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

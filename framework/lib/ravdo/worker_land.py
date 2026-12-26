@@ -15,12 +15,13 @@ there and runs finish again. A worktree without the mark is a stopped run's and 
 What git ignores is not in a new worktree. `setup` makes the tools and dependencies, single ignored
 files (`*.local.*`, `.env`) are copied in, and the check's logs, verdict and timings are brought
 back (integration.md, "The temporary worktree").
+
+With `[policy] shared_main` the same bench lands on the remote branch first (worker_shared_land.py).
 """
 
 import contextlib
 import json
 import os
-import shlex
 import shutil
 import stat
 import subprocess
@@ -35,6 +36,7 @@ from . import (
     install,
     pinned,
     record_links,
+    shared_main,
     worker_finish,
     worker_linked,
 )
@@ -42,7 +44,6 @@ from . import worker_state as state
 from .telemetry import store
 from .telemetry.settings import label
 
-MARK = "ravdo-conflict"  # holds the base commit that the merge a person resolves was made on
 LOCK = "reports/finish.lock"
 MAX_COPY = 10 * 1024 * 1024  # bytes; a larger ignored file is data, not a setting
 FULL_CHECKS = 2  # the first one, and one more after the base branch moved by more than the board
@@ -58,15 +59,6 @@ def ask(where: Path, *args: str) -> str:
     if code:
         raise worker_finish.Stop(f"git {args[0]} failed in {where}: {text}")
     return text
-
-
-def within(where: Path, commit: str, target: str) -> bool:
-    return not git(where, "merge-base", "--is-ancestor", commit, target)[0]
-
-
-def changed(where: Path) -> str:
-    """The tracked files with uncommitted changes, as one line."""
-    return ", ".join(ask(where, "diff", "--name-only", "HEAD", state.IGNORE).splitlines())
 
 
 @contextlib.contextmanager
@@ -156,13 +148,15 @@ def some(names: list[str], most: int = 10) -> str:
 # --- the temporary worktree ---
 
 
-class Bench:
+class Bench(shared_main.Aside):
     """The worktree one slice is merged and checked in."""
 
+    purpose = "finish"
+    cargo = "the slice"
+
     def __init__(self, cfg: config.Config, task: str, branch: str, paths: list[str]):
+        super().__init__(cfg.root, "", f"{self.purpose}-{task.lower()}")
         self.main, self.task, self.branch = cfg, task, branch
-        repo = state.main_checkout(cfg.root)
-        self.top = repo.parent / ".ravdo-worktrees" / repo.name / f"finish-{task.lower()}"
         self.prefix = ask(cfg.root, "rev-parse", "--show-prefix")  # a project in a subfolder
         self.project = self.top / self.prefix
         # In a linked project these paths are in the other repository, and code in this one.
@@ -170,28 +164,14 @@ class Bench:
         self.board = [(self.prefix / p).as_posix() for p in known if p != PurePosixPath(".")]
         self.onto = git(cfg.root, "symbolic-ref", "-q", "HEAD")[1]
         self.name = self.onto.removeprefix("refs/heads/") or "the main checkout"
-        self.held = False  # a person's work is in it: never removed before it has landed
+
+    def git(self, where: Path, *args: str) -> tuple[int, str]:
+        return git(where, *args)
 
     @property
     def cfg(self) -> config.Config:
         """The merged settings: the slice may change the commands."""
         return config.load(self.project, self.main.workflow if self.main.linked else None)
-
-    def tip(self) -> str:
-        """The commit the base branch is on now."""
-        if git(self.main.root, "symbolic-ref", "-q", "HEAD")[1] != self.onto:
-            raise worker_finish.Stop(
-                f"the main checkout is no longer on {self.name}; check it out and run finish again"
-            )
-        return ask(self.main.root, "rev-parse", "HEAD")
-
-    def mark(self) -> Path:
-        name = ask(self.top, "rev-parse", "--path-format=absolute", "--git-path", MARK)
-        return Path(name)
-
-    def hold(self, base: str) -> None:
-        self.mark().write_text(f"{base}\n", encoding="utf-8")
-        self.held = True
 
     def start(self) -> str:
         """Put the merge of the branch in the worktree; returns the base commit it is made on."""
@@ -201,11 +181,8 @@ class Bench:
             return base
         self.remove()
         base = self.tip()
-        self.top.parent.mkdir(parents=True, exist_ok=True)
-        # --force: git may still know a worktree here whose folder is gone.
-        add = ("worktree", "add", "--force", "--detach", str(self.top), base)
-        worker_finish.step(f"temporary worktree {self.top}", *git(self.main.root, *add))
-        if within(self.top, self.branch, base):
+        self.add_worktree(base)
+        if self.within(self.branch, base):
             print(f"ok: {self.branch} is already merged; checking {self.name} as it is")
         else:
             self.merge(self.branch, base)
@@ -213,33 +190,20 @@ class Bench:
 
     def resolved(self) -> str:
         """The base commit of a merge that a person resolved here, or "" for a stopped run's."""
-        if git(self.top, "rev-parse", "--show-toplevel")[1] != str(self.top.resolve()):
-            return ""  # not a worktree any more
-        try:
-            base = self.mark().read_text(encoding="utf-8").strip()
-        except OSError:
-            return ""
-        self.held = True
-        over = self.start_over()
-        if not git(self.top, "rev-parse", "-q", "--verify", "MERGE_HEAD")[0]:
-            raise worker_finish.Stop(
-                f"the merge in {self.top} is still open: resolve it, `git add` and `git commit` "
-                f"there, then run finish again. {over}"
-            )
-        if left := changed(self.top):
-            raise worker_finish.Stop(f"commit or undo your changes in {self.top}: {left}. {over}")
-        if not (within(self.top, self.branch, "HEAD") and within(self.top, base, "HEAD")):
+        base = self.settled()
+        if base and not (self.within(self.branch, "HEAD") and self.within(base, "HEAD")):
             raise worker_finish.Stop(
                 f"{self.top} holds a merge without the newest {self.branch}; merge that there "
-                f"too. {over}"
+                f"too. {self.start_over()}"
             )
         return base
 
-    def start_over(self) -> str:
-        return f"To start over: git worktree remove --force {shlex.quote(str(self.top))}"
+    def merge(self, what: str, base: str, keep_main: bool = True) -> None:
+        """Merge the branch, or the commit that already has it, into the worktree's HEAD.
 
-    def merge(self, what: str, base: str) -> None:
-        """Merge the branch, or the commit that already has it, into the worktree's HEAD."""
+        A conflict in task files only is settled in favor of the base branch with `keep_main`, and
+        otherwise left to a person, as in any other file.
+        """
         how = ("merge", "--no-ff", "-m", f"Merge branch '{self.branch}'")  # HEAD has no name
         how = worker_linked.MERGE if self.main.linked else how
         code, text = git(self.top, *how, what)
@@ -248,7 +212,7 @@ class Bench:
         unmerged = git(self.top, "diff", "--name-only", "--diff-filter=U")[1]
         if dropped and not unmerged and (merging or not code):  # only links were in the way
             code, text = self.commit_without_links(merging)
-        if unmerged and not self.main.linked:  # a linked project's task files are not here
+        if unmerged and keep_main and not self.main.linked:  # a linked project's are not here
             unmerged = worker_finish.keep_main_task_file(self.top, unmerged)
             code = code if unmerged else 0
         if unmerged:
@@ -277,7 +241,7 @@ class Bench:
 
         The commit, not the branch: it has the formatting and any conflict resolved by hand.
         """
-        if not within(self.top, base, now):
+        if not self.within(base, now):
             again = f"{self.start_over()}, then run" if self.held else "run"
             raise worker_finish.Stop(
                 f"{self.name} was rewritten meanwhile ({base[:12]} is not in it any more). "
@@ -286,32 +250,41 @@ class Bench:
         print(f"{self.name} moved to {now[:12]} meanwhile; merging again", flush=True)
         mine = ask(self.top, "rev-parse", "HEAD")
         ask(self.top, "checkout", "-q", "--detach", now)
-        if not within(self.top, mine, now):
+        if not self.within(mine, now):
             self.merge(mine, now)
         if self.held:
             self.hold(now)
 
+    def beyond_board(self, checked: str) -> list[str]:
+        """The files that differ between the checked commit and HEAD and are not the board's or the
+        records'."""
+        text = ask(self.top, "diff", "--name-only", "--no-renames", "-z", checked, "HEAD")
+        return [
+            name
+            for name in text.split("\0")
+            if name and not any(name == p or name.startswith(f"{p}/") for p in self.board)
+        ]
+
     def only_board(self, checked: str) -> bool:
         """Whether HEAD differs from the checked commit only in board and records files."""
-        text = ask(self.top, "diff", "--name-only", "--no-renames", "-z", checked, "HEAD")
-        return all(
-            any(name == path or name.startswith(f"{path}/") for path in self.board)
-            for name in text.split("\0")
-            if name
-        )
+        return not self.beyond_board(checked)
 
-    def prepare(self) -> None:
-        """What a new worktree lacks: local files, the pinned framework, tools and dependencies."""
+    def equip(self) -> None:
+        """What ravdo's own checks need in a new worktree: local files and the pinned framework."""
         source = Path(ask(self.main.root, "rev-parse", "--show-toplevel"))
         bring_local_files(source, self.top)
         try:
             pinned.unpack_for_worker(self.main.root, self.project)
         except install.Refused as err:
             raise worker_finish.Stop(str(err)) from None
+
+    def prepare(self) -> None:
+        """What a new worktree lacks: `equip`, and the project's tools and dependencies."""
+        self.equip()
         if not check.command_for(self.cfg, "setup", False):
             return
         worker_finish.step("setup", worker_finish.run_cli(self.cfg, "setup"))
-        if edited := changed(self.top):  # an install may rewrite its lockfile
+        if edited := self.changed():  # an install may rewrite its lockfile
             ask(self.top, "reset", "-q", "--hard")
             print(f"note: undid what setup changed in tracked files: {edited}", flush=True)
 
@@ -327,7 +300,7 @@ class Bench:
                 (self.top / name).unlink(missing_ok=True)
             print(f"note: format made new files, which do not land: {some(made)}", flush=True)
         ask(self.top, "add", "-u")
-        if edited := changed(self.top):
+        if edited := self.changed():
             commit = ("commit", "-q", "-m", "Format the merged work")
             worker_finish.step("commit the formatting", *git(self.top, *commit))
             print(f"formatted: {edited}", flush=True)
@@ -354,7 +327,7 @@ class Bench:
                 f"check --full failed; {self.name} is still at {base[:12]}. Correct and commit the "
                 f"slice {where}, then run finish again (logs: {check.CHECK_LOGS}/)"
             )
-        if edited := changed(self.top):
+        if edited := self.changed():
             raise worker_finish.Stop(
                 f"check --full passed but changed tracked files ({edited}), so what it checked is "
                 f"not what would land; {self.name} is still at {base[:12]}. Commit those changes "
@@ -400,7 +373,7 @@ class Bench:
             if run():
                 raise worker_finish.Stop(
                     f"{name} failed after merging onto the moved {self.name}, which did not get "
-                    "the slice; repair it there and run finish again"
+                    f"{self.cargo}; repair it there and run finish again"
                 )
         worker_finish.step("quick steps (only board or records files changed)", 0)
         return ask(self.top, "rev-parse", "HEAD")
@@ -430,15 +403,6 @@ class Bench:
             self.held = False
             return
 
-    def remove(self) -> None:
-        """Remove the worktree, and the folders above it when nothing else is in them."""
-        if os.path.lexists(self.top):
-            git(self.main.root, "worktree", "remove", "--force", str(self.top))
-            shutil.rmtree(self.top, ignore_errors=True)
-        for folder in (self.top.parent, self.top.parent.parent):
-            with contextlib.suppress(OSError):
-                folder.rmdir()
-
 
 def land(cfg: config.Config, task: str, branch: str, paths: list[str]) -> None:
     """Move the checked-out branch to a checked merge of `branch`, or raise Stop and leave it."""
@@ -447,5 +411,4 @@ def land(cfg: config.Config, task: str, branch: str, paths: list[str]) -> None:
         try:
             bench.land()
         finally:
-            if not bench.held:
-                bench.remove()
+            bench.close()

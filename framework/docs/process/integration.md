@@ -131,6 +131,29 @@ uses is handled:
 | `telemetry/` | The check's timings are added to the project's store; the rest is written from the main checkout |
 | `reports/workers/`, `reports/finish/` | Read and written in the main checkout only |
 
+## Shared main branch
+
+With `[policy] shared_main = true` several clones, each with a coordinator, land on one remote branch
+(ADR-0012). `worker finish` then differs in this:
+
+- **Fetch first.** When the remote does not answer, it stops before it changes anything.
+- **What is checked** is the remote branch, your local one and the slice, merged in the temporary
+  worktree. Board and records commits that you have not pushed go along.
+- **Push, then move.** The commit that passed is pushed from there, never with force, and only then is
+  your local branch moved to it. The worker is closed out after that, so a refused push still finds
+  its worktree.
+- **When either branch moved** during the check, or another clone's push came first, it merges
+  again. Board and records files get the quick steps, anything else a full check. After three full
+  checks in one run it stops and nothing has landed.
+- **The board commit** of the close-out is pushed the same way, on its own, from `board-<id>` beside
+  `finish-<id>`. It is refused when unpushed local commits change more than board and records files.
+- **A conflict**, also between your board edits and another clone's, waits in the worktree that finish
+  names. Resolve and commit it there and run finish again.
+- **After a stop** run `worker finish <ID>` again. Once the worker's worktree is gone it goes by
+  `reports/finish/<id>.json`, so do not delete that file, and keep the setting on until it is done.
+
+Finish reads the CI run of the commit that landed the slice, not of the board commit after it.
+
 ## Separate workflow repository
 
 With the workflow in its own repository ([plugins](plugins.md#separate-workflow-folder), ADR-0009),
@@ -156,6 +179,13 @@ the same commands work from the code checkout. The code repository gets only the
 
 ## Known limitations
 
+- Shared main branch: only `worker finish` works with the remote so far. `worker launch` and `worker
+  commit` neither fetch nor push, two clones can still use one id, and a separate workflow repository
+  is pushed without a merge.
+- Shared main branch: an uncommitted edit of a file that another clone changed stops finish after the
+  push, when only your local branch is behind. Commit the edit and run finish again.
+- Shared main branch: a CI setup that cancels older runs cancels the slice's when the board commit
+  follows. Finish then says so: read the newest run.
 - Separate workflow repository: of the commit message rule ravdo checks only task ids. `check`, and
   so `finish` before it pushes, fails on one in a commit that no remote has, a worker's own
   included. A branch name or title without an id passes: read `git log <base>..<branch>` for those.

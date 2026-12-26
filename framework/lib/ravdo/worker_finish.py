@@ -28,6 +28,10 @@ that lists none falls back to FALLBACK_PATHS. They are resolved before anything 
 With a separate workflow repository (ADR-0009) finish pushes the code right after the check, and
 commits and pushes the board and records there after the close-out. A second run after a stop does
 what is left, also when the worktree is already gone.
+
+With `[policy] shared_main` (ADR-0012) finish fetches before anything else, lands and pushes the
+slice on the remote branch in one step, and pushes the board commit after the close-out the same way
+(worker_shared_land.py).
 """
 
 import json
@@ -49,13 +53,16 @@ from . import (
     record_links,
     records_store,
     recordshape,
+    shared_main,
     worker,
     worker_land,
     worker_linked,
+    worker_shared_land,
     worker_slots,
     worker_state,
 )
 from .changelog_check import RECORD
+from .shared_main import Stop
 
 USAGE = (
     "usage: ravdo worker finish <ID> [--delete-branch] [--changelog-reviewed]   "
@@ -75,10 +82,6 @@ CI_WAIT_SECONDS = 900  # how long finish waits for the pushed commit's hosted ru
 CI_POLL_SECONDS = 15
 CI_BAD = {"failure", "timed_out", "startup_failure", "action_required"}
 FALLBACK_PATHS = {"board": "backlog", "records": "docs/records"}  # an adapter without `paths`
-
-
-class Stop(Exception):
-    pass
 
 
 def git_run(cwd: Path, *args: str) -> tuple[int, str]:
@@ -362,6 +365,15 @@ def note_commit(cfg: config.Config, task: str, commit: str) -> None:
         )
 
 
+def settle(cfg: config.Config, task: str, paths: list[str], progress: dict) -> None:
+    """The half of a finish or close that comes after the worker is closed out: the board."""
+    if cfg.linked:
+        settle_workflow(cfg, task, paths, progress)
+        return
+    commit_board(cfg, task, paths)
+    worker_shared_land.publish_board(cfg, task, paths)
+
+
 def settle_workflow(cfg: config.Config, task: str, paths: list[str], progress: dict) -> None:
     """The workflow repository's half: note the code commit, commit, and push what was pushed.
 
@@ -406,15 +418,16 @@ def complete(cfg: config.Config, task: str, name: str, progress: dict, delete_br
             resource_closed(cfg, progress)
         except (Stop, adapter.AdapterError) as err:
             print(f"note: {err}; close it yourself if it is still open")
-    settle_workflow(cfg, task, paths, progress)
-    return read_pushed(cfg, progress)
+    settle(cfg, task, paths, progress)
+    return read_pushed(cfg, progress, paths)
 
 
-def read_pushed(cfg: config.Config, progress: dict) -> str:
+def read_pushed(cfg: config.Config, progress: dict, paths: list[str]) -> str:
     """The CI state of the pushed code, and the end of the record."""
     state = ""
     if progress.get("pushed"):
-        state = report_ci(cfg, [], progress.get("before", ""), progress["pushed"])
+        board = [] if cfg.linked else paths
+        state = report_ci(cfg, board, progress.get("before", ""), progress["pushed"])
     worker_linked.clear(cfg, progress["task"])
     return state
 
@@ -517,6 +530,10 @@ def start_progress(cfg: config.Config, task: str, branch: str) -> dict:
         "telemetry outcome merged",
         run_cli(cfg, "telemetry", "outcome", task, "merged", commit[:40]),  # it takes no longer id
     )
+    return new_record(task, branch, commit)
+
+
+def new_record(task: str, branch: str, commit: str) -> dict:
     return {"task": task, "branch": branch, "worktree": "", "commit": commit}
 
 
@@ -607,6 +624,9 @@ def finish(
 ) -> None:
     task, _num, name = parse_task(cfg, task)
     need_workflow(cfg)
+    shared = shared_main.enabled(cfg)
+    if shared:
+        shared_main.fetch(cfg.root, config.worker_base(cfg))
     left = unfinished(cfg, task)
     if left:
         report_end(task, complete(cfg, task, name, left, delete_branch))
@@ -624,17 +644,24 @@ def finish(
     worker_state.sync(cfg.root, wt)  # before anything reads the branch
     check_changelog_record(cfg, branch, changelog_reviewed)
 
-    worker_land.land(cfg, task, branch, paths)
+    landed = {}
+    if shared:
+        landed = worker_shared_land.land(cfg, task, branch, paths)
+    else:
+        worker_land.land(cfg, task, branch, paths)
     step(
         "telemetry outcome check_full",
         run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),
     )
-    if cfg.linked:  # the code first: a stop in between leaves the board behind, never ahead
-        progress = start_progress(cfg, task, branch)
-        progress |= push_code(cfg)
+    if cfg.linked or shared:  # the code first: a stop in between leaves the board behind, not ahead
+        if cfg.linked:
+            progress = start_progress(cfg, task, branch)
+        else:
+            progress = new_record(task, branch, worker_linked.shipped_in(cfg, branch))
+        progress |= landed or push_code(cfg)
         close_out(cfg, task, branch, wt, name, delete_branch, selected, progress)
-        settle_workflow(cfg, task, paths, progress)
-        report_end(task, read_pushed(cfg, progress))
+        settle(cfg, task, paths, progress)
+        report_end(task, read_pushed(cfg, progress, paths))
         return
     close_out(cfg, task, branch, wt, name, delete_branch, selected)
     commit_board(cfg, task, paths)

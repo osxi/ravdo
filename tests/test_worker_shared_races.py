@@ -1,9 +1,9 @@
 """`[policy] shared_main` when two coordinators really act at once, in both layouts (RV-415).
 
-The other test_worker_shared_* modules run one command to its end inside a step of another. Here each
-coordinator is a process of its own, and the first push of each to a remote waits until the other's
-is due too: both were built on the same commit, both are on their way, and git picks the winner. So
-the assertions are about what the remotes hold and never about who won.
+The other test_worker_shared_* modules run one command to its end inside a step of another. Here
+each coordinator is a process of its own, and the first push of each to a remote waits until the
+other's is due too: both were built on the same commit, both are on their way, and git picks the
+winner. So the assertions are about what the remotes hold and never about who won.
 
 The full check is a stub that notes what it was run on.
 """
@@ -37,8 +37,8 @@ SLOW_REMOTE = '#!/bin/sh\ntest "$1" != prepared || sleep 0.5\n'
 
 
 class Ran(NamedTuple):
-    """What one coordinator's command did: `pushes` are (remote, taken) in order, `checked` maps each
-    commit that got the full check to its code."""
+    """What one coordinator's command did: `pushes` are (remote, taken) in order, `checked` maps
+    each commit that got the full check to its code."""
 
     code: int
     said: str

@@ -56,8 +56,8 @@ def main_checkout(root: Path) -> Path:
 
 def make_worktree_home(path: Path) -> None:
     """Make the folder that a project's worktrees are in. Its parent, `.ravdo-worktrees`, is shared
-    with the projects and clones beside this one, and another one's cleanup may remove it while it is
-    empty, so it is made again then."""
+    with the projects and clones beside this one, and the cleanup of another one may remove it while
+    it is empty, so it is made again then."""
     for _ in range(MAKE_TRIES - 1):
         with contextlib.suppress(FileNotFoundError):
             path.mkdir(parents=True, exist_ok=True)

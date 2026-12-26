@@ -106,6 +106,7 @@
   "test_worker_shared_finish_conflicts": 3.7,
   "test_worker_shared_finish_odd_stops": 9.0,
   "test_worker_shared_finish_stops": 14.0,
+  "test_worker_shared_races": 7.3,
   "test_worker_traces": 10.2,
   "test_worker_two_repositories": 30.0,
   "test_worker_two_repositories_stops": 40.5,

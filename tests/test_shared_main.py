@@ -101,6 +101,7 @@ class TwoClonesTest(unittest.TestCase):
             self.assertEqual(support.git(clone, "rev-parse", "--abbrev-ref", "@{u}"), "origin/main")
             self.assertEqual(support.git(clone, "status", "--porcelain"), "")
 
+    @support.slow
     def test_a_clone_beside_this_one_may_remove_the_folder_they_share_meanwhile(self):
         _remote, a, _b = support.two_clones(support.mkdtemp(), {"f.txt": "x\n"})
         aside = shared_main.Aside(a, "main", "finish-x")

@@ -180,6 +180,7 @@ class LandTest(SharedBase):
         changed = git(self.root, "diff", "--name-only", checked[-1], "main").splitlines()
         self.assertEqual(changed, ["backlog/c3.txt"])
 
+    @support.slow
     def test_after_three_full_checks_nothing_has_landed(self):
         with self.stubbed(*(self.other_lands_code(n) for n in (1, 2, 3))):
             self.assertIn("nothing landed", self.refused())
@@ -269,6 +270,7 @@ class UnreachableTest(SharedBase):
         self.assertTrue(self.wt.exists())
         self.assert_the_board_edit_is_not_committed()
 
+    @support.slow
     def test_so_does_a_second_run_whose_worktree_is_gone(self):
         with self.stubbed(), patch.object(worker_finish, "commit_board", side_effect=OSError("x")):
             self.refused()

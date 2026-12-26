@@ -3,6 +3,8 @@
 Also the project with a separate workflow repository, whose code lands by the same steps.
 """
 
+import contextlib
+import io
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -11,7 +13,7 @@ import support
 import test_worker_land as land
 import test_worker_shared_finish as shared
 import test_worker_two_repositories as two
-from ravdo import worker_finish
+from ravdo import records, worker_finish
 
 git = support.git
 TASK_FILE = shared.TASK_FILE
@@ -127,8 +129,18 @@ class ConflictTest(shared.SharedBase):
         self.assert_untouched()
 
 
+@support.slow
 class LinkedTest(two.Base):
-    """With a separate workflow repository the code goes out once, in the land step."""
+    """With a separate workflow repository the code goes out once, in the land step. The fast suite
+    has two clones of both repositories in test_worker_shared_linked.py."""
+
+    def setUp(self):
+        super().setUp()
+        with contextlib.redirect_stdout(io.StringIO()):
+            records.main(["sync"], self.cfg, "RV")
+        git(self.workflow, "add", "-A")
+        git(self.workflow, "commit", "-qm", "index")
+        git(self.workflow, "push", "-q")
 
     def reload(self, push: bool = True, **tables) -> None:
         super().reload(push, policy={"push_after_integrate": push, "shared_main": True}, **tables)

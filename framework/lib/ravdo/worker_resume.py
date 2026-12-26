@@ -67,7 +67,7 @@ def resume(cfg: config.Config, args: list[str]) -> None:
         raise Stop(f"task {task_id} not found on the board")
     low = cfg.prefix.lower()
     name = os.environ.get("AGENT_NAME") or f"{low}{num}"
-    shared = shared_main.shares_board(cfg)
+    shared = shared_main.enabled(cfg)
     may_be_ours = shared and not worker_claim.has_started(cfg, task_id, name)
     if task.get("status") in (("Done",) if may_be_ours else ("In Progress", "Done")):
         raise Stop(f"{task_id} is {task['status']}; its contract was delivered or claimed already")

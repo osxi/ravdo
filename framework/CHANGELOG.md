@@ -52,8 +52,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   (`integration.md`, "Shared main branch"). `worker launch` pushes the claim before the worker starts
   and stops when another clone has the task; after a failed start that clone can resume it, or release
   it with the printed command. `worker commit` pushes too. A task, roadmap or record id that another
-  clone pushed first is replaced in your unpushed work, and the command prints each change. Claims and
-  ids in a separate workflow repository do not use the remote yet. With false nothing changes.
+  clone pushed first is replaced in your unpushed work, and the command prints each change. With a
+  separate workflow repository the code lands first, and claims, board commits and new ids go to the
+  workflow's own remote; none of them shows in the code repository. With false nothing changes.
 - Fixed: `ravdo backlog task edit 301 -s Done`, with the number alone, saved the edit and then ended
   in a Python traceback. It prints the same reminders as with the full id. No ravdo.toml key changed.
 - A records store can add the optional verb `renumber <old id> <new id>`, and `markdown-files` has it.

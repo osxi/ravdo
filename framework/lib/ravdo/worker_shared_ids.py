@@ -13,7 +13,7 @@ tasks apart, all of it in the temporary worktree:
 `EXACT_RENAMES` rather than `no-renames`, which git's `ort` strategy accepts and ignores (seen in
 2.47).
 
-In a linked project the bench holds the code repository, which has no ids, and this does nothing.
+In a linked project only the workflow repository has ids: in a bench for the code this does nothing.
 """
 
 import contextlib
@@ -36,7 +36,7 @@ class Ids(worker_land.Bench):
     def renumber(self, theirs: str) -> None:
         """Give unpushed ids that `theirs`, the remote's commit, also has new numbers. Nothing is
         checked yet, so a commit made here is judged like any other."""
-        if self.main.linked:
+        if not self.has_board:
             return
         try:
             done = renumber.run(self.cfg, theirs)
@@ -67,7 +67,7 @@ class Ids(worker_land.Bench):
 
     def settle_generated(self, unmerged: str) -> str:
         """The unmerged paths without the records index. `refresh_index` makes it right later."""
-        index = None if self.main.linked or not unmerged else records.index_path(self.main)
+        index = records.index_path(self.main) if self.has_board and unmerged else None
         if not index:
             return unmerged
         path, left = f"{self.prefix}{index}", unmerged.splitlines()
@@ -85,7 +85,7 @@ class Ids(worker_land.Bench):
     def apart(self, commit: str):
         """What to merge for `commit`. Once tasks were set aside, git may not pair files that are
         only similar: two tasks look alike, and an edit of one could land in the other's file."""
-        what = commit if self.main.linked else self.without_shared_files(commit)
+        what = self.without_shared_files(commit) if self.has_board else commit
         self.has_aside = self.has_aside or what != commit
         self.strategy = EXACT_RENAMES if self.has_aside else ()
         try:

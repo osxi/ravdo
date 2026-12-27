@@ -3,8 +3,10 @@ id: RV-194
 title: '[PRE-023] Rails system tests are verified in a real browser'
 status: To Do
 assignee: []
-created_date: '2026-11-26 20:11'
-updated_date: '2026-12-22 17:06'
+created_date: '2026-11-26T20:11:00Z'
+updated_date: '2026-12-27T15:56:39Z'
+field_updated_at:
+  content: '2026-12-27T15:56:39.790Z'
 labels:
   - P3
   - size-S
@@ -35,3 +37,9 @@ Follow-up from RV-182.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+On 2026-12-27 the human allowed the coordinator to run this lane-human check itself on a machine with a virtual display (xvfb) and Chromium installed with apt, in throwaway projects only, and to close it when the criterion is met.
+<!-- SECTION:NOTES:END -->

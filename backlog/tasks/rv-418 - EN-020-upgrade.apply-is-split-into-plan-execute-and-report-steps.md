@@ -4,6 +4,9 @@ title: '[EN-020] upgrade.apply is split into plan, execute and report steps'
 status: To Do
 assignee: []
 created_date: '2026-12-27T01:39:47Z'
+updated_date: '2026-12-27T15:56:37Z'
+field_updated_at:
+  content: '2026-12-27T15:56:37.104Z'
 labels:
   - P2
   - size-M
@@ -43,3 +46,9 @@ Why: contributor. The human asked for this task on 2026-12-26 after a code quali
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-27: provider claude, model opus, effort high. The full suite limit stays 420 s (last run 396 s): new tests must be cheap, and slow tests are sped up without losing coverage if a quiet run goes over.
+<!-- SECTION:NOTES:END -->

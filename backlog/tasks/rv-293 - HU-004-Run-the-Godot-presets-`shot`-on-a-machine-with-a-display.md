@@ -3,7 +3,10 @@ id: RV-293
 title: '[HU-004] Run the Godot preset''s `shot` on a machine with a display'
 status: To Do
 assignee: []
-created_date: '2026-12-13 23:39'
+created_date: '2026-12-13T23:39:00Z'
+updated_date: '2026-12-27T15:56:38Z'
+field_updated_at:
+  content: '2026-12-27T15:56:38.004Z'
 labels:
   - P2
   - size-S
@@ -34,3 +37,9 @@ Follow-up from RV-126.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+On 2026-12-27 the human allowed the coordinator to run this lane-human check itself on a machine with a virtual display (xvfb) and Chromium installed with apt, in throwaway projects only, and to close it when the criterion is met.
+<!-- SECTION:NOTES:END -->

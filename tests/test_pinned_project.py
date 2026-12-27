@@ -5,6 +5,8 @@ The source is this working tree, committed and tagged in a scratch repository. N
 the network or the user's own cache. The entry file itself is in test_pinned_framework.py.
 """
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -18,7 +20,18 @@ import support
 import test_install
 import test_upgrade
 import test_workflow_switch as switch
-from ravdo import config, init, install, lock, pinned, worker, worker_sandbox, workflow
+from ravdo import (
+    config,
+    init,
+    install,
+    lock,
+    migrations,
+    pinned,
+    upgrade,
+    worker,
+    worker_sandbox,
+    workflow,
+)
 from support import slow
 
 VERSION, NEXT = init.version(), "99.0.0"
@@ -396,6 +409,28 @@ class UpgradeTest(Base):
             subprocess.run(command, shell=True, check=True, env=self.env, cwd=self.home)
         self.clean()
         self.assertEqual(self.ok("version", RAVDO_SOURCE="/nonexistent").strip(), VERSION)
+
+    def test_an_interrupted_sync_names_what_restores_both_repositories(self):
+        def interrupted(project, *_):
+            switch.write(project, "docs/product/half.md", "x\n")
+            raise KeyboardInterrupt
+
+        head, err = self.git(self.code, "rev-parse", "HEAD"), io.StringIO()
+        with (
+            patch.dict(os.environ, self.env, clear=True),
+            patch.object(migrations, "run", side_effect=interrupted),
+            contextlib.redirect_stderr(err),
+        ):
+            rc = upgrade.main(config.load(self.code, self.workflow), ["--sync-agents"])
+        self.assertEqual(rc, 130, err.getvalue())
+        self.assertIn("upgrade stopped by Ctrl-C", err.getvalue())
+        self.assertNotEqual(self.git(self.workflow, "status", "--porcelain"), "")
+        commands = [x.strip() for x in err.getvalue().splitlines() if x.startswith("  git -C")]
+        self.assertEqual(len(commands), 2, err.getvalue())
+        for command in commands:
+            subprocess.run(command, shell=True, check=True, env=self.env, cwd=self.home)
+        self.clean()
+        self.assertEqual(self.git(self.code, "rev-parse", "HEAD"), head)
 
     def test_it_refuses_a_dirty_workflow_folder_and_a_source_that_lacks_the_version(self):
         switch.write(self.workflow, "docs/product/new.md", "x\n")

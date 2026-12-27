@@ -20,6 +20,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import (
@@ -43,6 +44,7 @@ STOPPED = (
     "clean before"
 )
 STARTED = "ravdo-upgrade-started"  # in the git directory; see note_started
+PRICE_SEED = ".ravdo/data/telemetry_prices.json"
 
 
 def parse(argv: list[str]) -> argparse.Namespace:
@@ -314,128 +316,266 @@ def check_workflow(cfg: config.Config) -> None:
         raise Refused(f"{cfg.workflow} has uncommitted changes; commit them first")
 
 
+@dataclass(frozen=True)
+class Release:
+    """This release beside the installed one. `order` is 0 for the same version and positive for a
+    newer release. A `stuck` pin may not run: an upgrade moves it to a release, also to the one of
+    the same version."""
+
+    label: str
+    recorded: dict
+    is_pinned: bool
+    stuck: bool
+    old: str
+    new: str
+    order: int
+
+
+@dataclass(frozen=True)
+class LocalChanges:
+    """The managed files edited in the project, and its local price override as the upgrade finds it
+    and as it leaves it. The two differ when an older refresh edited the managed seed."""
+
+    edited: list[str]
+    prices_before: bytes | None
+    prices_after: bytes | None
+
+    @property
+    def listing(self) -> str:
+        return "".join(f"\n  {p}" for p in self.edited)
+
+
+@dataclass(frozen=True)
+class UpgradePlan:
+    """An upgrade that nothing refuses. `head` is the commit it starts from, `pin` the new pin when
+    the pin changes."""
+
+    release: Release
+    local: LocalChanges
+    pin: pinned.Plan | None
+    message: str
+    head: str
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """What an upgrade did: the committed `paths` and the `migrations` applied, or in `stopped` the
+    exit status of an interrupted one."""
+
+    paths: list[str]
+    migrations: list[str]
+    stopped: int = 0
+
+
 def apply(cfg: config.Config, args: argparse.Namespace) -> int:
-    root, label = cfg.root, args.label or lock.LOCAL
+    release = compare_releases(cfg.root, args)
+    if release.order == 0 and not args.sync_agents and not release.stuck:
+        report_up_to_date(args, release)
+        return 0
+    ready_pin(cfg.root, release)
+    local = find_local_changes(cfg.root, release)
+    if args.check:
+        report_check(cfg, args, release, local)
+        return 0
+    plan = plan_upgrade(cfg, args, release, local)
+    outcome = execute(cfg, plan)
+    if outcome.stopped:
+        return outcome.stopped
+    report_workflow(cfg)
+    if args.sync_agents:
+        report_sync(cfg, plan, outcome)
+    else:
+        report_upgrade(cfg, plan, outcome)
+    return 0
+
+
+def compare_releases(root: Path, args: argparse.Namespace) -> Release:
+    """Refuses a downgrade, and --sync-agents with another version than the installed one."""
     is_pinned = pinned.is_pinned(root)
     recorded = installed(root)
     old, new = str(recorded["version"]), init.version()
     order = versions.compare(new, old)
-    # A pin that may not run: this moves it to a release, also to the one of the same version.
     stuck = pinned.unnamed(root) and not args.sync_agents
     if order < 0:
         way = f". To run it, name its source with {pinned.entry.SET_SOURCE}" if stuck else ""
         raise Refused(f"v{new} is older than the installed v{old}; upgrade does not downgrade{way}")
-    if order == 0 and not args.sync_agents and not stuck:
-        print(f"ravdo: up to date (v{old})")
-        if args.check:
-            next_step(args, label)
-        return 0
     if order and args.sync_agents:
         raise Refused(f"--sync-agents works at the installed version v{old}; v{new} is a release")
-    # Both refuse edited files, with --force too: git has no copy of them.
-    if stuck:
+    return Release(args.label or lock.LOCAL, recorded, is_pinned, stuck, old, new, order)
+
+
+def ready_pin(root: Path, release: Release) -> None:
+    """Unpack the pinned release, unless it may not run. Edited files are refused either way, with
+    --force too: git has no copy of them."""
+    if release.stuck:
         pinned.refuse_edits(root)
     else:
         pinned.ready(root)
-    edited = [] if is_pinned else drift(root, recorded.get("files", {}))
-    left = leftovers(root, edited)
-    edited = [path for path in edited if path not in left]
-    local = root / lock.LOCAL_PRICES
-    local_before = price_data = local.read_bytes() if local.is_file() else None
-    seed = ".ravdo/data/telemetry_prices.json"
-    # Older refreshes edited the managed seed. Move those bytes into the override on upgrade.
-    if seed in edited and seed in recorded.get("files", {}) and (root / seed).is_file():
-        if price_data is None:
-            price_data = (root / seed).read_bytes()
-        edited.remove(seed)
-    listing = "".join(f"\n  {p}" for p in edited)
-    if args.check:
-        have = pinned.title(root) if is_pinned else f"v{old}"
-        print(f"ravdo: installed {have}; available v{new} (source: {label})")
-        if edited:
-            print(f"ravdo: {managed_message(listing)}")
-        print("\n\n".join(notes(old, new)) or "(no changelog entries)")
-        name_pin(cfg)
-        next_step(args, label)
-        return 0
+
+
+def find_local_changes(root: Path, release: Release) -> LocalChanges:
+    """Older price refreshes edited the managed seed. That is no edit to refuse: its bytes move into
+    the local override, unless there is one already."""
+    recorded = release.recorded.get("files", {})
+    differ = [] if release.is_pinned else drift(root, recorded)
+    left = leftovers(root, differ)
+    edited = [path for path in differ if path not in left]
+    override, seed = root / lock.LOCAL_PRICES, root / PRICE_SEED
+    before = after = override.read_bytes() if override.is_file() else None
+    if PRICE_SEED in edited and PRICE_SEED in recorded and seed.is_file():
+        if after is None:
+            after = seed.read_bytes()
+        edited.remove(PRICE_SEED)
+    return LocalChanges(edited, before, after)
+
+
+def plan_upgrade(
+    cfg: config.Config, args: argparse.Namespace, release: Release, local: LocalChanges
+) -> UpgradePlan:
+    """The refusals that --check does not make, all before anything is written."""
+    root = cfg.root
+    refuse_unsafe_tree(root, args, release, local)
+    check_workflow(cfg)
+    moves_pin = release.is_pinned and (release.order or release.stuck)
+    pin = new_pin(root) if moves_pin else None
+    if problem := init.block_problem(root, block_files(root, cfg)):
+        raise Refused(problem)
+    message = commit_message(args, release)
+    return UpgradePlan(release, local, pin, message, install.head_commit(root))
+
+
+def refuse_unsafe_tree(
+    root: Path, args: argparse.Namespace, release: Release, local: LocalChanges
+) -> None:
+    """Refuse a tree in which an upgrade could lose work, or could not be undone with git."""
     pinned.refuse_stopped(root)
     if install.changed_paths(root):
         message = f"{root} has uncommitted changes; commit or stash them first{stopped_note(root)}"
-        if edited:
-            message += "\n" + managed_message(listing)
+        if local.edited:
+            message += "\n" + managed_message(local.listing)
         raise Refused(message)
-    if edited and not args.force:
-        raise Refused(managed_message(listing))
-    if not is_pinned:
+    if local.edited and not args.force:
+        raise Refused(managed_message(local.listing))
+    if not release.is_pinned:
         refuse_untracked(root)
-    check_workflow(cfg)
-    pin = new_pin(root) if is_pinned and (order or stuck) else None
-    problem = init.block_problem(root, block_files(root, cfg))
-    if problem:
-        raise Refused(problem)
+
+
+def commit_message(args: argparse.Namespace, release: Release) -> str:
     if args.sync_agents:
-        message = f"Sync ravdo agent files (v{old})"
-    elif order == 0:
-        message = f"Pin the release ravdo v{new}"
-    else:
-        message = f"Upgrade ravdo v{old} -> v{new}"
-    head = install.head_commit(root)
-    paths: list[str] = []  # what the commit holds, filled just before it
-    copied: list[str] = []  # `git status` leaves out a new one that an ignore rule matches
+        return f"Sync ravdo agent files (v{release.old})"
+    if release.order == 0:
+        return f"Pin the release ravdo v{release.new}"
+    return f"Upgrade ravdo v{release.old} -> v{release.new}"
+
+
+def execute(cfg: config.Config, plan: UpgradePlan) -> Outcome:
+    """Change the tree and commit. A stop or a failure restores nothing but the ignored price
+    override, and says how to restore the rest. `paths` is made here and filled by change_tree, so
+    that a stop during the commit can still name the index repair."""
+    root, before = cfg.root, plan.local.prices_before
+    paths: list[str] = []
     with install.termination_raises() as ignore_termination:
         try:
-            note_started(root, head)
-            if pin:
-                change_pin(cfg, pin, label)
-            elif not is_pinned:
-                shutil.rmtree(root / ".ravdo")
-                copied += install.copy_framework(root, cfg.get("project", "agents"))
-                if price_data is not None:
-                    local.parent.mkdir(parents=True, exist_ok=True)
-                    local.write_bytes(price_data)
-            init.apply_blocks(root, cfg)
-            drop_claude_block(root, cfg)
-            links = untracked_links(cfg)
-            try:
-                applied = migrations.run(cfg.workflow, old, new, root)
-            except Exception as err:
-                raise Refused(f"migration failed: {err}") from None
-            if not is_pinned:
-                lock.write(root, new, label, lock.source_commit(init.REPO))
-            new_files = untracked(root, copied)
-            paths += sorted({*install.changed_paths(root), *links, *new_files})
-            if paths or not is_pinned:  # --sync-agents may have nothing to do in the code
-                commit_with_repair(root, paths, message, links)
+            note_started(root, plan.head)
+            applied = change_tree(cfg, plan, paths)
             marker_path(root).unlink(missing_ok=True)
         except (KeyboardInterrupt, install.Terminated) as err:
             ignore_termination()
-            return report_stop(root, err, head, paths, local_before, cfg.workflow)
+            status = report_stop(root, err, plan.head, paths, before, cfg.workflow)
+            return Outcome(paths, [], stopped=status)
         except Exception as err:
-            if install.head_commit(root) == head:
-                report_restore(root, local_before, cfg.workflow)
+            if install.head_commit(root) == plan.head:
+                report_restore(root, before, cfg.workflow)
             raise Refused(str(err)) from None
+    return Outcome(paths, applied)
+
+
+def change_tree(cfg: config.Config, plan: UpgradePlan, paths: list[str]) -> list[str]:
+    """Write the release, migrate and commit; returns the migrations applied. `paths` gets what the
+    commit holds just before it is made. In a pinned project --sync-agents may have nothing to
+    commit."""
+    root, release = cfg.root, plan.release
+    copied = replace_framework(cfg, plan)
+    init.apply_blocks(root, cfg)
+    drop_claude_block(root, cfg)
+    links = untracked_links(cfg)
+    try:
+        applied = migrations.run(cfg.workflow, release.old, release.new, root)
+    except Exception as err:
+        raise Refused(f"migration failed: {err}") from None
+    if not release.is_pinned:
+        lock.write(root, release.new, release.label, lock.source_commit(init.REPO))
+    new_files = untracked(root, copied)
+    paths += sorted({*install.changed_paths(root), *links, *new_files})
+    if paths or not release.is_pinned:
+        commit_with_repair(root, paths, plan.message, links)
+    return applied
+
+
+def replace_framework(cfg: config.Config, plan: UpgradePlan) -> list[str]:
+    """Move the pin, or replace a committed framework and return the files copied: `git status`
+    leaves out a new one that an ignore rule matches."""
+    root, prices = cfg.root, plan.local.prices_after
+    if plan.pin:
+        change_pin(cfg, plan.pin, plan.release.label)
+    if plan.release.is_pinned:
+        return []
+    shutil.rmtree(root / ".ravdo")
+    copied = install.copy_framework(root, cfg.get("project", "agents"))
+    if prices is not None:
+        override = root / lock.LOCAL_PRICES
+        override.parent.mkdir(parents=True, exist_ok=True)
+        override.write_bytes(prices)
+    return copied
+
+
+def report_up_to_date(args: argparse.Namespace, release: Release) -> None:
+    print(f"ravdo: up to date (v{release.old})")
+    if args.check:
+        next_step(args, release.label)
+
+
+def report_check(
+    cfg: config.Config, args: argparse.Namespace, release: Release, local: LocalChanges
+) -> None:
+    have = pinned.title(cfg.root) if release.is_pinned else f"v{release.old}"
+    print(f"ravdo: installed {have}; available v{release.new} (source: {release.label})")
+    if local.edited:
+        print(f"ravdo: {managed_message(local.listing)}")
+    print("\n\n".join(notes(release.old, release.new)) or "(no changelog entries)")
+    name_pin(cfg)
+    next_step(args, release.label)
+
+
+def report_workflow(cfg: config.Config) -> None:
+    """The user commits in a separate workflow repository."""
     if cfg.linked and (changed := install.changed_paths(cfg.workflow)):
         print(
             f"ravdo: changed {len(changed)} files of the workflow; commit it there: {cfg.workflow}"
         )
-    if args.sync_agents:
-        print(f"ravdo: synced agent files for {', '.join(cfg.get('project', 'agents'))}")
-        if paths or not is_pinned:
-            print(f"ravdo: {len(paths)} files changed, commit '{message}'")
-        else:
-            print("ravdo: nothing to commit in the code repository")
-        return 0
+
+
+def report_sync(cfg: config.Config, plan: UpgradePlan, outcome: Outcome) -> None:
+    print(f"ravdo: synced agent files for {', '.join(cfg.get('project', 'agents'))}")
+    if outcome.paths or not plan.release.is_pinned:
+        print(f"ravdo: {len(outcome.paths)} files changed, commit '{plan.message}'")
+    else:
+        print("ravdo: nothing to commit in the code repository")
+
+
+def report_upgrade(cfg: config.Config, plan: UpgradePlan, outcome: Outcome) -> None:
+    old, new, edited = plan.release.old, plan.release.new, plan.local.edited
+    count = len(outcome.paths)
     print("\n\n".join(notes(old, new)))
-    print(f"ravdo: migrations applied: {', '.join(applied) or 'none'}")
+    print(f"ravdo: migrations applied: {', '.join(outcome.migrations) or 'none'}")
     if edited:
         noun = "file" if len(edited) == 1 else "files"
-        print(f"ravdo: replaced {len(edited)} locally edited managed {noun}:{listing}")
+        print(f"ravdo: replaced {len(edited)} locally edited managed {noun}:{plan.local.listing}")
         print("ravdo: the previous contents are in the commit before the upgrade commit")
-    print(f"ravdo: upgraded v{old} -> v{new} ({len(paths)} files, commit '{message}')")
-    if pin and "commit" in pin.pin:
-        print(f"ravdo: {pin.note}")
+    print(f"ravdo: upgraded v{old} -> v{new} ({count} files, commit '{plan.message}')")
+    if plan.pin and "commit" in plan.pin.pin:
+        print(f"ravdo: {plan.pin.note}")
     name_pin(cfg)
-    return 0
 
 
 def name_pin(cfg: config.Config) -> None:

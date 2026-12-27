@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 import support
 import test_install
-from ravdo import blocks, cli, config, install, record_links, upgrade
+from ravdo import blocks, cli, config, init, install, record_links, upgrade
 from test_install import (
     COMMITTED,
     NOT_UTF8,
@@ -854,6 +854,41 @@ class SyncAgentsTest(UpgradeTestCase):
         target, old = self.install("codex")
         done = self.upgrade(target, "--from", str(old))
         self.assertIn("up to date", done.stdout)
+
+
+class SyncAgentsVersionTest(UpgradeTestCase):
+    """`--sync-agents` in this process, with this checkout as the target release."""
+
+    def sync(self, target, *flags):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = upgrade.main(config.load(target), ["--sync-agents", *flags])
+        return SimpleNamespace(returncode=rc, stdout=out.getvalue(), stderr=err.getvalue())
+
+    def test_sync_refuses_a_release_of_another_version(self):
+        target = self.installed()
+        before = tree_bytes(target)
+        for flags in ((), ("--check",)):
+            with self.subTest(flags=flags):
+                done = self.sync(target, *flags)
+                self.assertEqual((done.returncode, done.stdout), (1, ""))
+                self.assertEqual(
+                    done.stderr,
+                    "ravdo: --sync-agents works at the installed version v0.1.0; "
+                    f"v{init.version()} is a release\n",
+                )
+        self.assertEqual(tree_bytes(target), before)
+
+    def test_sync_with_check_reports_and_changes_nothing(self):
+        target = self.installed()
+        before = tree_bytes(target)
+        with patch.object(init, "version", return_value="0.1.0"):
+            done = self.sync(target, "--check")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertIn("installed v0.1.0; available v0.1.0 (source: local)", done.stdout)
+        self.assertIn("(no changelog entries)", done.stdout)
+        self.assertTrue(done.stdout.splitlines()[-1].endswith(" --sync-agents"), done.stdout)
+        self.assertEqual(tree_bytes(target), before)
 
 
 class UnreadableUpgradeTest(UpgradeTestCase):

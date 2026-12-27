@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from . import adapter, adapter_conformance, config, headless, monitor, worker, worker_state
+from . import adapter, adapter_conformance, config, headless, monitor, worker_launch, worker_state
 
 # Read-only terminal tool doubles. Status changes belong to the test driver, not the monitor.
 TOOL = r"""#!/usr/bin/env python3
@@ -110,10 +110,10 @@ def checks(s):
         # worker.watch resolves this same executable through the normal configured path.
         out = io.StringIO()
         with (
-            patch.object(worker, "time", SimpleNamespace(sleep=tick)),
+            patch.object(worker_launch, "time", SimpleNamespace(sleep=tick)),
             contextlib.redirect_stdout(out),
         ):
-            rc = worker.watch(
+            rc = worker_launch.watch(
                 s.backend.cfg,
                 req["worker"],
                 root,

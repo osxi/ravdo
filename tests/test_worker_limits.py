@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import support  # noqa: F401
 import test_worker as base
-from ravdo import headless, monitor_herdr, worker, worker_state
+from ravdo import headless, monitor_herdr, worker_launch, worker_state
 
 git = base.git
 
@@ -44,7 +44,7 @@ class LimitsBase(base.WorkerTestBase):
         """A launched worker's worktree; with `status`, its agent is running in that state."""
         wt = self.tmp / f"wt-{num}-{slug}"
         git(self.root, "worktree", "add", "-qb", f"feat/rv-{num}-{slug}", str(wt))
-        for item in worker.permission_files(kind):
+        for item in worker_launch.permission_files(kind):
             (wt / item["path"]).parent.mkdir(parents=True, exist_ok=True)
             (wt / item["path"]).write_text(item["content"])
         if status:

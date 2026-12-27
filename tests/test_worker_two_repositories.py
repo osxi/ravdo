@@ -24,7 +24,9 @@ from ravdo import (
     headless,
     launcher,
     worker,
+    worker_common,
     worker_finish,
+    worker_launch,
     worker_sandbox,
     worker_state,
 )
@@ -144,7 +146,7 @@ class Base(unittest.TestCase):
     def run_worker(self, *args) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
         with (
-            patch.object(worker_finish, "run_cli", self.fake_cli),
+            patch.object(worker_common, "run_cli", self.fake_cli),
             patch.object(worker_finish, "read_ci", lambda cfg, sha: self.ci),
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
@@ -303,7 +305,7 @@ class FinishTest(Base):
         self.assertTrue(self.wt.exists())
 
     def test_codex_changes_are_committed_without_the_task_id(self):
-        rules = self.wt / worker.CODEX_PERMISSIONS
+        rules = self.wt / worker_common.CODEX_PERMISSIONS
         rules.parent.mkdir(parents=True)
         rules.write_text("")
         (self.wt / "c.txt").write_text("x\n")
@@ -361,7 +363,7 @@ class RerunBase(Base):
             return call
 
         seams = [
-            (worker_finish, "git_run"),
+            (worker_common, "git_run"),
             (worker_finish, "read_ci"),
             (worker_finish, "keep_handoff"),
             (worker_finish, "note_commit"),
@@ -375,7 +377,7 @@ class RerunBase(Base):
                 wrapped = counted(name, getattr(owner, name))
                 stack.enter_context(patch.object(owner, name, wrapped))
             cli = counted("run_cli", self.fake_cli)
-            stack.enter_context(patch.object(worker_finish, "run_cli", cli))
+            stack.enter_context(patch.object(worker_common, "run_cli", cli))
             stack.enter_context(contextlib.redirect_stdout(out))
             stack.enter_context(contextlib.redirect_stderr(err))
             rc = worker.main(self.cfg, ["finish", "RV-8", "--delete-branch"])
@@ -587,7 +589,7 @@ class WaveTest(WaveBase):
         worker_commit(self.wt)
         self.assertEqual(git(self.wt, "rev-parse", "--abbrev-ref", "HEAD").strip(), "HEAD")
         handoff = self.wt / "reports/rv-8-handoff.md"
-        with patch.object(worker, "START_DELAY", 0):
+        with patch.object(worker_launch, "START_DELAY", 0):
             rc, out, err = self.run_worker("watch", "rv8", str(self.wt), str(handoff))
         self.assertEqual((rc, out), (0, "READY: 1 commits\n"), err)
         with patch.object(worker_finish, "read_ci", return_value=("passed", "")):
@@ -654,13 +656,13 @@ class WaveTest(WaveBase):
     def test_the_contract_names_the_workflow_folder_and_the_commit_rule(self):
         for kind in ("claude", "codex"):
             with self.subTest(kind=kind):
-                text = worker.render_contract(
+                text = worker_launch.render_contract(
                     self.cfg, "RV-8", BRANCH, Path("/h.md"), "T", "ADR-0001", "", kind
                 )
                 self.assertIn(str(self.workflow), text)
                 self.assertIn("Leave the task id and the branch name out", text)
                 self.assertIn("attribution lines stay", text)
-        alone = worker.render_contract(
+        alone = worker_launch.render_contract(
             config.load(self.workflow), "RV-8", BRANCH, Path("/h.md"), "T", "", "", "claude"
         )
         self.assertNotIn("another repository", alone)

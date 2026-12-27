@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import support
 import test_worker_finish as finish_tests
-from ravdo import config, record_links, records, worker, worker_finish, worker_land
+from ravdo import config, record_links, records, worker, worker_common, worker_land
 from ravdo.telemetry import store
 
 git = finish_tests.git
@@ -129,7 +129,7 @@ class LandBase(unittest.TestCase):
 
     def during(self, verb: str, *actions):
         """Run the next action each time finish has started the subcommand `verb`."""
-        left, real, self.ran = list(actions), worker_finish.run_cli, []
+        left, real, self.ran = list(actions), worker_common.run_cli, []
 
         def cli(cfg, *args):
             self.ran.append(" ".join(args))
@@ -138,7 +138,7 @@ class LandBase(unittest.TestCase):
                 left.pop(0)()
             return rc
 
-        return patch.object(worker_finish, "run_cli", cli)
+        return patch.object(worker_common, "run_cli", cli)
 
     def assert_nothing_left(self) -> None:
         self.assertFalse(self.bench.exists())

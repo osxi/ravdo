@@ -12,7 +12,7 @@ from unittest.mock import patch
 import support  # noqa: F401
 import test_worker_finish as finish_tests
 import test_worker_refresh as refresh_tests
-from ravdo import resume, worker, worker_state
+from ravdo import resume, worker_launch, worker_state
 from ravdo.telemetry import settings as telemetry_settings
 from ravdo.telemetry import sources
 
@@ -115,7 +115,7 @@ class DetachedFinishTest(finish_tests.FinishBase):
             },
         )
         git(other, "symbolic-ref", "HEAD", f"refs/heads/{BRANCH}")
-        found = finish_tests.worker_finish.find_worker(self.cfg, "RV-33")
+        found = finish_tests.worker_common.find_worker(self.cfg, "RV-33")
         self.assertEqual(found, (BRANCH, self.wt))
 
     def test_close_refuses_commits_that_are_only_on_the_detached_head(self):
@@ -145,10 +145,10 @@ class DetachedFinishTest(finish_tests.FinishBase):
         handoff.parent.mkdir()
         handoff.write_text("HANDOFF COMPLETE\n")
         with (
-            patch.object(worker.monitor.Monitor, "call", return_value={"status": "idle"}),
+            patch.object(worker_launch.monitor.Monitor, "call", return_value={"status": "idle"}),
             contextlib.redirect_stdout(io.StringIO()) as out,
         ):
-            rc = worker.watch(self.cfg, "rv33", self.wt, handoff, interval=0)
+            rc = worker_launch.watch(self.cfg, "rv33", self.wt, handoff, interval=0)
         self.assertEqual(rc, 0)
         self.assertIn("READY: 2 commits", out.getvalue())
         self.assertFalse(ran.exists())

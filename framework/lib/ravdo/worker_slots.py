@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
-from . import adapter, config, launcher, monitor, worker_state
+from . import adapter, config, launcher, monitor, worker_common, worker_state
 
 FOLDER = "reports/slots"  # not reports/workers/, where every folder counts as a live worker
 UNKNOWN = "liveness unknown"
@@ -64,8 +64,6 @@ def _noted(cfg: config.Config, branch: str) -> dict:
 
 def workers(cfg: config.Config) -> list[Worker]:
     """One per linked worktree on a task branch, whether or not its agent still runs."""
-    from .worker import is_codex_worktree  # worker imports this module
-
     code, text = worker_state.git(cfg.root, "worktree", "list", "--porcelain")
     if code:
         return []
@@ -91,7 +89,7 @@ def workers(cfg: config.Config) -> list[Worker]:
             Worker(
                 task=f"{cfg.prefix}-{match[1]}",
                 name=headless.get("worker") or noted.get("name") or f"{low}{match[1]}",
-                kind=kind or ("codex" if is_codex_worktree(path) else "claude"),
+                kind=kind or ("codex" if worker_common.is_codex_worktree(path) else "claude"),
                 branch=branch,
                 path=path,
                 detached="" if "branch" in facts else facts.get("HEAD", ""),
@@ -118,13 +116,11 @@ def holding(cfg: config.Config, worker: Worker) -> tuple[str, str] | None:
     """probe()'s answer while the worker holds its slot; None once it is free: its agent is gone,
     or waits over a finished handoff. A working agent holds it whatever the handoff says, because
     a correction round starts with the old one."""
-    from .worker import last_line
-
     status, why = probe(cfg, worker)
     handoff = worker.path / "reports" / f"{worker.task.lower()}-handoff.md"
     if status == "gone":
         return None
-    if status in ("idle", "done") and last_line(handoff) == "HANDOFF COMPLETE":
+    if status in ("idle", "done") and worker_common.last_line(handoff) == "HANDOFF COMPLETE":
         return None
     return status, why
 

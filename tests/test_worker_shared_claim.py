@@ -23,7 +23,9 @@ from ravdo import (
     launcher,
     shared_main,
     worker,
+    worker_common,
     worker_finish,
+    worker_launch,
     worker_sandbox,
 )
 
@@ -114,7 +116,7 @@ class ClaimBase(shared.SharedBase):
         return git(self.remote, "log", "--format=%s", "main").splitlines()
 
     def status(self, clone: Path) -> str:
-        return worker.fetch_task(config.load(clone), TASK)["status"]
+        return worker_common.fetch_task(config.load(clone), TASK)["status"]
 
     def release(self, clone: Path, printed: str) -> None:
         """Run the line that launch printed, as a person would paste it."""
@@ -340,7 +342,9 @@ class LaunchTest(ClaimBase):
         self.assertEqual(*self.tips())
         self.works(self.run_in(self.a, "launch", "10", *start))
         self.assertEqual(self.subjects()[0], "Claim RV-10 for rv10")
-        titles = {n: worker.fetch_task(config.load(self.a), f"RV-{n}")["title"] for n in (9, 10)}
+        titles = {
+            n: worker_common.fetch_task(config.load(self.a), f"RV-{n}")["title"] for n in (9, 10)
+        }
         self.assertEqual(titles, {9: "[CORE-009] Theirs", 10: "[CORE-010] Ours"})
 
 
@@ -368,7 +372,7 @@ class FailedStartTest(ClaimBase):
     def test_another_clone_cannot_resume_it(self):
         self.failed()
         git(self.b, "worktree", "add", "-qb", land.BRANCH, str(self.fakes[self.b].wt), "main")
-        settings = self.fakes[self.b].wt / worker.CLAUDE_PERMISSIONS
+        settings = self.fakes[self.b].wt / worker_launch.CLAUDE_PERMISSIONS
         settings.parent.mkdir()
         settings.write_text("{}")
         self.assertIn("coordinator a", self.stops(self.resume(self.b)))

@@ -17,6 +17,7 @@ from ravdo import (
     launcher,
     owed,
     shared_main,
+    worker_common,
     worker_finish,
     worker_linked,
     worker_state,
@@ -159,7 +160,7 @@ class StopBase(shared.SharedBase):
             return call
 
         seams = [
-            (worker_finish, "git_run"),
+            (worker_common, "git_run"),
             (shared_main, "run"),
             (worker_finish, "read_ci"),
             (worker_finish, "keep_handoff"),
@@ -172,7 +173,7 @@ class StopBase(shared.SharedBase):
             for owner, name in seams:
                 stack.enter_context(patch.object(owner, name, counted(name, getattr(owner, name))))
             cli = counted("run_cli", lambda *_: 0)
-            stack.enter_context(patch.object(worker_finish, "run_cli", cli))
+            stack.enter_context(patch.object(worker_common, "run_cli", cli))
             self.ok()
         return steps
 

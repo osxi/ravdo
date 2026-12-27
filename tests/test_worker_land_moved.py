@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import support
 import test_worker_land as land
-from ravdo import config, cpu_share, worker_finish, worker_state
+from ravdo import config, cpu_share, worker_common, worker_state
 
 git = land.git
 
@@ -221,7 +221,7 @@ class RerunTest(Base):
         cfg = config.load(self.root)
 
         def look():
-            found.append(worker_finish.find_worker(cfg, "RV-8")[1])
+            found.append(worker_common.find_worker(cfg, "RV-8")[1])
             found.append(worker_state.records(self.root))
 
         with self.during("check", look):

@@ -17,7 +17,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import approvals, config, dispatch, launcher_herdr, worker, worker_sandbox
+from ravdo import (
+    approvals,
+    config,
+    dispatch,
+    launcher_herdr,
+    worker,
+    worker_common,
+    worker_launch,
+    worker_sandbox,
+)
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -260,7 +269,7 @@ class LaunchTest(WorkerTestBase):
         handoff = self.wt / "reports" / "rv-8-handoff.md"
         handoff.write_text("HANDOFF COMPLETE\n")
         (self.state / "status").write_text("idle gone")
-        with patch.object(worker.time, "sleep"):
+        with patch.object(worker_launch.time, "sleep"):
             rc, out, err = self.run_worker("watch", "rv8", str(self.wt), str(handoff))
         self.assertEqual(rc, 0, err)
         self.assertIn("READY: 1 commits", out)
@@ -362,7 +371,7 @@ class LaunchTest(WorkerTestBase):
     def test_the_manual_claim_line_on_backlog_md_is_its_own_task_edit(self):
         cfg = self.cfg.having({"board": {"backend": "backlog-md"}})
         self.assertEqual(
-            worker.by_hand(cfg, "RV-8", "rv8"),
+            worker_launch.by_hand(cfg, "RV-8", "rv8"),
             ('.ravdo/ravdo backlog task edit RV-8 -s "In Progress" -a @rv8', True),
         )
 
@@ -531,7 +540,7 @@ class LaunchTest(WorkerTestBase):
         starts = self.root / "reports" / "codex-starts.json"
         starts.parent.mkdir()
         starts.write_text(json.dumps([now - 3000, now - 600]))
-        with patch.object(worker.time, "time", return_value=now):
+        with patch.object(worker_launch.time, "time", return_value=now):
             rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
         self.assertEqual(rc, 1)
         self.assertIn("2 starts per hour", err)
@@ -544,7 +553,7 @@ class LaunchTest(WorkerTestBase):
         starts = self.root / "reports" / "codex-starts.json"
         starts.parent.mkdir()
         starts.write_text(json.dumps([now - 4000, now - 3700, now - 100]))
-        with patch.object(worker.time, "time", return_value=now):
+        with patch.object(worker_launch.time, "time", return_value=now):
             rc, out, err = self.launch(kind="codex", model="gpt-x", effort="high")
         self.assertEqual(rc, 0, err)
         self.assertEqual(json.loads(starts.read_text()), [now - 100, now])
@@ -567,11 +576,11 @@ class LaunchTest(WorkerTestBase):
         (linked / "ravdo.toml").write_text(TOML)
         other = config.load(linked)
         now = 1_000_000.0
-        with patch.object(worker.time, "time", return_value=now):
-            worker.record_codex_start(other)
-            worker.record_codex_start(self.cfg)
-            self.assertEqual(worker.recent_codex_starts(other), [now, now])
-            self.assertEqual(worker.recent_codex_starts(self.cfg), [now, now])
+        with patch.object(worker_launch.time, "time", return_value=now):
+            worker_launch.record_codex_start(other)
+            worker_launch.record_codex_start(self.cfg)
+            self.assertEqual(worker_launch.recent_codex_starts(other), [now, now])
+            self.assertEqual(worker_launch.recent_codex_starts(self.cfg), [now, now])
         self.assertFalse((linked / "reports" / "codex-starts.json").exists())
 
     def test_claude_launches_ignore_the_cap_and_a_zero_cap_disables_it(self):
@@ -906,7 +915,7 @@ class ResumeTest(WorkerTestBase):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "base")
         git(self.root, "worktree", "add", "-qb", "feat/rv-8-slice", str(self.wt))
-        for item in worker.permission_files("codex"):
+        for item in worker_launch.permission_files("codex"):
             (self.wt / item["path"]).parent.mkdir(parents=True, exist_ok=True)
             (self.wt / item["path"]).write_text(item["content"])
 
@@ -927,7 +936,7 @@ class ResumeTest(WorkerTestBase):
         self.assertEqual(rc, 0, err)
         calls = self.calls()
         self.assertIn(["agent", "rename", "p9", "rv8"], calls)
-        contract = worker.render_contract(
+        contract = worker_launch.render_contract(
             self.cfg,
             "RV-8",
             "feat/rv-8-slice",
@@ -940,7 +949,7 @@ class ResumeTest(WorkerTestBase):
         self.assertEqual(self.sent(), [["agent", "prompt", "rv8", contract]])
         self.assertIn("edit RV-8 -s In Progress -a @rv8", (self.state / "claims.log").read_text())
         self.assertIn("claimed RV-8 on main for @rv8", out)
-        self.assertEqual(len(worker.recent_codex_starts(self.cfg)), 1)
+        self.assertEqual(len(worker_launch.recent_codex_starts(self.cfg)), 1)
         self.assertIn(f"worker watch rv8 {self.wt}", out)
         for verb in (["worktree", "create"], ["agent", "start"], ["agent", "send-keys"]):
             self.assertFalse(any(c[:2] == verb for c in calls), verb)
@@ -974,7 +983,7 @@ class ResumeTest(WorkerTestBase):
 
     def test_resume_refuses_a_claimed_task(self):
         claimed = {"title": "Worker launch and watch", "status": "In Progress"}
-        with patch.object(worker, "fetch_task", return_value=claimed):
+        with patch.object(worker_common, "fetch_task", return_value=claimed):
             rc, out, err = self.resume(self.agent())
         self.assertEqual(rc, 1)
         self.assertIn("In Progress", err)
@@ -1015,7 +1024,7 @@ else:
         verb, req = json.loads(request.read_text())
         self.assertEqual(verb, ["resume"])
         self.assertEqual((req["worker"], req["worktree"]), ("rv8", str(self.wt)))
-        self.assertEqual(req["agent_args"], worker.agent_args("codex", "gpt-x", "high"))
+        self.assertEqual(req["agent_args"], worker_launch.agent_args("codex", "gpt-x", "high"))
         self.assertIn("Worker launch and watch", req["contract"])
         self.assertIn("claimed RV-8 on main for @rv8", out)
         self.assertEqual(self.calls(), [])  # nothing went to Herdr
@@ -1056,7 +1065,7 @@ class WatchTest(WorkerTestBase):
     def watch(self, *extra, idle_polls=40):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc = worker.watch(
+            rc = worker_launch.watch(
                 self.cfg, "rv8", self.wt, self.handoff, *extra, interval=0, idle_polls=idle_polls
             )
         return rc, out.getvalue().splitlines()
@@ -1075,7 +1084,7 @@ class WatchTest(WorkerTestBase):
             with self.subTest(override=override):
                 (self.root / "ravdo.toml").write_text(TOML + override)
                 self.cfg = config.load(self.root)
-                with patch.object(worker, "watch", return_value=0) as watch:
+                with patch.object(worker_launch, "watch", return_value=0) as watch:
                     rc, out, err = self.run_worker("watch", "rv8", str(self.wt), str(self.handoff))
                 self.assertEqual(rc, 0, err)
                 self.assertEqual(watch.call_args.kwargs["base"], "trunk")
@@ -1185,7 +1194,7 @@ class WatchTest(WorkerTestBase):
             self.commit()
             self.handoff.write_text("HANDOFF COMPLETE\n")
 
-        real_sleep = worker.time.sleep
+        real_sleep = worker_launch.time.sleep
         calls = []
 
         def sleep(seconds):
@@ -1194,7 +1203,7 @@ class WatchTest(WorkerTestBase):
                 finish()
             real_sleep(0)
 
-        with patch.object(worker.time, "sleep", sleep):
+        with patch.object(worker_launch.time, "sleep", sleep):
             rc, lines = self.watch()
         self.assertEqual(rc, 0)
         self.assertEqual(
@@ -1204,14 +1213,14 @@ class WatchTest(WorkerTestBase):
 
 class ContractTest(unittest.TestCase):
     def test_template_comes_from_the_worker_contract_doc(self):
-        body = worker.contract_template()
+        body = worker_launch.contract_template()
         self.assertIn("{handoff}", body)
         self.assertIn("HANDOFF COMPLETE", body)
         self.assertNotIn("```", body)
 
     def test_the_shipped_codex_rules_hold_no_allow_or_prompt_rule(self):
         # RV-340: only `forbidden` rules; an allow or prompt rule runs outside the sandbox.
-        rules = (worker.FILES / "codex-worker.rules").read_text()
+        rules = (worker_launch.FILES / "codex-worker.rules").read_text()
         code = [ln for ln in rules.splitlines() if not ln.lstrip().startswith("#")]
         self.assertTrue(any("forbidden" in ln for ln in code))
         for decision in ("allow", "prompt"):
@@ -1219,7 +1228,7 @@ class ContractTest(unittest.TestCase):
 
     def test_worker_files_ship_with_the_framework(self):
         for name in ("claude-settings.json", "codex-worker.rules"):
-            self.assertTrue((worker.FILES / name).is_file(), name)
+            self.assertTrue((worker_launch.FILES / name).is_file(), name)
 
 
 def claude_rule_matches(rule: str, command: str) -> bool:
@@ -1276,7 +1285,7 @@ class ClaudeSettingsGitTest(unittest.TestCase):
     )
 
     def setUp(self):
-        text = (worker.FILES / "claude-settings.json").read_text(encoding="utf-8")
+        text = (worker_launch.FILES / "claude-settings.json").read_text(encoding="utf-8")
         self.perms = json.loads(text)["permissions"]
 
     def asks(self, command):
@@ -1358,7 +1367,7 @@ class CodexExecpolicyTest(unittest.TestCase):
                 "execpolicy",
                 "check",
                 "--rules",
-                str(worker.FILES / "codex-worker.rules"),
+                str(worker_launch.FILES / "codex-worker.rules"),
                 "--",
                 *command,
             ],

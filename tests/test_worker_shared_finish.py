@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 import support
 import test_worker_land as land
-from ravdo import config, records, shared_main, worker_finish
+from ravdo import config, records, shared_main, worker_common, worker_finish
 
 git = support.git
 POLICY = "[policy]\nshared_main = true\npush_after_integrate = true\n"
@@ -173,7 +173,7 @@ class LandTest(SharedBase):
                 self.commit(self.root, "claim", **{f"backlog__c{n}": "c\n"})
             return 0
 
-        with patch.object(worker_finish, "run_cli", cli):
+        with patch.object(worker_common, "run_cli", cli):
             self.ok()
         self.assert_landed("other1.txt", "other2.txt", *(f"backlog/c{n}.txt" for n in (1, 2, 3)))
         self.assertEqual(len(checked), 3)
@@ -214,7 +214,7 @@ class LandTest(SharedBase):
 
     def test_a_failed_check_changes_neither_branch(self):
         theirs = self.other_lands_code()()
-        with patch.object(worker_finish, "run_cli", lambda _cfg, *args: int(args[0] == "check")):
+        with patch.object(worker_common, "run_cli", lambda _cfg, *args: int(args[0] == "check")):
             self.assertIn("check --full failed", self.refused())
         self.assert_untouched(theirs)
 

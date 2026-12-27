@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support  # noqa: F401
-from ravdo import approvals, config, launcher, launcher_herdr, worker
+from ravdo import approvals, config, launcher, launcher_herdr, worker, worker_common, worker_launch
 
 PANES = support.REPO / "tests" / "fixtures" / "approval-panes"
 WT = "/work/demo-wt"
@@ -616,11 +616,11 @@ class WatchEventTest(Fixture):
         handoff = self.root / "handoff.md"
         out = io.StringIO()
         with (
-            patch.object(worker, "git_out", return_value="0"),
-            patch.object(worker.time, "sleep"),
+            patch.object(worker_common, "git_out", return_value="0"),
+            patch.object(worker_launch.time, "sleep"),
             contextlib.redirect_stdout(out),
         ):
-            worker.watch(self.cfg, "rv1", self.root, handoff, base="main", interval=0)
+            worker_launch.watch(self.cfg, "rv1", self.root, handoff, base="main", interval=0)
         return out.getvalue().splitlines()
 
     def test_blocked_event_carries_the_command_and_the_verdict(self):

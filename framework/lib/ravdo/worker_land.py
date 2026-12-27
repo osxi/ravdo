@@ -37,7 +37,7 @@ from . import (
     pinned,
     record_links,
     shared_main,
-    worker_finish,
+    worker_common,
     worker_linked,
 )
 from . import worker_state as state
@@ -50,14 +50,14 @@ FULL_CHECKS = 2  # the first one, and one more after the base branch moved by mo
 
 
 def git(where: Path, *args: str) -> tuple[int, str]:
-    return worker_finish.git_run(where, *args)
+    return worker_common.git_run(where, *args)
 
 
 def ask(where: Path, *args: str) -> str:
     """The answer of a git command that has to work."""
     code, text = git(where, *args)
     if code:
-        raise worker_finish.Stop(f"git {args[0]} failed in {where}: {text}")
+        raise shared_main.Stop(f"git {args[0]} failed in {where}: {text}")
     return text
 
 
@@ -68,7 +68,7 @@ def alone(root: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = cpu_share.lock(path) if cpu_share.fcntl is not None else None
     if fd is None and cpu_share.fcntl is not None:
-        raise worker_finish.Stop("another `worker finish` is running in this project; wait for it")
+        raise shared_main.Stop("another `worker finish` is running in this project; wait for it")
     try:
         yield
     finally:
@@ -201,7 +201,7 @@ class Bench(shared_main.Aside):
         """The base commit of a merge that a person resolved here, or "" for a stopped run's."""
         base = self.settled()
         if base and not (self.within(self.branch, "HEAD") and self.within(base, "HEAD")):
-            raise worker_finish.Stop(
+            raise shared_main.Stop(
                 f"{self.top} holds a merge without the newest {self.branch}; merge that there "
                 f"too. {self.start_over()}"
             )
@@ -226,16 +226,16 @@ class Bench(shared_main.Aside):
         elif conflicts and not unmerged:
             code, text = git(self.top, "commit", "-q", "--no-edit")
         if unmerged and keep_main and self.has_board:
-            unmerged = worker_finish.keep_main_task_file(self.top, unmerged)
+            unmerged = worker_common.keep_main_task_file(self.top, unmerged)
             code = code if unmerged else 0
         if unmerged:
             self.hold(base)
-            raise worker_finish.Stop(
+            raise shared_main.Stop(
                 f"unmerged paths after merging {self.branch}; {self.name} did not move. Resolve "
                 f"them in {self.top}, `git add` and `git commit` there, then run finish "
                 f"again:\n{unmerged}"
             )
-        worker_finish.step(f"merge --no-ff {self.branch}", code, text)
+        worker_common.step(f"merge --no-ff {self.branch}", code, text)
 
     def drop_links(self) -> bool:
         """Remove the record links that the branch tracks, adds or renames: git ignores them, and
@@ -256,7 +256,7 @@ class Bench(shared_main.Aside):
         """
         if not self.within(base, now):
             again = f"{self.start_over()}, then run" if self.held else "run"
-            raise worker_finish.Stop(
+            raise shared_main.Stop(
                 f"{self.name} was rewritten meanwhile ({base[:12]} is not in it any more). "
                 f"{again} finish again"
             )
@@ -288,7 +288,7 @@ class Bench(shared_main.Aside):
         try:
             pinned.unpack_for_worker(self.main.root, self.project)
         except install.Refused as err:
-            raise worker_finish.Stop(str(err)) from None
+            raise shared_main.Stop(str(err)) from None
 
     def bring_local(self) -> None:
         bring_local_files(Path(ask(self.repo, "rev-parse", "--show-toplevel")), self.top)
@@ -299,7 +299,7 @@ class Bench(shared_main.Aside):
         self.equip()
         if not check.command_for(self.cfg, "setup", False):
             return
-        worker_finish.step("setup", worker_finish.run_cli(self.cfg, "setup"))
+        worker_common.step("setup", worker_common.run_cli(self.cfg, "setup"))
         if edited := self.changed():
             ask(self.top, "reset", "-q", "--hard")
             print(f"note: undid what setup changed in tracked files: {edited}", flush=True)
@@ -309,7 +309,7 @@ class Bench(shared_main.Aside):
             print("ok: format is not configured; skipped", flush=True)
             return
         before = self.untracked()
-        worker_finish.step("format", worker_finish.run_cli(self.cfg, "format"))
+        worker_common.step("format", worker_common.run_cli(self.cfg, "format"))
         # Never committed: a tool's output could land that way. So the check must not see it either.
         if made := sorted(self.untracked() - before):
             for name in made:
@@ -318,7 +318,7 @@ class Bench(shared_main.Aside):
         ask(self.top, "add", "-u")
         if edited := self.changed():
             commit = ("commit", "-q", "-m", "Format the merged work")
-            worker_finish.step("commit the formatting", *git(self.top, *commit))
+            worker_common.step("commit the formatting", *git(self.top, *commit))
             print(f"formatted: {edited}", flush=True)
 
     def untracked(self) -> set[str]:
@@ -328,28 +328,28 @@ class Bench(shared_main.Aside):
     def full_check(self, base: str) -> str:
         """Prepare, format and check; returns the commit that passed."""
         if self.drop_links():  # a merge made by hand
-            worker_finish.step("take the record links out", *self.commit_without_links())
+            worker_common.step("take the record links out", *self.commit_without_links())
         self.prepare()
         self.format()
         commit = ask(self.top, "rev-parse", "HEAD")
         try:
-            code = worker_finish.run_cli(self.cfg, "check", "--full")
+            code = worker_common.run_cli(self.cfg, "check", "--full")
         finally:
             self.bring_results()
         if code:
             self.record_failure()
             where = f"in {self.top}" if self.held else f"on {self.branch}"
-            raise worker_finish.Stop(
+            raise shared_main.Stop(
                 f"check --full failed; {self.name} is still at {base[:12]}. Correct and commit the "
                 f"slice {where}, then run finish again (logs: {check.CHECK_LOGS}/)"
             )
         if edited := self.changed():
-            raise worker_finish.Stop(
+            raise shared_main.Stop(
                 f"check --full passed but changed tracked files ({edited}), so what it checked is "
                 f"not what would land; {self.name} is still at {base[:12]}. Commit those changes "
                 "on the branch, or stop the job that makes them"
             )
-        worker_finish.step("check --full", 0)
+        worker_common.step("check --full", 0)
         return commit
 
     def record_failure(self) -> None:
@@ -361,7 +361,7 @@ class Bench(shared_main.Aside):
             failed = json.loads(path.read_text(encoding="utf-8"))["failed"]
             jobs = [name for name in failed if label(name) == name]  # no other name is stored
         outcome = ("telemetry", "outcome", self.task, "check_full", "false")
-        if worker_finish.run_cli(
+        if worker_common.run_cli(
             self.main, *outcome, *(["--jobs", ",".join(jobs)] if jobs else [])
         ):
             print(
@@ -390,11 +390,11 @@ class Bench(shared_main.Aside):
         for name, run in self.steps():
             print(f"== {name}", flush=True)
             if run():
-                raise worker_finish.Stop(
+                raise shared_main.Stop(
                     f"{name} failed after merging onto the moved {self.name}, which did not get "
                     f"{self.cargo}; repair it there and run the same command again"
                 )
-        worker_finish.step("quick steps (only board or records files changed)", 0)
+        worker_common.step("quick steps (only board or records files changed)", 0)
         return ask(self.top, "rev-parse", "HEAD")
 
     def land(self) -> None:
@@ -409,7 +409,7 @@ class Bench(shared_main.Aside):
             elif left:
                 checked, left = self.full_check(base), left - 1
             else:
-                raise worker_finish.Stop(
+                raise shared_main.Stop(
                     f"{self.name} moved again, by more than the board, during the second check; "
                     "nothing landed. Run finish again when nothing else is landing"
                 )
@@ -418,7 +418,7 @@ class Bench(shared_main.Aside):
             code, text = git(self.main.root, "merge", "-q", "--ff-only", checked)
             if code and self.tip() != base:
                 continue
-            worker_finish.step(f"move {self.name} to {checked[:12]}", code, text)
+            worker_common.step(f"move {self.name} to {checked[:12]}", code, text)
             self.held = False
             return
 

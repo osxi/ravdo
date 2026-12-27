@@ -21,8 +21,8 @@ from ravdo import (
     launcher,
     launcher_headless,
     monitor,
-    worker,
-    worker_finish,
+    worker_common,
+    worker_launch,
     worker_sandbox,
     worker_state,
 )
@@ -145,7 +145,7 @@ class LaunchTest(HeadlessBase):
         self.assertIn("Note.", call["prompt"])
         self.assertIn(f"{self.wt}/reports/rv-8-handoff.md", call["prompt"])
         self.assertIn("your process ends with your turn", call["prompt"])
-        self.assertTrue((self.wt / worker.CLAUDE_PERMISSIONS).is_file())
+        self.assertTrue((self.wt / worker_launch.CLAUDE_PERMISSIONS).is_file())
         self.assertFalse(set(hidden) & set(call["env"]))
         self.assertIn("ANTHROPIC_API_KEY", call["env"])  # the agent signs in with it
         self.assertIn(f"worker watch rv8 {self.wt}", out)
@@ -159,7 +159,7 @@ class LaunchTest(HeadlessBase):
             ["exec", "--json", "-m", "gpt-x", "-c", "model_reasoning_effort=high"]
             + ["-c", "sandbox_mode=workspace-write", "-c", "approval_policy=never", "-"],
         )
-        self.assertTrue((self.wt / worker.CODEX_PERMISSIONS).is_file())
+        self.assertTrue((self.wt / worker_common.CODEX_PERMISSIONS).is_file())
 
     def test_every_turn_of_an_unsandboxed_claude_worker_warns_once(self):
         def warned(err):
@@ -361,7 +361,7 @@ class CorrectionTest(HeadlessBase):
         self.assertEqual(rc, 1)
         self.assertIn("usage limit", err)
         handoff = self.wt / "reports/rv-8-handoff.md"
-        with patch.object(worker.time, "sleep"):
+        with patch.object(worker_launch.time, "sleep"):
             rc, out, err = self.run_worker("watch", "rv8", str(self.wt), str(handoff))
         self.assertEqual(rc, 1)
         self.assertIn("agent gone (its turn ended: usage limit", out)
@@ -425,7 +425,7 @@ class StopTest(HeadlessBase):
 
 class CloseTest(HeadlessBase):
     def close(self):
-        with patch.object(worker_finish, "run_cli", return_value=0):
+        with patch.object(worker_common, "run_cli", return_value=0):
             return self.run_worker("close", "RV-8")
 
     def test_close_stops_the_worker_and_leaves_nothing(self):

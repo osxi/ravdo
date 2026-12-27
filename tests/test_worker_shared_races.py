@@ -25,7 +25,7 @@ import test_renumber_tasks as tasks
 import test_worker_shared_claim as claims
 import test_worker_shared_finish as shared
 import test_worker_shared_linked as linked
-from ravdo import config, records, shared_main, worker_finish
+from ravdo import config, records, shared_main, worker_common
 
 git = support.git
 MEET_SECONDS = 30
@@ -79,7 +79,7 @@ class Races:
         try:
             with (
                 patch.object(shared_main, "push", push),
-                patch.object(worker_finish, "run_cli", cli),
+                patch.object(worker_common, "run_cli", cli),
             ):
                 code, out, err = self.run_in(clone, *args)
         except Exception:

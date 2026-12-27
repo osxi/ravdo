@@ -25,7 +25,9 @@ from ravdo import (
     records,
     shared_main,
     worker,
+    worker_common,
     worker_finish,
+    worker_launch,
     worker_linked,
     worker_sandbox,
 )
@@ -151,7 +153,7 @@ class LinkedBase(shared.SharedBase):
         self.commit(flow, f"Add {title}")
 
     def task_text(self, number: int) -> str:
-        return worker.fetch_task(self.cfg(self.root), f"RV-{number}")["body"]
+        return worker_common.fetch_task(self.cfg(self.root), f"RV-{number}")["body"]
 
     def flow_hook(self, script: str) -> Path:
         no_pause = patch.object(shared_main, "REFUSED_PAUSES", ())
@@ -398,7 +400,7 @@ class LaunchAndCommitTest(LinkedBase):
         self.assertIn("resume with: ", self.stops(self.root, *self.launch_line()))
         again = ("resume", "8", "claude", "opus", "medium", "none", "n")
         at = self.with_worker(self.other, 8, more="x\n")
-        self.write(at, worker.CLAUDE_PERMISSIONS, "{}")
+        self.write(at, worker_launch.CLAUDE_PERMISSIONS, "{}")
         self.assertIn("coordinator a", self.stops(self.other, *again))
         self.works(self.root, *again)
         self.assertEqual(self.fakes[self.root].calls, ["launch", "resume"])

@@ -18,13 +18,14 @@ from . import (
     launcher,
     shared_main,
     telemetry,
-    worker,
     worker_claim,
+    worker_common,
+    worker_launch,
     worker_linked,
     worker_sandbox,
     worker_state,
 )
-from .worker_finish import Stop, find_worker, git_run, parse_task
+from .shared_main import Stop
 
 READ_USAGE = "usage: ravdo worker read <ID>   (what the worker is doing, from its pane or log)"
 SEND_USAGE = (
@@ -57,12 +58,12 @@ def able(cfg: config.Config, wt: Path, verb: str) -> launcher.Launcher:
 
 def resume(cfg: config.Config, args: list[str]) -> None:
     num, kind, model, effort, refs, notes = args
-    refusal = worker.check_request(cfg, num, kind, model, effort)
+    refusal = worker_launch.check_request(cfg, num, kind, model, effort)
     if refusal:
         raise Stop(refusal)
     task_id = f"{cfg.prefix}-{num}"
-    task = worker.fetch_task(cfg, task_id)
-    title = worker.task_title(task)
+    task = worker_common.fetch_task(cfg, task_id)
+    title = worker_common.task_title(task)
     if not title:
         raise Stop(f"task {task_id} not found on the board")
     low = cfg.prefix.lower()
@@ -71,24 +72,28 @@ def resume(cfg: config.Config, args: list[str]) -> None:
     may_be_ours = shared and not worker_claim.has_started(cfg, task_id, name)
     if task.get("status") in (("Done",) if may_be_ours else ("In Progress", "Done")):
         raise Stop(f"{task_id} is {task['status']}; its contract was delivered or claimed already")
-    refusal = worker.open_question_refusal(task_id, task) or worker_linked.problem(cfg)
+    refusal = worker_common.open_question_refusal(task_id, task) or worker_linked.problem(cfg)
     if refusal:
         raise Stop(refusal)
-    branch, wt = find_worker(cfg, task_id)
+    branch, wt = worker_common.find_worker(cfg, task_id)
     selected = able(cfg, wt, "resume")
     base = config.worker_base(cfg)
     settings = sandbox_settings(cfg, wt, kind)
-    files = worker.sandbox_files(task_id, task) if settings else worker.permission_files(kind)
+    files = (
+        worker_launch.sandbox_files(task_id, task)
+        if settings
+        else worker_launch.permission_files(kind)
+    )
     missing = [f["path"] for f in files if not (wt / f["path"]).is_file()]
     if missing:
         raise Stop(f"{wt} has no worker permissions ({', '.join(missing)}); nothing was sent")
-    alone = worker.one_turn(selected)
+    alone = worker_launch.one_turn(selected)
     if shared:
-        record = worker.claim_record(name, kind, model, effort)
-        title = worker.task_title(worker_claim.take(cfg, task_id, name, record))
+        record = worker_launch.claim_record(name, kind, model, effort)
+        title = worker_common.task_title(worker_claim.take(cfg, task_id, name, record))
     handoff = wt / "reports" / f"{low}-{num}-handoff.md"
     handoff.parent.mkdir(parents=True, exist_ok=True)
-    text = worker.render_contract(
+    text = worker_launch.render_contract(
         cfg, task_id, branch, handoff, title, refs, notes, kind, bool(settings), alone
     )  # fmt: skip
     flags = worker_sandbox.agent_flags(settings) if settings else []
@@ -100,31 +105,33 @@ def resume(cfg: config.Config, args: list[str]) -> None:
         "kind": kind,
         "model": model,
         "effort": effort,
-        "agent_args": [*worker.agent_args(kind, model, effort), *flags],
+        "agent_args": [*worker_launch.agent_args(kind, model, effort), *flags],
         "sandbox_settings": str(settings or ""),
         "contract": text,
     }
     selected.call("resume", payload=req)
     provider, where = (kind, model, effort), (branch, str(wt), str(handoff), base)
-    worker.launched(cfg, task_id, name, provider, where, "resumed")
+    worker_launch.launched(cfg, task_id, name, provider, where, "resumed")
 
 
 def read(cfg: config.Config, args: list[str]) -> None:
-    task, _, name = parse_task(cfg, args[0])
-    _, wt = find_worker(cfg, task)
+    task, _, name = worker_common.parse_task(cfg, args[0])
+    _, wt = worker_common.find_worker(cfg, task)
     req = {"worker": name, "worktree": str(wt.resolve())}
     print(able(cfg, wt, "read").call("read", payload=req)["text"].rstrip())
 
 
 def send(cfg: config.Config, args: list[str]) -> None:
-    task, num, name = parse_task(cfg, args[0])
-    _, wt = find_worker(cfg, task)
+    task, num, name = worker_common.parse_task(cfg, args[0])
+    _, wt = worker_common.find_worker(cfg, task)
     req = {"worker": name, "worktree": str(wt.resolve()), "message": args[1]}
     # Counted before the message: the worker may commit while this command still waits.
-    _, commits = git_run(wt, "rev-list", "--count", f"{config.worker_base(cfg)}..HEAD")
+    _, commits = worker_common.git_run(
+        wt, "rev-list", "--count", f"{config.worker_base(cfg)}..HEAD"
+    )
     handoff = wt / "reports" / f"{cfg.prefix.lower()}-{num}-handoff.md"
     # Before that, a message is an answer or "continue", not a correction round (wave.md).
-    correction = worker.last_line(handoff) == "HANDOFF COMPLETE"
+    correction = worker_common.last_line(handoff) == "HANDOFF COMPLETE"
     able(cfg, wt, "send").call("send", payload=req)
     print(f"sent to {name}")
     if correction:
@@ -134,7 +141,7 @@ def send(cfg: config.Config, args: list[str]) -> None:
 
 
 COMMANDS = {  # verb: (function, its arguments, usage)
-    "resume": (resume, 6, worker.RESUME_USAGE),
+    "resume": (resume, 6, worker_launch.RESUME_USAGE),
     "read": (read, 1, READ_USAGE),
     "send": (send, 2, SEND_USAGE),
 }
@@ -156,5 +163,5 @@ def main(cfg: config.Config, verb: str, args: list[str]) -> int:
         KeyError,
         ValueError,
     ) as err:
-        return worker.fail(f"{verb}: {err}", 1)
+        return worker_launch.fail(f"{verb}: {err}", 1)
     return 0

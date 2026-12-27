@@ -9,7 +9,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import adapter, config, doctor, notifier, notifier_stdout, worker
+from ravdo import (
+    adapter,
+    config,
+    doctor,
+    notifier,
+    notifier_stdout,
+    worker,
+    worker_common,
+    worker_launch,
+)
 
 FIXTURE = support.REPO / "tests/fixtures/ravdo-notifier-synthetic"
 
@@ -56,14 +65,14 @@ class NotifierTest(unittest.TestCase):
             return next(outputs) if args[0] == "rev-list" else "".join(f"{d}\n" for d in dirt)
 
         with (
-            patch.object(worker.monitor, "resolve", return_value=FakeMonitor(statuses)),
-            patch.object(worker.notifier, "resolve", return_value=sink),
-            patch.object(worker, "git_out", side_effect=git_out),
-            patch.object(worker.time, "sleep"),
+            patch.object(worker_launch.monitor, "resolve", return_value=FakeMonitor(statuses)),
+            patch.object(worker_launch.notifier, "resolve", return_value=sink),
+            patch.object(worker_common, "git_out", side_effect=git_out),
+            patch.object(worker_launch.time, "sleep"),
             contextlib.redirect_stdout(io.StringIO()) as out,
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):
-            rc = worker.watch(
+            rc = worker_launch.watch(
                 self.cfg(),
                 "synthetic-worker",
                 self.root,
@@ -123,7 +132,7 @@ class NotifierTest(unittest.TestCase):
 
     def test_missing_selection_fails_before_sleep_without_fallback(self):
         with (
-            patch.object(worker.time, "sleep") as sleep,
+            patch.object(worker_launch.time, "sleep") as sleep,
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):
             rc = worker.main(self.cfg("missing"), ["watch", "worker", str(self.root), "handoff"])

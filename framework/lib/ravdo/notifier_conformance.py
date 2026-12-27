@@ -18,7 +18,7 @@ from . import (
     monitor_conformance,
     notifier,
     plugins,
-    worker,
+    worker_launch,
 )
 
 DELIVER = {"event": "ready", "worker": "fixture-worker", "summary": "READY: 1 commits"}
@@ -55,12 +55,12 @@ def checks(s):
         sent.clear()
         out, err = io.StringIO(), io.StringIO()
         with (
-            patch.object(worker, "time", SimpleNamespace(sleep=tick)),
+            patch.object(worker_launch, "time", SimpleNamespace(sleep=tick)),
             patch.object(notifier.Notifier, "call", failing or spy),
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
         ):
-            rc = worker.watch(
+            rc = worker_launch.watch(
                 s.backend.cfg,
                 "fixture-worker",
                 root,

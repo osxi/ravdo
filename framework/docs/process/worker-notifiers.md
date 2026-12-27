@@ -51,7 +51,7 @@ events should queue and retry inside the adapter within the timeout.
 
 Run `ravdo worker notifier conformance [name|path]` (default: the selected notifier). The suite
 builds an isolated scratch Git repository with a read-only `herdr` double and drives real
-`worker.watch` through each event. It checks delivery of all five events, refusal of invalid
+`worker_launch.watch` through each event. It checks delivery of all five events, refusal of invalid
 input without effects, the ready event shape, once-per-stretch blocked, dirty and idle events,
 and that failed deliveries stay visible and harmless. No real server, provider or external
 destination is contacted; a BYO adapter must not reach one during the suite.

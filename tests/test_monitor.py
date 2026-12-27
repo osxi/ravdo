@@ -10,7 +10,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import adapter, config, doctor, monitor, monitor_herdr, worker
+from ravdo import (
+    adapter,
+    config,
+    doctor,
+    monitor,
+    monitor_herdr,
+    worker,
+    worker_common,
+    worker_launch,
+)
 
 
 class MonitorTest(unittest.TestCase):
@@ -40,11 +49,11 @@ else:
         handoff = self.root / "handoff"
         handoff.write_text("HANDOFF COMPLETE\n")
         with (
-            patch.object(worker, "git_out", side_effect=["1", ""]),
-            patch.object(worker.time, "sleep"),
+            patch.object(worker_common, "git_out", side_effect=["1", ""]),
+            patch.object(worker_launch.time, "sleep"),
             contextlib.redirect_stdout(io.StringIO()) as out,
         ):
-            rc = worker.watch(
+            rc = worker_launch.watch(
                 self.cfg("./probe"), "synthetic worker", self.root, handoff, base="trunk"
             )
         self.assertEqual((rc, out.getvalue()), (0, "READY: 1 commits\n"))
@@ -56,7 +65,7 @@ else:
     def test_missing_selection_fails_before_sleep_without_fallback(self):
         with (
             patch.object(monitor_herdr, "status") as probe,
-            patch.object(worker.time, "sleep") as sleep,
+            patch.object(worker_launch.time, "sleep") as sleep,
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):
             rc = worker.main(self.cfg("missing"), ["watch", "worker", str(self.root), "handoff"])
@@ -133,10 +142,10 @@ else:
         good_count = subprocess.CompletedProcess(["git"], 0, "1", "")
         failed_status = subprocess.CompletedProcess(["git"], 1, "", "status unavailable")
         with (
-            patch.object(worker.monitor, "resolve", return_value=selected),
+            patch.object(worker_launch.monitor, "resolve", return_value=selected),
             patch.object(selected, "call", return_value={"status": "idle"}),
-            patch.object(worker.subprocess, "run", side_effect=[good_count, failed_status]),
-            patch.object(worker.time, "sleep"),
+            patch.object(worker_common.subprocess, "run", side_effect=[good_count, failed_status]),
+            patch.object(worker_launch.time, "sleep"),
             contextlib.redirect_stdout(io.StringIO()) as out,
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):

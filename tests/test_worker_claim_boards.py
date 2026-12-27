@@ -14,7 +14,7 @@ from pathlib import Path
 
 import support
 import test_worker as worker_tests
-from ravdo import board_backend, config, worker
+from ravdo import board_backend, config, worker_launch
 from test_worker_finish import git
 
 FILES = {"flat-files": "board/tasks/RV-1.json", "sqlite": "board/board.sqlite3"}
@@ -79,7 +79,7 @@ class ClaimBase(worker_tests.WorkerTestBase):
     def resume_waiting_codex(self) -> tuple[str, str]:
         """`resume` for an agent that waits in the worktree a stopped launch left."""
         git(self.root, "worktree", "add", "-qb", "feat/rv-1-slice", str(self.wt))
-        for item in worker.permission_files("codex"):
+        for item in worker_launch.permission_files("codex"):
             (self.wt / item["path"]).parent.mkdir(parents=True, exist_ok=True)
             (self.wt / item["path"]).write_text(item["content"])
         at = {"cwd": str(self.wt), "foreground_cwd": str(self.wt)}
@@ -142,7 +142,7 @@ class LaunchClaimTest(ClaimBase):
         """A second launch, after the first worker was removed, finds its own claim."""
         self.project(backend)
         for _ in range(2):
-            self.assertIsNone(worker.claim(self.cfg, "RV-1", "rv1", "main", "Launched rv1."))
+            self.assertIsNone(worker_launch.claim(self.cfg, "RV-1", "rv1", "main", "Launched rv1."))
             self.assertEqual(self.subjects(), ["Claim RV-1 for rv1", "base"])
             self.assertEqual(git(self.root, "status", "--porcelain"), "")
 

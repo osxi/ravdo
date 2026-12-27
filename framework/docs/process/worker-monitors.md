@@ -102,7 +102,7 @@ information and distinguish missing workers from probe failures.
 Run `ravdo worker monitor conformance [name|path]`. The default is the selected monitor.
 The suite creates and removes an isolated scratch Git repository, shadows `herdr` and `tmux` with
 read-only doubles, and changes `reports/monitor-state.json` between polls. It uses real Git and
-the normal `Monitor.call` and `worker.watch` paths, including the bundled adapter's executable.
+the normal `Monitor.call` and `worker_launch.watch` paths, including the bundled adapter's executable.
 No real server, provider or external notification is contacted. Adapters using another tool must
 supply an equivalent isolated double when adapting the suite.
 

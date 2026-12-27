@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import adapter, adapter_conformance, config, launcher, worker
+from . import adapter, adapter_conformance, config, launcher, worker_launch
 
 # Installed under each tool name on the scratch PATH. Git itself is real.
 TOOL = r"""#!/usr/bin/env python3
@@ -142,10 +142,10 @@ def request(kind, suffix):
         "kind": kind,
         "model": "synthetic",
         "effort": "high",
-        "agent_args": worker.agent_args(kind, "synthetic", "high"),
+        "agent_args": worker_launch.agent_args(kind, "synthetic", "high"),
         "allow_repo_mismatch": False,
         "handoff": f"reports/cf-{suffix}-handoff.md",
-        "permissions": worker.permission_files(kind),
+        "permissions": worker_launch.permission_files(kind),
         "contract": "Synthetic contract; preserve 'quotes', $literal and Unicode: ✓.\n"
         f"Handoff: {{worktree}}/reports/cf-{suffix}-handoff.md\nHANDOFF COMPLETE",
     }

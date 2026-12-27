@@ -29,8 +29,7 @@ from . import (
     config,
     cpu_share,
     shared_main,
-    worker,
-    worker_finish,
+    worker_common,
     worker_shared_land,
     worker_state,
 )
@@ -71,7 +70,7 @@ def forget(cfg: config.Config, task: str) -> None:
 
 def forget_released(cfg: config.Config, task: str) -> None:
     """Drop the note once the task is no longer In Progress on the board."""
-    if (worker.fetch_task(cfg, task) or {}).get("status") != "In Progress":
+    if (worker_common.fetch_task(cfg, task) or {}).get("status") != "In Progress":
         forget(cfg, task)
 
 
@@ -159,10 +158,10 @@ class ClaimBench(worker_shared_land.BoardBench):
 
     def claimable(self) -> bool:
         """True for a task to claim, False for one that this clone has claimed. Stops otherwise."""
-        task = worker.fetch_task(self.cfg, self.task)
-        if not worker.task_title(task):
+        task = worker_common.fetch_task(self.cfg, self.task)
+        if not worker_common.task_title(task):
             raise Stop(f"task {self.task} not found on the board")
-        if problem := worker.open_question_refusal(self.task, task):
+        if problem := worker_common.open_question_refusal(self.task, task):
             raise Stop(problem)
         status = task.get("status")
         if status == "Done":
@@ -195,7 +194,7 @@ class ClaimBench(worker_shared_land.BoardBench):
         the same second: without it both commits would be one, and each clone would own the task."""
         before = self.ask(self.top, "rev-parse", "HEAD")
         unique = f"Claim-Id: {uuid.uuid4().hex}"
-        problem = worker.commit_claim(self.cfg, self.task, self.agent, self.record, unique)
+        problem = worker_common.commit_claim(self.cfg, self.task, self.agent, self.record, unique)
         commit = self.ask(self.top, "rev-parse", "HEAD")
         if problem or commit == before:
             raise Stop(f"could not claim {self.task}: {problem or 'the board changed nothing'}")
@@ -211,7 +210,7 @@ def refuse_uncommitted(cfg: config.Config, task: str) -> None:
         return
     if not isinstance(rel, str) or not rel:
         return
-    if worker.git_out(cfg.workflow, "status", "--porcelain", "--", rel):
+    if worker_common.git_out(cfg.workflow, "status", "--porcelain", "--", rel):
         raise Stop(f"{rel} has uncommitted changes; run `{cfg.cli} worker commit {task}` first")
 
 
@@ -225,7 +224,7 @@ def take(
     try:
         with one_at_a_time(cfg):
             refuse_uncommitted(cfg, task)
-            paths = worker_finish.board_paths(cfg)
+            paths = worker_common.board_paths(cfg)
             bench = ClaimBench(cfg, task, paths, name, record, new_worktree)
             worker_shared_land.publish(bench)
     except (adapter.AdapterError, RuntimeError, OSError, subprocess.SubprocessError) as err:
@@ -235,7 +234,7 @@ def take(
     else:
         print(f"{task} is claimed by this clone already", flush=True)
         forget_removed_workers(cfg, task)
-    return worker.fetch_task(cfg, task) or {}
+    return worker_common.fetch_task(cfg, task) or {}
 
 
 def forget_removed_workers(cfg: config.Config, task: str) -> None:
@@ -246,7 +245,7 @@ def forget_removed_workers(cfg: config.Config, task: str) -> None:
 
 def has_worktree(cfg: config.Config, task: str) -> bool:
     try:
-        return worker_finish.find_worker(cfg, task)[1].is_dir()
+        return worker_common.find_worker(cfg, task)[1].is_dir()
     except Stop:
         return False
 

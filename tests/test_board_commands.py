@@ -16,7 +16,7 @@ from unittest.mock import patch
 import support
 import test_worker_land as land
 import test_worker_two_repositories as two
-from ravdo import board_backend, config, flat_files, resume, worker, worker_finish
+from ravdo import board_backend, config, flat_files, resume, worker_finish, worker_launch
 
 git = land.git
 FOLLOW_UP = "- [CORE-009] Later work | criterion: It works | milestone: m-1 | why: user\n"
@@ -103,7 +103,7 @@ class PrintedByResumeTest(land.LandBase):
 
     def test_a_board_without_a_claim_verb_is_said_to_record_no_assignee(self):
         self.project("flat-files")
-        with patch.object(worker, "board_capabilities", return_value={"name": "own"}):
+        with patch.object(worker_launch, "board_capabilities", return_value={"name": "own"}):
             (step,) = self.owed()
         self.assertIn("records no assignee", step["reason"])
         self.settle(step)
@@ -225,7 +225,7 @@ class NoteInTheWorkflowTest(two.Base):
 class DoneByHandTest(unittest.TestCase):
     def line(self, backend: str) -> str:
         data = config.merge(config.DEFAULTS, {"board": {"backend": backend}})
-        return worker.done_by_hand(config.Config(support.REPO, data), "RV-1")
+        return worker_launch.done_by_hand(config.Config(support.REPO, data), "RV-1")
 
     def test_each_board_gets_a_line_it_can_run(self):
         self.assertEqual(self.line("backlog-md"), ".ravdo/ravdo backlog task edit RV-1 -s Done")

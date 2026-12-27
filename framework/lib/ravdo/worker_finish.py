@@ -36,7 +36,6 @@ repository both remotes are fetched first, and the board goes to that repository
 """
 
 import json
-import os
 import shlex
 import shutil
 import subprocess
@@ -52,11 +51,9 @@ from . import (
     launcher,
     monitor,
     record_links,
-    records_store,
-    recordshape,
     shared_main,
-    worker,
     worker_claim,
+    worker_common,
     worker_land,
     worker_linked,
     worker_shared_land,
@@ -64,7 +61,6 @@ from . import (
     worker_state,
 )
 from .changelog_check import RECORD
-from .shared_main import Stop
 
 USAGE = (
     "usage: ravdo worker finish <ID> [--delete-branch] [--changelog-reviewed]   "
@@ -83,62 +79,6 @@ LEFT = (
 CI_WAIT_SECONDS = 900  # how long finish waits for the pushed commit's hosted run
 CI_POLL_SECONDS = 15
 CI_BAD = {"failure", "timed_out", "startup_failure", "action_required"}
-FALLBACK_PATHS = {"board": "backlog", "records": "docs/records"}  # an adapter without `paths`
-
-
-def git_run(cwd: Path, *args: str) -> tuple[int, str]:
-    """(exit code, output). A warning is part of it only on failure: callers read names and ids."""
-    done = subprocess.run(
-        ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False, timeout=600
-    )
-    return done.returncode, (done.stdout + (done.stderr if done.returncode else "")).strip()
-
-
-def run_cli(cfg: config.Config, *args: str) -> int:
-    """Run one `.ravdo/ravdo` subcommand from the project root, output passing through.
-
-    The project is the one in `cfg`, whatever root this process inherited.
-    """
-    roots = ("RAVDO_ROOT", "RAVDO_CODE_ROOT", "RAVDO_CONFIG")
-    env = {key: value for key, value in os.environ.items() if key not in roots}
-    argv = [str(cfg.root / cfg.cli), *args]
-    return subprocess.run(argv, cwd=cfg.root, env=env, check=False).returncode
-
-
-def find_worker(cfg: config.Config, task: str) -> tuple[str, Path]:
-    """The task's branch and linked worktree, from `git worktree list`.
-
-    A sandboxed worker's worktree is detached: launch's record names its branch, and whatever its
-    HEAD says is ignored, because that worker can write it.
-    """
-    code, text = git_run(cfg.root, "worktree", "list", "--porcelain")
-    stem = f"feat/{task.lower()}-"
-    recorded = {Path(r["worktree"]).resolve(): r["branch"] for r in worker_state.records(cfg.root)}
-    for block in text.split("\n\n"):
-        facts = dict(line.partition(" ")[::2] for line in block.splitlines())
-        path = Path(facts.get("worktree", ""))
-        if "worktree" not in facts or path == cfg.root:
-            continue
-        branch = facts.get("branch", "").removeprefix("refs/heads/")
-        branch = recorded.get(path.resolve(), branch)
-        if branch.startswith(stem):
-            return branch, path
-    raise Stop(f"no worktree on a feat/{task.lower()}-* branch (already cleaned up?)")
-
-
-def parse_task(cfg: config.Config, task: str) -> tuple[str, str, str]:
-    """(upper-case id, number, agent name) for a `<prefix>-N` id."""
-    task = task.upper()
-    if not task.startswith(f"{cfg.prefix}-") or not task[len(cfg.prefix) + 1 :].isdigit():
-        raise Stop(f"{task!r} is not a {cfg.prefix}-N task id")
-    num = task[len(cfg.prefix) + 1 :]
-    return task, num, os.environ.get("AGENT_NAME") or f"{cfg.prefix.lower()}{num}"
-
-
-def step(label: str, code: int, detail: str = "") -> None:
-    if code:
-        raise Stop(f"{label} failed{': ' + detail if detail else ''}")
-    print(f"ok: {label}", flush=True)
 
 
 def keep_handoff(cfg: config.Config, task: str, wt: Path) -> None:
@@ -165,9 +105,9 @@ def worker_launcher(cfg: config.Config, wt: Path) -> launcher.Launcher:
         selected = launcher.resolve(cfg, wt)
         known = selected.has("stop") or cfg.get("worker", "monitor") is not None
     except adapter.AdapterError as err:
-        raise Stop(str(err)) from None
+        raise shared_main.Stop(str(err)) from None
     if not known:
-        raise Stop(
+        raise shared_main.Stop(
             f"launcher {selected.name} does not list `stop` and no [worker] monitor is set, so "
             "nothing can tell that the agent has ended. Add one of them "
             "(.ravdo/docs/process/worker-launchers.md); nothing was changed"
@@ -186,17 +126,17 @@ def exit_agent(cfg: config.Config, selected, task: str, name: str, wt: Path) -> 
     try:
         if selected.has("stop"):
             resource = selected.call("stop", payload=req).get("resource", "")
-            step(label, 0)
+            worker_common.step(label, 0)
             return resource
         status = monitor.resolve(cfg, wt).call("status", payload=req)["status"]
     except adapter.AdapterError as err:
-        raise Stop(f"{label} failed: {err}") from None
+        raise shared_main.Stop(f"{label} failed: {err}") from None
     if status != "gone":
-        raise Stop(
+        raise shared_main.Stop(
             f"{label} failed: launcher {selected.name} does not list `stop` and the monitor says "
             f"{name} is {status}. End the agent yourself, then run `worker close {task}`"
         )
-    step(f"{label} (already gone)", 0)
+    worker_common.step(f"{label} (already gone)", 0)
     return ""
 
 
@@ -217,16 +157,18 @@ def close_out(
     the worktree is gone (worker_linked.py).
     """
     resource = exit_agent(cfg, selected, task, name, wt)
-    step("telemetry harvest", run_cli(cfg, "telemetry", "harvest", task))
+    worker_common.step(
+        "telemetry harvest", worker_common.run_cli(cfg, "telemetry", "harvest", task)
+    )
     if cfg.get("telemetry", "share") == "auto":
-        step("telemetry share", run_cli(cfg, "telemetry", "share"))
+        worker_common.step("telemetry share", worker_common.run_cli(cfg, "telemetry", "share"))
     keep_handoff(cfg, task, wt)
     if progress is not None:
         progress |= {"worktree": str(wt.resolve()), "resource": resource}
         progress["delete_branch"] = delete_branch
         worker_linked.save(cfg, progress)
-    code, text = git_run(cfg.root, "worktree", "remove", str(wt))
-    step("remove worktree", code, text)
+    code, text = worker_common.git_run(cfg.root, "worktree", "remove", str(wt))
+    worker_common.step("remove worktree", code, text)
     after_removal(cfg, branch, wt, delete_branch)
     close_resource(selected, wt, name, resource)
     if progress is not None:
@@ -247,8 +189,8 @@ def after_removal(cfg: config.Config, branch: str, wt: Path, delete_branch: bool
     worker_state.drop(cfg.root, branch)  # an unsandboxed headless worker has only this folder
     worker_slots.forget(cfg, branch)
     if delete_branch:
-        code, text = git_run(cfg.root, "branch", "-d", branch)
-        step(f"delete merged branch {branch}", code, text)
+        code, text = worker_common.git_run(cfg.root, "branch", "-d", branch)
+        worker_common.step(f"delete merged branch {branch}", code, text)
     else:
         print(f"kept branch {branch} (pass --delete-branch to delete it)")
 
@@ -260,28 +202,10 @@ def close_resource(selected, wt: Path, name: str, resource: str) -> None:
         try:
             selected.call("close", payload=req)
         except adapter.AdapterError as err:
-            raise Stop(f"close {resource} failed: {err}") from None
-        step(f"close {resource}", 0)
+            raise shared_main.Stop(f"close {resource} failed: {err}") from None
+        worker_common.step(f"close {resource}", 0)
     else:
         print(f"note: launcher {selected.name} left nothing open to close")
-
-
-def board_paths(cfg: config.Config) -> list[str]:
-    """The paths the close-out commit may touch: the board and records adapters' `paths`.
-
-    A missing or broken selected adapter, or an unsafe path, stops the command (ADR-0007).
-    """
-    out = []
-    for seam, found in (("board", board_backend.resolve), ("records", records_store.resolve)):
-        try:
-            caps = found(cfg).capabilities(complete=False)
-        except adapter.AdapterError as err:
-            raise Stop(f"cannot read the {seam} paths: {err}") from None
-        paths = caps.get("paths", [FALLBACK_PATHS[seam]])
-        if not isinstance(paths, list) or not all(recordshape.relative_path(p) for p in paths):
-            raise Stop(f"the {seam} adapter's paths must be a list of project-relative paths")
-        out += [p for p in paths if p not in out]
-    return out
 
 
 def commit_board(
@@ -301,12 +225,14 @@ def commit_board(
     if not paths:  # an empty pathspec would mean the whole tree
         print("ok: no board or records paths exist; nothing to commit")
         return uncommitted(cfg)
-    code, text = git_run(home, "status", "--porcelain", "--", *paths)
+    code, text = worker_common.git_run(home, "status", "--porcelain", "--", *paths)
     if code:
-        raise Stop(f"git status failed: {text}")
+        raise shared_main.Stop(f"git status failed: {text}")
     if text:
-        step("stage board and records", git_run(home, "add", "-A", "--", *paths)[0])
-        code, text = git_run(
+        worker_common.step(
+            "stage board and records", worker_common.git_run(home, "add", "-A", "--", *paths)[0]
+        )
+        code, text = worker_common.git_run(
             home,
             "commit",
             "--only",
@@ -315,7 +241,7 @@ def commit_board(
             "--",
             *paths,
         )
-        step("commit board and records", code, text)
+        worker_common.step("commit board and records", code, text)
     else:
         print("ok: no board or records changes to commit")
     rest = uncommitted(cfg)
@@ -333,7 +259,7 @@ def untrack_links(home: Path) -> None:
     try:
         install.commit(home, [], "Stop tracking the record links", links)
     except install.Refused as err:
-        raise Stop(f"cannot take the record links out of git: {err}") from None
+        raise shared_main.Stop(f"cannot take the record links out of git: {err}") from None
     print(f"ok: took {len(links)} record links out of git; they stay on disk")
 
 
@@ -341,7 +267,7 @@ def uncommitted(cfg: config.Config) -> str:
     """The tracked files with changes, in both repositories of a linked project."""
     found = []
     for repo in dict.fromkeys((cfg.root, cfg.workflow)):
-        text = git_run(repo, "status", "--porcelain", "--untracked-files=no")[1]
+        text = worker_common.git_run(repo, "status", "--porcelain", "--untracked-files=no")[1]
         if text:
             found.append(f"in {repo}:\n{text}" if cfg.linked else text)
     return "\n".join(found)
@@ -396,11 +322,11 @@ def settle_workflow(cfg: config.Config, task: str, paths: list[str], progress: d
     commit_board(cfg, task, paths)
     if not progress.get("pushed"):
         print(f"not pushed: when you push, push the code first, then {cfg.workflow}")
-    elif not git_run(cfg.workflow, "remote")[1]:
+    elif not worker_common.git_run(cfg.workflow, "remote")[1]:
         print(f"not pushing the workflow: {cfg.workflow} has no remote")
     else:
-        code, text = git_run(cfg.workflow, "push")
-        step("push the workflow", code, text)
+        code, text = worker_common.git_run(cfg.workflow, "push")
+        worker_common.step("push the workflow", code, text)
 
 
 def unfinished(cfg: config.Config, task: str) -> dict | None:
@@ -410,8 +336,8 @@ def unfinished(cfg: config.Config, task: str) -> dict | None:
     if progress is None or Path(progress["worktree"]).exists():
         return None
     try:
-        return None if find_worker(cfg, task)[1].exists() else progress
-    except Stop:
+        return None if worker_common.find_worker(cfg, task)[1].exists() else progress
+    except shared_main.Stop:
         return progress
 
 
@@ -419,9 +345,9 @@ def complete(cfg: config.Config, task: str, name: str, progress: dict, delete_br
     """What a stopped finish or close left to do after the worktree was removed: its CI state."""
     branch, wt = progress["branch"], Path(progress["worktree"])
     print(f"{branch} is already merged and its worktree removed; doing what is left")
-    paths = board_paths(cfg)
+    paths = worker_common.board_paths(cfg)
     delete_branch = delete_branch or progress.get("delete_branch") is True
-    if git_run(cfg.root, "rev-parse", "--verify", "-q", f"refs/heads/{branch}")[0]:
+    if worker_common.git_run(cfg.root, "rev-parse", "--verify", "-q", f"refs/heads/{branch}")[0]:
         delete_branch = False  # done the last time
     after_removal(cfg, branch, wt, delete_branch)
     resource = progress.get("resource")
@@ -429,7 +355,7 @@ def complete(cfg: config.Config, task: str, name: str, progress: dict, delete_br
         try:
             close_resource(launcher.resolve(cfg, wt), wt, name, resource)
             resource_closed(cfg, progress)
-        except (Stop, adapter.AdapterError) as err:
+        except (shared_main.Stop, adapter.AdapterError) as err:
             print(f"note: {err}; close it yourself if it is still open")
     settle(cfg, task, paths, progress)
     return read_pushed(cfg, progress, paths)
@@ -449,7 +375,7 @@ def pushed_paths(cfg: config.Config, before: str, sha: str = "HEAD") -> list[str
     """Paths the push changed since `before` (the upstream tip); None when that is unknown."""
     if not before:
         return None
-    code, text = git_run(cfg.root, "diff", "--name-only", before, sha)
+    code, text = worker_common.git_run(cfg.root, "diff", "--name-only", before, sha)
     return text.splitlines() if not code else None
 
 
@@ -507,7 +433,7 @@ def report_ci(cfg: config.Config, paths: list[str], before: str, sha: str = "") 
     if docs_only(pushed_paths(cfg, before, sha or "HEAD"), paths):
         print("ok: skipped the CI wait: the push touches only board, records or docs paths")
         return "skipped"
-    sha = sha or git_run(cfg.root, "rev-parse", "HEAD")[1]
+    sha = sha or worker_common.git_run(cfg.root, "rev-parse", "HEAD")[1]
     state, detail = read_ci(cfg, sha)
     if state == "passed":
         print(f"ok: CI passed for {sha[:12]} {detail}".rstrip(), flush=True)
@@ -525,9 +451,9 @@ def commit(cfg: config.Config, task: str) -> None:
 
     With a shared main branch it also pushes them, and what an earlier run could not push.
     """
-    task, _num, _name = parse_task(cfg, task)
+    task, _num, _name = worker_common.parse_task(cfg, task)
     need_workflow(cfg)
-    paths, shared = board_paths(cfg), shared_main.enabled(cfg)
+    paths, shared = worker_common.board_paths(cfg), shared_main.enabled(cfg)
     if shared:
         bench = worker_shared_land.BoardBench(cfg, task, paths)
         bench.tip()
@@ -536,23 +462,25 @@ def commit(cfg: config.Config, task: str) -> None:
         worker_shared_land.publish(bench)
         worker_claim.forget_released(cfg, task)
     if rest:
-        raise Stop("the tree is not clean: commit or revert the files named above")
+        raise shared_main.Stop("the tree is not clean: commit or revert the files named above")
 
 
 def need_workflow(cfg: config.Config) -> None:
     """Stop before anything changes when the workflow repository cannot take the commits."""
     problem = worker_linked.problem(cfg)
     if problem:
-        raise Stop(problem)
+        raise shared_main.Stop(problem)
 
 
 def start_progress(cfg: config.Config, task: str, branch: str) -> dict:
     """The record of this close-out, with the code commit also in telemetry: harvest finds a merge
     by the task id in its subject, and a linked project's has none."""
     commit = worker_linked.shipped_in(cfg, branch)
-    step(
+    worker_common.step(
         "telemetry outcome merged",
-        run_cli(cfg, "telemetry", "outcome", task, "merged", commit[:40]),  # it takes no longer id
+        worker_common.run_cli(
+            cfg, "telemetry", "outcome", task, "merged", commit[:40]
+        ),  # it takes no longer id
     )
     return new_record(task, branch, commit)
 
@@ -562,21 +490,23 @@ def new_record(task: str, branch: str, commit: str) -> dict:
 
 
 def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
-    task, _num, name = parse_task(cfg, task)
+    task, _num, name = worker_common.parse_task(cfg, task)
     need_workflow(cfg)
     left = unfinished(cfg, task)
     if left:
         complete(cfg, task, name, left, delete_branch)
         return
-    branch, wt = find_worker(cfg, task)
-    paths, selected = board_paths(cfg), worker_launcher(cfg, wt)
+    branch, wt = worker_common.find_worker(cfg, task)
+    paths, selected = worker_common.board_paths(cfg), worker_launcher(cfg, wt)
     worker_state.sync(cfg.root, wt)  # else commits only on a detached HEAD would look merged
-    code, text = git_run(cfg.root, "merge-base", "--is-ancestor", branch, "HEAD")
+    code, text = worker_common.git_run(cfg.root, "merge-base", "--is-ancestor", branch, "HEAD")
     if code:
-        raise Stop(f"{branch} is not merged into the main checkout's HEAD; merge it first")
-    code, dirt = git_run(wt, "status", "--porcelain", worker_state.IGNORE)
+        raise shared_main.Stop(
+            f"{branch} is not merged into the main checkout's HEAD; merge it first"
+        )
+    code, dirt = worker_common.git_run(wt, "status", "--porcelain", worker_state.IGNORE)
     if dirt:
-        raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
+        raise shared_main.Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
     progress = start_progress(cfg, task, branch) if cfg.linked else None
     close_out(cfg, task, branch, wt, name, delete_branch, selected, progress)
     if progress is None:
@@ -586,27 +516,6 @@ def close(cfg: config.Config, task: str, delete_branch: bool = False) -> None:
     worker_linked.clear(cfg, task)
 
 
-def keep_main_task_file(where: Path, unmerged: str) -> str:
-    """Resolve conflicts confined to task files in main's favor, in the checkout `where` that merges
-    onto main; return the paths still unmerged.
-
-    The coordinator owns task-file edits during a slice (delegation.md); a worker's note there
-    is dropped from the merge (it stays on the branch) and the handoff carries the content. A
-    branch may carry several tasks, so every conflicted `backlog/tasks/` file is resolved.
-    """
-    paths = unmerged.splitlines()
-    mine = [p for p in paths if p.startswith("backlog/tasks/")]
-    if not mine or len(mine) < len(paths):  # another file conflicts: leave the merge open
-        return unmerged
-    for path in mine:
-        step(f"keep main's {path}", git_run(where, "checkout", "--ours", "--", path)[0])
-        step(f"stage {path}", git_run(where, "add", "--", path)[0])
-        print(f"dropped the worker's edits to {path}: workers leave notes in the handoff")
-    code, text = git_run(where, "commit", "--no-edit")
-    step("commit the merge", code, text)
-    return ""
-
-
 def check_changelog_record(cfg: config.Config, branch: str, reviewed: bool) -> None:
     """Stop when `branch` changes the acceptance record and nobody says it was reviewed.
 
@@ -614,15 +523,15 @@ def check_changelog_record(cfg: config.Config, branch: str, reviewed: bool) -> N
     branch with the merge base, so a change made on the main checkout alone does not count.
     """
     spec = f"HEAD...{branch}"
-    code, text = git_run(
+    code, text = worker_common.git_run(
         cfg.root, "diff", "--quiet", "--no-ext-diff", "--no-textconv", spec, "--", RECORD
     )
     if code not in (0, 1):  # 1: the file differs; anything else is not an answer
-        raise Stop(f"cannot tell whether {branch} changes {RECORD}: {text}")
+        raise shared_main.Stop(f"cannot tell whether {branch} changes {RECORD}: {text}")
     if not code:
         return
     if not reviewed:
-        raise Stop(
+        raise shared_main.Stop(
             f"{branch} changes {RECORD}, which accepts edits of released changelog sections; "
             f"review `git diff {spec} -- {RECORD}`, then rerun with --changelog-reviewed"
         )
@@ -651,7 +560,7 @@ def finish(
     Where the board is pushed by itself, in a linked project or with a shared main branch, the code
     goes first: a stop in between leaves the board behind the code, never ahead of it.
     """
-    task, _num, name = parse_task(cfg, task)
+    task, _num, name = worker_common.parse_task(cfg, task)
     need_workflow(cfg)
     shared = shared_main.enabled(cfg)
     if shared:
@@ -661,16 +570,18 @@ def finish(
     if left:
         report_end(task, complete(cfg, task, name, left, delete_branch))
         return
-    branch, wt = find_worker(cfg, task)
-    code, dirt = git_run(cfg.root, "status", "--porcelain", "--untracked-files=no")
+    branch, wt = worker_common.find_worker(cfg, task)
+    code, dirt = worker_common.git_run(cfg.root, "status", "--porcelain", "--untracked-files=no")
     if dirt:
-        raise Stop("the main checkout has uncommitted changes; commit or stash them first")
-    code, dirt = git_run(wt, "status", "--porcelain", worker_state.IGNORE)
+        raise shared_main.Stop(
+            "the main checkout has uncommitted changes; commit or stash them first"
+        )
+    code, dirt = worker_common.git_run(wt, "status", "--porcelain", worker_state.IGNORE)
     if dirt:
-        if worker.is_codex_worktree(wt) and worker.dirty_entries(dirt):
-            raise Stop(codex_uncommitted(cfg, wt))
-        raise Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
-    paths, selected = board_paths(cfg), worker_launcher(cfg, wt)
+        if worker_common.is_codex_worktree(wt) and worker_common.dirty_entries(dirt):
+            raise shared_main.Stop(codex_uncommitted(cfg, wt))
+        raise shared_main.Stop(f"the worker worktree is dirty: {dirt.splitlines()[0]}")
+    paths, selected = worker_common.board_paths(cfg), worker_launcher(cfg, wt)
     worker_state.sync(cfg.root, wt)  # before anything reads the branch
     check_changelog_record(cfg, branch, changelog_reviewed)
 
@@ -681,9 +592,9 @@ def finish(
         landed |= {"workflow": workflow} if cfg.linked else {}
     else:
         worker_land.land(cfg, task, branch, paths)
-    step(
+    worker_common.step(
         "telemetry outcome check_full",
-        run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),
+        worker_common.run_cli(cfg, "telemetry", "outcome", task, "check_full", "true"),
     )
     if cfg.linked or shared:
         if cfg.linked:
@@ -707,16 +618,16 @@ def push_code(cfg: config.Config) -> dict:
     if cfg.get("policy", "push_after_integrate") is not True:
         print("not pushing: policy.push_after_integrate is not true")
         return {}
-    before = git_run(cfg.root, "rev-parse", "--verify", "-q", "@{u}")[1]
-    code, text = git_run(cfg.root, "push")
-    step("push (policy.push_after_integrate)", code, text)
-    return {"before": before, "pushed": git_run(cfg.root, "rev-parse", "HEAD")[1]}
+    before = worker_common.git_run(cfg.root, "rev-parse", "--verify", "-q", "@{u}")[1]
+    code, text = worker_common.git_run(cfg.root, "push")
+    worker_common.step("push (policy.push_after_integrate)", code, text)
+    return {"before": before, "pushed": worker_common.git_run(cfg.root, "rev-parse", "HEAD")[1]}
 
 
 def report_end(task: str, ci: str) -> None:
     print(LEFT.format(task=task))
     if ci == "failed":
-        raise Stop("the hosted CI run failed (see above)")
+        raise shared_main.Stop("the hosted CI run failed (see above)")
 
 
 def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:
@@ -737,7 +648,7 @@ def main(cfg: config.Config, args: list[str], mode: str = "finish") -> int:
         else:
             finish(cfg, ids[0], delete, reviewed)
     except (
-        Stop,
+        shared_main.Stop,
         worker_state.Refused,
         OSError,
         subprocess.SubprocessError,

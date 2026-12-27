@@ -23,7 +23,7 @@ from ravdo import (
     doctor_checks,
     launcher,
     launcher_herdr,
-    worker,
+    worker_launch,
     worker_sandbox,
     worker_state,
 )
@@ -206,7 +206,7 @@ class SandboxLaunchTest(SandboxBase):
     def test_the_task_file_has_the_criteria_of_a_board_that_keeps_them_apart(self):
         listed = [{"text": "It works", "done": False}, {"text": "In the body", "done": True}]
         task = {"title": "T", "body": "- [x] In the body", "criteria": listed}
-        text = worker.sandbox_files("RV-8", task)[1]["content"]
+        text = worker_launch.sandbox_files("RV-8", task)[1]["content"]
         self.assertIn("- [ ] It works", text)
         self.assertEqual(text.count("In the body"), 1)
 

@@ -28,7 +28,7 @@ from ravdo import (
     migrations,
     pinned,
     upgrade,
-    worker,
+    worker_launch,
     worker_sandbox,
     workflow,
 )
@@ -278,9 +278,9 @@ class WorkerTest(Base):
 
     def test_the_launch_request_asks_for_it_only_with_a_pin(self):
         cfg = config.load(self.code, self.workflow)
-        self.assertEqual(worker.unpack_command(cfg)[-2:], ["worker", "prepare"])
+        self.assertEqual(worker_launch.unpack_command(cfg)[-2:], ["worker", "prepare"])
         (self.code / ".ravdo/pin.json").unlink()
-        self.assertIsNone(worker.unpack_command(cfg))
+        self.assertIsNone(worker_launch.unpack_command(cfg))
 
     @slow
     def test_a_sandboxed_workers_setup_finds_the_presets(self):

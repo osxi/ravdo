@@ -14,7 +14,16 @@ import unittest
 from unittest.mock import patch
 
 import support
-from ravdo import check, config, launcher_herdr, record_links, telemetry, worker, worker_finish
+from ravdo import (
+    check,
+    config,
+    launcher_herdr,
+    record_links,
+    telemetry,
+    worker,
+    worker_common,
+    worker_finish,
+)
 from ravdo.telemetry import report, store
 
 FAKE_HERDR = r"""#!/usr/bin/env python3
@@ -163,7 +172,7 @@ class FinishBase(unittest.TestCase):
     def finish(self, *args, push=None, verb="finish"):
         out, err = io.StringIO(), io.StringIO()
         pushed = []
-        real = worker_finish.git_run
+        real = worker_common.git_run
 
         def spy(cwd, *a):
             if a[0] == "push":
@@ -175,8 +184,8 @@ class FinishBase(unittest.TestCase):
         if push is not None:
             self.cfg.data.setdefault("policy", {})["push_after_integrate"] = push
         with (
-            patch.object(worker_finish, "run_cli", self.fake_cli),
-            patch.object(worker_finish, "git_run", spy),
+            patch.object(worker_common, "run_cli", self.fake_cli),
+            patch.object(worker_common, "git_run", spy),
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
         ):
@@ -876,14 +885,14 @@ class FinishTest(FinishBase):
     def test_the_handoff_is_copied_before_the_worktree_is_removed(self):
         self.write_handoff()
         seen = []
-        real = worker_finish.git_run
+        real = worker_common.git_run
 
         def spy(cwd, *a):
             if a[:2] == ("worktree", "remove"):
                 seen.append((self.root / "reports/rv-33-handoff.md").is_file())
             return real(cwd, *a)
 
-        with patch.object(worker_finish, "git_run", spy):
+        with patch.object(worker_common, "git_run", spy):
             self.merge_by_hand()
             self.assertEqual(self.finish("RV-33", verb="close")[0], 0)
         self.assertEqual(seen, [True])

@@ -24,7 +24,7 @@ from . import (
     brief,
     config,
     followups,
-    worker,
+    worker_launch,
     worker_linked,
     worker_state,
 )
@@ -186,7 +186,7 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
     unclaimed, handoffs, closing = [], [], []
     for key, path, _head in waiting:
         if tasks[key].get("status") == "To Do":
-            claim, named = worker.by_hand(cfg, key, agent_name(key))
+            claim, named = worker_launch.by_hand(cfg, key, agent_name(key))
             reason = UNCLAIMED if named else f"{UNCLAIMED}; the command records no assignee"
             unclaimed.append(step("unclaimed", key, reason, committed(cfg, key, claim)))
         if is_complete(read(path / "reports" / f"{key.lower()}-handoff.md")):
@@ -199,7 +199,7 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
         if key in with_tree or worker_linked.load(cfg, key):
             closing.append(step("merged", key, "merged, not closed out", f"{finish} {key}"))
         else:
-            done = f"{worker.done_by_hand(cfg, key)} && {cfg.cli} worker commit {key}"
+            done = f"{worker_launch.done_by_hand(cfg, key)} && {cfg.cli} worker commit {key}"
             closing.append(
                 step("merged", key, "merged, not Done (first: criteria, Final Summary)", done)
             )
@@ -211,7 +211,7 @@ def committed(cfg: config.Config, task: str, command: str) -> str:
 
     Backlog.md's commands stay as they were: there the coordinator commits the task files.
     """
-    if worker.board_capabilities(cfg).get("name") == board_backend.DEFAULT:
+    if worker_launch.board_capabilities(cfg).get("name") == board_backend.DEFAULT:
         return command
     return f"{command} && {cfg.cli} worker commit {task}"
 

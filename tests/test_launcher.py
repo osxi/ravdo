@@ -10,7 +10,17 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-from ravdo import adapter, config, doctor, launcher, launcher_herdr, plugins, worker, worker_sandbox
+from ravdo import (
+    adapter,
+    config,
+    doctor,
+    launcher,
+    launcher_herdr,
+    plugins,
+    worker_common,
+    worker_launch,
+    worker_sandbox,
+)
 
 
 class LauncherSelectionTest(unittest.TestCase):
@@ -41,10 +51,10 @@ else:
 """)
         exe.chmod(0o755)
         with (
-            patch.object(worker, "fetch_task", return_value={"title": "Synthetic slice"}),
+            patch.object(worker_common, "fetch_task", return_value={"title": "Synthetic slice"}),
             contextlib.redirect_stdout(io.StringIO()) as out,
         ):
-            rc = worker.launch(
+            rc = worker_launch.launch(
                 self.cfg("./launcher"), ["8", "slice", "codex", "sonnet", "high", "", ""]
             )
         self.assertEqual(rc, 0)
@@ -57,12 +67,12 @@ else:
 
     def test_missing_selection_is_reported_without_launching_herdr(self):
         with (
-            patch.object(worker, "fetch_task", return_value={"title": "Synthetic slice"}),
+            patch.object(worker_common, "fetch_task", return_value={"title": "Synthetic slice"}),
             patch.object(launcher_herdr, "herdr") as herdr,
             patch.object(worker_sandbox, "unavailable", return_value=None),  # as on any machine
             contextlib.redirect_stderr(io.StringIO()) as err,
         ):
-            rc = worker.launch(
+            rc = worker_launch.launch(
                 self.cfg("missing"), ["8", "slice", "claude", "sonnet", "high", "", ""]
             )
         self.assertEqual(rc, 1)

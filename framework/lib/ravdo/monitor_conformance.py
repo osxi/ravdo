@@ -107,7 +107,7 @@ def checks(s):
             assert polls <= len(states) + 3, "watch did not stop after gone"
             set_status(next(statuses, "gone"))
 
-        # worker.watch resolves this same executable through the normal configured path.
+        # worker_launch.watch resolves this same executable through the normal configured path.
         out = io.StringIO()
         with (
             patch.object(worker_launch, "time", SimpleNamespace(sleep=tick)),

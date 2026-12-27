@@ -1,12 +1,15 @@
 ---
 id: RV-418
 title: '[EN-020] upgrade.apply is split into plan, execute and report steps'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv418'
 created_date: '2026-12-27T01:39:47Z'
-updated_date: '2026-12-27T15:56:37Z'
+updated_date: '2026-12-27T15:56:55Z'
 field_updated_at:
-  content: '2026-12-27T15:56:37.104Z'
+  content: '2026-12-27T15:56:55.916Z'
+  status: '2026-12-27T15:56:55.916Z'
+  assignee: '2026-12-27T15:56:55.916Z'
 labels:
   - P2
   - size-M
@@ -22,6 +25,9 @@ ordinal: 415000
 workflow_history:
   - at: '2026-12-27T01:39:47Z'
     status: To Do
+  - at: '2026-12-27T15:56:55Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -51,4 +57,6 @@ Why: contributor. The human asked for this task on 2026-12-26 after a code quali
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-27: provider claude, model opus, effort high. The full suite limit stays 420 s (last run 396 s): new tests must be cheap, and slow tests are sped up without losing coverage if a quiet run goes over.
+
+Launched rv418: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

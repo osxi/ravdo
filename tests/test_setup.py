@@ -123,9 +123,11 @@ class RepoRuffTest(unittest.TestCase):
         self.assertRegex(self.command("lint"), rf"{prefix} ruff@{self.PIN} check ")
 
     def test_every_command_pins_the_same_ruff(self):
-        commands = " ".join(self.command(name) for name in ("setup", "format", "lint"))
+        commands = " ".join(
+            self.command(name) for name in ("setup", "format", "format_check", "lint")
+        )
         pins = re.findall(r"\bruff(\S*)", commands)
-        self.assertEqual(len(pins), 3, commands)
+        self.assertEqual(len(pins), 4, commands)
         self.assertEqual(len(set(pins)), 1, commands)
         self.assertRegex(pins[0], rf"^@{self.PIN}$")
 

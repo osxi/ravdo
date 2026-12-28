@@ -31,6 +31,10 @@ def tasks(*ts: dict) -> dict[str, dict]:
 
 class BoardTest(unittest.TestCase):
     def setUp(self):
+        # These board-only tests must not probe a real browser on the repository's port.
+        browser = patch.object(board.backlog_browser, "warning", return_value=None)
+        browser.start()
+        self.addCleanup(browser.stop)
         # ready also lists proposed records from the root; keep these tests off the real ones.
         patcher = patch.object(board.records, "proposed", return_value=[])
         patcher.start()

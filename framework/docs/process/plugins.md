@@ -193,6 +193,10 @@ The board is a backend too (ADR-0006). `[board] backend` in `ravdo.toml` picks i
 - `"backlog-md"` (the default; nothing to configure): the bundled Backlog.md backend. It runs
   in process; `.ravdo/plugins/ravdo-board-backlog-md` serves the same verbs as an executable.
   Set `RAVDO_BACKLOG_CLI` to a command line to replace `npx --yes backlog.md@<version>`.
+  `doctor` and plain `ready` advise when a browser board with this board's `project_name` runs
+  another version than the pin. They check `127.0.0.1` at `backlog/config.yml`'s `default_port`
+  (6420 when absent) and the next two ports, within a shared 0.2-second budget and 0.05-second
+  request timeouts. They never stop a server, follow redirects or use an environment proxy.
 - Any other name: `ravdo-board-<name>`, found the same way as a plugin (project plugin
   directory, `.ravdo/plugins/`, `PATH`).
 - A value with a `/`: a path to the executable, relative to the project root.
@@ -328,6 +332,10 @@ plugin directories the name must be exactly `ravdo-<cmd>` (no extension); on `PA
 
 ## Known limitations
 
+- Browser version advice: a server started with `--port` outside `default_port` and its next two
+  ports is not discovered. Set `default_port` to that port to include it. A server that moved
+  farther because those ports were occupied is also missed. Boards with the same `project_name`
+  cannot be distinguished, and complex YAML scalars for that name or port are not read.
 - `ravdo board conformance` copies only the `.tool-versions` in the project root. Versions set in
   a parent directory's file, or only in `.nvmrc`, `mise.toml` or another file, do not reach the
   scratch project.

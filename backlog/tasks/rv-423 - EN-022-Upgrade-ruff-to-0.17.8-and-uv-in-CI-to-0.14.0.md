@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-27T23:56:39Z'
-updated_date: '2026-12-28T16:49:40Z'
+updated_date: '2026-12-28T17:17:05Z'
 field_updated_at:
   status: '2026-12-28T16:49:40.323Z'
   assignee: '2026-12-28T15:24:26.924Z'
-  content: '2026-12-28T16:49:40.323Z'
+  content: '2026-12-28T17:17:05.688Z'
 labels:
   - P3
   - size-S
@@ -70,6 +70,8 @@ First show that the test fails when only `format_check` has another version. The
 
 <!-- SECTION:NOTES:BEGIN -->
 RED: with only format_check on another version the new test failed and the old one passed. After setup in a new worktree, lint and the format check passed with the network denied. ruff 0.17.8 also formats Python in Markdown, so two docs changed; one example now names its class so its methods stay indented. None of uv 0.14.0's breaking changes touches this use. Hosted CI: Ubuntu passed on 3.11 and 3.14; the macOS job got no runner (GitHub capacity) and is being retried. The human chose Done now, 2026-12-28.
+
+Hosted macOS CI passed on 1e81eda, which holds this change.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

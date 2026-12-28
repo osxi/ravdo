@@ -380,6 +380,13 @@ class SetupTest(SandboxBase):
         self.assertEqual((self.wt / "setup-ran.local.txt").read_text().strip(), str(self.wt))
         self.assertFalse((self.root / "setup-ran.local.txt").exists())
 
+    def test_a_codex_worker_gets_setup_too_since_its_sandbox_is_offline(self):
+        rc, out, err = self.launch("codex", "gpt-x")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((self.wt / "setup-ran.local.txt").read_text().strip(), str(self.wt))
+        self.assertFalse((self.root / "setup-ran.local.txt").exists())
+        self.assertEqual(out_of(self.wt, "rev-parse", "--abbrev-ref", "HEAD"), BRANCH)
+
 
 class FailedSetupTest(SandboxBase):
     toml = '[commands]\nsetup = "exit 3"\n'

@@ -113,7 +113,12 @@ weigh waits for the next up-front confirmation.
   refreshed with `.ravdo/ravdo worker refresh <ID>` once the worker is idle: it refuses a busy
   worker or dirty worktree and, on a conflict, aborts the rebase and lists the files); the worker
   rules file forbids those commands so the worker reports instead of waiting on an approval prompt.
-  A worker parked on a prompt is reported as BLOCKED; see approval prompts below.
+  Launch starts Codex with `-a never`: a command its sandbox refuses fails, and nobody is asked.
+  With `on-request`, Codex's own reviewer (`auto_review`, a default in codex-cli 0.180.0) let
+  commands out of the sandbox unseen (RV-425).
+- So a Codex worker may be unable to pass `check`, where a suite needs `ps`, a localhost port or the
+  network. It names those suites in its handoff; you run the check after you have read the diff.
+  Launch runs `[commands].setup` in its worktree first and copies the task to `reports/`.
 - A capacity error is on the provider side. The session stays open: re-prompt
   "continue from where you left off" on the same model, at most once every 10 minutes and at most
   `policy.codex_retry_cap` times, then report to the human.
@@ -138,8 +143,6 @@ weigh waits for the next up-front confirmation.
   of committing it.
 - Codex does not read the other tool-specific agent file. Restate the essentials in the first
   message, including that `git status` and `git diff` are allowed and that it does not commit.
-- A command with an environment-variable prefix may miss the rules file and ask for approval;
-  the approval policy below escalates it, so approve it once.
 
 ### Answering approval prompts
 

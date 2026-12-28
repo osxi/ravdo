@@ -542,11 +542,15 @@ def clear_stale(cfg: config.Config, branch: str) -> None:
 
 
 def main(cfg: config.Config, args: list[str]) -> int:
-    if len(args) not in (1, 3):
-        print("usage: ravdo worker prepare [<ID> <branch>] <worktree>", file=sys.stderr)
+    with_setup = args[:1] == ["--setup"]
+    if len(args) != 2 if with_setup else len(args) not in (1, 3):
+        print("usage: ravdo worker prepare [--setup | <ID> <branch>] <worktree>", file=sys.stderr)
         return 2
     try:
-        if len(args) == 1:  # a worker without this sandbox, in a project with a pinned framework
+        if with_setup:  # a Codex worker: its own sandbox, which is offline as well
+            unpack(cfg, Path(args[1]).resolve())
+            run_setup(cfg, Path(args[1]).resolve())
+        elif len(args) == 1:  # a worker without this sandbox, in a project with a pinned framework
             unpack(cfg, Path(args[0]).resolve())
         else:
             prepare(cfg, args)

@@ -49,7 +49,8 @@ and prompt for nothing, because a Codex `allow` or `prompt` rule runs the comman
 sandbox, and `.ravdo/ravdo` and `git commit` hooks run code the worktree holds. A command that
 matches no rule runs inside the `workspace-write` sandbox, so `.ravdo/ravdo` commands, including
 `changelog accept`, and a script Codex does not split (`git push 2>&1`) run there too. The rules
-cover a command Codex splits into words; they do not look inside a script. A Codex worker
+cover a command Codex splits into words; they do not look inside a script. Launch passes `-a never`,
+so a command the sandbox refuses fails: no person or Codex reviewer can let it out. A Codex worker
 leaves its changes uncommitted, and the coordinator reads the diff and commits. See
 `SECURITY.md` for what is and is not a boundary. `worker launch` copies these rules into each
 new Codex worktree; existing workers keep their copied rules. Installed projects receive the

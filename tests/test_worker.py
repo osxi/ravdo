@@ -508,7 +508,7 @@ class LaunchTest(WorkerTestBase):
                 "-s",
                 "workspace-write",
                 "-a",
-                "on-request",
+                "never",
             ],
         )
         rules = (self.wt / ".codex" / "rules" / "worker.local.rules").read_text()
@@ -518,6 +518,9 @@ class LaunchTest(WorkerTestBase):
         self.assertIn("Leave your changes uncommitted", contract)
         self.assertIn("the coordinator reads the diff and commits", contract)
         self.assertNotIn("add and commit are allowed", contract)
+        self.assertIn("nobody can approve it", contract)
+        self.assertIn("read reports/rv-8-task.md", contract)
+        self.assertIn("RV-8", (self.wt / "reports" / "rv-8-task.md").read_text())
         self.assertFalse((self.wt / ".claude").exists())
 
     def test_codex_rules_forbid_history_rewrites_and_extras_route_them_to_the_coordinator(self):

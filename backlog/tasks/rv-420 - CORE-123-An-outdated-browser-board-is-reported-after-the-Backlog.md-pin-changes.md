@@ -6,6 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T23:19:01Z'
+updated_date: '2026-12-28T15:42:20Z'
+field_updated_at:
+  content: '2026-12-28T15:42:20.360Z'
 labels:
   - P2
   - size-S
@@ -54,3 +57,19 @@ Failing test first, with a synthetic local HTTP server that reports an older ver
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Only for the backlog-md backend. Read /api/version and /api/config on 127.0.0.1; report only when projectName is this project's board name and the version differs from [board] backlog_version. Silent for no server, another project, a current version, a timeout, bad JSON or any other error.
+2. Short timeout, no proxy from the environment, no redirects. Establish how the port is found when default_port is taken or --port was given; do not scan widely. What cannot be found is a Known limitations line.
+3. One helper used by doctor and ready. The port and the fetch can be passed in, so most tests need no socket; also tests with a real synthetic HTTP server on a free port. No test may touch port 6420: a person's board may be there.
+4. Message: running version, pinned version, port, how to restart it. ravdo never stops the server.
+5. Check whether the Backlog.md entry under Unreleased in the changelog already meets criterion 3; add the new behavior there without repeating it.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Human 2026-12-28: say it in `doctor` and in plain `ready` (the full message, not only the advisory count), as advice that never changes an exit code. Approved: one Codex worker, gpt-6.1-sol, medium. The human also approved pushing this task's Codex work once the coordinator has read the whole diff and check --full passes.
+<!-- SECTION:NOTES:END -->

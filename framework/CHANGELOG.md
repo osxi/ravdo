@@ -3,6 +3,17 @@
 Newest release first. One `## <version>` section per release; name every changed
 ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
+## Unreleased
+
+- Board: the default Backlog.md version is now 2.1.0 (was 2.0.5). It leaves the files of a
+  board that 2.0.5 already upgraded as they are; coming from 1.x, follow the board entry under 0.4.0.
+  Marking a task Done now also needs every Definition of Done item ticked
+  (`--check-dod 1,2,3`), or `--force`; before, ravdo only warned. In your own scripts, replace
+  `--comment-author` with `--author`, and expect `schemaVersion: 3` from the JSON commands. Restart an
+  open `backlog browser` after the upgrade: the old one keeps running, and Backlog.md 1.x shows wrong
+  dates ("NaNy ago") on tasks that 2.x wrote. To stay on the old version, set
+  `backlog_version = "2.0.5"` under `[board]`. Changed default: `board.backlog_version`.
+
 ## 0.7.0
 
 - Changed: `ravdo init` pins the framework of a new project. Git tracks three files in `.ravdo/`

@@ -1,12 +1,15 @@
 ---
 id: RV-390
 title: '[CORE-106] Find out whether the worker sandbox can work on macOS'
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-24T03:15:27Z'
-updated_date: '2026-12-26T00:44:03Z'
+updated_date: '2026-12-28T00:04:07Z'
 field_updated_at:
-  content: '2026-12-26T00:44:03.624Z'
+  status: '2026-12-28T00:04:07.327Z'
+  assignee: '2026-12-27T23:16:22.512Z'
+  content: '2026-12-28T00:04:07.327Z'
 labels:
   - P2
   - size-M
@@ -19,6 +22,15 @@ ordinal: 387000
 workflow_history:
   - at: '2026-12-24T03:15:27Z'
     status: To Do
+  - at: '2026-12-27T23:16:22Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-27T23:53:07Z'
+    checked: {ac: [2]}
+  - at: '2026-12-28T00:04:07Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -48,17 +60,17 @@ ADR-0008, CDR-0035, CDR-0045.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A record accepted by the human says supported, supported with limits, or not supported, with the probe results for each hold
-- [ ] #2 The record names each setting or design step that depends on Linux, and what macOS does instead
+- [x] #1 A record accepted by the human says supported, supported with limits, or not supported, with the probe results for each hold
+- [x] #2 The record names each setting or design step that depends on Linux, and what macOS does instead
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -88,3 +100,17 @@ Probes, each run WITH the settings and again as a control with only the setting 
 
 Report: a table with hold, with settings, control, verdict (held, dropped, open, not tried). Then a list of each setting or design step that depends on Linux and what macOS does instead (bwrap and socat preflight, commondir hold, hidden home, placeholders, temp folder). Then a proposed CDR: supported, supported with limits, or not supported. Leave it proposed: the human accepts it. Put no user name, home path or host name in anything that is committed.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Probe run on the Mac on 2026-12-27 in an agent session the human started. Findings: docs/research/2026-12-27-worker-sandbox-on-macos.md. Proposed: CDR-0060 (supported with limits, once launch is adapted), waiting on the human. Not tried: reading a Keychain item, launchctl or open, an interactive worker. check --full --jobs 14: All checks passed. Follow-up tasks are filed when the record is accepted.
+
+CDR-0060 accepted as written by the human on 2026-12-27 (interactive decision). The Keychain and launch tests then ran with the human's approval: a fake Keychain item was readable, and denying ~/Library/Keychains stops it; launchctl and open started nothing. No worker was used, so there was no handoff to read.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CDR-0060 (accepted): the worker sandbox on macOS is supported with limits, once launch is adapted. Until RV-424 ships that, launch still refuses on macOS, so users see no change yet. Findings and the list of Linux-only steps: docs/research/2026-12-27-worker-sandbox-on-macos.md. check --full passed. Not verified: interactive and Herdr workers, finish and resume on macOS. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

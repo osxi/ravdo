@@ -14,7 +14,7 @@ are ways around them.
 | --- | --- | --- |
 | Claude, sandboxed (the default) | the OS sandbox | refused; it never prompts |
 | Codex, headless | Codex's own sandbox | it fails there; it never prompts |
-| Codex in Herdr | Codex's own sandbox | Codex may prompt |
+| Codex in Herdr | Codex's own sandbox | it fails there; it never prompts |
 | Claude, headless, `[worker] sandbox = "off"` | **nothing** | refused; it never prompts |
 | Claude in Herdr, `[worker] sandbox = "off"` | **nothing** | it prompts |
 
@@ -103,7 +103,7 @@ rule shows. The verdict names the reason. Most have a plainer form that needs no
 
 `changelog accept` pins an edit of a [released section](checks.md#accepting-a-reviewed-correction),
 so the reviewer decides, not the worker. No Codex rule forbids the command, so a Codex worker can run
-it without a prompt, and no rule here stops a direct edit of `.ravdo-changelog.json`. Review that
+it, and no rule here stops a direct edit of `.ravdo-changelog.json`. Review that
 file's diff before merging: `worker finish` [stops until you say so](delegation.md#integration).
 
 These commands may use only the options listed here, in full (`--amen` escalates); any other option
@@ -141,7 +141,7 @@ after an upgrade, relaunch it to get new rules.
 
 **Accepted risk: no Codex rule sees inside a script.** Codex judges a line with a redirect, a `$` or a
 heredoc as one `bash -lc "<script>"`, so `git push 2>&1`, or a command hidden in a redirect target,
-matches no rule and runs without a prompt. Codex's `workspace-write` sandbox is what holds it: it
+matches no rule. Codex's `workspace-write` sandbox is what holds it: it
 refuses the network and writes to the git directory. It allows writes in the worktree and in `/tmp`,
 and it does not limit what a script reads.
 

@@ -70,7 +70,7 @@ USAGE = (
     "usage: ravdo worker close <ID> [--delete-branch]\n"
     "usage: ravdo worker commit <ID>\n"
     "usage: ravdo worker refresh <ID>\n"
-    "usage: ravdo worker prepare [<ID> <branch>] <worktree>   (a launcher runs it)\n"
+    "usage: ravdo worker prepare [--setup | <ID> <branch>] <worktree>   (a launcher runs it)\n"
     "usage: ravdo worker conformance [name|path]\n"
     "usage: ravdo worker monitor conformance [name|path]\n"
     "usage: ravdo worker notifier conformance [name|path]"
@@ -86,6 +86,10 @@ CODEX_EXTRAS = (
 CODEX_GIT = (
     " The git directory is read-only in your sandbox: never rebase, merge or amend. "
     "The coordinator rebases, merges and amends your branch; if it is stale, say so in the handoff."
+    " Your sandbox has no network, and nobody can approve it: a command it refuses fails. "
+    "Do not look for a way around that. When the check fails only on what the sandbox refuses (the "
+    "network, `ps`, listening on a port), run the suites near your change by themselves, name the "
+    "refused ones and their errors in the handoff, and finish: the coordinator runs the full check."
 )
 # For a launcher whose capabilities say `one_turn`: the agent's process ends with its turn.
 ONE_TURN = (
@@ -137,7 +141,7 @@ def render_contract(
     )
     text = text.replace(f"task {task_id} in", f"task {task_id} ({title}) in", 1)
     task = f"`{cfg.cli} backlog task {task_id} --plain`"
-    if sandboxed:
+    if sandboxed or kind == "codex":
         task = f"read {task_file(task_id)} (the board command may need the network)"
     extra = (
         f"\nThe task: {task}. Records to read: {refs or 'none'}. Check: `{cfg.cli} check --jobs 4`."
@@ -164,18 +168,21 @@ def sandbox_files(task_id: str, task: dict) -> list[dict]:
     rules here are for a human who opens the agent there without them."""
     shipped = json.loads((FILES / "claude-settings.json").read_text(encoding="utf-8"))
     denies = {"permissions": {"deny": shipped["permissions"]["deny"]}}
+    return [
+        {"path": CLAUDE_PERMISSIONS, "content": json.dumps(denies, indent=2) + "\n"},
+        task_copy(task_id, task),
+    ]
+
+
+def task_copy(task_id: str, task: dict) -> dict:
+    """The task as a file, for a worker whose board command may need the network it lacks."""
     body = task.get("body") if isinstance(task.get("body"), str) else ""
     apart = [c for c in task.get("criteria") or [] if c["text"] not in body]
     if apart:  # some boards keep them outside the body
         listed = (f"- [{'x' if c.get('done') else ' '}] {c['text']}" for c in apart)
         body += "\n\n## Acceptance criteria\n\n" + "\n".join(listed)
-    return [
-        {"path": CLAUDE_PERMISSIONS, "content": json.dumps(denies, indent=2) + "\n"},
-        {
-            "path": task_file(task_id),
-            "content": f"# {task_id}: {worker_common.task_title(task)}\n\n{body}\n",
-        },
-    ]
+    title = worker_common.task_title(task)
+    return {"path": task_file(task_id), "content": f"# {task_id}: {title}\n\n{body}\n"}
 
 
 def permission_files(kind: str) -> list[dict]:
@@ -198,7 +205,7 @@ def agent_args(kind: str, model: str, effort: str) -> list[str]:
         "-s",
         "workspace-write",
         "-a",
-        "on-request",
+        "never",  # on-request lets Codex's own reviewer run a command outside the sandbox (RV-425)
     ]
 
 
@@ -417,7 +424,9 @@ def launch(cfg: config.Config, args: list[str]) -> int:
             + (worker_sandbox.agent_flags(settings) if sandboxed else []),
             "allow_repo_mismatch": allow_mismatch,
             "handoff": handoff_path,
-            "permissions": sandbox_files(task_id, task) if sandboxed else permission_files(kind),
+            "permissions": sandbox_files(task_id, task)
+            if sandboxed
+            else permission_files(kind) + ([task_copy(task_id, task)] if kind == "codex" else []),
             "contract": render_contract(
                 cfg,
                 task_id,
@@ -433,8 +442,8 @@ def launch(cfg: config.Config, args: list[str]) -> int:
         }
         if sandboxed:
             req["prepare"] = worker_sandbox.prepare_command(task_id, branch)
-        elif unpack := unpack_command(cfg):
-            req["prepare"] = unpack
+        elif command := unsandboxed_prepare(cfg, kind):
+            req["prepare"] = command
         worker_slots.note_launch(cfg, branch, name, kind)
         result = selected.call("launch", payload=req)
         if sandboxed and not settings.is_file():
@@ -455,6 +464,13 @@ def launch(cfg: config.Config, args: list[str]) -> int:
     provider, where = (kind, model, effort), (branch, wt, handoff, base)
     launched(cfg, task_id, name, provider, where, "launched")
     return 0
+
+
+def unsandboxed_prepare(cfg: config.Config, kind: str) -> list[str] | None:
+    """Codex's own sandbox is offline too, so `setup` runs first, as for a sandboxed worker."""
+    if kind == "codex" and cfg.get("commands", "setup"):
+        return [sys.executable, str(FRAMEWORK / "ravdo"), "worker", "prepare", "--setup"]
+    return unpack_command(cfg)
 
 
 def unpack_command(cfg: config.Config) -> list[str] | None:

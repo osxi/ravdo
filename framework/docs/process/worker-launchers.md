@@ -40,7 +40,8 @@ Capabilities include `protocol: 1`, a string `name`, and both verbs in `verbs`.
 project's setup, detaches HEAD and writes the settings file that `agent_args` already names, so it
 may take minutes: the host's timeout for such a launch is 18 minutes. An agent started without it
 finds no settings file and exits, and the host reports the launch as failed. After it the worktree
-is no longer on `branch`; leave it that way.
+is no longer on `branch`; leave it that way. For a Codex worker in a project with a `setup` command it
+only runs that setup, and the worktree stays on `branch`.
 
 It is also present for every other worker of a project with a [pinned
 framework](plugins.md#pinned-framework). There it only unpacks `.ravdo/` in the worktree, which stays

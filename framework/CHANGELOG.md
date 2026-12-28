@@ -37,6 +37,14 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   for this project runs a different version than the pin, with its port and how to restart it. To
   stay on the old version, set `backlog_version = "2.0.5"` under `[board]`. Changed default:
   `board.backlog_version`.
+- Workers: a Codex worker started in Herdr can no longer run a command outside its sandbox. Launch
+  passed `-a on-request`, and Codex now lets its own reviewer answer such requests, so commands such
+  as `check` ran with your permissions without anyone being asked. It now passes `-a never`: a refused
+  command fails. Headless Codex workers already ran so. `worker launch` also runs `[commands].setup`
+  for a Codex worker and gives it the task as a file, since it cannot download anything later. **A
+  suite that needs the network, `ps` or a localhost port fails in a Codex worker: run the check
+  yourself after you have read its diff.** Relaunch Codex workers that still run. No ravdo.toml key
+  changed.
 
 ## 0.7.0
 

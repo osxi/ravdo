@@ -206,8 +206,10 @@ The default settings allow only Claude models. To use Codex workers, add your Co
 allowed = ["opus", "sonnet", "haiku", "<your-codex-model>"]
 ```
 
-Codex runs its workers in a sandbox with no network, so expect one to ask before a command that
-downloads something, such as the first use of the board through `npx`.
+Codex runs its workers in a sandbox with no network, and ravdo turns its approval requests off: a
+command that the sandbox refuses fails. `worker launch` runs your `setup` command first, while there
+is a network, so let it install what `format`, `lint` and `test` need. A test that needs a localhost
+port or `ps` can fail there; you run the full check after you have read the worker's diff.
 
 ### Base branch
 

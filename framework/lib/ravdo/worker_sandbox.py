@@ -1,6 +1,7 @@
 """The OS sandbox of a Claude worker (RV-343): the preflight, the settings file and the flags.
 
-Claude Code runs the worker's shell commands under bubblewrap; its file tools run outside, so the
+Claude Code runs the worker's shell commands under bubblewrap (Linux) or Seatbelt (macOS, CDR-0060:
+path rules instead of mounts, so a few settings differ); its file tools run outside, so the
 permission rules here cover the same paths. The settings file lies outside every path the worker
 can write and the worktree's own settings are not loaded, so nothing in the worktree weakens it.
 `deny` beats `allow` in both layers. docs/process/worker-sandbox.md says what was tested.
@@ -87,6 +88,7 @@ CREDENTIALS = (  # under the home folder; only those that exist can be denied
     ".vault-token",
     ".terraformrc",
 )
+KEYCHAINS = "Library/Keychains"  # macOS: `security` reads an item whose file is readable
 # All that is shown again of ~/.claude: Claude Code hides more there than is listed above, and what
 # is shown again beats what it hides.
 CLAUDE_SHOWN = ("CLAUDE.md", "plugins", "session-env", "shell-snapshots", "skills")
@@ -120,6 +122,14 @@ CONTRACT = (
     '`; echo "exit=$?"`, can be refused although the command is allowed. '
     "Any other refused command is the boundary: do not look for a way around it."
 )
+PLACEHOLDERS = (
+    ": git status lists sandbox placeholders such as .bashrc and .mcp.json that are not yours. "
+)
+CONTRACT_MACOS = (
+    " A write outside your worktree fails with an error. `ps` and listening on a port are "
+    "refused, so tests that need them fail here: name them in the handoff. `mktemp` needs a "
+    "template in your worktree, such as `mktemp reports/tmp.XXXXXX`."
+)
 
 
 def mode(cfg: config.Config) -> str:
@@ -134,10 +144,54 @@ def enabled(cfg: config.Config, kind: str) -> bool:
     return kind == "claude" and mode(cfg) == "on"
 
 
+def macos() -> bool:
+    return sys.platform == "darwin"
+
+
+def runner() -> str:
+    """The system's sandbox that Claude Code uses here."""
+    return "Seatbelt" if macos() else "bubblewrap"
+
+
+def contract() -> str:
+    """What the worker's contract adds about the sandbox."""
+    if macos():
+        return (CONTRACT.replace(PLACEHOLDERS, ". ") + CONTRACT_MACOS).strip()
+    return CONTRACT.strip()
+
+
+def seatbelt(tool: str = "/usr/bin/sandbox-exec") -> str | None:
+    """Why Seatbelt does not hold here, from a real run with one held and one open folder."""
+    with tempfile.TemporaryDirectory(prefix="ravdo-probe-") as tmp:
+        base = Path(tmp).resolve()  # Seatbelt compares real paths, and /var is a link
+        (base / "held").mkdir()
+        profile = '(version 1)(allow default)(deny file-write* (subpath (param "HELD")))'
+        argv = [tool, "-D", f"HELD={base / 'held'}", "-p", profile, "/bin/sh", "-c"]
+        argv += [
+            'if touch "$1/held/x" 2>/dev/null; then echo writable; '
+            'elif touch "$1/x" 2>/dev/null; then echo held; else echo closed; fi',
+            "sh",
+            str(base),
+        ]
+        try:
+            done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=20)
+        except (OSError, subprocess.SubprocessError) as err:
+            return f"sandbox-exec does not run: {err}"
+    if done.returncode:
+        why = (done.stderr.strip().splitlines() or [f"exit {done.returncode}"])[-1]
+        return f"sandbox-exec does not run ({why}); a sandbox cannot start inside another one"
+    said = done.stdout.strip()
+    if said == "writable":
+        return "sandbox-exec ran, but a read-only folder stayed writable"
+    return None if said == "held" else "sandbox-exec ran, but no write was possible at all"
+
+
 def unavailable() -> str | None:
-    """Why the sandbox cannot run here, from a real bubblewrap run; None when it can."""
+    """Why the sandbox cannot run here, from a real run of it; None when it can."""
+    if macos():
+        return seatbelt()
     if sys.platform != "linux":
-        return f"the worker sandbox is tested on Linux only (this is {sys.platform})"
+        return f"the worker sandbox runs on Linux and macOS only (this is {sys.platform})"
     missing = [tool for tool in ("bwrap", "socat") if not shutil.which(tool)]
     if missing:
         return f"the worker sandbox needs {' and '.join(missing)}: {INSTALL}"
@@ -157,13 +211,18 @@ def unavailable() -> str | None:
     return None
 
 
+def credentials() -> tuple[str, ...]:
+    """The credential files and folders of this platform, under the home folder."""
+    return (*CREDENTIALS, KEYCHAINS) if macos() else CREDENTIALS
+
+
 def extra_writes(cfg: config.Config) -> list[Path]:
     """`worker.sandbox_write`: caches a project's tools need, checked against what is guarded."""
     listed = cfg.get("worker", "sandbox_write", default=[])
     if not isinstance(listed, list) or not all(isinstance(p, str) and p for p in listed):
         raise Refused("worker.sandbox_write in ravdo.toml must be a list of paths")
     home, main = Path.home().resolve(), worker_state.main_checkout(cfg.root).resolve()
-    guarded = [main, home / ".claude", *(home / name for name in CREDENTIALS)]
+    guarded = [main, home / ".claude", *(home / name for name in credentials())]
     guarded += workflow_folder(cfg)
     out = []
     for text in listed:
@@ -260,7 +319,7 @@ def hidden_files() -> list[Path]:
     A copy still being written goes away, and a denied path that does comes back as a placeholder.
     """
     home = Path.home()
-    out = [home / name for name in CREDENTIALS if (home / name).exists()]
+    out = [home / name for name in credentials() if (home / name).exists()]
     for path in sorted(home.glob(".claude.json.*")):
         with contextlib.suppress(FileNotFoundError):
             if time.time() - path.stat().st_mtime > LEFT_BEHIND_SECONDS:
@@ -277,7 +336,7 @@ def shown_in_home(opened: list[Path]) -> list[Path]:
     too: showing one of them read-only could cover the writable mount in it.
     """
     home = Path.home().resolve()
-    secrets = {home / name for name in CREDENTIALS}
+    secrets = {home / name for name in credentials()}
     secrets |= {path.resolve() for path in secrets}  # a link into a dotfiles folder
     apart = {up for path in (*secrets, *opened) for up in path.parents if up.is_relative_to(home)}
     out = []
@@ -294,6 +353,36 @@ def shown_in_home(opened: list[Path]) -> list[Path]:
                     continue
                 if folder == home / ".claude" and path.name not in CLAUDE_SHOWN:
                     continue
+                out.append(path)
+    return out
+
+
+def shared_temp() -> Path:
+    """Where Claude Code on macOS keeps the temp files of all this user's sessions, whatever TMPDIR
+    says."""
+    return Path(f"/tmp/claude-{os.getuid()}").resolve()
+
+
+def temp_name(folder: Path) -> str:
+    """Claude Code's name for the temp folder of the sessions it runs in `folder`."""
+    return re.sub(r"[^a-zA-Z0-9]", "-", str(folder))
+
+
+def others_temp(own: list[Path], *starts: Path) -> list[Path]:
+    """macOS: the folders that other sessions have in the shared temp folder now.
+
+    The folder as a whole must stay open, or no command of the worker runs; so a folder made later
+    is open too. `own` are paths the worker needs, `starts` the folders its session may run in: a
+    second launch at the same path finds its temp folder there already.
+    """
+    if not macos():
+        return []
+    mine, out = {temp_name(path) for path in starts}, []
+    with contextlib.suppress(FileNotFoundError):
+        for path in sorted(shared_temp().iterdir()):
+            if path.is_symlink() or not path.is_dir() or PATTERN.search(str(path)):
+                continue
+            if path.name not in mine and not any(need.is_relative_to(path) for need in own):
                 out.append(path)
     return out
 
@@ -330,8 +419,12 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
         writes.append(cpu_share.directory())
     for path in writes:  # a missing folder would stay read-only
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    reads = hidden_files()
-    held = [*git_denies(common, own), wt / ".git", wt / ".claude", state, *flow]
+    others = others_temp([wt, common, tmp, state, *writes, *flow], wt, project_in(cfg, wt))
+    reads = [*hidden_files(), *others]
+    held = [*git_denies(common, own), wt / ".git", wt / ".claude", state, *flow, *others]
+    # A mount that is writable is readable; a path rule of Seatbelt opens only what it names.
+    opened = [wt, common, tmp, *writes]
+    shown = [*(opened if macos() else ()), *shown_in_home(opened), *flow]
     odd = [str(p) for p in (wt, *held, *reads, *writes) if PATTERN.search(str(p))]
     if odd:
         raise Refused(f"{odd[0]} has a character that a permission rule reads as a pattern")
@@ -366,10 +459,7 @@ def settings(cfg: config.Config, wt: Path, state: Path, tmp: Path) -> dict:
                 "allowWrite": [str(p) for p in writes],
                 "denyWrite": [str(p) for p in held],
                 "denyRead": [str(Path.home().resolve()), *(str(p) for p in reads)],
-                "allowRead": [
-                    str(p)
-                    for p in dict.fromkeys([*shown_in_home([wt, common, tmp, *writes]), *flow])
-                ],
+                "allowRead": [str(p) for p in dict.fromkeys(shown)],
             },
             "network": {"allowedDomains": [], "deniedDomains": ["*"], "strictAllowlist": True},
             "credentials": {

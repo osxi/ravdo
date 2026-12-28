@@ -147,7 +147,7 @@ def render_contract(
     extra += worker_linked.contract(cfg)
     last = ONE_TURN if alone else ""
     if sandboxed:
-        return text + extra + "\n" + worker_sandbox.CONTRACT.strip() + last
+        return text + extra + "\n" + worker_sandbox.contract() + last
     return text + extra + (CODEX_EXTRAS + CODEX_GIT if kind == "codex" else "") + last
 
 

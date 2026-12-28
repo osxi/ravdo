@@ -41,7 +41,7 @@ jobs:
         with:
           node-version-file: .tool-versions
       - name: Install uv (runs the pinned ruff through uvx)
-        run: python3 -m pip install uv==0.13.10
+        run: python3 -m pip install uv==0.14.0
       - name: Unit tests, installation e2e, privacy scan and leak check
         run: .ravdo/ravdo check --full --jobs 4
 

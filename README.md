@@ -59,7 +59,9 @@ working Node.js: if `npx --version` fails, the board starts empty. With asdf, se
 version first.
 
 Claude workers run in an OS sandbox. macOS has it built in; Linux needs two packages. On macOS a worker
-can still read and change the temp files of Claude Code sessions that you start after it
+can still read and change the temp files of Claude Code sessions that start after it, other workers
+included. Where the sandbox cannot run, `worker launch` refuses, unless you set `sandbox = "off"` under
+`[worker]` in `ravdo.toml`: workers then run with your permissions
 ([the worker sandbox](docs/guide.md#the-worker-sandbox)).
 
 Clone ravdo once, then install it into a new or existing project:

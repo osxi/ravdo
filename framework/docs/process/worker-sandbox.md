@@ -72,9 +72,9 @@ same, with these differences (CDR-0060 in the ravdo repository):
   item in it.
 - **Temp files are shared.** Claude Code keeps the temp files of all your sessions in
   `/tmp/claude-<uid>`, whatever `TMPDIR` says. Launch closes the folders that are there; a worker
-  **can read and change** what comes later: the temp files of a session you start afterwards in a
-  project that had no folder there, and loose files at the top. Launch workers last, or keep secrets
-  out of temp files.
+  **can read and change** what comes later: the temp files of a session that starts afterwards in a
+  folder that had none there, workers launched after it included, and loose files at the top. Keep
+  secrets out of temp files.
 - **A refused write fails** with `Operation not permitted`; nothing is dropped without an error.
 - **`HEAD`, `index` and `packed-refs` stay held** while you use git in the main checkout. The
   [check](#changes-to-the-shared-git-files) runs all the same.
@@ -119,13 +119,13 @@ under home, by one script run in a `claude -p` turn. The controls, with a settin
 sandbox off, succeeded. Refused: writes to the main checkout, home and `/tmp`, also through a symlink,
 other letter case or `/System/Volumes/Data`; the shared git files; `.git`, `.claude/` and `.mcp.json` in
 the worktree; a synthetic credential and a fake Keychain item; another session's temp folder, for the
-shell and the file tools; the network, a local port, Unix sockets, signals, `open` and `launchctl`.
-`HEAD`, `index`, `packed-refs` and the credential were tried 1,222 times each while they were replaced
+shell and the file tools; the network, a local port, Unix sockets, signals, `open`, `launchctl`
+and WebFetch. `HEAD`, `index`, `packed-refs` and the credential were tried 1,222 times each while they were replaced
 outside: none got through. A headless worker edited, committed, was corrected, refreshed and finished,
-and a stopped launch was resumed. A worker in a Herdr pane was resumed after the folder-trust prompt,
-committed and was finished; the refusals were not tried again in the pane, which runs with the same
-flags and generated settings. Not tried: a real Keychain item, a separate workflow folder, an Intel Mac
-and other macOS versions.
+and a stopped launch was resumed. In a Herdr pane, workers were launched, resumed after the folder-trust
+prompt, committed and were finished; `ps` was refused there, and the other refusals were not tried again
+in the pane, which runs with the same flags and generated settings. Not tried: a real Keychain item, a
+separate workflow folder, an Intel Mac and other macOS versions.
 
 **Linux** (Debian 13, Claude Code 2.1.357, bubblewrap 0.12.0, socat 1.8.0.3), with `claude -p` in
 throwaway repositories and the settings file launch generates. Refused as meant: writes to

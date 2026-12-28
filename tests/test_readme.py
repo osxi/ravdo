@@ -190,9 +190,15 @@ class ReadmeCommandsTest(unittest.TestCase):
         for phrase in ("`doctor`", "newer release", "`--offline`", "`npx`"):
             self.assertIn(phrase, non_goals)
 
-    def test_readme_requirements_say_what_macos_users_choose_and_give_up(self):
+    def test_readme_requirements_name_the_macos_limit_and_what_the_opt_out_gives_up(self):
         needs = flat("README.md").split("## Quickstart", 1)[1].split("```sh", 1)[0]
-        for phrase in ("On macOS", "refuses", 'sandbox = "off"', "with your permissions"):
+        for phrase in (
+            "On macOS",
+            "temp files",
+            "refuses",
+            'sandbox = "off"',
+            "with your permissions",
+        ):
             self.assertIn(phrase, needs)
 
     def test_readme_says_a_wave_does_not_need_herdr(self):

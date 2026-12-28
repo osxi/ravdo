@@ -182,7 +182,7 @@ sudo apt install bubblewrap socat
 ```
 
 `.ravdo/ravdo doctor` says whether the sandbox runs. If it cannot, `worker launch` stops and says why.
-On macOS a worker can still read and change the temp files of Claude Code sessions that you start after
+On macOS a worker can still read and change the temp files of Claude Code sessions that start after
 it, and tests that need `ps` or a local port fail in the worker
 ([what differs](../framework/docs/process/worker-sandbox.md#on-macos)). To run without the sandbox on
 purpose, set this in `ravdo.toml`:

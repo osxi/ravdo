@@ -30,7 +30,7 @@ compromised machine, and a prompt-injected agent working around a permission rul
 **ravdo enforces an operating-system sandbox on workers, on Linux and macOS.** It is on by default for Claude
 workers, and a launch refuses when it cannot run; Codex workers run in Codex's own sandbox. macOS has
 [limits of its own](framework/docs/process/worker-sandbox.md#on-macos): a worker can read and change
-the temp files of Claude Code sessions that you start after it. The opt-out, `[worker] sandbox = "off"`,
+the temp files of Claude Code sessions that start after it. The opt-out, `[worker] sandbox = "off"`,
 leaves only the best-effort rules below. Permission rules and `worker approve` are a
 convenience, and a way around them is a known limitation, not a vulnerability; a way out of the
 sandbox is a vulnerability

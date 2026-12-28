@@ -1,9 +1,14 @@
 ---
 id: RV-426
 title: '[PRC-170] worker finish does not say CI passed when the CI run was canceled'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-28T16:58:27Z'
+updated_date: '2026-12-28T16:59:35Z'
+field_updated_at:
+  status: '2026-12-28T16:59:35.210Z'
+  assignee: '2026-12-28T16:59:35.210Z'
 labels:
   - P2
   - size-S
@@ -16,6 +21,9 @@ ordinal: 423000
 workflow_history:
   - at: '2026-12-28T16:58:27Z'
     status: To Do
+  - at: '2026-12-28T16:59:35Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

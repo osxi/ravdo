@@ -19,6 +19,14 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   open `backlog browser` after the upgrade: the old one keeps running, and Backlog.md 1.x shows wrong
   dates ("NaNy ago") on tasks that 2.x wrote. To stay on the old version, set
   `backlog_version = "2.0.5"` under `[board]`. Changed default: `board.backlog_version`.
+- Godot preset: without gdtoolkit on PATH, `lint`, `format` and the format check now run gdtoolkit
+  4.8.0 (was 4.5.0), which needs Python 3.11 or newer. It parses code that 4.5.0 rejected, and its
+  formatter fixes comments that were moved or duplicated. `lint` can newly fail: `unused-variable`
+  is a new check, and `static func` now counts in `function-arguments-number`, `max-returns` and
+  `max-public-methods`. Some files format differently (an annotated line one character over the
+  limit now splits), so run `format` once and commit the result. `excluded_directories` in
+  `gdlintrc` and `gdformatrc` now also holds for the files the preset passes. To stay on the old
+  version, set `GDTOOLKIT_SPEC=gdtoolkit==4.5.0` in the environment. No ravdo.toml key changed.
 
 ## 0.7.0
 

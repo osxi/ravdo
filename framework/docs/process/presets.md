@@ -235,7 +235,7 @@ GdUnit4 is a project addon committed under `addons/gdUnit4/`: copy a release the
 overwrites an existing addon; `ravdo setup` does not run it. Without the addon `test` fails before
 Godot starts, and `doctor` says the same and exits 1. `lint`, `format` and `format-check` use
 `gdlint` and `gdformat` from PATH unless `--version` reports 3.x (Godot 4 needs gdtoolkit 4.x).
-Otherwise they run through `uvx` as `GDTOOLKIT_SPEC` (default `gdtoolkit==4.5.0`), or fail in one
+Otherwise they run through `uvx` as `GDTOOLKIT_SPEC` (default `gdtoolkit==4.8.0`), or fail in one
 line naming the version found and the install command when uvx is missing. Missing PATH tools
 use the same fallback. A 4.x or unreadable version keeps PATH priority. `doctor` resolves the
 same tool that runs.

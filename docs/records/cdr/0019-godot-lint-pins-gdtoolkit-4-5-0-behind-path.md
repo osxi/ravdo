@@ -15,3 +15,4 @@ Status: accepted
 **Links.** RV-291, CIR-0204, CIR-0201. Evidence: tests and an offline real run through `uvx`.
 **Acceptance.** Accepted as built by the human 2026-12-13 (interactive decision during batch 10).
 **Update 2026-12-25 (RV-301; behavior chosen by the coordinator within the task's criterion, confirmed by the human 2026-12-26).** A gdlint or gdformat on PATH that reports 3.x no longer wins: the pinned spec runs through `uvx`, and without `uvx` one line names the version found. A 4.x, or a version that cannot be read, still wins.
+**Update 2026-12-28 (RV-422).** The pin moved by hand to `gdtoolkit==4.8.0`, checked with a real run of both versions through `uvx`. The rest of the decision stands.

@@ -247,7 +247,7 @@ class GodotPresetTest(InstallTestCase):
         self.assertEqual(self.tool("lint", without=("gdlint", "gdformat")).returncode, 0)
         self.assertEqual(self.tool("format", GDTOOLKIT_SPEC="gdtoolkit==4.3.4").returncode, 0)
         lint, fmt = self.calls()
-        self.assertIn("uvx --from gdtoolkit==4.5.0 gdlint ", lint)
+        self.assertIn("uvx --from gdtoolkit==4.8.0 gdlint ", lint)
         self.assertIn("scripts/main.gd", lint)
         self.assertNotIn("addons", lint)
         self.assertIn("uvx --from gdtoolkit==4.3.4 gdformat ", fmt)
@@ -269,7 +269,7 @@ class GodotPresetTest(InstallTestCase):
             with self.subTest(command=command):
                 self.versioned_tool(name, f"{name} 3.5.0")
                 resolved = self.tool("resolve", command)
-                args = ["uvx", "--from", "gdtoolkit==4.5.0", name]
+                args = ["uvx", "--from", "gdtoolkit==4.8.0", name]
                 if command == "format-check":
                     args.append("--check")
                 self.assertEqual(resolved.returncode, 0, resolved.stderr)
@@ -290,7 +290,7 @@ class GodotPresetTest(InstallTestCase):
                 self.assertNotEqual(done.returncode, 0)
                 self.assertEqual(len(done.stderr.splitlines()), 1, done.stderr)
                 self.assertIn(f"{name} 3.5.0", done.stderr)
-                self.assertIn('uv tool install "gdtoolkit==4.5.0"', done.stderr)
+                self.assertIn('uv tool install "gdtoolkit==4.8.0"', done.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_gdtoolkit_4_or_unreadable_version_keeps_path_priority(self):
@@ -315,7 +315,7 @@ class GodotPresetTest(InstallTestCase):
             self.assertNotEqual(done.returncode, 0)
             self.assertEqual(len(done.stderr.splitlines()), 1, done.stderr)
             self.assertIn(name, done.stderr)
-            self.assertIn('uv tool install "gdtoolkit==4.5.0"', done.stderr)
+            self.assertIn('uv tool install "gdtoolkit==4.8.0"', done.stderr)
 
     def test_test_without_the_addon_fails_in_one_line_before_godot(self):
         shutil.rmtree(self.target / "addons")

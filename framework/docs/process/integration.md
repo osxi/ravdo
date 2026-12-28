@@ -68,7 +68,8 @@ After each push, read the newest hosted CI run for the pushed commit before the 
 - **Failure:** fix it or revert the commit, then push the correction and read its run. Do not
   merge on top of a red run.
 - **Canceled:** treat the run as superseded and read the newest run for the same commit or the
-  push that replaced it. A canceled run alone is not a pass and not a failure.
+  push that replaced it. A canceled run is not a pass and not a failure, also when another workflow
+  of the commit succeeded.
 - **Docs-only:** when the push touches only `backlog/` or docs paths, skip the wait.
 
 `worker finish` does this after its own push: it reads the run with `gh` and prints passed,

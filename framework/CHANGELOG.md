@@ -45,6 +45,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   suite that needs the network, `ps` or a localhost port fails in a Codex worker: run the check
   yourself after you have read its diff.** Relaunch Codex workers that still run. No ravdo.toml key
   changed.
+- `worker finish` and `worker commit` no longer say `CI passed` when a workflow's run was canceled and
+  another workflow of the same commit succeeded. They say that the run was canceled and name it. No
+  ravdo.toml key changed.
 
 ## 0.7.0
 

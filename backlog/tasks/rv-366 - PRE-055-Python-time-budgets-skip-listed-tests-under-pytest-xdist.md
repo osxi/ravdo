@@ -5,16 +5,17 @@ status: Done
 assignee:
   - '@rv366'
 created_date: '2026-12-23T18:31:00Z'
-updated_date: '2026-12-23T22:08:31Z'
+updated_date: '2026-12-28T15:21:23Z'
 field_updated_at:
   status: '2026-12-23T22:08:31.289Z'
   assignee: '2026-12-23T21:25:05.032Z'
-  content: '2026-12-23T22:08:31.289Z'
+  content: '2026-12-28T15:21:23.289Z'
 labels:
   - P3
 milestone: m-11
 dependencies: []
 priority: low
+type: bug
 ordinal: 363000
 workflow_history:
   - at: '2026-12-23T21:25:05Z'

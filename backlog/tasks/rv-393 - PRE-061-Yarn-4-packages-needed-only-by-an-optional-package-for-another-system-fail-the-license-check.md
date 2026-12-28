@@ -7,11 +7,11 @@ status: Done
 assignee:
   - '@rv393'
 created_date: '2026-12-24T12:44:10Z'
-updated_date: '2026-12-24T14:53:58Z'
+updated_date: '2026-12-28T15:21:23Z'
 field_updated_at:
   status: '2026-12-24T14:53:58.307Z'
   assignee: '2026-12-24T14:23:07.426Z'
-  content: '2026-12-24T14:53:58.307Z'
+  content: '2026-12-28T15:21:23.746Z'
 labels:
   - P2
   - size-S
@@ -19,6 +19,7 @@ labels:
 milestone: m-3
 dependencies: []
 priority: medium
+type: bug
 ordinal: 390000
 workflow_history:
   - at: '2026-12-24T12:44:10Z'

@@ -5,15 +5,16 @@ status: Done
 assignee:
   - '@rv365'
 created_date: '2026-12-23T18:16:00Z'
-updated_date: '2026-12-23T19:53:08Z'
+updated_date: '2026-12-28T15:21:22Z'
 field_updated_at:
   status: '2026-12-23T19:53:08.367Z'
-  content: '2026-12-23T19:53:08.367Z'
+  content: '2026-12-28T15:21:22.832Z'
 labels:
   - docs
 milestone: m-10
 dependencies: []
 priority: high
+type: chore
 ordinal: 362000
 workflow_history:
   - at: '2026-12-23T19:53:08Z'

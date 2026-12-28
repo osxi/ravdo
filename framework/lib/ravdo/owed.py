@@ -35,6 +35,7 @@ from .worker_state import git
 NOTHING = re.compile(r"(none|n/a)\b", re.I)  # a bullet that says there is no follow-up
 SHIPPED = re.compile(r"Shipped in code commit ([0-9a-f]{7,64})\b")  # worker_finish.note_commit
 COMMIT = re.compile(r"[0-9a-f]{7,64}")
+FIRST = "first: criteria, Definition of Done, Final Summary"
 # `worker resume` refuses a claimed task, so a claim made first would be in its way.
 UNCLAIMED = "launched, task not claimed (agent never started? `worker resume` instead)"
 
@@ -200,9 +201,7 @@ def steps(cfg: config.Config, everything: dict[str, dict], files: list[Path]) ->
             closing.append(step("merged", key, "merged, not closed out", f"{finish} {key}"))
         else:
             done = f"{worker_launch.done_by_hand(cfg, key)} && {cfg.cli} worker commit {key}"
-            closing.append(
-                step("merged", key, "merged, not Done (first: criteria, Final Summary)", done)
-            )
+            closing.append(step("merged", key, f"merged, not Done ({FIRST})", done))
     return unclaimed + handoffs + follow_up_steps(cfg, tasks, files) + closing
 
 

@@ -177,7 +177,7 @@ class OwedTest(unittest.TestCase):
         self.report(self.root, 1, handoff(1, FOLLOW_UP))
         steps = resume.collect(self.cfg)["owed"]
         self.assertEqual([s["kind"] for s in steps], ["follow-ups", "merged"])
-        self.assertIn("first: criteria, Final Summary", steps[1]["reason"])
+        self.assertIn("first: criteria, Definition of Done, Final Summary", steps[1]["reason"])
 
     def test_an_unclaimed_worker_may_never_have_started(self):
         self.board(task(1, "To Do"))

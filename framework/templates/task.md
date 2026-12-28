@@ -61,6 +61,7 @@ When claiming work, set status and assignee through `backlog task edit` and add 
 
 For Backlog.md boards, `ready` warns about priority/P-label mismatches and missing types.
 `ready`, `check` and `tasks` print how many such warnings there are;
-`.ravdo/ravdo ready --warnings` lists each one. Setting Done warns when saved Definition of
-Done items remain unchecked. These warnings are advisory: the command still succeeds. Archived
-tasks are exempt from field warnings.
+`.ravdo/ravdo ready --warnings` lists each one. They are advisory: the command still succeeds.
+Archived tasks are exempt. Backlog.md 2.1 refuses to set Done while a criterion or a Definition of
+Done item is unchecked, and names the flags that check them. With `--force`, or an older pinned
+version, the edit is saved and ravdo warns about unchecked Definition of Done items.

@@ -77,18 +77,24 @@ The suite runs against a scratch project, so your real board is untouched. It mu
 #!/usr/bin/env python3
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))  # the .ravdo/lib of your project
+
+# the .ravdo/lib of your project
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from ravdo.board_sdk import Board, Failure, serve
 
+
 class MyBoard(Board):
     name = "mine"
-    def list_tasks(self, drafts=False): ...        # normalized task dicts
+
+    def list_tasks(self, drafts=False): ...  # normalized task dicts
     def get_task(self, task_id): ...
     def create_task(self, payload):
-        with self.lock():                          # id check and write are one step
+        with self.lock():  # id check and write are one step
             ...
+
     def update_status(self, task_id, status): ...
+
 
 serve(MyBoard)
 ```
@@ -97,12 +103,23 @@ A board that keeps its files in the repository should also name them, so that `w
 claim a task and `worker finish` knows a board commit from a code change:
 
 ```python
-    paths = ("board/tasks",)                       # the board's files; exact, no lock or journal
-    def task_path(self, task_id): ...              # the file with this task
-    def claim_task(self, task_id, assignee, note=""): ...  # In Progress and noted(body, assignee, note)
-    def note_task(self, task_id, note): ...        # annotated(body, note), nothing else changed
-    def task_files(self, drafts=False): ...        # (task, file) of every task, two with one id too
-    def renumber_task(self, old, new, path=None, roadmap=None): ...  # the task and its new file
+class MyBoard(Board):
+    paths = ("board/tasks",)  # the board's files; exact, no lock or journal
+
+    # the file with this task
+    def task_path(self, task_id): ...
+
+    # In Progress and noted(body, assignee, note)
+    def claim_task(self, task_id, assignee, note=""): ...
+
+    # annotated(body, note), nothing else changed
+    def note_task(self, task_id, note): ...
+
+    # (task, file) of every task, two with one id too
+    def task_files(self, drafts=False): ...
+
+    # the task and its new file
+    def renumber_task(self, old, new, path=None, roadmap=None): ...
 ```
 
 `noted` and `annotated` are in `ravdo.board_sdk`; `lib/ravdo/flat_files.py` shows all six. What ravdo

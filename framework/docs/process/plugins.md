@@ -174,6 +174,7 @@ echo "hello from $RAVDO_ROOT (protocol $RAVDO_PROTOCOL): $*"
 #!/usr/bin/env python3
 # .ravdo-plugins/ravdo-name
 import json, os
+
 with open(os.environ["RAVDO_CONFIG"], encoding="utf-8") as fh:
     print(json.load(fh)["project"]["name"])
 ```

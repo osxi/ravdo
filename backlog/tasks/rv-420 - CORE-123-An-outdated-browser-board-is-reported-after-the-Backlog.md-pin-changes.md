@@ -3,12 +3,15 @@ id: RV-420
 title: >-
   [CORE-123] An outdated browser board is reported after the Backlog.md pin
   changes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv420'
 created_date: '2026-12-27T23:19:01Z'
-updated_date: '2026-12-28T15:42:20Z'
+updated_date: '2026-12-28T15:42:31Z'
 field_updated_at:
-  content: '2026-12-28T15:42:20.360Z'
+  content: '2026-12-28T15:42:31.115Z'
+  status: '2026-12-28T15:42:31.115Z'
+  assignee: '2026-12-28T15:42:31.115Z'
 labels:
   - P2
   - size-S
@@ -21,6 +24,9 @@ ordinal: 417000
 workflow_history:
   - at: '2026-12-27T23:19:02Z'
     status: To Do
+  - at: '2026-12-28T15:42:31Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -72,4 +78,6 @@ Failing test first, with a synthetic local HTTP server that reports an older ver
 
 <!-- SECTION:NOTES:BEGIN -->
 Human 2026-12-28: say it in `doctor` and in plain `ready` (the full message, not only the advisory count), as advice that never changes an exit code. Approved: one Codex worker, gpt-6.1-sol, medium. The human also approved pushing this task's Codex work once the coordinator has read the whole diff and check --full passes.
+
+Launched rv420: provider codex, model gpt-6.1-sol, effort medium.
 <!-- SECTION:NOTES:END -->

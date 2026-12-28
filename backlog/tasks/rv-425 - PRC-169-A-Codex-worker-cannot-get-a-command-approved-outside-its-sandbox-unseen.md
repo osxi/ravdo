@@ -3,14 +3,20 @@ id: RV-425
 title: >-
   [PRC-169] A Codex worker cannot get a command approved outside its sandbox
   unseen
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-28T16:15:59Z'
+updated_date: '2026-12-28T16:49:40Z'
+field_updated_at:
+  status: '2026-12-28T16:49:40.864Z'
+  assignee: '2026-12-28T16:49:40.864Z'
+  labels: '2026-12-28T16:49:40.864Z'
+  content: '2026-12-28T16:49:40.864Z'
 labels:
   - P1
   - size-S
   - lane-process
-  - needs-decision
 milestone: m-11
 dependencies: []
 priority: high
@@ -19,6 +25,9 @@ ordinal: 422000
 workflow_history:
   - at: '2026-12-28T16:15:59Z'
     status: To Do
+  - at: '2026-12-28T16:49:40Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -31,13 +40,13 @@ What ravdo says about the Codex sandbox is true.
 Why: security. SECURITY.md says a Codex worker's commands run inside its workspace-write sandbox. Launch passes `-a on-request`, and on 2026-12-28 (RV-420, codex-cli 0.180.0) the session recorded `approvals_reviewer: auto_review`: Codex's own reviewer approved 8 commands outside the sandbox, among them `.ravdo/ravdo check`, which runs the worktree's code with the user's permissions. The watcher never said BLOCKED. The commands were harmless and no approval was saved in the user's Codex rules.
 
 ## Scope
-Find where auto_review comes from (it is not in the user's config.toml; perhaps a Codex default). Then choose in `worker_launch.py`: never ask (refused commands fail, as for Claude workers), or send approvals to a person. Tests first, then a live launch.
+auto_review is a Codex default (feature `guardian_approval`, on in 0.180.0). Launch Codex with `-a never` in `worker_launch.py`, so that a refused command fails, as for Claude workers. Tests first, then a live launch.
 
 ## Out of scope
 The Claude sandbox. Making ravdo's own suites pass inside the Codex sandbox.
 
 ## Open questions
-- [ ] Should a Codex worker be refused outright (its check then fails on `ps` and localhost, and the coordinator runs it), or should each request wait for a person?
+- [x] Should a Codex worker be refused outright (its check then fails on `ps` and localhost, and the coordinator runs it), or should each request wait for a person? **Human 2026-12-28: refuse outright, with `-a never`.** The coordinator runs what the sandbox blocks after it has read the diff.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

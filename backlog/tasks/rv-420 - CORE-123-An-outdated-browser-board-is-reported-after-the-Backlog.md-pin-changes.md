@@ -3,15 +3,15 @@ id: RV-420
 title: >-
   [CORE-123] An outdated browser board is reported after the Backlog.md pin
   changes
-status: In Progress
+status: Done
 assignee:
   - '@rv420'
 created_date: '2026-12-27T23:19:01Z'
-updated_date: '2026-12-28T15:42:31Z'
+updated_date: '2026-12-28T16:15:50Z'
 field_updated_at:
-  content: '2026-12-28T15:42:31.115Z'
-  status: '2026-12-28T15:42:31.115Z'
+  status: '2026-12-28T16:15:50.393Z'
   assignee: '2026-12-28T15:42:31.115Z'
+  content: '2026-12-28T16:15:50.393Z'
 labels:
   - P2
   - size-S
@@ -27,6 +27,10 @@ workflow_history:
   - at: '2026-12-28T15:42:31Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T16:15:50Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -50,18 +54,18 @@ Failing test first, with a synthetic local HTTP server that reports an older ver
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A browser board that serves this project with another version than the pin is reported with its version, the pinned version, its port and how to restart it
-- [ ] #2 Nothing is reported for a current server, another project's server, or no server, and no command fails or waits noticeably because of the check
-- [ ] #3 The upgrade notes say to restart an open browser board
+- [x] #1 A browser board that serves this project with another version than the pin is reported with its version, the pinned version, its port and how to restart it
+- [x] #2 Nothing is reported for a current server, another project's server, or no server, and no command fails or waits noticeably because of the check
+- [x] #3 The upgrade notes say to restart an open browser board
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -80,4 +84,12 @@ Failing test first, with a synthetic local HTTP server that reports an older ver
 Human 2026-12-28: say it in `doctor` and in plain `ready` (the full message, not only the advisory count), as advice that never changes an exit code. Approved: one Codex worker, gpt-6.1-sol, medium. The human also approved pushing this task's Codex work once the coordinator has read the whole diff and check --full passes.
 
 Launched rv420: provider codex, model gpt-6.1-sol, effort medium.
+
+Coordinator: read the whole diff before running it. Ran the real-server tests outside the sandbox: 13 pass. Against real servers: 2.0.5 and 1.53.0 are reported, by doctor too; the live 2.1.0 board is not; at most about 2 ms. The CDR candidate (default_port and the next two ports) is dismissed: plugins.md states it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+doctor and plain ready say when a browser board of this project runs another Backlog.md than the pin, with both versions, the port and how to restart. They look at default_port and the next two ports on 127.0.0.1; a board on another port is not found (Known limitations in plugins.md). Exit codes do not change. Built by a Codex worker (gpt-6.1-sol, medium), first pass. check --full passed on the merged result (152 s). Users reach it with a plain ready or doctor, from the next release. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

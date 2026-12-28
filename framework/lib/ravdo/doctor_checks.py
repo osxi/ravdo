@@ -230,6 +230,11 @@ def tool_lines(cfg: config.Config) -> None:
     if cfg.get("board", "backend") in (None, "", board_backend.DEFAULT):
         pinned = cfg.get("board", "backlog_version")
         print(f"info    backlog.md {pinned} (pinned; npx fetches it on first use)")
+        from . import backlog_browser
+
+        advice = backlog_browser.warning(cfg)
+        if advice:
+            print(f"info    {advice}")
 
 
 def setup_default_lines(cfg: config.Config) -> None:

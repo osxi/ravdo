@@ -58,6 +58,7 @@ class ReadyTest(unittest.TestCase):
         with (
             patch.object(board, "snapshot", return_value=({"RV-1": t}, {"m-1"}, [])),
             patch.object(board.records, "proposed", return_value=[]),
+            patch.object(board.backlog_browser, "warning", return_value=None),
             contextlib.redirect_stdout(out),
         ):
             board.main([], support.REPO)

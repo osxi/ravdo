@@ -9,7 +9,7 @@ without a milestone the backend knows, or a problem the backend's validate repor
 
 import sys
 
-from . import board_backend, open_questions, records
+from . import backlog_browser, board_backend, open_questions, records
 from .config import Project
 from .taskshape import number, roadmap_id  # noqa: F401  (roadmap_id is part of this module's API)
 
@@ -173,6 +173,9 @@ def main(argv: list[str], project: Project, label: str = DEBT, threshold: int = 
         for line in bad:
             print(f"board problem: {line}")
         return 1 if bad else 0
+    advice = backlog_browser.warning(project)
+    if advice:
+        print(f"board warning: {advice}", file=sys.stderr)
     for t in rows:
         print(f"{t['id']:>6}  {t.get('priority') or '-':<6} {','.join(lanes(t)):<14} {t['title']}")
         for q in open_questions.unanswered(t.get("body")):

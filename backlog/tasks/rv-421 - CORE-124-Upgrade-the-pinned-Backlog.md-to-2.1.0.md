@@ -1,9 +1,15 @@
 ---
 id: RV-421
 title: '[CORE-124] Upgrade the pinned Backlog.md to 2.1.0'
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-27T23:19:02Z'
+updated_date: '2026-12-28T01:22:58Z'
+field_updated_at:
+  status: '2026-12-28T01:22:58.681Z'
+  assignee: '2026-12-28T01:22:58.174Z'
+  content: '2026-12-28T01:22:58.681Z'
 labels:
   - P2
   - size-S
@@ -16,6 +22,13 @@ ordinal: 418000
 workflow_history:
   - at: '2026-12-27T23:19:02Z'
     status: To Do
+  - at: '2026-12-28T01:22:58Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-28T01:22:58Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -43,17 +56,29 @@ The board conformance suite and a create, edit, Done round trip against the real
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The default board.backlog_version is 2.1.0 and the board conformance suite passes against the real 2.1.0
-- [ ] #2 Marking a task Done through ravdo with unticked Definition of Done items gives a clear message, and what ravdo prints as the next command works
-- [ ] #3 Card dates show correctly in the 2.1.0 browser board on this project
-- [ ] #4 The changelog names the breaking changes and what a user must do, including any change to board files
+- [x] #1 The default board.backlog_version is 2.1.0 and the board conformance suite passes against the real 2.1.0
+- [x] #2 Marking a task Done through ravdo with unticked Definition of Done items gives a clear message, and what ravdo prints as the next command works
+- [x] #3 Card dates show correctly in the 2.1.0 browser board on this project
+- [x] #4 The changelog names the breaking changes and what a user must do, including any change to board files
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Done by the coordinator on 2026-12-27, without a worker, so there was no handoff to read. The human approved the merge. Against the real 2.1.0: board conformance passed all 24 checks; the first command changed no file of this board; Done with unticked items is refused with the flags to use; --force saves and ravdo warns. No code in ravdo sets Done by itself, and none uses --comment-author or the JSON output.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The default Backlog.md is 2.1.0. Merged in a2bcf41; check --full passed on the same tree (157 s). The hint for a merged task and the task template now name the Definition of Done. Card dates were read from the 2.1.0 browser board in an offscreen WebKit view: no NaN. Not verified: upgrading a 1.x board straight to 2.1.0. Users get it with the next release. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

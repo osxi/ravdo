@@ -531,6 +531,29 @@ class FinishTest(FinishBase):
         self.assertIn("canceled", out)
         self.assertNotIn("CI passed", out)
 
+    def read_runs(self, *runs):
+        """read_ci on finished runs, each (name, conclusion); the url is the name."""
+        self.gh_answers(
+            [{"status": "completed", "conclusion": c, "url": n, "name": n} for n, c in runs]
+        )
+        return worker_finish.read_ci(self.cfg, "0" * 40)
+
+    def test_canceled_run_beside_a_successful_one_is_not_a_pass(self):
+        lost, scan = ("ci", "cancel" + "led"), ("scan", "success")
+        for runs in ((lost, scan), (scan, lost)):
+            with self.subTest(runs=runs):
+                self.assertEqual(self.read_runs(*runs), ("canceled", "ci"))
+
+    def test_canceled_run_that_the_same_workflow_replaced_does_not_hide_a_pass(self):
+        runs = ("ci", "success"), ("ci", "cancel" + "led"), ("docs", "skipped")
+        self.assertEqual(self.read_runs(*runs)[0], "passed")
+
+    def test_success_with_skipped_passes_and_a_failure_wins_over_canceled(self):
+        self.assertEqual(self.read_runs(("ci", "success"), ("docs", "skipped"))[0], "passed")
+        self.assertEqual(self.read_runs(("docs", "skipped"))[0], "passed")
+        runs = ("scan", "success"), ("ci", "cancel" + "led"), ("e2e", "failure")
+        self.assertEqual(self.read_runs(*runs), ("failed", "e2e"))
+
     def test_missing_gh_says_ci_was_not_read(self):
         self.with_upstream()
         with patch.object(worker_finish.shutil, "which", lambda name: None):

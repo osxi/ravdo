@@ -415,6 +415,13 @@ def read_ci(cfg: config.Config, sha: str) -> tuple[str, str]:
             return "failed", bad[0].get("url", "")
         if runs and all(r.get("status") == "completed" for r in runs):
             good = [r for r in runs if r.get("conclusion") == "success"]
+            # One workflow's success says nothing about another whose run was canceled.
+            passed = {r.get("name") for r in good}
+            canceled = "cancel" + "led"  # the spelling gh reports
+            lost = [r for r in runs if r.get("conclusion") == canceled]
+            lost = [r for r in lost if r.get("name") not in passed]
+            if lost:
+                return "canceled", lost[0].get("url", "")
             if good or all(r.get("conclusion") == "skipped" for r in runs):
                 return "passed", runs[0].get("url", "")
             return "canceled", runs[0].get("url", "")

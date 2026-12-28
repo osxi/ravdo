@@ -58,10 +58,11 @@ You need Linux or macOS, Python 3.11+, git, and Claude Code or Codex. The defaul
 working Node.js: if `npx --version` fails, the board starts empty. With asdf, set a default Node.js
 version first.
 
-The sandbox for Claude workers runs only on Linux. On macOS `worker launch` refuses to start them
-until you set `sandbox = "off"` under `[worker]` in `ravdo.toml`. They then run with your
-permissions: no OS sandbox limits which files they change or what they reach on the network. The
-permission rules that remain have gaps ([the worker sandbox](docs/guide.md#the-worker-sandbox)).
+Claude workers run in an OS sandbox. macOS has it built in; Linux needs two packages. On macOS a worker
+can still read and change the temp files of Claude Code sessions that start after it, other workers
+included. Where the sandbox cannot run, `worker launch` refuses, unless you set `sandbox = "off"` under
+`[worker]` in `ravdo.toml`: workers then run with your permissions
+([the worker sandbox](docs/guide.md#the-worker-sandbox)).
 
 Clone ravdo once, then install it into a new or existing project:
 
@@ -113,7 +114,7 @@ a temporary worktree and runs the full check there. Your main branch moves only 
 ravdo pushes nothing unless you turn that on. It does not open pull requests, so it does not fit a
 project whose main branch accepts nothing else.
 
-> **Workers are sandboxed on Linux; you are not.** The checks you run on a worker's branch run its
+> **Workers are sandboxed; you are not.** The checks you run on a worker's branch run its
 > code with your permissions. Read [SECURITY.md](SECURITY.md) before your first wave.
 
 ## Learn more

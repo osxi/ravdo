@@ -174,16 +174,18 @@ worktree is in `.ravdo-worktrees/` beside your project, and its log in `reports/
 
 ### The worker sandbox
 
-Claude workers run in an operating-system sandbox on Linux: they write only in their worktree, have
-no network once `setup` has run, and cannot move a branch. It needs two packages:
+Claude workers run in an operating-system sandbox: they write only in their worktree, have no network
+once `setup` has run, and cannot move a branch. macOS has what it needs. Linux needs two packages:
 
 ```sh
 sudo apt install bubblewrap socat
-.ravdo/ravdo doctor
 ```
 
-If the sandbox cannot run, `worker launch` stops and says what to install. On macOS, where it is not
-tested, or to run without it on purpose, set this in `ravdo.toml`:
+`.ravdo/ravdo doctor` says whether the sandbox runs. If it cannot, `worker launch` stops and says why.
+On macOS a worker can still read and change the temp files of Claude Code sessions that start after
+it, and tests that need `ps` or a local port fail in the worker
+([what differs](../framework/docs/process/worker-sandbox.md#on-macos)). To run without the sandbox on
+purpose, set this in `ravdo.toml`:
 
 ```toml
 [worker]

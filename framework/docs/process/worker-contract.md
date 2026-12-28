@@ -90,7 +90,8 @@ line and end the file with exactly one HANDOFF COMPLETE after the final commit.
 - A Codex worker gets the same text plus the extras in `delegation.md`. Count it against
   `policy.max_codex`.
 - A worker in ravdo's OS sandbox gets extra lines: HEAD is detached on purpose, there is no network, and
-  the task text is in `reports/`. See [worker sandbox](worker-sandbox.md).
+  the task text is in `reports/`. On macOS they also name what is refused there (`ps`, a local port,
+  `mktemp` without a template). See [worker sandbox](worker-sandbox.md).
 - With a separate workflow repository a worker gets extra lines: where the board and records are, that
   it only reads them, and to leave the task id and the branch name out of commit messages.
 - `worker launch` sends the message, into a Herdr pane or to a background process. A worker whose

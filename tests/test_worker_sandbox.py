@@ -1,7 +1,8 @@
 """`ravdo worker launch` runs a Claude worker in the OS sandbox (RV-343).
 
 The launcher is the fake Herdr of test_worker with real worktrees; no Claude Code runs. The
-preflight is stubbed, except in the last class, which runs bubblewrap when it is installed.
+preflight is stubbed, except in the last classes, which run the system's own sandbox. What launch
+writes on each platform is tested on every platform, by naming it.
 """
 
 import contextlib
@@ -160,6 +161,7 @@ class SandboxLaunchTest(SandboxBase):
         # The copy still being written is left out: it goes away, and would come back empty.
         hidden = (".claude.json", ".claude.json.tmp.1.old", ".claude/backups", ".netrc", ".ssh")
         home = self.home.resolve()
+        reads = [path for path in reads if Path(path).is_relative_to(home)]  # macOS denies more
         self.assertEqual(sorted(reads), [str(home), *(str(self.home / name) for name in hidden)])
         hidden = {e["name"] for e in box["credentials"]["envVars"]}
         self.assertLessEqual(
@@ -254,6 +256,118 @@ class SandboxLaunchTest(SandboxBase):
         rc, out, err = self.launch()
         self.assertEqual(rc, 0, err)
         self.assertIn("docker *", err)
+
+
+class PlatformTest(SandboxBase):
+    """The settings of each platform, from a real worktree and a synthetic shared temp folder."""
+
+    def setUp(self):
+        super().setUp()
+        self.home = self.home.resolve()
+        for name in ("Library/Keychains", "Library/Caches", "Library/Caches/tool"):
+            (self.home / name).mkdir(parents=True)
+        self.shared = self.tmp.resolve() / "claude-1"
+        self.tree = self.home / "trees" / "one.two"
+        self.tree.parent.mkdir()
+        git(self.root, "worktree", "add", "-q", "--detach", str(self.tree), "main")
+        own = worker_sandbox.temp_name(self.tree)
+        self.others = [self.shared / name for name in ("-another-project", own + "-2", "tmpabc")]
+        self.mine = [self.shared / own, self.shared / "ravdo-rv-8-x"]
+        for path in (*self.others, *self.mine):
+            path.mkdir(parents=True)
+        (self.shared / "loose.json").write_text("synthetic\n")
+        (self.shared / "link").symlink_to(self.home)
+        self.common = (self.root / ".git").resolve()
+
+    def made(self, platform, **worker):
+        cfg = config.Config(self.root, config.merge(self.cfg.data, {"worker": worker}))
+        with (
+            patch.object(sys, "platform", platform),
+            patch.object(worker_sandbox, "shared_temp", return_value=self.shared),
+        ):
+            return worker_sandbox.settings(cfg, self.tree, self.root / "reports", self.mine[1])
+
+    def files(self, platform, **worker):
+        return self.made(platform, **worker)["sandbox"]["filesystem"]
+
+    def test_macos_opens_the_worktree_the_git_folder_and_the_extra_writes_for_reading(self):
+        shown = self.files("darwin", sandbox_write=["~/Library/Caches/tool"])["allowRead"]
+        for path in (self.tree, self.common, self.home / "Library/Caches/tool"):
+            self.assertIn(str(path), shown)
+
+    def test_macos_hides_the_keychains_from_the_shell_and_the_file_tools(self):
+        got = self.made("darwin")
+        keys = self.home / "Library" / "Keychains"
+        box = got["sandbox"]["filesystem"]
+        self.assertIn(str(keys), box["denyRead"])
+        self.assertIn(f"Read(/{keys}/**)", got["permissions"]["deny"])
+        # What is shown again beats what is hidden, so nothing above the folder may be shown.
+        for path in map(Path, box["allowRead"]):
+            self.assertFalse(keys.is_relative_to(path) or path.is_relative_to(keys), path)
+        self.assertIn(str(keys.parent / "Caches"), box["allowRead"])
+        with self.assertRaises(worker_state.Refused):
+            self.made("darwin", sandbox_write=["~/Library/Keychains"])
+
+    def test_macos_denies_the_temp_folders_of_others_and_never_its_own(self):
+        got = self.made("darwin")
+        box, deny = got["sandbox"]["filesystem"], got["permissions"]["deny"]
+        for path in self.others:
+            self.assertIn(str(path), box["denyRead"])
+            self.assertIn(str(path), box["denyWrite"])
+            self.assertIn(f"Read(/{path}/**)", deny)
+            self.assertIn(f"Edit(/{path}/**)", deny)
+        for path in (self.shared, *self.mine, self.shared / "link", self.shared / "loose.json"):
+            self.assertNotIn(str(path), box["denyRead"] + box["denyWrite"])
+
+    def test_macos_needs_no_shared_temp_folder(self):
+        shutil.rmtree(self.shared)
+        self.mine[1].mkdir(parents=True)
+        self.assertNotIn(str(self.shared), json.dumps(self.files("darwin")["denyRead"]))
+
+    def test_linux_gets_none_of_it(self):
+        got = self.made("linux")
+        box = got["sandbox"]["filesystem"]
+        self.assertNotIn(str(self.shared), json.dumps(box) + json.dumps(got["permissions"]))
+        self.assertNotIn("Keychains", json.dumps(got))
+        self.assertIn(str(self.home / "Library"), box["allowRead"])
+        self.assertNotIn(str(self.tree), box["allowRead"])
+        self.assertNotIn(str(self.common), box["allowRead"])
+
+    def test_the_contract_says_what_macos_refuses(self):
+        with patch.object(sys, "platform", "linux"):
+            self.assertEqual(worker_sandbox.contract(), worker_sandbox.CONTRACT.strip())
+        with patch.object(sys, "platform", "darwin"):
+            text = worker_sandbox.contract()
+        for phrase in ("detached", "no network", "`ps`", "port", "mktemp", "by path"):
+            self.assertIn(phrase, text)
+        self.assertNotIn("placeholders", text)
+
+
+class RefusedOnMacosTest(SandboxBase):
+    def test_launch_makes_nothing_when_seatbelt_does_not_run(self):
+        reason = worker_sandbox.seatbelt(str(self.tmp / "no-such-sandbox-exec"))
+        self.assertIn("sandbox-exec", reason)
+        self.sandbox_ready(reason)
+        before = out_of(self.root, "for-each-ref"), out_of(self.root, "worktree", "list")
+        rc, out, err = self.launch()
+        self.assertEqual(rc, 1)
+        self.assertIn(reason, err)
+        self.assertEqual(self.calls(), [])
+        after = out_of(self.root, "for-each-ref"), out_of(self.root, "worktree", "list")
+        self.assertEqual(after, before)
+        self.assertEqual(worker_state.records(self.root), [])
+
+    def test_a_sandbox_that_holds_nothing_or_everything_is_refused(self):
+        for body, word in (
+            ('shift 4; exec "$@"', "stayed writable"),
+            ("echo closed", "no write"),
+            ("echo 'sandbox_apply: Operation not permitted' >&2; exit 71", "not permitted"),
+        ):
+            with self.subTest(body=body):
+                fake = self.tmp / "sandbox-exec"
+                fake.write_text(f"#!/bin/sh\n{body}\n")
+                fake.chmod(0o755)
+                self.assertIn(word, worker_sandbox.seatbelt(str(fake)))
 
 
 class SetupTest(SandboxBase):
@@ -369,8 +483,8 @@ class SandboxResumeTest(SandboxBase):
 
 class PreflightTest(unittest.TestCase):
     def test_other_platforms_and_missing_tools_are_named(self):
-        with patch.object(sys, "platform", "darwin"):
-            self.assertIn("Linux", worker_sandbox.unavailable())
+        with patch.object(sys, "platform", "freebsd14"):
+            self.assertIn("Linux and macOS", worker_sandbox.unavailable())
         with (
             patch.object(sys, "platform", "linux"),
             patch.object(worker_sandbox.shutil, "which", return_value=None),
@@ -387,16 +501,27 @@ class PreflightTest(unittest.TestCase):
                 doctor_checks.sandbox_lines(cfg, lambda *a, to=seen, **k: to.append((a, k)))
             (ok, text), kwargs = seen[0]
             self.assertEqual((ok, kwargs), (reason is None, {"required": False}))
-            self.assertIn(reason or "bubblewrap", text)
+            self.assertIn(reason or "runs and holds", text)
         off = config.Config(Path("/x"), {**config.DEFAULTS, "worker": {"sandbox": "off"}})
         with contextlib.redirect_stdout(io.StringIO()) as out:
             doctor_checks.sandbox_lines(off, lambda *a, **k: self.fail("called"))
         self.assertIn("off", out.getvalue())
 
-    def test_doctor_on_macos_says_launch_refuses_and_names_the_setting(self):
+    def test_doctor_names_what_ran_on_each_platform(self):
+        cfg = config.Config(Path("/x"), config.DEFAULTS)
+        for platform, name in (("linux", "bubblewrap"), ("darwin", "Seatbelt")):
+            seen = []
+            with (
+                patch.object(sys, "platform", platform),
+                patch.object(worker_sandbox, "unavailable", return_value=None),
+            ):
+                doctor_checks.sandbox_lines(cfg, lambda *a, to=seen, **k: to.append(a))
+            self.assertIn(name, seen[0][1])
+
+    def test_doctor_elsewhere_says_launch_refuses_and_names_the_setting(self):
         cfg = config.Config(Path("/x"), config.DEFAULTS)
         seen = []
-        with patch.object(sys, "platform", "darwin"):
+        with patch.object(sys, "platform", "freebsd14"):
             doctor_checks.sandbox_lines(cfg, lambda *a, **k: seen.append((a, k)))
         (ok, text), kwargs = seen[0]
         self.assertEqual((ok, kwargs), (False, {"required": False}))
@@ -413,6 +538,15 @@ class LiveProbeTest(unittest.TestCase):
         reason = worker_sandbox.unavailable()
         if reason and "user namespace" in reason:
             self.skipTest(reason)  # a host or container that forbids them
+        self.assertIsNone(reason)
+
+
+@unittest.skipUnless(sys.platform == "darwin", "Seatbelt is part of macOS")
+class LiveSeatbeltTest(unittest.TestCase):
+    def test_the_probe_runs_seatbelt(self):
+        reason = worker_sandbox.unavailable()
+        if reason and "not permitted" in reason:
+            self.skipTest(reason)  # this suite runs in a sandbox, which cannot start another
         self.assertIsNone(reason)
 
 

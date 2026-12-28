@@ -5,6 +5,12 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 
 ## Unreleased
 
+- Workers: on macOS, `worker launch` now runs a Claude worker in the OS sandbox (Seatbelt, nothing to
+  install); before, it refused. **If you set `[worker] sandbox = "off"` only because of macOS, remove
+  that line.** Limits: a worker can read and change the temp files of Claude Code sessions started
+  after it, and `ps`, listening on a port and `mktemp` without a template fail in it
+  (`worker-sandbox.md`, "On macOS"). `doctor` runs a Seatbelt probe there. The settings on Linux do not
+  change. No ravdo.toml key changed.
 - Board: the default Backlog.md version is now 2.1.0 (was 2.0.5). It leaves the files of a
   board that 2.0.5 already upgraded as they are; coming from 1.x, follow the board entry under 0.4.0.
   Marking a task Done now also needs every Definition of Done item ticked

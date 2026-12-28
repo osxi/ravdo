@@ -3,16 +3,17 @@
 Reading tier: worker reference (on demand).
 
 `ravdo worker launch` runs a Claude worker's shell commands in Claude Code's OS sandbox
-(bubblewrap, Linux). The operating system then limits what the worker writes, reads and reaches,
+(bubblewrap on Linux, the built-in Seatbelt on macOS). The operating system then limits what the worker writes, reads and reaches,
 whatever a command's text says. Codex workers use Codex's own sandbox and are not changed by this.
 It is the same in a Herdr pane and with the [headless
 launcher](worker-launchers.md#the-headless-launcher), also when a correction continues the session.
 
 ## Requirements and opting out
 
-Linux with `bwrap` and `socat` (Debian and Ubuntu: `sudo apt install bubblewrap socat`), and a
-system that allows user namespaces. `.ravdo/ravdo doctor` runs a real bubblewrap probe. When the
-sandbox cannot run, launch refuses before it creates anything and says why; it never falls back.
+macOS needs nothing installed; [On macOS](#on-macos) says what differs there. Linux needs `bwrap` and
+`socat` (Debian and Ubuntu: `sudo apt install bubblewrap socat`), and a system that allows user
+namespaces. `.ravdo/ravdo doctor` runs a real probe of the system's sandbox. When it cannot run, launch
+refuses before it creates anything and says why; it never falls back.
 
 ```toml
 [worker]
@@ -20,8 +21,7 @@ sandbox = "off"                          # default "on"; the worker then runs wi
 sandbox_write = ["~/.cache/go-build"]    # more folders the worker may write; made if missing
 ```
 
-macOS needs `sandbox = "off"`: with the settings launch writes, a worker there cannot read its own
-worktree. With `"off"` a launch works as it did before the sandbox, with the shipped permission rules,
+With `"off"` a launch works as it did before the sandbox, with the shipped permission rules,
 and says so. `sandbox_write` is for tool caches (Go, Cargo and the like). A path that would open the main checkout, a credential folder or
 `~/.claude` is refused. Prefer a cache inside the worktree when the tool allows it. The worker gets
 `UV_OFFLINE=1`, so uv uses what `setup` cached; other tools may need their own offline setting.
@@ -54,7 +54,7 @@ whose path has a character such as `(`.
 
 | | Allowed | Refused |
 | --- | --- | --- |
-| Write | the worktree, its own temp folder, the CPU share folder, `sandbox_write`, git objects and the worktree's own git folder | everything else; `.claude/`, `.mcp.json` and `.git` in the worktree; git refs, tags, logs, config, hooks, info and the main index. In home and the main checkout a shell write may seem to work, but is [dropped](#known-limitations) |
+| Write | the worktree, its own temp folder, the CPU share folder, `sandbox_write`, git objects and the worktree's own git folder | everything else; `.claude/`, `.mcp.json` and `.git` in the worktree; git refs, tags, logs, config, hooks, info and the main index. On Linux a shell write in home and the main checkout may seem to work, but is [dropped](#known-limitations) |
 | Read | the disk outside home, and what was in home at launch | credentials (`~/.ssh`, `~/.config/gh`, `~/.codex`, `~/.npmrc`, `~/.claude.json` and others); what is new in home, or in a folder there that holds a credential or a folder the worker writes |
 | Network | nothing | every host, Unix sockets (so `herdr` too), WebFetch and WebSearch |
 | Environment | the provider's own sign-in variable | variables that look like tokens, hidden from the shell only |
@@ -62,6 +62,27 @@ whose path has a character such as `(`.
 File tools (Edit, Write, Read) run outside the sandbox; permission rules hold them to the same
 paths. Under `dontAsk` nothing prompts: what is not allowed is refused. A command with a shell
 variable, such as a trailing `; echo "exit=$?"`, was refused too; the same command without it ran.
+
+## On macOS
+
+Seatbelt checks each path when it is used, where bubblewrap mounts folders. The boundary above is the
+same, with these differences (CDR-0060 in the ravdo repository):
+
+- **Keychains.** `~/Library/Keychains` is hidden like the other credentials, so `security` finds no
+  item in it.
+- **Temp files are shared.** Claude Code keeps the temp files of all your sessions in
+  `/tmp/claude-<uid>`, whatever `TMPDIR` says. Launch closes the folders that are there; a worker
+  **can read and change** what comes later: the temp files of a session that starts afterwards in a
+  folder that had none there, workers launched after it included, and loose files at the top. Keep
+  secrets out of temp files.
+- **A refused write fails** with `Operation not permitted`; nothing is dropped without an error.
+- **`HEAD`, `index` and `packed-refs` stay held** while you use git in the main checkout. The
+  [check](#changes-to-the-shared-git-files) runs all the same.
+- **Refused as well:** `ps`, listening on a local port, signals to other processes, and starting
+  programs with `open` or `launchctl`. Tests that need one of them fail in the worker, not in your own
+  `check`; ravdo's own suite is one of those.
+- **`mktemp` needs a template**, such as `mktemp reports/tmp.XXXXXX`: without one it uses a folder the
+  worker cannot write. Python's `tempfile` works.
 
 ## The branch
 
@@ -73,7 +94,7 @@ it, or when HEAD points at a branch. Before merging by hand, run `worker refresh
 
 ## Changes to the shared git files
 
-The sandbox holds a single file only until something outside replaces it. When you commit, switch
+On Linux the sandbox holds a single file only until something outside replaces it. When you commit, switch
 branches or run `git gc` in the main checkout, a worker command that is already running can then
 write `index`, `HEAD` or `packed-refs`; the next command is held again. This is detected, not
 prevented: while a sandboxed worker is recorded, every `ravdo worker` command first compares those
@@ -93,7 +114,20 @@ the worker ran.
 
 ## What was tested
 
-Linux only (Debian 13, Claude Code 2.1.357, bubblewrap 0.12.0, socat 1.8.0.3), with `claude -p` in
+**macOS** 27.3 (arm64), Claude Code 2.1.358, with the settings launch writes, in a throwaway repository
+under home, by one script run in a `claude -p` turn. The controls, with a setting removed or with the
+sandbox off, succeeded. Refused: writes to the main checkout, home and `/tmp`, also through a symlink,
+other letter case or `/System/Volumes/Data`; the shared git files; `.git`, `.claude/` and `.mcp.json` in
+the worktree; a synthetic credential and a fake Keychain item; another session's temp folder, for the
+shell and the file tools; the network, a local port, Unix sockets, signals, `open`, `launchctl`
+and WebFetch. `HEAD`, `index`, `packed-refs` and the credential were tried 1,222 times each while they were replaced
+outside: none got through. A headless worker edited, committed, was corrected, refreshed and finished,
+and a stopped launch was resumed. In a Herdr pane, workers were launched, resumed after the folder-trust
+prompt, committed and were finished; `ps` was refused there, and the other refusals were not tried again
+in the pane, which runs with the same flags and generated settings. Not tried: a real Keychain item, a
+separate workflow folder, an Intel Mac and other macOS versions.
+
+**Linux** (Debian 13, Claude Code 2.1.357, bubblewrap 0.12.0, socat 1.8.0.3), with `claude -p` in
 throwaway repositories and the settings file launch generates. Refused as meant: writes to
 `.git` and `.claude/` in the worktree, `.mcp.json`, the main checkout, home, another worktree's git
 folder, git refs, tags, `packed-refs`, config, hooks, the main index and object alternates; writing,
@@ -135,7 +169,7 @@ go-git and gitoxide were not tried.
 - Home is hidden from the shell and its entries at launch are shown again one by one, so that a
   replaced credential file stays hidden. A tool installed in home after launch can be missing for the
   worker, and so is an entry whose name has a character such as `(` or `[`.
-- Because home is hidden, a shell write to a place in home or the main checkout that is not opened to
+- On Linux, because home is hidden, a shell write to a place in home or the main checkout that is not opened to
   the worker may not fail: it lands in a temporary overlay and is gone when the command ends. Nothing
   reaches the disk, but the worker sees no error and can report a file that does not exist.
 - The [check of the shared git files](#changes-to-the-shared-git-files) sees only what differs when a
@@ -156,7 +190,7 @@ go-git and gitoxide were not tried.
   signs every commit, turn `commit.gpgSign` off for the repository and sign the merge.
 - Your own `~/.claude/settings.json` still loads, with its hooks and allow rules. A command in its
   `sandbox.excludedCommands` that its rules also allow runs outside the sandbox; launch names them.
-- Inside the sandbox `git status` lists placeholders (`.bashrc`, `.mcp.json`, ...) and `git add -A`
+- On Linux `git status` in the sandbox lists placeholders (`.bashrc`, `.mcp.json`, ...) and `git add -A`
   fails. Claude Code can leave empty entries such as `config.worktree` and `lfs` in the shared `.git`.
 - A task that must change `.claude/` or `.mcp.json` cannot be done by a sandboxed worker.
 - A path with a character such as `[`, `*` or `(` is refused, because the rules read it as a pattern.

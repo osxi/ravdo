@@ -198,8 +198,8 @@ def rails_lines(cfg: config.Config, line) -> None:
 
 
 def sandbox_lines(cfg: config.Config, line) -> None:
-    """Run bubblewrap once. Not a doctor failure: a launch refuses by itself, and a machine that
-    launches no workers (CI) needs none of it."""
+    """Run the system's sandbox once. Not a doctor failure: a launch refuses by itself, and a
+    machine that launches no workers (CI) needs none of it."""
     if "claude" not in cfg.get("project", "agents", default=[]):
         return
     try:
@@ -212,7 +212,8 @@ def sandbox_lines(cfg: config.Config, line) -> None:
     except (worker_state.Refused, OSError) as err:
         line(False, str(err))
         return
-    line(reason is None, reason or "worker sandbox: bubblewrap runs and holds", required=False)
+    ran = f"worker sandbox: {worker_sandbox.runner()} runs and holds"
+    line(reason is None, reason or ran, required=False)
 
 
 def shared_main_lines(cfg: config.Config, line) -> None:

@@ -31,12 +31,12 @@
 #                there yourself or run `setup` once, then commit it. By Mike Schulze, MIT:
 #                https://github.com/MikeSchulze/gdUnit4. You commit it, so credit it.
 #   gdtoolkit    gdlint and gdformat from PATH unless they report 3.x; else run through uvx as
-#                GDTOOLKIT_SPEC (default gdtoolkit==4.5.0). Unreadable versions keep PATH priority.
+#                GDTOOLKIT_SPEC (default gdtoolkit==4.8.0). Unreadable versions keep PATH priority.
 #                By Pawel Lampe, MIT: https://github.com/Scony/godot-gdscript-toolkit
 set -eu
 
 godot_bin="${GODOT:-godot}"
-gdtoolkit_spec="${GDTOOLKIT_SPEC:-gdtoolkit==4.5.0}"
+gdtoolkit_spec="${GDTOOLKIT_SPEC:-gdtoolkit==4.8.0}"
 gdunit_tool="addons/gdUnit4/bin/GdUnitCmdTool.gd"
 # GdUnit4 v6.2.3, by commit so that a moved tag cannot change what is downloaded.
 gdunit_url="https://github.com/MikeSchulze/gdUnit4/archive/f2e4f8679ebd28e27ef523a4fb7b09e8337bfce9.tar.gz"

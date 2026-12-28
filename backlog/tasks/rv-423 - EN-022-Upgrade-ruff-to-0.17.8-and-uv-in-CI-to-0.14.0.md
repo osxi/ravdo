@@ -1,9 +1,14 @@
 ---
 id: RV-423
 title: '[EN-022] Upgrade ruff to 0.17.8 and uv in CI to 0.14.0'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-27T23:56:39Z'
+updated_date: '2026-12-28T15:24:26Z'
+field_updated_at:
+  status: '2026-12-28T15:24:26.924Z'
+  assignee: '2026-12-28T15:24:26.924Z'
 labels:
   - P3
   - size-S
@@ -16,6 +21,9 @@ ordinal: 420000
 workflow_history:
   - at: '2026-12-27T23:56:39Z'
     status: To Do
+  - at: '2026-12-28T15:24:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

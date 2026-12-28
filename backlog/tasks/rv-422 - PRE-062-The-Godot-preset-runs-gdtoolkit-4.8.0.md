@@ -1,9 +1,14 @@
 ---
 id: RV-422
 title: '[PRE-062] The Godot preset runs gdtoolkit 4.8.0'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-27T23:56:34Z'
+updated_date: '2026-12-28T15:24:26Z'
+field_updated_at:
+  status: '2026-12-28T15:24:26.765Z'
+  assignee: '2026-12-28T15:24:26.765Z'
 labels:
   - P3
   - size-S
@@ -18,6 +23,9 @@ ordinal: 419000
 workflow_history:
   - at: '2026-12-27T23:56:34Z'
     status: To Do
+  - at: '2026-12-28T15:24:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description

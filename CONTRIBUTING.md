@@ -129,6 +129,24 @@ parallel and skips the slow ones, such as the install and upgrade e2e tests. `ch
 gate. The modules that took longest start first; when the suite changed, run
 `.ravdo/ravdo test --full --times` on a quiet machine and commit `tests/durations.json`.
 
+**Test costs.** `.ravdo/ravdo test --jobs 4 --costs` opts into JSON lines, slowest CPU first,
+before the usual summary. Add `--full` for slow tests or module names to narrow the run.
+Each test row uses `test` and `secs` from the `RAVDO_TEST_TIMES` format, plus `cpu`, `own_cpu`
+and `children_cpu` in seconds. Skipped tests have `secs: null`; subtests belong to their parent
+test. Timing includes setup, teardown and cleanup for each test. Module rows have `module`,
+`phase: "outside tests"`, `secs` and `cpu`: imports, module/class fixtures, interpreter startup
+and other time outside test intervals. The final `scope: "run"` row gives total module CPU and
+the whole machine's process count. Summing test and outside CPU rows reconciles with that total.
+The report does not write `RAVDO_TEST_TIMES` or change `durations.json`; add `--times` to refresh
+module durations separately. Without `--costs`, the usual execution and output stay the same.
+
+With `--jobs 1`, test rows also give `processes`, and module rows give `module_processes`
+(including startup, fixtures and tests). These are differences of `/proc/stat`'s `processes`
+counter. With overlapping modules these fields are omitted. Counts read as `"not available"`
+when the counter cannot be read. Measure on an idle machine: counts include unrelated activity,
+and CPU seconds depend on CPU frequency and contention. Record jobs, Python version, machine
+state and commands alongside repeated measurements; keep coverage runs separate from timing.
+
 **Coverage.** Lines and branches, with child processes and installed copies of the framework, into
 `reports/coverage/`. coverage.py is a tool for this measurement only, in an environment of its own:
 
@@ -183,3 +201,9 @@ The existing `*.local.*` ignore rule keeps this file local. Never commit it or i
 words. The gate scans tracked working files, staged content, paths, messages and historical content
 across all refs, and withholds matching text from diagnostics. Missing patterns produce an explicit
 skip (including in CI); invalid, empty or tracked patterns files fail the gate.
+
+## Known limitations
+
+Test cost process counts are machine-wide and meaningful only on an idle machine. CPU includes
+children reaped during each interval; a child outliving its test is charged when it is reaped.
+Abrupt interpreter exits can lose that module's per-test rows; its module total is still reported.

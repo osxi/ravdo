@@ -12,6 +12,7 @@ import stat
 import subprocess
 import sys
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,6 +28,7 @@ from ravdo import (
     worker_common,
     worker_finish,
     worker_launch,
+    worker_linked,
     worker_sandbox,
     worker_state,
 )
@@ -344,20 +346,20 @@ class Killed(BaseException):
 class RerunBase(Base):
     """AC 3: `finish` is stopped before one of its steps, then run again.
 
-    test_worker_two_repositories_stops.py does it for every step."""
+    test_worker_two_repositories_stops.py does it for every step that changes something. A git
+    command in READS is no step: a stop before it leaves what a stop before a step beside it
+    leaves. Only a new lock file and the empty folder for temporary worktrees can differ, and a
+    second run takes both as it finds them."""
+
+    READS = {"diff", "ls-files", "merge-base", "rev-list", "rev-parse", "status", "symbolic-ref"}
 
     worker = False  # each round builds its own project
 
-    def finish(self, stop_at: int | None = None) -> list[str]:
-        """The steps that ran; the one numbered `stop_at` does not."""
-        steps = []
-
+    def finish(self, before_step: Callable[[str], None] = lambda step: None) -> None:
         def counted(label, real):
             def call(*args, **kw):
-                name = f"{label} {' '.join(str(a) for a in args[1:3])}"
-                if len(steps) == stop_at:
-                    raise Killed(name)
-                steps.append(name)
+                if label != "git_run" or args[1] not in self.READS:
+                    before_step(f"{label} {' '.join(str(a) for a in args[1:3])}")
                 return real(*args, **kw)
 
             return call
@@ -368,6 +370,8 @@ class RerunBase(Base):
             (worker_finish, "keep_handoff"),
             (worker_finish, "note_commit"),
             (worker_state, "drop"),
+            (worker_linked, "save"),
+            (worker_linked, "clear"),
             (launcher.Launcher, "call"),
         ]
         out, err = io.StringIO(), io.StringIO()
@@ -382,7 +386,6 @@ class RerunBase(Base):
             stack.enter_context(contextlib.redirect_stderr(err))
             rc = worker.main(self.cfg, ["finish", "RV-8", "--delete-branch"])
         self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
-        return steps
 
     def fresh(self, name: str) -> None:
         self.new_project(name)
@@ -395,20 +398,23 @@ class RerunBase(Base):
             )
             self.assertEqual(self.remote(self.code), self.head(self.code))
 
-    def stopped_and_run_again(self, numbers) -> None:
-        for n in numbers:
-            with self.subTest(step=n):
-                self.fresh(f"r{n}")
-                with self.assertRaises(Killed):
-                    self.finish(n)
-                self.assert_the_board_is_never_ahead()
-                self.finish()
-                self.assert_finished_once()
-                self.assertEqual(git(self.code, "branch", "--list", "feat/*"), "")
+    def run_again(self) -> None:
+        self.assert_the_board_is_never_ahead()
+        self.finish()
+        self.assert_finished_once()
+        self.assertEqual(git(self.code, "branch", "--list", "feat/*"), "")
+
+    def stopped_and_run_again(self, **chosen) -> support.Stops:
+        self.fresh("stopped")
+        stops = support.Stops(self, self.tmp / "stopped", self.run_again, **chosen)
+        self.finish(stops)
+        self.assert_finished_once()
+        return stops
 
     def steps(self) -> list[str]:
         self.fresh("whole")
-        steps = self.finish()
+        steps = []
+        self.finish(steps.append)
         self.assert_finished_once()
         return steps
 
@@ -431,7 +437,9 @@ class RerunTest(RerunBase):
         steps = self.steps()
         gone = max(n for n, step in enumerate(steps) if "worktree remove" in step)
         last_push = max(n for n, step in enumerate(steps) if "git_run push" in step)
-        self.stopped_and_run_again([gone + 1, last_push])
+        numbers = {gone + 1, last_push}
+        stops = self.stopped_and_run_again(chosen=numbers.__contains__)
+        self.assertEqual(len(stops.stopped), 2, stops.seen)
 
     def test_a_push_the_workflow_remote_refuses_is_completed_later(self):
         self.fresh("refused")

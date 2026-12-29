@@ -5,6 +5,8 @@ import shutil
 import subprocess
 import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import support
 
@@ -56,6 +58,82 @@ class PrecompileTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(done.stdout.strip(), "True", done.stderr)
+
+
+class ProcessEndsHereTest(unittest.TestCase):
+    def setUp(self):
+        self.place = support.mkdtemp() / "place"
+        self.place.mkdir()
+        self.log = self.place / "log"
+        self.log.write_text("start\n")
+
+    def add(self, line: str) -> None:
+        self.log.write_text(self.log.read_text() + line + "\n")
+
+    def second_run(self) -> None:
+        self.assertEqual(self.log.read_text(), "start\n")
+        self.add("second run")
+
+    def test_the_run_goes_on_with_the_files_it_had(self):
+        support.process_ends_here(self.place, self.second_run)
+        self.assertEqual(self.log.read_text(), "start\n")
+        self.assertEqual(list(self.place.parent.iterdir()), [self.place])
+
+    def test_the_second_run_finds_no_cleanup_of_the_stopped_one(self):
+        try:
+            support.process_ends_here(self.place, self.second_run)
+        finally:
+            self.add("cleaned up")
+        self.assertEqual(self.log.read_text(), "start\ncleaned up\n")
+
+    def test_a_failed_second_run_fails_here_with_its_reason(self):
+        with self.assertRaisesRegex(AssertionError, "nothing was repaired"):
+            support.process_ends_here(self.place, lambda: self.fail("nothing was repaired"))
+        self.assertEqual(self.log.read_text(), "start\n")
+
+    def test_a_second_run_that_dies_without_a_word_fails_too(self):
+        with self.assertRaisesRegex(AssertionError, "exit code 3"):
+            support.process_ends_here(self.place, lambda: os._exit(3))
+
+    def test_the_coverage_of_the_second_run_is_kept(self):
+        saved = self.place.parent / "saved"
+        running = SimpleNamespace(stop=lambda: None, save=lambda: saved.write_text("x"))
+        coverage = SimpleNamespace(Coverage=SimpleNamespace(current=lambda: running))
+        with patch.dict(sys.modules, coverage=coverage):
+            support.process_ends_here(self.place, self.second_run)
+        self.assertTrue(saved.exists())
+
+
+class StopsTest(unittest.TestCase):
+    def setUp(self):
+        self.place = support.mkdtemp() / "place"
+        self.place.mkdir()
+
+    def test_only_the_chosen_steps_are_stopped_and_all_are_seen(self):
+        stops = support.Stops(self, self.place, lambda: None, lambda number: number % 2)
+        for step in ("a", "b", "c", "d"):
+            stops(step)
+        self.assertEqual(stops.seen, ["a", "b", "c", "d"])
+        self.assertEqual(stops.stopped, ["b", "d"])
+
+    def test_the_second_run_is_not_stopped_again(self):
+        stops = support.Stops(self, self.place, lambda: stops("a"))
+        stops("a")
+        self.assertEqual(stops.stopped, ["a"])
+
+    def test_every_failure_names_its_step(self):
+        class Failing(unittest.TestCase):
+            def runTest(case):
+                stops = support.Stops(case, self.place, lambda: case.fail("not completed"))
+                stops("fetch")
+                stops("push")
+
+        result = unittest.TestResult()
+        Failing().run(result)
+        names = [str(test) for test, _why in result.failures]
+        self.assertEqual(len(names), 2)
+        self.assertIn("0 fetch", names[0])
+        self.assertIn("1 push", names[1])
 
 
 if __name__ == "__main__":

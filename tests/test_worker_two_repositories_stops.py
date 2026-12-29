@@ -13,9 +13,8 @@ from support import slow
 @slow
 class EveryStopTest(two.RerunBase):
     def test_a_stop_before_any_step_is_completed(self):
-        count = len(self.steps())
-        self.assertGreater(count, 20, "the steps are no longer seen")
-        self.stopped_and_run_again(range(count))
+        stops = self.stopped_and_run_again()
+        self.assertGreaterEqual(len(stops.stopped), 27, "some steps are no longer seen")
 
 
 if __name__ == "__main__":

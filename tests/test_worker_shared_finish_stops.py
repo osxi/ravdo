@@ -6,12 +6,12 @@ After every one of them, running finish again completes the slice.
 import contextlib
 import json
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
 
 import support
 import test_worker_shared_finish as shared
-import test_worker_two_repositories as two
 from ravdo import (
     config,
     launcher,
@@ -144,17 +144,11 @@ class StopBase(shared.SharedBase):
     READS |= {"status", "symbolic-ref"}
     LANDS = ("backlog/new.md", "backlog/mine.txt", "other1.txt")
 
-    def finish_counted(self, stop_at: int | None = None) -> list[str]:
-        steps = []
-
+    def finish_counted(self, before_step: Callable[[str], None] = lambda step: None) -> None:
         def counted(label, real):
             def call(*args, **options):
-                if label in ("git_run", "run") and args[1] in self.READS:
-                    return real(*args, **options)
-                name = f"{label} {' '.join(str(a) for a in args[1:3])}"
-                if len(steps) == stop_at:
-                    raise two.Killed(name)
-                steps.append(name)
+                if label not in ("git_run", "run") or args[1] not in self.READS:
+                    before_step(f"{label} {' '.join(str(a) for a in args[1:3])}")
                 return real(*args, **options)
 
             return call
@@ -175,7 +169,6 @@ class StopBase(shared.SharedBase):
             cli = counted("run_cli", lambda *_: 0)
             stack.enter_context(patch.object(worker_common, "run_cli", cli))
             self.ok()
-        return steps
 
     def fresh(self, name: str) -> None:
         """Every branch differs: the remote one, the local one and the slice; and the board is
@@ -187,20 +180,23 @@ class StopBase(shared.SharedBase):
 
     def steps(self) -> list[str]:
         self.fresh("whole")
-        steps = self.finish_counted()
+        steps = []
+        self.finish_counted(steps.append)
         self.assert_landed(*self.LANDS)
         return steps
 
-    def stopped_and_run_again(self, numbers) -> None:
-        for n in numbers:
-            with self.subTest(step=n):
-                self.fresh(f"r{n}")
-                with self.assertRaises(two.Killed):
-                    self.finish_counted(n)
-                if self.wt.exists():
-                    self.assertNotIn("backlog/new.md", self.on_remote())
-                self.finish_counted()
-                self.assert_landed(*self.LANDS)
+    def run_again(self) -> None:
+        if self.wt.exists():
+            self.assertNotIn("backlog/new.md", self.on_remote())
+        self.finish_counted()
+        self.assert_landed(*self.LANDS)
+
+    def stopped_and_run_again(self, chosen: Callable[[int], object]) -> support.Stops:
+        self.fresh("stopped")
+        stops = support.Stops(self, self.tmp / "stopped", self.run_again, chosen)
+        self.finish_counted(stops)
+        self.assert_landed(*self.LANDS)
+        return stops
 
 
 class StopTest(StopBase):
@@ -209,7 +205,8 @@ class StopTest(StopBase):
         steps = self.steps()
         pushes = [n for n, step in enumerate(steps) if step.startswith("run push")]
         self.assertEqual(len(pushes), 2, json.dumps(steps, indent=1))
-        self.stopped_and_run_again([n + 1 for n in pushes])
+        stops = self.stopped_and_run_again({n + 1 for n in pushes}.__contains__)
+        self.assertEqual(len(stops.stopped), 2, stops.seen)
 
 
 class EveryStopBase(StopBase):
@@ -219,9 +216,9 @@ class EveryStopBase(StopBase):
     first = 0
 
     def stop_before_each(self) -> None:
-        count = len(self.steps())
-        self.assertGreater(count, 20, "the steps are no longer seen")
-        self.stopped_and_run_again(range(self.first, count, 2))
+        stops = self.stopped_and_run_again(lambda number: number % 2 == self.first)
+        self.assertGreaterEqual(len(stops.seen), 34, "some steps are no longer seen")
+        self.assertEqual(stops.stopped, stops.seen[self.first :: 2])
 
 
 @support.slow

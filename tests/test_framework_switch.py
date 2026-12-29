@@ -175,7 +175,10 @@ class RefusalTest(Base):
         self.refuses("framework", "pin", says="lib/ravdo/versions.py")
 
     def test_usage(self):
-        for args in ([], ["sideways"], ["pin", "x"]):
+        done = self.ravdo("framework")
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn("usage: ravdo framework pin | commit", done.stderr)
+        for args in (["sideways"], ["pin", "x"]):
             done = in_this_process(lambda args=args: framework.main(None, args), self.env)
             self.assertEqual(done.returncode, 2, args)
             self.assertIn("usage: ravdo framework pin | commit", done.stderr)

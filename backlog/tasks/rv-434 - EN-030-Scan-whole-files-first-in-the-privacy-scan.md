@@ -1,12 +1,15 @@
 ---
 id: RV-434
 title: '[EN-030] Scan whole files first in the privacy scan'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv434'
 created_date: '2026-12-29T16:01:22Z'
-updated_date: '2026-12-29T20:20:12Z'
+updated_date: '2026-12-29T20:44:57Z'
 field_updated_at:
-  content: '2026-12-29T20:20:12.965Z'
+  content: '2026-12-29T20:44:57.460Z'
+  status: '2026-12-29T20:44:57.460Z'
+  assignee: '2026-12-29T20:44:57.460Z'
 labels:
   - P2
   - size-S
@@ -20,6 +23,9 @@ ordinal: 431000
 workflow_history:
   - at: '2026-12-29T16:01:23Z'
     status: To Do
+  - at: '2026-12-29T20:44:57Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -60,4 +66,6 @@ The coordinator measures before and after on an idle machine with the report of 
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-29: provider claude, model opus, effort medium. The full suite limit stays 420 s; a full check that fails on that limit alone may be merged by hand until the review after wave 3.
+
+Launched rv434: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

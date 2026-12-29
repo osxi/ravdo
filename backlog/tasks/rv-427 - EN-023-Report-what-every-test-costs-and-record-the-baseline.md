@@ -1,12 +1,15 @@
 ---
 id: RV-427
 title: '[EN-023] Report what every test costs, and record the baseline'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv427'
 created_date: '2026-12-29T16:01:15Z'
-updated_date: '2026-12-29T16:06:36Z'
+updated_date: '2026-12-29T18:27:06Z'
 field_updated_at:
-  content: '2026-12-29T16:06:36.248Z'
+  content: '2026-12-29T18:27:06.082Z'
+  status: '2026-12-29T18:27:06.082Z'
+  assignee: '2026-12-29T18:27:06.082Z'
 labels:
   - P1
   - size-M
@@ -19,6 +22,9 @@ ordinal: 424000
 workflow_history:
   - at: '2026-12-29T16:01:15Z'
     status: To Do
+  - at: '2026-12-29T18:27:06Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -63,3 +69,9 @@ CDR-0030, CDR-0031, CDR-0032, CIR-0261.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv427: provider codex, model gpt-6.1-sol, effort medium.
+<!-- SECTION:NOTES:END -->

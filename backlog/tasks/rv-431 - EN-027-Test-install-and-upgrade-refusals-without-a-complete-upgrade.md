@@ -1,15 +1,15 @@
 ---
 id: RV-431
 title: '[EN-027] Test install and upgrade refusals without a complete upgrade'
-status: In Progress
+status: Done
 assignee:
   - '@rv431'
 created_date: '2026-12-29T16:01:19Z'
-updated_date: '2026-12-29T20:44:45Z'
+updated_date: '2026-12-29T23:53:41Z'
 field_updated_at:
-  content: '2026-12-29T20:44:45.803Z'
-  status: '2026-12-29T20:44:45.803Z'
+  status: '2026-12-29T23:53:41.836Z'
   assignee: '2026-12-29T20:44:45.803Z'
+  content: '2026-12-29T23:53:41.836Z'
 labels:
   - P1
   - size-L
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-29T20:44:45Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T23:53:41Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -52,22 +56,22 @@ CDR-0055, CDR-0053, ADR-0009, ADR-0011, RV-337.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The handoff has the table, and every moved assertion names the real-command test that still covers its path from end to end
-- [ ] #2 Interruption, signal, hook, restore and old-release tests still run real commands
-- [ ] #3 Seeded bugs are listed in the handoff and fail both the old and the new version of the tests: one per moved refusal, where the refusal is dropped from the function, and one where the command ignores the refusal
-- [ ] #4 No module of the family takes more than 60 s in a full run with 4 jobs
-- [ ] #5 Measured alone with one job on an idle machine, the five modules start at least 20% fewer processes than in the baseline, or the handoff shows from the table why they cannot
-- [ ] #6 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
-- [ ] #7 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
+- [x] #1 The handoff has the table, and every moved assertion names the real-command test that still covers its path from end to end
+- [x] #2 Interruption, signal, hook, restore and old-release tests still run real commands
+- [x] #3 Seeded bugs are listed in the handoff and fail both the old and the new version of the tests: one per moved refusal, where the refusal is dropped from the function, and one where the command ignores the refusal
+- [x] #4 No module of the family takes more than 60 s in a full run with 4 jobs
+- [x] #5 Measured alone with one job on an idle machine, the five modules start at least 20% fewer processes than in the baseline, or the handoff shows from the table why they cannot
+- [x] #6 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
+- [x] #7 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -77,3 +81,9 @@ Approved by the human on 2026-12-29: provider claude, model opus, effort medium.
 
 Launched rv431: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Refusals, plans and messages of install, upgrade and the framework switches are tested at the function that decides them, with one real command per kind of refusal. Signals, hooks, restores and old releases still run real commands. No fast test became full-only; full-only tests of the family went from 137 to 104. One job, idle: 9,872 to 8,167 processes (17% fewer, not 20%; the handoff's table shows that the rest needs real commands) and 208 to 172 CPU s. Coverage is above the baseline: 15,336 lines and 5,064 branches. Merged in a6aa462, check --full 392 s. test_framework_interrupted then took 71 s, so the coordinator split it in 5d43723: the slowest module of the family takes 40 s, check --full 373 s. Ten seeded bugs were repeated one by one and caught. Hosted CI passed on Ubuntu and macOS for the merge; the split is pushed after it. Only tests changed. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

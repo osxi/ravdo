@@ -7,6 +7,7 @@ Allow a line with `# privacy-ok`.
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 from . import pinned
@@ -117,6 +118,99 @@ def email_hint(line: str, pat: re.Pattern, allow_emails: tuple[str, ...]) -> str
     return "" if secret else EMAIL_HINT
 
 
+SK_AND_24 = re.compile(r"sk-[A-Za-z0-9_-]{24}")
+QUOTED_12 = re.compile(r"[:=]\s*[\"'][^\"']{12}")
+AROUND_AT = re.compile(r"[A-Za-z0-9._%+-]@[A-Za-z0-9.-]")
+PHONE_END = re.compile(r"[-. ]\d{3}[-. ]\d{4}")
+SSN_END = re.compile(r"-\d{2}-\d{4}")
+
+
+def may_hold_private_key(text: str) -> bool:
+    """Every match ends with this literal."""
+    return "PRIVATE KEY-----" in text
+
+
+def may_hold_aws_key(text: str) -> bool:
+    """Every match starts with this literal."""
+    return "AKIA" in text
+
+
+def may_hold_github_token(text: str) -> bool:
+    """Every match starts with `gh`, one of the rule's five letters and `_`."""
+    return any(prefix in text for prefix in ("ghp_", "gho_", "ghu_", "ghs_", "ghr_"))
+
+
+def may_hold_sk_key(text: str) -> bool:
+    """Every match starts with `sk-` and at least 24 characters of the rule's class.
+
+    What precedes the key is left to the rule.
+    """
+    return bool(SK_AND_24.search(text))
+
+
+def may_hold_secret_assignment(text: str) -> bool:
+    """Every match holds `:` or `=`, a quote and 12 characters that are not quotes.
+
+    Only then is the slower rule itself tried on the whole text. That is necessary too: it has no
+    anchor and looks at nothing around the match, so what it matches in a line it matches in the
+    text. The rule ignores case beyond ASCII (U+017F is an `s`, U+212A a `k`), which a lowercase
+    search for its words would miss.
+    """
+    return bool(QUOTED_12.search(text) and PATTERNS["generic secret assignment"].search(text))
+
+
+def may_hold_email(text: str) -> bool:
+    """Every match holds an `@` between a character of the local part and one of the domain."""
+    return "@" in text and bool(AROUND_AT.search(text))
+
+
+def may_hold_phone(text: str) -> bool:
+    """Every match ends with a separator, three digits, a separator and four digits.
+
+    `\\d` is the rule's own class: it also matches digits outside ASCII.
+    """
+    return bool(PHONE_END.search(text))
+
+
+def may_hold_ssn(text: str) -> bool:
+    """Every match ends with `-`, two digits, `-` and four digits, by the rule's own `\\d`."""
+    return bool(SSN_END.search(text))
+
+
+def may_hold_home_path(text: str) -> bool:
+    """Every match starts with one of these literals, one for each alternative of the rule.
+
+    The rule itself is no condition: its `$` is the end of a line only when it reads one line.
+    """
+    return any(start in text for start in ("/home/", "/Users/", "C:\\Users\\"))
+
+
+CONDITIONS: dict[str, Callable[[str], bool]] = {
+    "private key": may_hold_private_key,
+    "AWS key": may_hold_aws_key,
+    "GitHub token": may_hold_github_token,
+    "API key (sk-)": may_hold_sk_key,
+    "generic secret assignment": may_hold_secret_assignment,
+    "email address": may_hold_email,
+    "US phone": may_hold_phone,
+    "SSN": may_hold_ssn,
+    "home path": may_hold_home_path,
+}
+
+
+def rules_to_read(text: str) -> dict[str, re.Pattern]:
+    """The rules that may match a line of `text`, in the order of PATTERNS.
+
+    A condition must be necessary for its rule: false only when no line can match. It may hold
+    without a match, since the rule still reads each line. A rule without one is always read.
+    """
+    return {
+        name: pat
+        for name, pat in PATTERNS.items()
+        if name not in CONDITIONS or CONDITIONS[name](text)
+    }
+
+
 def scan(root: Path, rels: list[str], allow_emails: tuple[str, ...], where: str = "") -> int:
     """Print each finding, with `where` before the file's name; returns how many there are."""
     hits = 0
@@ -128,10 +222,13 @@ def scan(root: Path, rels: list[str], allow_emails: tuple[str, ...], where: str 
             text = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
+        rules = rules_to_read(text)
+        if not rules:
+            continue
         for n, line in enumerate(text.splitlines(), 1):
             if "privacy-ok" in line:
                 continue
-            for name, pat in PATTERNS.items():
+            for name, pat in rules.items():
                 if name == "email address":
                     # Every match counts: an allowed one must not hide a later address.
                     if lock_source(rel, line) or all(

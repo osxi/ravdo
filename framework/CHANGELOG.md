@@ -48,6 +48,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - `worker finish` and `worker commit` no longer say `CI passed` when a workflow's run was canceled and
   another workflow of the same commit succeeded. They say that the run was canceled and name it. No
   ravdo.toml key changed.
+- Privacy scan: `scan` and `check` search a whole file first and read by line only the files that may
+  hold a finding. The findings are the same. No ravdo.toml key changed.
 
 ## 0.7.0
 

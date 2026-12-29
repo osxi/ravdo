@@ -69,6 +69,8 @@ def cost_module(directory: str, name: str, destination: str, serial: bool) -> in
         )
 
     class CostResult(unittest.TextTestResult):
+        active_test = None
+
         def startTest(self, test):
             super().startTest(test)
             self.before = snapshot()

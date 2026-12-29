@@ -94,6 +94,20 @@ class CostsTest(unittest.TestCase):
         self.assertEqual(rows[0]["module"], "test_sample")
         self.assertAlmostEqual(rows[0]["cpu"], rows[1]["cpu"])
 
+    def test_a_fixture_that_skips_every_test_still_reports_module_costs(self):
+        (self.directory / "test_sample.py").write_text(
+            "import unittest\n"
+            "class Sample(unittest.TestCase):\n"
+            "    @classmethod\n"
+            "    def setUpClass(cls):\n"
+            "        raise unittest.SkipTest('synthetic fixture skip')\n"
+            "    def test_unreached(self):\n"
+            "        pass\n"
+        )
+        code, rows, output = self.execute("--costs")
+        self.assertEqual(code, 0, output)
+        self.assertEqual([row.get("module") for row in rows], ["test_sample", None])
+
     def test_default_output_has_no_cost_rows(self):
         _, rows, _ = self.execute()
         self.assertEqual(rows, [])

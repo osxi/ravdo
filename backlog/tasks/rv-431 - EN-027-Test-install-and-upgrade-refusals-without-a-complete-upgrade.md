@@ -1,12 +1,15 @@
 ---
 id: RV-431
 title: '[EN-027] Test install and upgrade refusals without a complete upgrade'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv431'
 created_date: '2026-12-29T16:01:19Z'
-updated_date: '2026-12-29T20:20:12Z'
+updated_date: '2026-12-29T20:44:45Z'
 field_updated_at:
-  content: '2026-12-29T20:20:12.055Z'
+  content: '2026-12-29T20:44:45.803Z'
+  status: '2026-12-29T20:44:45.803Z'
+  assignee: '2026-12-29T20:44:45.803Z'
 labels:
   - P1
   - size-L
@@ -20,6 +23,9 @@ ordinal: 428000
 workflow_history:
   - at: '2026-12-29T16:01:19Z'
     status: To Do
+  - at: '2026-12-29T20:44:45Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -68,4 +74,6 @@ CDR-0055, CDR-0053, ADR-0009, ADR-0011, RV-337.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-29: provider claude, model opus, effort medium. The full suite limit stays 420 s; a full check that fails on that limit alone may be merged by hand until the review after wave 3.
+
+Launched rv431: provider claude, model opus, effort medium.
 <!-- SECTION:NOTES:END -->

@@ -4,9 +4,9 @@ title: '[EN-030] Scan whole files first in the privacy scan'
 status: To Do
 assignee: []
 created_date: '2026-12-29T16:01:22Z'
-updated_date: '2026-12-29T16:01:42Z'
+updated_date: '2026-12-29T20:20:12Z'
 field_updated_at:
-  content: '2026-12-29T16:01:42.370Z'
+  content: '2026-12-29T20:20:12.965Z'
 labels:
   - P2
   - size-S
@@ -55,3 +55,9 @@ The coordinator measures before and after on an idle machine with the report of 
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-29: provider claude, model opus, effort medium. The full suite limit stays 420 s; a full check that fails on that limit alone may be merged by hand until the review after wave 3.
+<!-- SECTION:NOTES:END -->

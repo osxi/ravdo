@@ -1,15 +1,15 @@
 ---
 id: RV-427
 title: '[EN-023] Report what every test costs, and record the baseline'
-status: In Progress
+status: Done
 assignee:
   - '@rv427'
 created_date: '2026-12-29T16:01:15Z'
-updated_date: '2026-12-29T18:27:06Z'
+updated_date: '2026-12-29T20:20:10Z'
 field_updated_at:
-  content: '2026-12-29T18:27:06.082Z'
-  status: '2026-12-29T18:27:06.082Z'
+  status: '2026-12-29T20:20:10.134Z'
   assignee: '2026-12-29T18:27:06.082Z'
+  content: '2026-12-29T20:20:10.134Z'
 labels:
   - P1
   - size-M
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-29T18:27:06Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T20:20:10Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -54,24 +58,32 @@ CDR-0030, CDR-0031, CDR-0032, CIR-0261.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With the option on, a run lists wall time and CPU for every test it ran and the time spent outside tests for each module; the sum is within 5% of the CPU total the runner prints
-- [ ] #2 Two full runs on an idle machine report process totals that differ by less than 1%, two one-job runs of a module report the same count per test within 5%, and a system without /proc/stat reports counts as not available instead of failing
-- [ ] #3 With the option off, the output is unchanged and the CPU of the fast suite is within run-to-run variation
-- [ ] #4 Every module has an entry in tests/durations.json, and a test fails when one is missing
-- [ ] #5 The baseline (two fast and two full runs, and line and branch coverage) is in a record that names the machine state and the commands
+- [x] #1 With the option on, a run lists wall time and CPU for every test it ran and the time spent outside tests for each module; the sum is within 5% of the CPU total the runner prints
+- [x] #2 Two full runs on an idle machine report process totals that differ by less than 1%, two one-job runs of a module report the same count per test within 5%, and a system without /proc/stat reports counts as not available instead of failing
+- [x] #3 With the option off, the output is unchanged and the CPU of the fast suite is within run-to-run variation
+- [x] #4 Every module has an entry in tests/durations.json, and a test fails when one is missing
+- [x] #5 The baseline (two fast and two full runs, and line and branch coverage) is in a record that names the machine state and the commands
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv427: provider codex, model gpt-6.1-sol, effort medium.
+
+Criterion 2: the human accepted it as met on 2026-12-29 with the exception in CIR-0264 (one of 76 tests in test_worker_finish differed by more than 5% in the first two runs, which fits background activity).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The test command takes --costs and reports wall time, own and child CPU for every test, time outside tests per module, and process counts. Every module has a measured entry in tests/durations.json and a test fails when one is missing. Baseline and coverage are in CIR-0264. Written by a Codex worker; review found a crash when a fixture skips every test, fixed with a test. Merged in 156112e; check --full passed on the merge (test job 413 s of 420 s). An earlier full check on the branch failed on time alone (431 s). Hosted CI passed on Ubuntu; the first macOS job got no runner and was rerun. Not verified: a real system without /proc/stat. Contributors reach it from a fresh clone.
+<!-- SECTION:FINAL_SUMMARY:END -->

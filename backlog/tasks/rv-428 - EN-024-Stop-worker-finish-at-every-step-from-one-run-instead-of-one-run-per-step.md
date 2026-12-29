@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-29T16:01:16Z'
-updated_date: '2026-12-29T16:06:37Z'
+updated_date: '2026-12-29T20:20:11Z'
 field_updated_at:
-  content: '2026-12-29T16:06:37.173Z'
+  content: '2026-12-29T20:20:11.117Z'
 labels:
   - P1
   - size-M
@@ -66,3 +66,9 @@ CDR-0049, ADR-0009, ADR-0012, RV-372, RV-410.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-29: provider claude, model opus, effort high. The full suite limit stays 420 s; a full check that fails on that limit alone may be merged by hand until the review after wave 3.
+<!-- SECTION:NOTES:END -->

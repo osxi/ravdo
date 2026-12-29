@@ -3,12 +3,15 @@ id: RV-428
 title: >-
   [EN-024] Stop worker finish at every step from one run instead of one run per
   step
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv428'
 created_date: '2026-12-29T16:01:16Z'
-updated_date: '2026-12-29T20:20:11Z'
+updated_date: '2026-12-29T20:44:33Z'
 field_updated_at:
-  content: '2026-12-29T20:20:11.117Z'
+  content: '2026-12-29T20:44:33.661Z'
+  status: '2026-12-29T20:44:33.661Z'
+  assignee: '2026-12-29T20:44:33.661Z'
 labels:
   - P1
   - size-M
@@ -22,6 +25,9 @@ ordinal: 425000
 workflow_history:
   - at: '2026-12-29T16:01:16Z'
     status: To Do
+  - at: '2026-12-29T20:44:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -71,4 +77,6 @@ CDR-0049, ADR-0009, ADR-0012, RV-372, RV-410.
 
 <!-- SECTION:NOTES:BEGIN -->
 Approved by the human on 2026-12-29: provider claude, model opus, effort high. The full suite limit stays 420 s; a full check that fails on that limit alone may be merged by hand until the review after wave 3.
+
+Launched rv428: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

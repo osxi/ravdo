@@ -13,7 +13,7 @@ from ravdo import config, doctor_checks, init
 from test_changelog_merge import ENTRY_A, ENTRY_B, SEED
 from test_init_self import fake_repo
 from test_install import COMMITTED, InstallTestCase, Sandbox
-from test_upgrade import UpgradeTestCase
+from upgrade_cases import UpgradeTestCase
 
 BEGIN = b"# ravdo:begin\n"
 OWN = b"# the project's rules\n*.png binary\n*.sh text eol=lf"  # no final newline on purpose

@@ -1,7 +1,9 @@
 """`ravdo framework pin|commit` in a project that keeps its workflow in place (ADR-0011, RV-399).
 
 The projects and the source are those of test_pinned_project.py: scratch repositories, no network,
-no user cache. What a pin means for upgrades and older commits is in test_framework_versions.py.
+no user cache. What a pin means for upgrades and older commits is in test_framework_versions.py,
+and what a killed switch leaves is in test_framework_interrupted.py. `refuses` is the real command;
+`refuses_here` asks the command's own module, in this process (RV-431).
 """
 
 import json
@@ -16,8 +18,9 @@ from unittest.mock import patch
 import support
 import test_pinned_project as base
 import test_workflow_switch as switch
-from ravdo import lock, pinned
+from ravdo import config, framework, lock, workflow
 from support import slow
+from test_install import in_this_process
 
 TRACKED, VERSION, NEXT = base.TRACKED, base.VERSION, base.NEXT
 OTHER = ".ravdo/worker/codex-worker.rules"  # what the install of one agent lacks
@@ -102,6 +105,16 @@ class Base(base.Base):
         self.assertEqual(self.state(), before)
         return done.stderr
 
+    def refuses_here(self, command, *args: str, says: str, cfg=None) -> str:
+        """`refuses` for what a command's `main` decides, without starting ravdo."""
+        before = self.state()
+        cfg = cfg or config.load(self.code)
+        done = in_this_process(lambda: command.main(cfg, list(args)), self.env)
+        self.assertEqual((done.returncode, done.stdout), (1, ""), done.stderr)
+        self.assertIn(says, done.stderr)
+        self.assertEqual(self.state(), before)
+        return done.stderr
+
     def clone(self, name: str = "clone") -> Path:
         self.git(self.home, "clone", "-q", str(self.code), str(self.home / name))
         return self.home / name
@@ -161,39 +174,62 @@ class RefusalTest(Base):
         self.git(self.code, "commit", "-qam", "edit")
         self.refuses("framework", "pin", says="lib/ravdo/versions.py")
 
-    def test_usage_and_a_switch_to_what_is_there(self):
+    def test_usage(self):
         done = self.ravdo("framework")
-        self.assertEqual(done.returncode, 2)
+        self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn("usage: ravdo framework pin | commit", done.stderr)
-        self.refuses("framework", "commit", says="already")
+        for args in (["sideways"], ["pin", "x"]):
+            done = in_this_process(lambda args=args: framework.main(None, args), self.env)
+            self.assertEqual(done.returncode, 2, args)
+            self.assertIn("usage: ravdo framework pin | commit", done.stderr)
+
+    def test_a_switch_to_what_is_there(self):
+        self.refuses_here(framework, "commit", says="already commits")
         self.in_place()
-        self.refuses("framework", "pin", says="already")
+        self.refuses_here(framework, "pin", says="already pins")
 
     @slow
-    def test_what_workflow_external_refuses(self):
+    def test_an_edited_unpacked_file(self):
         self.in_place()
         path = self.code / ".ravdo/lib/ravdo/versions.py"
-        text = path.read_text()
-        path.write_text(text + "# mine\n")
+        path.write_text(path.read_text() + "# mine\n")
         self.ravdo("version")  # refused too, and makes the lock file
         self.refuses("framework", "commit", says="lib/ravdo/versions.py")
-        path.write_text(text)
+
+    def test_a_checkout_where_work_is_going_on(self):
+        """What both switches, and those of `workflow`, ask before anything else."""
+
+        def refused(says: str) -> None:
+            with (
+                patch.dict(os.environ, self.env, clear=True),
+                self.assertRaises(workflow.Refused) as raised,
+            ):
+                workflow.check_quiet(config.load(self.code))
+            self.assertIn(says, str(raised.exception))
+
+        switch.write(self.code, "new.txt", "x\n")
+        refused("uncommitted")
+        (self.code / "new.txt").unlink()
+        tree = self.home / "tree"
+        self.git(self.code, "worktree", "add", "-q", "-b", "side", str(tree))
+        refused(str(tree))
+        self.git(self.code, "worktree", "remove", "--force", str(tree))
+        self.git(self.code, "checkout", "-q", "side")
+        refused("check out main first")
+
+    def test_both_switches_need_a_quiet_checkout(self):
+        switch.write(self.code, "new.txt", "x\n")
+        self.refuses_here(framework, "pin", says="uncommitted")
+        self.in_place()
+        switch.write(self.code, "new.txt", "x\n")
+        self.refuses_here(framework, "commit", says="uncommitted")
+
+    def test_a_project_with_a_separate_workflow_repository(self):
+        self.workflow.mkdir()
+        shutil.copy(self.code / "ravdo.toml", self.workflow)
+        cfg = config.load(self.code, self.workflow)
         for name in ("commit", "pin"):
-            with self.subTest(name):
-                if name == "pin":
-                    self.start(base.build, "pinned")
-                switch.write(self.code, "new.txt", "x\n")
-                self.refuses("framework", name, says="uncommitted")
-                (self.code / "new.txt").unlink()
-                tree = self.home / "tree"
-                self.git(self.code, "worktree", "add", "-q", "-b", "side", str(tree))
-                self.refuses("framework", name, says=str(tree))
-                self.git(self.code, "worktree", "remove", "--force", str(tree))
-                self.git(self.code, "checkout", "-q", "side")
-                self.refuses("framework", name, says="main")
-        self.pinned()
-        for name in ("commit", "pin"):
-            self.refuses("framework", name, says="separate workflow repository")
+            self.refuses_here(framework, name, says="separate workflow repository", cfg=cfg)
 
     @slow
     def test_a_failed_switch_is_undone(self):
@@ -214,104 +250,11 @@ class RefusalTest(Base):
         self.ok("framework", "commit")
 
 
-class InterruptedTest(Base):
-    def kill(self, name: str, at: int) -> bool:
-        return kill(self, name, at)
-
-    @support.slow
-    def test_check_doctor_and_the_other_switches_name_it(self):
-        head = self.head()
-        self.assertTrue(self.kill("pin", 5))
-        self.assertEqual(self.head(), head)
-        for args in (["check"], ["doctor", "--offline"], newest(self.source),
-                     ["workflow", "external", str(self.workflow)]):  # fmt: skip
-            done = self.ravdo(*args)
-            self.assertEqual(done.returncode, 1, args)
-            for name in ("pin", "commit"):
-                self.assertIn(f"`.ravdo/ravdo framework {name}`", done.stdout + done.stderr, args)
-        self.assertIn("nothing was committed", self.ok("framework", "commit", **OFFLINE))
-        self.assertEqual(self.head(), head)
-        self.clean(self.code)
-        self.assertFalse((self.code / OTHER).exists())
-        self.assertNotIn("framework:", self.ok("check"))
-
-    def settled(self) -> None:
-        """Nothing of a switch is left, and the files are what git or the pin says."""
-        self.clean(self.code)
-        with patch.dict(os.environ, self.env, clear=True):
-            self.assertFalse(pinned.switch_marker(self.code).exists())
-            if pinned.is_pinned(self.code):
-                found = pinned.entry.checksum(pinned.entry.entries(self.code / ".ravdo"))
-                self.assertEqual(found, pinned.read(self.code)["sha256"])
-            else:
-                self.assertEqual(pinned.strays(self.code), ([], []))
-                self.assertEqual(list((self.code / ".ravdo").glob("*.local.*")), [])
-
-    def every_step(self, name: str) -> None:
-        """Kill the switch at each step in turn; then finish it, and from the same state undo it."""
-        head, tree = self.head(), self.head("HEAD^{tree}")
-        start, killed = self.home.parent / "start", self.home.parent / "killed"
-        shutil.copytree(self.home, start, symlinks=True)
-        step, seen = 1, set()
-        while self.kill(name, step):
-            made = self.head() != head
-            seen.add("after" if made else "before")
-            shutil.rmtree(killed, ignore_errors=True)
-            shutil.copytree(self.home, killed, symlinks=True)
-            with self.subTest(step=step, committed=made):
-                done = self.ravdo("framework", name)
-                if done.returncode:  # nothing was left to finish
-                    self.assertIn("already", done.stderr)
-                    self.assertTrue(made)
-                self.settled()
-                self.assertNotEqual(self.head("HEAD^{tree}"), tree)
-                self.back_to(killed)
-                done = self.ravdo("framework", "commit" if name == "pin" else "pin")
-                if done.returncode:  # stopped before it changed anything
-                    self.assertIn("already", done.stderr)
-                self.settled()
-                self.assertEqual(self.head("HEAD^{tree}"), tree)
-                self.assertEqual(self.head() == head, not made)
-            self.back_to(start)
-            step += 1
-        self.assertGreater(step, 6)
-        self.assertEqual(seen, {"before", "after"})
-        self.settled()
-
-    @slow
-    def test_every_step_of_pin_can_be_finished_and_undone(self):
-        self.every_step("pin")
-
-    @slow
-    def test_every_step_of_commit_can_be_finished_and_undone(self):
-        self.in_place()
-        self.every_step("commit")
-
-    def back_to(self, saved: Path) -> None:
-        shutil.rmtree(self.home)
-        shutil.copytree(saved, self.home, symlinks=True)
-
-    @slow
-    def test_an_edit_made_after_the_stop_is_not_lost(self):
-        self.assertTrue(self.kill("pin", 5))
-        path = self.code / ".ravdo/lib/ravdo/versions.py"
-        path.write_text(path.read_text() + "# mine\n")
-        done = self.ravdo("framework", "commit")
-        self.assertIn("# mine", path.read_text(), done.stderr)
-        self.start(build_in_place, "pinned in place")
-        self.assertTrue(self.kill("commit", 3))
-        path.write_text(path.read_text() + "# mine\n")
-        for name in ("commit", "pin"):
-            done = self.ravdo("framework", name)
-            self.assertEqual(done.returncode, 1, done.stdout)
-            self.assertIn("versions.py", done.stderr)
-            self.assertIn("# mine", path.read_text())
-
-
 class GuardTest(Base):
     def test_check_names_what_git_should_not_track_or_no_longer_does(self):
         self.in_place()
-        self.assertIn("framework: clean", self.ok("check"))
+        clean = in_this_process(lambda: framework.guard(config.load(self.code)), self.env)
+        self.assertEqual((clean.returncode, clean.stdout), (0, "framework: clean\n"))
         self.git(self.code, "add", "-f", ".ravdo/VERSION", ".ravdo/lock.json")
         self.git(self.code, "rm", "-q", "--cached", ".ravdo/pin.json")
         (self.code / ".ravdo/.gitignore").unlink()

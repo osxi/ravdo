@@ -12,8 +12,10 @@ import tempfile
 import traceback
 import unittest
 import warnings
+from collections.abc import Callable
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from typing import NoReturn
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parent.parent
@@ -222,3 +224,88 @@ def contain_temp() -> Path:
     patcher.start()
     unittest.addModuleCleanup(patcher.stop)
     return path
+
+
+def process_ends_here(place: Path, second_run: Callable[[], None]) -> None:
+    """Call `second_run` as if this process had been killed at this point, then go on as if nothing
+    had happened. AssertionError when the second run failed.
+
+    The second run is a fork's, on a copy of `place` at the same path, because git's worktrees name
+    each other by absolute paths. It starts right here, and the fork exits after it, so the frames
+    of the stopped run are never left: no `finally` of theirs cleans up, as in a killed process.
+    """
+    original = place.with_name(f"{place.name}.original")
+    report = place.with_name(f"{place.name}.report")
+    place.rename(original)
+    try:
+        shutil.copytree(original, place, symlinks=True)
+        fork = os.fork()
+        if not fork:
+            _run_and_exit(second_run, report)
+        code = os.waitstatus_to_exitcode(os.waitpid(fork, 0)[1])
+    finally:
+        shutil.rmtree(place, ignore_errors=True)
+        original.rename(place)
+    if code:
+        why = report.read_text() if report.exists() else "it left no traceback"
+        report.unlink(missing_ok=True)
+        raise AssertionError(f"the second run ended with exit code {code}:\n{why}")
+
+
+def _run_and_exit(run: Callable[[], None], report: Path) -> NoReturn:
+    """The life of a fork, whatever happens in it: it must never return to the test runner."""
+    code = 1
+    try:
+        run()
+        _save_coverage()
+        code = 0
+    except BaseException:
+        report.write_text(traceback.format_exc())
+    finally:
+        os._exit(code)
+
+
+def _save_coverage() -> None:
+    """`os._exit` skips the exit handler in which coverage.py saves what a process ran."""
+    coverage = sys.modules.get("coverage")
+    running = coverage and coverage.Coverage.current()
+    if running:
+        running.stop()
+        running.save()
+
+
+class Stops:
+    """Called with the name of each step of a run before the step: the process ends there, and
+    `second_run` has to complete what is in `place`.
+
+    One run is enough for all stops, since it goes on after each (process_ends_here). `chosen` says
+    by its number whether a step is stopped before. `seen` are the names of all steps, `stopped`
+    those of the chosen ones. A failure is a subtest's with the step's number and name, and the
+    next stops are still made.
+    """
+
+    def __init__(
+        self,
+        case: unittest.TestCase,
+        place: Path,
+        second_run: Callable[[], None],
+        chosen: Callable[[int], object] = lambda number: True,
+    ):
+        self.case, self.place, self.second_run, self.chosen = case, place, second_run, chosen
+        self.seen: list[str] = []
+        self.stopped: list[str] = []
+        self.in_second_run = False
+
+    def __call__(self, step: str) -> None:
+        if self.in_second_run:
+            return
+        number = len(self.seen)
+        self.seen.append(step)
+        if self.chosen(number):
+            self.stopped.append(step)
+            with self.case.subTest(step=f"{number} {step[:60]}"):
+                process_ends_here(self.place, self._run_again)
+
+    def _run_again(self) -> None:
+        self.in_second_run = True
+        self.second_run()

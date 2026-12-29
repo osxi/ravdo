@@ -1,6 +1,7 @@
 """A `framework pin|commit` that is killed is finished or undone by the two commands (CDR-0055).
 
-The projects, and what kills a switch at a step, are in test_framework_switch.py.
+The projects, and what kills a switch at a step, are in test_framework_switch.py. The steps of
+`commit` are in test_framework_interrupted_commit.py, so that the runner does both at once.
 """
 
 import os
@@ -14,24 +15,7 @@ from ravdo import pinned
 from support import slow
 
 
-class InterruptedTest(here.Base):
-    @slow
-    def test_check_doctor_and_the_other_switches_name_it(self):
-        head = self.head()
-        self.assertTrue(here.kill(self, "pin", 5))
-        self.assertEqual(self.head(), head)
-        for args in (["check"], ["doctor", "--offline"], here.newest(self.source),
-                     ["workflow", "external", str(self.workflow)]):  # fmt: skip
-            done = self.ravdo(*args)
-            self.assertEqual(done.returncode, 1, args)
-            for name in ("pin", "commit"):
-                self.assertIn(f"`.ravdo/ravdo framework {name}`", done.stdout + done.stderr, args)
-        self.assertIn("nothing was committed", self.ok("framework", "commit", **here.OFFLINE))
-        self.assertEqual(self.head(), head)
-        self.clean(self.code)
-        self.assertFalse((self.code / here.OTHER).exists())
-        self.assertNotIn("framework:", self.ok("check"))
-
+class EveryStepBase(here.Base):
     def settled(self) -> None:
         """Nothing of a switch is left, and the files are what git or the pin says."""
         self.clean(self.code)
@@ -75,18 +59,32 @@ class InterruptedTest(here.Base):
         self.assertEqual(seen, {"before", "after"})
         self.settled()
 
-    @slow
-    def test_every_step_of_pin_can_be_finished_and_undone(self):
-        self.every_step("pin")
-
-    @slow
-    def test_every_step_of_commit_can_be_finished_and_undone(self):
-        self.in_place()
-        self.every_step("commit")
-
     def back_to(self, saved: Path) -> None:
         shutil.rmtree(self.home)
         shutil.copytree(saved, self.home, symlinks=True)
+
+
+class InterruptedTest(EveryStepBase):
+    @slow
+    def test_check_doctor_and_the_other_switches_name_it(self):
+        head = self.head()
+        self.assertTrue(here.kill(self, "pin", 5))
+        self.assertEqual(self.head(), head)
+        for args in (["check"], ["doctor", "--offline"], here.newest(self.source),
+                     ["workflow", "external", str(self.workflow)]):  # fmt: skip
+            done = self.ravdo(*args)
+            self.assertEqual(done.returncode, 1, args)
+            for name in ("pin", "commit"):
+                self.assertIn(f"`.ravdo/ravdo framework {name}`", done.stdout + done.stderr, args)
+        self.assertIn("nothing was committed", self.ok("framework", "commit", **here.OFFLINE))
+        self.assertEqual(self.head(), head)
+        self.clean(self.code)
+        self.assertFalse((self.code / here.OTHER).exists())
+        self.assertNotIn("framework:", self.ok("check"))
+
+    @slow
+    def test_every_step_of_pin_can_be_finished_and_undone(self):
+        self.every_step("pin")
 
     @slow
     def test_an_edit_made_after_the_stop_is_not_lost(self):

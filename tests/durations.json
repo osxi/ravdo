@@ -62,6 +62,7 @@
   "test_preset_tools": 4.8,
   "test_presets": 5.4,
   "test_privacy_scan": 0.9,
+  "test_privacy_scan_conditions": 4.0,
   "test_process_docs": 0.3,
   "test_python_budget_merge": 0.3,
   "test_python_declared_pytest": 7.6,

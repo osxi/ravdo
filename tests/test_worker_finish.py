@@ -785,6 +785,15 @@ class FinishTest(FinishBase):
         self.assertEqual(self.cli, [])
         self.assertTrue(self.wt.exists())
 
+    def test_a_launcher_that_cannot_be_found_stops_finish_before_the_merge(self):
+        self.cfg.data["worker"] = {"launcher": str(self.root / "no-such-launcher")}
+        before = git(self.root, "rev-parse", "HEAD")
+        rc, _, err = self.finish("RV-33")
+        self.assertEqual(rc, 1, err)
+        self.assertIn("no-such-launcher", err)
+        self.assertEqual(git(self.root, "rev-parse", "HEAD"), before)
+        self.assertTrue(self.wt.exists())
+
     def test_a_launcher_without_stop_needs_its_monitor_to_say_gone(self):
         self.merge_by_hand()
         byo = self.adapter_exe("byo", ["launch"], {})

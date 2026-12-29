@@ -10,13 +10,14 @@ import shutil
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import support
 import test_framework_switch as here
 import test_pinned_project as base
 import test_workflow_switch as switch
-from ravdo import install, lock, pinned, upgrade, workflow
+from ravdo import framework, init, install, lock, pinned, upgrade, workflow
 from support import slow
 from test_framework_switch import OFFLINE, OTHER, TRACKED, VERSION
 
@@ -71,6 +72,11 @@ class UpgradeTest(Base):
         self.git(self.code, "checkout", "-q", "-B", "main", "HEAD~1")
         self.assertIn("/.ravdo/*\n", (self.code / ".git/info/exclude").read_text())
 
+    def refuses_an_upgrade(self, *flags: str, says: str) -> None:
+        """What a newer release says about this project, asked in this process."""
+        with patch.object(init, "version", return_value=base.NEXT):
+            self.refuses_here(upgrade, *flags, says=says)
+
     def test_every_new_file_is_in_the_commit(self):
         self.committed_branch()
         out = self.ok(*self.newest)
@@ -89,9 +95,9 @@ class UpgradeTest(Base):
         mine.write_text("# mine\n")
         self.clean(self.code)  # the exclude line hides it
         self.refuses(*self.newest, says="lib/ravdo/mine.py")
-        self.refuses(*self.newest, "--force", says="lib/ravdo/mine.py")
+        self.refuses_an_upgrade("--force", says="lib/ravdo/mine.py")
         self.assertIn("added: .ravdo/lib/ravdo/mine.py", self.ravdo("doctor", "--offline").stdout)
-        self.refuses("framework", "pin", says="lib/ravdo/mine.py")
+        self.refuses_here(framework, "pin", says="lib/ravdo/mine.py")
 
     def hidden(self) -> str:
         """A framework file that an ignore rule of the project kept out of an earlier commit."""
@@ -118,7 +124,7 @@ class UpgradeTest(Base):
     def test_a_hidden_file_that_was_edited_is_still_refused(self):
         path = self.code / self.hidden()
         path.write_text(path.read_text() + "# mine\n")
-        self.refuses(*self.newest, "--force", says="lib/ravdo/versions.py")
+        self.refuses_an_upgrade("--force", says="lib/ravdo/versions.py")
 
     def test_a_pinned_project_changes_the_pin_and_the_blocks(self):
         self.in_place()
@@ -139,6 +145,55 @@ def tagged(tag: str) -> bool:
     return done.returncode == 0
 
 
+MARKS = "marks.json"
+
+
+def unpack_release(tag: str, code: Path) -> None:
+    """The framework that `tag` of this repository has, as the committed one of `code`."""
+    archive = subprocess.run(
+        ["git", "-C", str(support.REPO), "archive", tag, "framework"],
+        capture_output=True, check=True,
+    ).stdout  # fmt: skip
+    out = support.mkdtemp()
+    subprocess.run(["tar", "-x", "-C", str(out)], input=archive, check=True)
+    shutil.move(out / "framework", code / ".ravdo")
+    (code / OTHER).unlink()
+
+
+def build_history(at: Path) -> None:
+    """One commit per release, one with this version, the pin, and one after it. MARKS, beside the
+    project, has the id of each by name."""
+    shutil.copytree(support.template(("pinned",), base.build), at, symlinks=True)
+    code, env, marks = at / "code", base.environment(at), {}
+
+    def save(name: str) -> None:
+        switch.git(code, "add", "-A", env=env)
+        switch.git(code, "commit", "-qm", name, env=env)
+        mark(name)
+
+    def mark(name: str) -> None:
+        marks[name] = switch.git(code, "rev-parse", "HEAD", env=env).strip()
+
+    for tag in ("v0.4.0", "v0.5.1"):
+        shutil.rmtree(code / ".ravdo")
+        unpack_release(tag, code)
+        lock.write(code, tag[1:], base.LOCK_SOURCE, "1" * 40)
+        save(tag)
+    shutil.rmtree(code / ".ravdo")
+    install.copy_framework(code, ["claude"])
+    lock.write(code, VERSION, base.LOCK_SOURCE, "1" * 40)
+    support.precompile(code / ".ravdo")
+    save("new")
+    subprocess.run(
+        [sys.executable, ".ravdo/ravdo", "framework", "pin"],
+        cwd=code, env=env, capture_output=True, check=True,
+    )  # fmt: skip
+    mark("pin")
+    switch.write(code, "src/a.txt", "after\n")
+    save("after")
+    (at / MARKS).write_text(json.dumps(marks))
+
+
 @slow
 @unittest.skipUnless(tagged("v0.4.0") and tagged("v0.5.1"), "this clone has no release tags")
 class OldReleasesTest(Base):
@@ -146,36 +201,8 @@ class OldReleasesTest(Base):
 
     def setUp(self):
         super().setUp()
-        self.marks = {}
-        for tag in ("v0.4.0", "v0.5.1"):
-            shutil.rmtree(self.code / ".ravdo")
-            self.release(tag)
-            lock.write(self.code, tag[1:], base.LOCK_SOURCE, "1" * 40)
-            self.save(tag)
-        shutil.rmtree(self.code / ".ravdo")
-        install.copy_framework(self.code, ["claude"])
-        lock.write(self.code, VERSION, base.LOCK_SOURCE, "1" * 40)
-        support.precompile(self.code / ".ravdo")
-        self.save("new")
-        self.ok("framework", "pin")
-        self.marks["pin"] = self.head()
-        switch.write(self.code, "src/a.txt", "after\n")
-        self.save("after")
-
-    def release(self, tag: str) -> None:
-        archive = subprocess.run(
-            ["git", "-C", str(support.REPO), "archive", tag, "framework"],
-            capture_output=True, check=True,
-        ).stdout  # fmt: skip
-        out = support.mkdtemp()
-        subprocess.run(["tar", "-x", "-C", str(out)], input=archive, check=True)
-        shutil.move(out / "framework", self.code / ".ravdo")
-        (self.code / OTHER).unlink()
-
-    def save(self, name: str) -> None:
-        self.git(self.code, "add", "-A")
-        self.git(self.code, "commit", "-qm", name)
-        self.marks[name] = self.head()
+        self.start(build_history, "old releases")
+        self.marks = json.loads((self.home / MARKS).read_text())
 
     def test_every_move_works_and_add_all_finds_nothing(self):
         order = ["v0.4.0", "after", "v0.5.1", "v0.4.0", "new", "v0.4.0", "pin", "v0.5.1", "new",

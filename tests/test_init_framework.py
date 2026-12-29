@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import support
-import test_upgrade
+import upgrade_cases
 from ravdo import config, init, install, pinned
 from support import slow
 from test_install import SUBJECT, InstallTestCase, Sandbox
@@ -41,7 +41,7 @@ def run_init(box: Sandbox, source: Path, target: Path, *flags: str, **env):
 
 
 def release() -> Path:
-    return test_upgrade.source_template(VERSION, tag=True)
+    return upgrade_cases.source_template(VERSION, tag=True)
 
 
 PRINTED = {}

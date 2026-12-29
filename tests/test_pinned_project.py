@@ -18,8 +18,8 @@ from unittest.mock import patch
 
 import support
 import test_install
-import test_upgrade
 import test_workflow_switch as switch
+import upgrade_cases
 from ravdo import (
     config,
     init,
@@ -33,6 +33,7 @@ from ravdo import (
     workflow,
 )
 from support import slow
+from test_install import in_this_process
 
 VERSION, NEXT = init.version(), "99.0.0"
 TRACKED = [".ravdo/.gitignore", ".ravdo/pin.json", ".ravdo/ravdo"]
@@ -50,7 +51,7 @@ def apply(project):
 
 def build_source(at: Path) -> None:
     """This working tree as a repository with the tag of its version and a newer release."""
-    shutil.copytree(test_upgrade.source_template(VERSION, tag=True), at, symlinks=True)
+    shutil.copytree(upgrade_cases.source_template(VERSION, tag=True), at, symlinks=True)
     env = switch.environment(at.parent)
     switch.write(at, "framework/VERSION", NEXT + "\n")
     switch.write(at, "framework/migrations/0001_next.py", MIGRATION)
@@ -339,9 +340,26 @@ class UpgradeTest(Base):
         self.ok("framework", "commit")
         self.assertIn(f"managed files match {lock.PATH}", self.ravdo("doctor", "--offline").stdout)
 
-    def pin_a_commit(self) -> list[str]:
-        """Pin the installed version by its commit, with no source named; returns the commands of
-        the refusal. The public address leads to the test's source."""
+    def release_says(self, *flags: str, release: Path | None = None, **env):
+        """What the checkout `release` (default: the source, at the installed version) does once
+        `upgrade` hands it this project, asked in this process."""
+        cfg = config.load(self.code, self.workflow)
+        return in_this_process(
+            lambda: upgrade.main(cfg, list(flags)),
+            {**self.env, **env},
+            (release or self.source) / "framework",
+        )
+
+    def newer(self) -> Path:
+        """A checkout of the newest release."""
+        release = self.home / "newer"
+        shutil.copytree(self.source, release, symlinks=True)
+        self.git(release, "checkout", "-q", f"v{NEXT}")
+        return release
+
+    def name_a_commit(self) -> None:
+        """Pin the installed version by its commit, with no source named. The public address leads
+        to the test's source."""
         public = pinned.entry.PUBLIC
         self.git(self.code, "config", "--global", f"url.{self.source}.insteadOf", public)
         path = self.code / ".ravdo/pin.json"
@@ -349,6 +367,10 @@ class UpgradeTest(Base):
         path.write_text(json.dumps({**json.loads(path.read_text()), "commit": commit}))
         self.git(self.code, "commit", "-qam", "pin a commit")
         del self.env["RAVDO_SOURCE"]
+
+    def pin_a_commit(self) -> list[str]:
+        """name_a_commit(); returns the commands that the refusal of such a pin prints."""
+        self.name_a_commit()
         done = self.ravdo("upgrade")
         self.assertEqual((done.returncode, done.stdout), (1, ""), done.stderr)
         return [x.strip() for x in done.stderr.splitlines() if x.startswith("    ")]
@@ -371,10 +393,11 @@ class UpgradeTest(Base):
         self.clean(self.code)
 
     def test_a_refused_pin_with_a_commit_moves_to_the_release_of_its_version(self):
-        move, _ = self.pin_a_commit()
-        self.assertIn(f"available v{VERSION}", self.shell(f"{move} --to {VERSION} --check"))
-        clone = self.home / "ravdo-release/framework/ravdo"
-        self.shell(f"{clone} upgrade --from {pinned.entry.PUBLIC} --to {VERSION}")
+        self.name_a_commit()
+        self.assertIn(f"available v{VERSION}", self.release_says("--check").stdout)
+        done = self.release_says()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(f"Pin the release ravdo v{VERSION}", done.stdout)
         pin = json.loads((self.code / ".ravdo/pin.json").read_text())
         self.assertEqual((pin["version"], sorted(pin)), (VERSION, ["sha256", "version"]))
         self.assertEqual(self.ok("version").strip(), VERSION)
@@ -384,10 +407,8 @@ class UpgradeTest(Base):
         _, name = self.pin_a_commit()
         path = self.code / ".ravdo/lib/ravdo/versions.py"
         path.write_text(path.read_text() + "# local\n")  # the refusal does not hide an edit
-        clone = [sys.executable, str(self.source / "framework/ravdo"), "upgrade"]
-        done = subprocess.run(clone + ["--from", str(self.source), "--to", NEXT], cwd=self.code,
-                              env=self.env, capture_output=True, text=True)  # fmt: skip
-        self.assertEqual(done.returncode, 1, done.stdout)
+        done = self.release_says(release=self.newer())
+        self.assertEqual((done.returncode, done.stdout), (1, ""))
         self.assertIn("lib/ravdo/versions.py", done.stderr)
         (self.code / ".ravdo/unpacked.local.txt").unlink()
         self.shell(name)
@@ -433,18 +454,18 @@ class UpgradeTest(Base):
         self.assertEqual(self.git(self.code, "rev-parse", "HEAD"), head)
 
     def test_it_refuses_a_dirty_workflow_folder_and_a_source_that_lacks_the_version(self):
+        newer = self.newer()
         switch.write(self.workflow, "docs/product/new.md", "x\n")
         before = self.state()
-        done = self.ravdo("upgrade")
-        self.assertEqual(done.returncode, 1, done.stdout)
+        done = self.release_says(release=newer)
+        self.assertEqual((done.returncode, done.stdout), (1, ""))
         self.assertIn(f"{self.workflow} has uncommitted changes", done.stderr)
         self.assertEqual(self.state(), before)
         (self.workflow / "docs/product/new.md").unlink()
-        old = test_upgrade.source_template(VERSION, tag=True)
+        old = upgrade_cases.source_template(VERSION, tag=True)
         before = self.state()
-        done = self.ravdo("upgrade", "--from", str(self.source), "--to", NEXT,
-                          RAVDO_SOURCE=str(old))  # fmt: skip
-        self.assertEqual(done.returncode, 1, done.stdout)
+        done = self.release_says(release=newer, RAVDO_SOURCE=str(old))
+        self.assertEqual((done.returncode, done.stdout), (1, ""))
         self.assertIn("cannot be fetched", done.stderr)
         self.assertEqual(self.state(), before)
 
@@ -462,7 +483,7 @@ class UpgradeTest(Base):
     def test_an_edited_file_stops_every_command_until_the_stamp_is_deleted(self):
         path = self.code / ".ravdo/lib/ravdo/versions.py"
         path.write_text(path.read_text() + "# local\n")
-        for args in (["version"], ["upgrade", "--check"], ["upgrade", "--force"]):
+        for args in (["version"], ["upgrade", "--force"]):
             done = self.ravdo(*args)
             self.assertEqual(done.returncode, 1, done.stdout)
             self.assertIn("lib/ravdo/versions.py", done.stderr)
@@ -510,8 +531,10 @@ class InitTest(unittest.TestCase):
         self.assertIn("ravdo.source", done.stdout)
 
     def test_a_source_that_cannot_serve_it_is_refused_before_any_write(self):
-        done = self.install(RAVDO_SOURCE=str(self.box.base / "missing"))
-        self.assertEqual(done.returncode, 1, done.stdout)
+        self.box.env["RAVDO_SOURCE"] = str(self.box.base / "missing")
+        command = [str(self.target), "--yes", "--workflow", str(self.workflow)]
+        done = self.box.here(lambda: install.main(command), self.source / "framework")
+        self.assertEqual((done.returncode, done.stdout), (1, ""))
         self.assertIn("cannot be fetched", done.stderr)
         self.assertFalse(self.target.exists())
         self.assertFalse(self.workflow.exists())

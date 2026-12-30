@@ -409,6 +409,8 @@ when there is no file yet or a listed document grew, not for an unlisted one bes
 - Without `/proc` (macOS), the process list comes from `ps`. Where `ps` is missing or blocked, cancel
   and timeout reach only the job's process group, and `check conformance` fails its timeout check
   because it cannot tell whether the child is still alive.
+- Without pidfd (macOS, Linux before 5.3, some sandboxes), `check` notices the end of a job that ran
+  longer than about 0.3 s up to 0.1 s late. With it, `check` notices at once.
 - A test skipped, or not run, in one fast run drops from the record, so its next overrun only warns.
 - A failed budget still records its times, so rerunning a check that warned fails if the test is
   still slow. Two runs in a row on a busy machine can fail a test that is fast enough elsewhere.

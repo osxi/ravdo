@@ -8,8 +8,10 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
@@ -21,6 +23,7 @@ from test_check import project, run
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "ravdo-check-synthetic"
 LOCK = check_conformance.LOCK
 BARRIER = check_conformance.BARRIER
+SOONER_THAN_ANY_FULL_WAIT = 30
 # A child that leaves the job's process group (no `setsid` binary: macOS has none) and only then
 # writes its pid, so a test that waits for the file cannot pass on the group kill alone.
 OWN_SESSION = (
@@ -38,9 +41,49 @@ def both_ways():
     return (("/proc", contextlib.nullcontext()), ("no /proc", no_proc()))
 
 
-def kill_left(pid: int) -> None:
-    """Cleanup for a failing test: kill the one process it started, if it is still there."""
-    if check_conformance.alive(pid):
+def no_exit_handles():
+    """Force the path of a system without pidfd (macOS, an old kernel)."""
+    refused = OSError("no pidfd")
+    return mock.patch.object(check_runner.os, "pidfd_open", side_effect=refused, create=True)
+
+
+def both_waits():
+    return (("exit handles", contextlib.nullcontext()), ("no exit handles", no_exit_handles()))
+
+
+def only_an_event_ends_a_wait():
+    """Make a full wait so long that a test tells it from one that a job's end or limit ended."""
+    return mock.patch.object(check_runner, "LONGEST_WAIT", 2 * SOONER_THAN_ANY_FULL_WAIT)
+
+
+class Clock:
+    """The runner's `time`: the real one, but a test can move it on and sees each sleep."""
+
+    PAST_ANY_LIMIT = 1000
+
+    def __init__(self, on_sleep: Callable[[], None] = lambda: None):
+        self.on_sleep, self.moved, self.sleeps = on_sleep, 0, []
+
+    def monotonic(self) -> float:
+        return time.monotonic() + self.moved
+
+    def sleep(self, secs: float) -> None:
+        self.sleeps.append(secs)
+        self.on_sleep()
+        time.sleep(min(secs, 0.01))
+
+    def move_past_any_limit(self) -> None:
+        self.moved += self.PAST_ANY_LIMIT
+
+    def used_by_the_runner(self):
+        return mock.patch.object(check_runner, "time", self)
+
+
+def kill_left(pid_file: Path) -> None:
+    """Cleanup for a failing test: kill the one process that wrote its pid there, if it is still
+    alive."""
+    pid = int(pid_file.read_text().strip() or 0) if pid_file.is_file() else 0
+    if pid and check_conformance.alive(pid):
         with contextlib.suppress(ProcessLookupError):
             os.kill(pid, signal.SIGKILL)
 
@@ -106,7 +149,7 @@ class EveryRunner(unittest.TestCase):
     @slow
     def test_jobs_caps_how_many_run_at_once(self):
         for cfg in self.each(
-            f'lint = "{LOCK}"\ntest = "{LOCK}"\n', f'[check.extra]\nthird = "{LOCK}"'
+            f'lint = "true"\ntest = "{LOCK}"\n', f'[check.extra]\nthird = "{LOCK}"'
         ):
             rc, out = run(cfg, jobs=1)
             self.assertEqual(rc, 0, out)
@@ -129,12 +172,6 @@ class EveryRunner(unittest.TestCase):
             self.assertIn("FAILED: lint", out)
             self.assertIn("timed out", (cfg.root / "reports/check/lint.log").read_text())
             self.assertTrue(gone(int((cfg.root / "child.pid").read_text())))
-
-    @slow
-    def test_the_timeout_counts_from_the_job_start(self):
-        for cfg in self.each('lint = "sleep 0.7"\ntest = "sleep 0.7"\n'):
-            rc, out = run(cfg, timeout=1, jobs=1)
-            self.assertEqual(rc, 0, out)
 
     def test_telemetry_timing_is_recorded_per_job(self):
         for cfg in self.each('lint = "true"\ntest = "true"\n'):
@@ -195,7 +232,8 @@ class ConformanceTest(unittest.TestCase):
             FIXTURE.read_text().replace('req.get("jobs") or len(req["specs"]) or 1', "99")
         )
         broken.chmod(0o755)
-        names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
+        with support.only_check("job cap"):
+            names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
         self.assertEqual(names, {"job cap"})
 
     def test_a_runner_that_adds_a_last_line_to_the_log_fails_it(self):
@@ -205,7 +243,8 @@ class ConformanceTest(unittest.TestCase):
             FIXTURE.read_text().replace("out.close()", 'out.write("job ended\\n"); out.close()')
         )
         broken.chmod(0o755)
-        names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
+        with support.only_check("jobs pass and log"):
+            names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
         self.assertIn("jobs pass and log", names)
 
     def test_without_proc_a_runner_that_leaves_the_child_alive_fails_it(self):
@@ -216,12 +255,17 @@ class ConformanceTest(unittest.TestCase):
         broken.chmod(0o755)
         # The sleeper the broken runner leaves behind, in the group of the one job it timed out.
         self.addCleanup(lambda: os.killpg(int(group.read_text()), signal.SIGKILL))
-        with no_proc():
+        killed_child = "timeout kills the job's children"
+        short_wait_for_a_child_that_stays = mock.patch.object(
+            check_conformance, "CHILD_EXIT_LIMIT", 0.5
+        )
+        with no_proc(), short_wait_for_a_child_that_stays, support.only_check(killed_child):
             names = {n for n, ok, _ in check_conformance.run(str(broken), self.cfg()) if not ok}
-        self.assertEqual(names, {"timeout kills the job's children"})
+        self.assertEqual(names, {killed_child})
 
     def test_the_command_reports_and_exits_nonzero_on_a_missing_runner(self):
-        with contextlib.redirect_stdout(io.StringIO()) as out:
+        one_check = support.only_check("jobs pass and log")
+        with contextlib.redirect_stdout(io.StringIO()) as out, one_check:
             self.assertEqual(check_conformance.main(self.cfg(), []), 0)
         self.assertRegex(out.getvalue(), r"conformance: (\d+) of \1 passed")
         with contextlib.redirect_stderr(io.StringIO()):
@@ -258,27 +302,28 @@ class StoppedJobs(unittest.TestCase):
         script = f"{own} & sleep 600 & echo $! > plain.pid; wait"
         job = check_runner.Job(cfg.root, "lint", script, "reports/check/lint.log")
         files = [cfg.root / "child.pid", cfg.root / "plain.pid"]
-        real_sleep, stopped = time.sleep, []
+        for file in files:
+            self.addCleanup(kill_left, file)
+        clock = Clock()
 
-        def sleep(secs):  # once: subprocess may sleep again while the job is being killed
-            if not stopped and all(f.is_file() and f.read_text().strip() for f in files):
-                stopped.append(True)
-                if cancel:
-                    raise KeyboardInterrupt
-                job.started -= 1000  # now past its timeout
-            real_sleep(secs)
+        def stop_when_the_tree_is_up(*_):
+            self.assertEqual(clock.moved, 0, "the runner still waits for a job past its limit")
+            if not all(f.is_file() and f.read_text().strip() for f in files):
+                time.sleep(0.01)
+            elif cancel:
+                raise KeyboardInterrupt
+            else:
+                clock.move_past_any_limit()
 
-        with mock.patch.object(check_runner.time, "sleep", sleep):
+        wait = mock.patch.object(check_runner, "wait_for_an_end", stop_when_the_tree_is_up)
+        with clock.used_by_the_runner(), wait:
             if cancel:
                 with self.assertRaises(KeyboardInterrupt):
                     check_runner.wait_jobs([job], 60)
             else:
                 self.assertEqual(check_runner.wait_jobs([job], 60), [job])
                 self.assertIn("timed out", job.log.read_text())
-        pids = {f.name: int(f.read_text()) for f in files}
-        for pid in pids.values():
-            self.addCleanup(kill_left, pid)
-        return pids
+        return {f.name: int(f.read_text()) for f in files}
 
     @slow
     def test_the_whole_tree_dies_on_cancel_and_on_timeout(self):
@@ -327,6 +372,115 @@ class StoppedJobs(unittest.TestCase):
             job.kill()
             self.assertTrue(check_conformance.alive(job.proc.pid), "cannot tell, so not dead")
         self.assertIsNotNone(job.proc.returncode)
+
+
+class WaitingForJobs(unittest.TestCase):
+    """How the bundled runner learns that a job ended or that its time is up."""
+
+    def setUp(self):
+        self.root = support.mkdtemp()
+
+    def job(self, name: str, cmd: str) -> check_runner.Job:
+        return check_runner.Job(self.root, name, cmd, f"{name}.log")
+
+    def test_an_exit_handle_ends_the_wait_without_repeated_looks(self):
+        handle = check_runner.exit_handle(os.getpid())
+        if handle is None:
+            self.skipTest("no pidfd on this system")
+        os.close(handle)
+        clock, job = Clock(), self.job("a", "sleep 0.5")
+        waits = mock.Mock(wraps=check_runner.wait_for_an_end)
+        spied = mock.patch.object(check_runner, "wait_for_an_end", waits)
+        with clock.used_by_the_runner(), spied, only_an_event_ends_a_wait():
+            self.assertEqual(check_runner.wait_jobs([job], 600), [])
+        self.assertLess(job.secs, SOONER_THAN_ANY_FULL_WAIT)
+        self.assertEqual(clock.sleeps, [])
+        self.assertLessEqual(waits.call_count, 2)
+
+    def test_without_exit_handles_pauses_grow_to_a_tenth_and_start_again_with_each_job(self):
+        pauses = {"a": [], "b": []}
+
+        def end_the_job_after_twelve_pauses():
+            name = "b" if (self.root / "b.log").exists() else "a"
+            pauses[name].append(clock.sleeps[-1])
+            if len(pauses[name]) == 12:
+                (self.root / f"go-{name}").touch()
+
+        clock = Clock(end_the_job_after_twelve_pauses)
+        jobs = [self.job(n, f"until [ -e go-{n} ]; do sleep 0.01; done") for n in pauses]
+        with clock.used_by_the_runner(), no_exit_handles():
+            self.assertEqual(check_runner.wait_jobs(jobs, 60, limit=1), [])
+        for name, seen in pauses.items():
+            with self.subTest(job=name):
+                self.assertLessEqual(seen[0], 0.005)
+                self.assertEqual(seen, sorted(seen))
+                self.assertEqual(set(seen[9:]), {0.1})
+
+    def test_nothing_sleeps_after_the_last_job_ended(self):
+        for label, ways in both_waits():
+            clock, sleeps_so_far = Clock(), []
+
+            def note_the_end(_, clock=clock, sleeps_so_far=sleeps_so_far):
+                sleeps_so_far.append(len(clock.sleeps))
+
+            with self.subTest(wait=label), ways, clock.used_by_the_runner():
+                check_runner.wait_jobs([self.job("a", "true")], 60, done=note_the_end)
+                self.assertEqual(sleeps_so_far, [len(clock.sleeps)])
+
+    def test_a_job_past_its_limit_ends_the_wait(self):
+        for label, ways in both_waits():
+            with self.subTest(wait=label), ways, only_an_event_ends_a_wait():
+                job = self.job("a", "sleep 600")
+                self.assertEqual(check_runner.wait_jobs([job], 0.2), [job])
+                self.assertLess(job.secs, SOONER_THAN_ANY_FULL_WAIT)
+                self.assertEqual(job.rc, -1)
+                self.assertIn("timed out after 0.2s", job.log.read_text())
+
+    def test_a_limit_of_years_is_accepted(self):
+        for label, ways in both_waits():
+            with self.subTest(wait=label), ways:
+                job = self.job("a", "sleep 0.1")
+                self.assertEqual(check_runner.wait_jobs([job], 10**9), [])
+
+    def test_the_limit_counts_from_the_start_of_each_job_not_of_the_run(self):
+        clock = Clock()
+        jobs = [self.job("a", "true"), self.job("b", "sleep 0.3")]
+        with clock.used_by_the_runner():
+            failed = check_runner.wait_jobs(
+                jobs, 60, limit=1, done=lambda _: clock.move_past_any_limit()
+            )
+        self.assertEqual(failed, [])
+
+    def test_ctrl_c_ends_the_wait_and_kills_the_job(self):
+        self.addCleanup(signal.signal, signal.SIGINT, signal.getsignal(signal.SIGINT))
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        real_wait = check_runner.wait_for_an_end
+        for label, ways in both_waits():
+            with self.subTest(wait=label), ways:
+                waiting = threading.Event()
+
+                def wait(*args, waiting=waiting):
+                    waiting.set()
+                    real_wait(*args)
+
+                def press_ctrl_c(waiting=waiting):
+                    if waiting.wait(30):
+                        signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)
+
+                job, presser = self.job("a", "sleep 600"), threading.Thread(target=press_ctrl_c)
+                with mock.patch.object(check_runner, "wait_for_an_end", wait):
+                    presser.start()
+                    with self.assertRaises(KeyboardInterrupt):
+                        check_runner.wait_jobs([job], 60)
+                presser.join()
+                self.assertEqual(job.proc.returncode, -signal.SIGKILL)
+
+    def test_a_finished_run_leaves_no_file_open(self):
+        for cmd, limit in (("true", 60), ("sleep 600", 0.1)):
+            with self.subTest(cmd=cmd):
+                before = len(os.listdir("/dev/fd"))
+                check_runner.wait_jobs([self.job("a", cmd)], limit)
+                self.assertEqual(len(os.listdir("/dev/fd")), before)
 
 
 def gone(pid: int, wait: float = 10.0) -> bool:

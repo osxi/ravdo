@@ -3,6 +3,8 @@
 Runs the `run` verb of a runner (default: [check] runner) against a fresh scratch project with
 synthetic shell jobs, between the shared adapter checks (adapter_conformance). The bundled runner
 is checked through its executable, the same way a BYO one is. Exits 1 on any failure.
+
+A killed child has CHILD_EXIT_LIMIT seconds to disappear, enough for a slow machine.
 """
 
 import shutil
@@ -18,6 +20,7 @@ BARRIER = (
     "do [ $(ls started-* | wc -l) -ge 3 ] && exit 0; sleep 0.1; done; exit 1"
 )
 LOCK = "mkdir lock-dir && sleep 0.3 && rmdir lock-dir"
+CHILD_EXIT_LIMIT = 5
 
 
 def spec(name: str, cmd: str) -> dict:
@@ -69,7 +72,7 @@ def checks(s: Suite) -> None:
         assert out["success"] is False and job["rc"] != 0, "a job past its timeout passed"
         assert "timed out" in s.log("slow"), "the log does not say the job timed out"
         child = int(pid.read_text())
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + CHILD_EXIT_LIMIT
         while alive(child) and time.monotonic() < deadline:
             time.sleep(0.1)
         assert not alive(child), "the job's child outlived its timeout (or no /proc or ps to tell)"

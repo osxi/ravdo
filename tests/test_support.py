@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import support
+from ravdo import adapter_conformance
 
 
 class GitMaintenanceTest(unittest.TestCase):
@@ -58,6 +59,34 @@ class PrecompileTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(done.stdout.strip(), "True", done.stderr)
+
+
+class OnlyCheckTest(unittest.TestCase):
+    def ran(self) -> list[str]:
+        suite = adapter_conformance.Suite(None)
+        for name in ("create", "get", "claim"):
+            suite.check(name, lambda: None)
+        return [name for name, _ok, _detail in suite.results]
+
+    def test_the_named_checks_run_in_the_order_of_the_suite(self):
+        with support.only_check("claim", "create"):
+            self.assertEqual(self.ran(), ["create", "claim"])
+        self.assertEqual(self.ran(), ["create", "get", "claim"])
+
+    def test_a_name_that_no_check_has_fails_and_the_real_names_are_told(self):
+        with self.assertRaisesRegex(AssertionError, "no check named 'clam'.*'create', 'get'"):
+            with support.only_check("create", "clam"):
+                self.ran()
+
+    def test_no_name_at_all_is_refused(self):
+        with self.assertRaisesRegex(AssertionError, "name a check"):
+            with support.only_check():
+                self.ran()
+
+    def test_a_failure_inside_is_not_hidden_by_a_wrong_name(self):
+        with self.assertRaisesRegex(ValueError, "the real reason"):
+            with support.only_check("clam"):
+                raise ValueError("the real reason")
 
 
 class ProcessEndsHereTest(unittest.TestCase):

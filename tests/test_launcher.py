@@ -163,8 +163,15 @@ for verb, out in {{**nothing, "answer": {{"sent": True}}, "send": {{"sent": True
 launcher.serve(herdr.handle)
 """)
             path.chmod(0o755)
-            failed = {n.split()[0] for n, ok, _ in launcher_conformance.run(str(path)) if not ok}
-        self.assertEqual(failed, {"read", "answer", "send", "resume"})
+            broken = {
+                "read shows a launched worker",
+                "answer presses the key",
+                "send delivers a correction",
+                "resume delivers the contract after a failed start",
+            }
+            with support.only_check("claude worktree, permissions and contract", *broken):
+                results = launcher_conformance.run(str(path))
+        self.assertEqual({n for n, ok, _ in results if not ok}, broken)
 
     def test_suite_catches_a_launcher_that_ignores_prepare(self):
         from ravdo import launcher_conformance
@@ -174,11 +181,10 @@ launcher.serve(herdr.handle)
             path = Path(tmp) / "broken"
             path.write_text(spec.read_text().replace('req.get("prepare")', "None"))
             path.chmod(0o755)
-            failed = {n for n, ok, _ in launcher_conformance.run(str(path)) if not ok}
-        self.assertEqual(
-            failed,
-            {"prepare runs before the agent starts", "a failed prepare starts no agent"},
-        )
+            broken = {"prepare runs before the agent starts", "a failed prepare starts no agent"}
+            with support.only_check(*broken):
+                results = launcher_conformance.run(str(path))
+        self.assertEqual({n for n, ok, _ in results if not ok}, broken)
 
     def test_suite_catches_a_launcher_that_drops_permissions(self):
         from ravdo import launcher_conformance
@@ -192,14 +198,13 @@ launcher.serve(herdr.handle)
                 )
             )
             path.chmod(0o755)
-            failed = {name for name, ok, _ in launcher_conformance.run(str(path)) if not ok}
-            self.assertEqual(
-                failed,
-                {
-                    "claude worktree, permissions and contract",
-                    "codex worktree, permissions and contract",
-                },
-            )
+            broken = {
+                "claude worktree, permissions and contract",
+                "codex worktree, permissions and contract",
+            }
+            with support.only_check(*broken):
+                results = launcher_conformance.run(str(path))
+        self.assertEqual({n for n, ok, _ in results if not ok}, broken)
 
 
 class LauncherValidationTest(unittest.TestCase):

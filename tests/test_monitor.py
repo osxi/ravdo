@@ -200,9 +200,10 @@ else:
             .replace('state = json.loads(state_path.read_text())["status"]', 'state = "idle"')
         )
         path.chmod(0o755)
-        failed = {name for name, ok, _ in monitor_conformance.run(str(path)) if not ok}
-        self.assertIn("normalized statuses", failed)
-        self.assertIn("working worker is not ready", failed)
+        broken = {"normalized statuses", "working worker is not ready"}
+        with support.only_check(*broken):
+            results = monitor_conformance.run(str(path))
+        self.assertEqual({name for name, ok, _ in results if not ok}, broken)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,14 @@ from ravdo import board_backend, board_conformance, board_sdk, config, install, 
 from test_install import InstallTestCase
 
 PLUGIN = support.REPO / "framework" / "plugins" / "ravdo-board-flat-files"
+UP_TO_CLAIM = (
+    "init",
+    "milestones",
+    "create",
+    "task file path",
+    "create with a dependency",
+    "claim",
+)
 
 
 def project() -> config.Config:
@@ -55,7 +63,9 @@ class FlatFilesBackendTest(unittest.TestCase):
             "serve(Forgetful)\n"
         )
         exe.chmod(0o755)
-        failed = {n: d for n, ok, d in board_conformance.run(str(exe), self.cfg) if not ok}
+        with support.only_check(*UP_TO_CLAIM):
+            results = board_conformance.run(str(exe), self.cfg)
+        failed = {n: d for n, ok, d in results if not ok}
         self.assertEqual(list(failed), ["claim"])
         self.assertIn("'@cf2' is not in the body", failed["claim"])
 
@@ -101,8 +111,9 @@ class FlatFilesBackendTest(unittest.TestCase):
             "serve(Reopening)\n"
         )
         exe.chmod(0o755)
-        failed = {n: d for n, ok, d in board_conformance.run(str(exe), self.cfg) if not ok}
-        self.assertEqual(list(failed), ["note"])
+        with support.only_check(*UP_TO_CLAIM, "note"):
+            results = board_conformance.run(str(exe), self.cfg)
+        self.assertEqual([n for n, ok, _ in results if not ok], ["note"])
 
     def test_tasks_are_one_readable_json_file_each(self):
         self.backend.call("init", payload={"name": "demo", "prefix": "AB"})

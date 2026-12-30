@@ -1,9 +1,15 @@
 ---
 id: RV-435
 title: '[EN-031] Shorten the fixed waits of the check runner and its tests'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv435'
 created_date: '2026-12-29T16:01:24Z'
+updated_date: '2026-12-30T18:48:01Z'
+field_updated_at:
+  status: '2026-12-30T18:48:01.211Z'
+  assignee: '2026-12-30T18:48:01.211Z'
+  content: '2026-12-30T18:48:01.211Z'
 labels:
   - P2
   - size-S
@@ -17,6 +23,9 @@ ordinal: 432000
 workflow_history:
   - at: '2026-12-29T16:01:24Z'
     status: To Do
+  - at: '2026-12-30T18:48:01Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -59,3 +68,9 @@ CDR-0031, CDR-0032, CDR-0033, ADR-0007.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv435: provider claude, model opus, effort high.
+<!-- SECTION:NOTES:END -->

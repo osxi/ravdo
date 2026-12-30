@@ -82,13 +82,15 @@ class SuiteRunTest(unittest.TestCase):
         for name in ("CI", "COVERAGE_PROCESS_START"):
             os.environ.pop(name, None)
 
-    def go(self, *args: str, processes: int = 400, test_secs: float = 60) -> tuple[int, str]:
+    def go(
+        self, *args: str, processes: int = 400, test_secs: float = 60, listed: tuple[str, ...] = ()
+    ) -> tuple[int, str]:
         (self.directory / suite_budget.NAME).write_text(
             json.dumps(
                 {
                     "processes": {"fast": processes, "full": processes},
                     "test_secs": test_secs,
-                    "expensive_tests": [],
+                    "expensive_tests": listed,
                 }
             )
         )
@@ -139,17 +141,33 @@ class SuiteRunTest(unittest.TestCase):
         os.environ["COVERAGE_PROCESS_START"] = "rc"
         self.excused("coverage is being measured", "--full")
 
-    def test_programs_that_start_many_small_processes_excuse_the_total(self):
-        self.background = suite_budget.QUIET_PROCESSES_PER_SECOND + 1
+    def test_programs_that_started_the_excess_excuse_the_total(self):
+        self.background = 100_000
         code, out = self.go("--full")
         self.assertEqual(code, 0, out)
-        self.assertIn("not failed: other programs start 6 processes a second", out)
+        self.assertIn("not failed: other programs start 100,000 processes a second", out)
 
-    def test_they_do_not_excuse_an_expensive_test(self):
+    def test_programs_that_started_only_a_part_of_the_excess_do_not_excuse_it(self):
         self.background = suite_budget.QUIET_PROCESSES_PER_SECOND + 1
+        code, out = self.go("--full")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out.splitlines()[-1], r"CPU s: FAILED: process budget$")
+
+    def test_other_programs_do_not_excuse_an_expensive_test(self):
+        self.background = 100_000
         code, out = self.go("--full", test_secs=0.02)
         self.assertEqual(code, 1, out)
         self.assertRegex(out.splitlines()[-1], r"CPU s: FAILED: expensive test$")
+
+    def test_only_a_judged_run_of_all_modules_names_a_listed_test_that_is_cheap(self):
+        _, out = self.go("--full", processes=500, listed=(NAME,))
+        self.assertIn("take it off the list", out)
+        for others, args in ((0.0, ["--full", "test_sample"]), (0.0, []), (0.5, ["--full"])):
+            with self.subTest(others=others, args=args):
+                self.others = others
+                run.process_count.side_effect = [1000, 1500]
+                _, out = self.go(*args, processes=500, listed=(NAME,))
+                self.assertNotIn("take it off the list", out)
 
     def test_named_modules_have_no_total_to_judge(self):
         code, out = self.go("--full", "test_sample")

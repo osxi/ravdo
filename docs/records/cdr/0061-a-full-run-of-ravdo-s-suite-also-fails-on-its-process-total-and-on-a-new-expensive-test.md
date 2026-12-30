@@ -23,12 +23,14 @@ the same code. The number of processes a run starts repeats within 0.2%.
 2. *ravdo's own limits* go from 180 to 149 s (fast) and from 420 to 373 s (full): measured time plus
    15%, rounded down.
 3. *Process budget.* A complete full run of ravdo's suite fails when it starts more processes than
-   measured plus 3%: 90,099. The fast number is 42,130; a fast run over it says so and passes, since
-   every fast test runs again in `check --full` before main moves.
+   measured plus 3%: 90,099. The fast number is 42,130; a fast run over it passes, since every
+   fast test runs again in `check --full` before main moves.
 4. *Expensive tests.* A full run also fails when one test takes more than 9.5 s of wall time or of CPU
    time and is not on a list of ten known ones, which may only shrink.
 5. Points 3 and 4 are judged under the rules of point 1. A coverage run is never judged. The process
-   total is also not judged while other programs start more than 5 processes a second.
+   total is also not judged when other programs start more than 5 processes a second and, at that
+   rate, started all of the excess. What is over a budget but not failed is written with the reason to
+   `reports/check/test.log` only; `check` itself does not show it.
 6. The CPU of the whole suite is printed and not limited.
 
 The human decided on 2026-12-29 that a breached process budget fails `check --full` right away, and
@@ -45,9 +47,10 @@ log of a job that passes, so nobody would see the name.
 
 Recommendation: **the test job**, for both tiers, because that is what the limit judges. The direct
 run leaves 8.7% above the slowest of the three test jobs, not 15%, while a judged run may lose up to
-10% of the CPUs to other programs. The fast limit of 149 s is tighter still: in a sandboxed
-worker this change took 144.2 and 152.9 s, and 149.0 s with the old runner, so a worker's fast check
-could fail on it. The branch carries the lower pair until the human chooses.
+10% of the CPUs to other programs. The fast limit of 149 s is tighter still. In a sandboxed worker the
+fast suite took 144.2 and 152.9 s with this change and 149.0 s with the old runner, and 145 s as the
+test job of a check, so a worker's fast check could fail on it. The branch carries the lower pair
+until the human chooses.
 
 **Only ravdo's own test runner, not a feature.** The budget lives in `tests/suite_budget.json` and
 `tests/suite_budget.py`; there is no new `ravdo.toml` key. The counter covers the whole machine and
@@ -77,7 +80,8 @@ for the full suite (477 for the fast one) against 400. RV-432 and RV-437 are def
 lower the numbers again.
 
 The 9.5 s limit comes from 1,310 tests in the 57 modules long enough to hold an expensive one, in one
-4-job run. Ten tests took 8.2 to 17.7 s and are listed. The next took 7.8 s, which leaves it 22%.
+4-job run by the worker. Ten tests took 8.2 to 17.7 s and are listed. The next took 7.8 s, which
+leaves it 22%. Pending: a full `--costs` run on the idle machine must confirm the limit and the list.
 
 **Consequences.** A change that adds more than about 2,600 processes to the full suite must save them
 elsewhere or lower other costs; raising a number needs a new decision. Passing runs pay nothing for the

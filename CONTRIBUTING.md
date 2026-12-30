@@ -155,15 +155,15 @@ state and commands alongside repeated measurements; keep coverage runs separate 
   total. It repeats within 0.2%, so it shows growth that the time limits cannot.
 - `test_secs`: the wall time and the CPU time of one test. Tests in `expensive_tests` may take
   longer. That list may only shrink: make a new test cheaper instead of adding it. A listed test that
-  now needs less than half the limit is named, so that you can take it off.
+  needs less than half the limit in a judged run of all modules is named, so that you can take it off.
 
 A `--full` run over either number fails, so `check --full` fails too. Like the time limits, it is
 judged only when `CI` is unset, the run had every CPU and other programs used at most 10% of the CPU
-time; a coverage run is never judged. The process total also needs a machine where other programs
-start at most 5 processes a second: over the budget, the runner measures that for 4 seconds. A fast
-run, or one that is not judged, prints the same lines with the reason and passes; inside `check` they
-are in `reports/check/test.log`. When the suite gets cheaper, lower the numbers: the measured total
-plus 3%, and the measured time plus 15%.
+time; a coverage run is never judged. Over the process budget, the runner also measures for 4 seconds
+how many processes other programs start. It does not fail the run when that is more than 5 a second
+and would explain all of the excess. A fast run, or one that is not judged, prints the same lines
+with the reason and passes. Inside `check` you then see them only in `reports/check/test.log`. When
+the suite gets cheaper, lower the numbers: the measured total plus 3%, and the measured time plus 15%.
 
 **Coverage.** Lines and branches, with child processes and installed copies of the framework, into
 `reports/coverage/`. coverage.py is a tool for this measurement only, in an environment of its own:

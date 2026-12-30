@@ -264,6 +264,7 @@ def main(argv: list[str], directory: Path = HERE) -> int:
                 complete=complete,
                 rows=costs,
                 processes=processes if isinstance(processes, int) else None,
+                secs=elapsed,
                 jobs=jobs,
                 others=suite_budget.others_since(load_before),
             ),

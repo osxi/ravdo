@@ -7,9 +7,9 @@ list may only shrink: a test that needs less than CHEAP_AGAIN_SHARE of the limit
 
 A full run over a number fails only when it was uncontended, by the rules of ravdo's suite time
 limits (framework/docs/process/checks.md) and two of its own: a coverage run is never judged, and
-the process total is not judged while other programs start more than QUIET_PROCESSES_PER_SECOND,
-because the kernel counts processes for the whole machine. A fast run prints the same lines and does
-not fail.
+the process total is not judged when other programs start more than QUIET_PROCESSES_PER_SECOND and
+at that rate started all of the excess, because the kernel counts processes for the whole machine. A
+fast run prints the same lines and does not fail.
 """
 
 import json
@@ -59,6 +59,7 @@ class Suite:
     complete: bool
     rows: list[dict]
     processes: int | None
+    secs: float
     jobs: int
     others: float | None
 
@@ -127,10 +128,11 @@ def excuse(suite: Suite) -> str | None:
     return limits.excuse(os.environ, suite.jobs, limits.cpu_share.cpus(), suite.others)
 
 
-def excuse_for_processes() -> str | None:
+def excuse_for_excess(excess: int, secs: float) -> str | None:
+    """Why `excess` processes in a run of `secs` seconds are not the suite's; None when they are."""
     rate = background_rate()
-    if rate > QUIET_PROCESSES_PER_SECOND:
-        return f"other programs start {rate:.0f} processes a second"
+    if rate > QUIET_PROCESSES_PER_SECOND and rate * secs >= excess:
+        return f"other programs start {rate:,.0f} processes a second"
     return None
 
 
@@ -147,14 +149,17 @@ def judge(budget: Budget, suite: Suite) -> list[str]:
         limit = f"{suite.tier} budget {budget.processes[suite.tier]:,}"
         total = "not available" if suite.processes is None else f"{suite.processes:,}"
         print(f"processes: {total} ({limit})")
-    for text in cheap_again(budget, suite.rows):
-        print(text)
+    why = excuse(suite)
+    if suite.complete and not why:
+        for text in cheap_again(budget, suite.rows):
+            print(text)
     tests = expensive(budget, suite.rows)
     processes = too_many_processes(budget, suite)
-    why = excuse(suite) if tests or processes else None
     failed = []
     if report(tests, why):
         failed.append("expensive test")
-    if report(processes, why or (excuse_for_processes() if processes else None)):
+    if processes and not why:
+        why = excuse_for_excess(suite.processes - budget.processes[suite.tier], suite.secs)
+    if report(processes, why):
         failed.append("process budget")
     return failed

@@ -557,21 +557,25 @@ def copy_framework(target: Path, agents: list[str]) -> list[str]:
     project is not set up for left out."""
     out = []
     made = set()
+    ravdo = target / ".ravdo"
     skipped = init.skipped_framework_files(agents)
     for path, name in lock.named_below(init.FRAMEWORK):
-        folder, _, base = name.rpartition("/")
-        if path.is_dir() or "__pycache__" in name.split("/") or path.suffix == ".pyc":
+        if path.is_dir() or "__pycache__" in name.split("/") or lock.is_compiled(path, name):
             continue
         rel = f".ravdo/{name}"
         if name in skipped or rel == lock.LOCAL_PRICES:
             continue
-        into = target / ".ravdo" / folder
+        folder = name.rpartition("/")[0]
         if folder not in made:
-            into.mkdir(parents=True, exist_ok=True)
+            (ravdo / folder).mkdir(parents=True, exist_ok=True)
             made.add(folder)
-        dest = into / base
-        shutil.copyfile(path, dest)
-        shutil.copymode(path, dest)
+        source, dest = str(path), f"{ravdo}/{name}"
+        try:
+            shutil.copyfile(source, dest)
+        except shutil.SameFileError:
+            same = f"{path!r} and {Path(dest)!r} are the same file"
+            raise shutil.SameFileError(same) from None
+        shutil.copymode(source, dest)
         out.append(rel)
     return out
 

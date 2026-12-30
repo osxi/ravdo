@@ -4,6 +4,7 @@ modes, links and caches."""
 import contextlib
 import hashlib
 import os
+import shutil
 import stat
 import unittest
 from pathlib import Path
@@ -136,6 +137,16 @@ class CopyTest(FrameworkFilesTestCase):
         fill(self.target / ".ravdo", ["docs"])
         with self.assertRaises(FileExistsError):
             self.copy()
+
+    def test_a_copy_onto_the_checkouts_own_file_names_both_paths(self):
+        fill(self.source, ["VERSION"])
+        own, link = self.source / "VERSION", self.target / ".ravdo/VERSION"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(own)
+        with self.assertRaises(shutil.SameFileError) as caught:
+            self.copy()
+        self.assertEqual(str(caught.exception), f"{own!r} and {link!r} are the same file")
+        self.assertEqual(own.read_text(), "VERSION\n")
 
     def test_a_relative_checkout_and_target_give_the_same_names(self):
         fill(self.source, IN_PATH_ORDER)

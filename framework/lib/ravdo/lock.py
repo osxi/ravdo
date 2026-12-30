@@ -23,8 +23,9 @@ LOCAL = "local"
 SCP_STYLE = re.compile(r"^[\w.-]+@[\w.-]+:(?!//)[^\s?#]+$")  # user@host:path (CDR-0005)
 
 
-def digest(path: Path) -> str:
-    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+def digest(path: Path | str) -> str:
+    with open(path, "rb", buffering=0) as file:
+        return "sha256:" + hashlib.sha256(file.read()).hexdigest()
 
 
 def named_below(folder: Path) -> list[tuple[Path, str]]:
@@ -33,19 +34,25 @@ def named_below(folder: Path) -> list[tuple[Path, str]]:
     return [(path, path.as_posix()[prefix:]) for path in sorted(folder.rglob("*"))]
 
 
+def is_compiled(path: Path, name: str) -> bool:
+    """Whether `path`, whose name ends like `name`, has the suffix .pyc (a file `.pyc` has none)."""
+    return name.endswith(".pyc") and path.suffix == ".pyc"
+
+
 def managed_files(root: Path) -> dict[str, str]:
     """Project-relative POSIX path -> digest for every managed file under root/.ravdo."""
     out = {}
     for path, name in named_below(root / ".ravdo"):
         rel = f".ravdo/{name}"
+        full = str(path)
         if (
             not path.is_file()
             or rel in (PATH, LOCAL_PRICES, *UNPACKING)
-            or "__pycache__" in path.parts
-            or path.suffix == ".pyc"
+            or ("__pycache__" in full and "__pycache__" in path.parts)
+            or is_compiled(path, name)
         ):
             continue
-        out[rel] = digest(path)
+        out[rel] = digest(full)
     return out
 
 

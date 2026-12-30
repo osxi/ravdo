@@ -138,7 +138,8 @@ test. Timing includes setup, teardown and cleanup for each test. Module rows hav
 and other time outside test intervals. The final `scope: "run"` row gives total module CPU and
 the whole machine's process count. Summing test and outside CPU rows reconciles with that total.
 The report does not write `RAVDO_TEST_TIMES` or change `durations.json`; add `--times` to refresh
-module durations separately. Without `--costs`, the usual execution and output stay the same.
+module durations separately. Every run measures its tests in this way; without `--costs` the rows
+are not printed.
 
 With `--jobs 1`, test rows also give `processes`, and module rows give `module_processes`
 (including startup, fixtures and tests). These are differences of `/proc/stat`'s `processes`
@@ -146,6 +147,23 @@ counter. With overlapping modules these fields are omitted. Counts read as `"not
 when the counter cannot be read. Measure on an idle machine: counts include unrelated activity,
 and CPU seconds depend on CPU frequency and contention. Record jobs, Python version, machine
 state and commands alongside repeated measurements; keep coverage runs separate from timing.
+
+**Suite budget.** `tests/suite_budget.json` caps what the suite may cost, beside the time limits in
+`ravdo.toml [check.suite_limit]`. When all tests pass, the runner compares:
+
+- `processes`: the processes a run of all modules started, for each tier. Every such run prints the
+  total. It repeats within 0.2%, so it shows growth that the time limits cannot.
+- `test_secs`: the wall time and the CPU time of one test. Tests in `expensive_tests` may take
+  longer. That list may only shrink: make a new test cheaper instead of adding it. A listed test that
+  now needs less than half the limit is named, so that you can take it off.
+
+A `--full` run over either number fails, so `check --full` fails too. Like the time limits, it is
+judged only when `CI` is unset, the run had every CPU and other programs used at most 10% of the CPU
+time; a coverage run is never judged. The process total also needs a machine where other programs
+start at most 5 processes a second: over the budget, the runner measures that for 4 seconds. A fast
+run, or one that is not judged, prints the same lines with the reason and passes; inside `check` they
+are in `reports/check/test.log`. When the suite gets cheaper, lower the numbers: the measured total
+plus 3%, and the measured time plus 15%.
 
 **Coverage.** Lines and branches, with child processes and installed copies of the framework, into
 `reports/coverage/`. coverage.py is a tool for this measurement only, in an environment of its own:
@@ -207,3 +225,7 @@ skip (including in CI); invalid, empty or tracked patterns files fail the gate.
 Test cost process counts are machine-wide and meaningful only on an idle machine. CPU includes
 children reaped during each interval; a child outliving its test is charged when it is reaped.
 Abrupt interpreter exits can lose that module's per-test rows; its module total is still reported.
+
+Suite budget: a burst of processes from another program that ends before the suite does counts as the
+suite's own, so an otherwise idle full run can fail; run it again. The number of listed expensive tests
+is checked, not which tests they are, and a listed test may get slower without a message of its own.

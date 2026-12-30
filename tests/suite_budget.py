@@ -8,7 +8,8 @@ list may only shrink: a test that needs less than CHEAP_AGAIN_SHARE of the limit
 A full run over a number fails only when it was uncontended, by the rules of ravdo's suite time
 limits (framework/docs/process/checks.md) and two of its own: a coverage run is never judged, and
 the process total is not judged while other programs start more than QUIET_PROCESSES_PER_SECOND,
-because the kernel counts processes for the whole machine. A fast run prints the same lines and does not fail.
+because the kernel counts processes for the whole machine. A fast run prints the same lines and does
+not fail.
 """
 
 import json

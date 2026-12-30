@@ -82,6 +82,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0058: Boards may offer a note verb](cdr/0058-boards-may-offer-a-note-verb.md) (accepted)
 - [CDR-0059: What a shared workflow push may carry](cdr/0059-what-a-shared-workflow-push-may-carry.md) (accepted)
 - [CDR-0060: The worker sandbox on macOS is supported with limits once launch is adapted](cdr/0060-the-worker-sandbox-on-macos-is-supported-with-limits-once-launch-is-adapted.md) (accepted)
+- [CDR-0061: A full run of ravdo's suite also fails on its process total and on a new expensive test](cdr/0061-a-full-run-of-ravdo-s-suite-also-fails-on-its-process-total-and-on-a-new-expensive-test.md) (proposed; waiting on the human)
 
 
 ## Change implementation records

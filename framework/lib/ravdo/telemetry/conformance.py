@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-from unittest import mock
 
 from .. import adapter_conformance, config
 from . import store
@@ -70,6 +69,8 @@ def checks(s):
 
 
 def run(spec: str, cfg: config.Config | None = None) -> list[tuple[str, bool, str]]:
+    from unittest import mock
+
     cfg = cfg or config.Config(Path.cwd(), config.DEFAULTS)
     selected = store.resolve(cfg.having({"telemetry": {"store": spec}}))
     with (

@@ -29,6 +29,7 @@
   "test_done_telemetry_prompt": 0.3,
   "test_flat_files": 23.2,
   "test_followups": 4.8,
+  "test_framework_files": 0.4,
   "test_framework_interrupted": 37.6,
   "test_framework_interrupted_commit": 28.7,
   "test_framework_switch": 29.3,

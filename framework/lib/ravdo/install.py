@@ -556,18 +556,27 @@ def copy_framework(target: Path, agents: list[str]) -> list[str]:
     """framework/ -> .ravdo/, file modes kept, Python caches and the worker files of agents the
     project is not set up for left out."""
     out = []
+    made = set()
+    ravdo = target / ".ravdo"
     skipped = init.skipped_framework_files(agents)
-    for path in sorted(init.FRAMEWORK.rglob("*")):
-        rel = path.relative_to(init.FRAMEWORK)
-        if path.is_dir() or "__pycache__" in rel.parts or path.suffix == ".pyc":
+    for path, name in lock.named_below(init.FRAMEWORK):
+        if path.is_dir() or "__pycache__" in name.split("/") or lock.is_compiled(path, name):
             continue
-        if rel.as_posix() in skipped or f".ravdo/{rel.as_posix()}" == lock.LOCAL_PRICES:
+        rel = f".ravdo/{name}"
+        if name in skipped or rel == lock.LOCAL_PRICES:
             continue
-        dest = target / ".ravdo" / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, dest)
-        shutil.copymode(path, dest)
-        out.append(dest.relative_to(target).as_posix())
+        folder = name.rpartition("/")[0]
+        if folder not in made:
+            (ravdo / folder).mkdir(parents=True, exist_ok=True)
+            made.add(folder)
+        source, dest = str(path), f"{ravdo}/{name}"
+        try:
+            shutil.copyfile(source, dest)
+        except shutil.SameFileError:
+            same = f"{path!r} and {Path(dest)!r} are the same file"
+            raise shutil.SameFileError(same) from None
+        shutil.copymode(source, dest)
+        out.append(rel)
     return out
 
 

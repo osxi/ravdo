@@ -18,18 +18,23 @@ EVERY = {
 } - {"__init__"}
 
 
-def loaded(code: str, cwd: Path | None = None) -> set[str]:
-    """The ravdo modules that a new Python has loaded after `code`."""
+def all_loaded(code: str, cwd: Path | None = None) -> set[str]:
+    """Every module that a new Python has loaded after `code`."""
     script = (
         f"import json, sys\nsys.path.insert(0, {str(LIB)!r})\n{code}\n"
-        "names = [n[6:] for n in sys.modules if n.startswith('ravdo.')]\n"
-        "print(json.dumps(names), file=sys.__stdout__)"
+        "print(json.dumps(list(sys.modules)), file=sys.__stdout__)"
     )
     done = subprocess.run(
         [sys.executable, "-c", script], cwd=cwd, capture_output=True, text=True, check=False
     )
     assert done.returncode == 0, done.stderr
     return set(json.loads(done.stdout.splitlines()[-1]))
+
+
+def loaded(code: str, cwd: Path | None = None) -> set[str]:
+    """The ravdo modules that a new Python has loaded after `code`."""
+    names = all_loaded(code, cwd)
+    return {name.removeprefix("ravdo.") for name in names if name.startswith("ravdo.")}
 
 
 def project() -> Path:
@@ -77,6 +82,12 @@ class OnDemandTest(unittest.TestCase):
                 setup = "from pathlib import Path\nfrom ravdo import config\n"
                 setup += "cfg = config.load(Path.cwd())\n"
                 self.assertEqual(EVERY - loaded(setup + code, project()), set())
+
+    def test_loading_everything_leaves_the_mock_library_out(self):
+        """Only a conformance run uses it, and every upgrade and check would pay for the import."""
+        names = all_loaded("from ravdo import modules\nmodules.load_all()")
+        self.assertIn("ravdo.monitor_conformance", names)
+        self.assertEqual(names & {"unittest.mock"}, set())
 
 
 class BrokenModuleTest(unittest.TestCase):

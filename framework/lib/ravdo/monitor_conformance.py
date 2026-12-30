@@ -9,7 +9,6 @@ import sys
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from . import adapter, adapter_conformance, config, headless, monitor, worker_launch, worker_state
 
@@ -41,6 +40,8 @@ def git(root, *args):
 
 
 def checks(s):
+    from unittest.mock import patch
+
     root = s.backend.cfg.root
     state = root / "reports/monitor-state.json"
     handoff = root / "reports/handoff.md"
@@ -197,6 +198,8 @@ def checks(s):
 
 
 def run(value, cfg=None):
+    from unittest.mock import patch
+
     cfg = cfg or config.Config(Path.cwd(), config.DEFAULTS)
     # Use selection validation, then exercise even the bundled monitor through its executable.
     selected = monitor.resolve(cfg.having({"worker": {"monitor": value}}))

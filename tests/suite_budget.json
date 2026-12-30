@@ -1,0 +1,19 @@
+{
+  "processes": {
+    "fast": 42130,
+    "full": 90099
+  },
+  "test_secs": 9.5,
+  "expensive_tests": [
+    "test_framework_interrupted.InterruptedTest.test_every_step_of_pin_can_be_finished_and_undone",
+    "test_framework_interrupted_commit.InterruptedCommitTest.test_every_step_of_commit_can_be_finished_and_undone",
+    "test_launcher.LauncherConformanceTest.test_launchers_pass_the_same_suite",
+    "test_monitor.MonitorTest.test_monitors_pass_shared_status_and_event_suite",
+    "test_monitor.MonitorTest.test_the_bundled_monitor_passes_the_shared_suite",
+    "test_notifier.NotifierTest.test_the_bundled_notifier_passes_the_shared_suite",
+    "test_records_store.RecordsStoreTest.test_bundled_and_byo_pass_the_same_profile_suite",
+    "test_worker_shared_finish_odd_stops.OddStopsTest.test_a_stop_before_any_odd_step_is_completed",
+    "test_worker_shared_finish_stops.EvenStopsTest.test_a_stop_before_any_even_step_is_completed",
+    "test_worker_two_repositories_stops.EveryStopTest.test_a_stop_before_any_step_is_completed"
+  ]
+}

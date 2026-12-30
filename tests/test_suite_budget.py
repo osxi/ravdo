@@ -13,7 +13,7 @@ import suite_budget
 import support
 from ravdo import cpu_share, suite_limits
 
-LISTED_TESTS_AT_MOST = 10
+LISTED_TESTS_AT_MOST = 15
 
 SLEEPS = """import time, unittest
 class T(unittest.TestCase):

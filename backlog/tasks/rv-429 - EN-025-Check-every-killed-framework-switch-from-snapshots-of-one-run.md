@@ -1,9 +1,15 @@
 ---
 id: RV-429
 title: '[EN-025] Check every killed framework switch from snapshots of one run'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv429'
 created_date: '2026-12-29T16:01:17Z'
+updated_date: '2026-12-30T02:25:33Z'
+field_updated_at:
+  status: '2026-12-30T02:25:33.386Z'
+  assignee: '2026-12-30T02:25:33.386Z'
+  content: '2026-12-30T02:25:33.386Z'
 labels:
   - P2
   - size-S
@@ -17,6 +23,9 @@ ordinal: 426000
 workflow_history:
   - at: '2026-12-29T16:01:17Z'
     status: To Do
+  - at: '2026-12-30T02:25:33Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -56,3 +65,9 @@ CDR-0055, ADR-0011.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv429: provider claude, model opus, effort high.
+<!-- SECTION:NOTES:END -->

@@ -1,12 +1,15 @@
 ---
 id: RV-433
 title: '[EN-029] Make copying and listing the framework cheaper'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv433'
 created_date: '2026-12-29T16:01:21Z'
-updated_date: '2026-12-29T16:01:41Z'
+updated_date: '2026-12-30T02:25:45Z'
 field_updated_at:
-  content: '2026-12-29T16:01:41.476Z'
+  content: '2026-12-30T02:25:45.254Z'
+  status: '2026-12-30T02:25:45.254Z'
+  assignee: '2026-12-30T02:25:45.254Z'
 labels:
   - P2
   - size-S
@@ -20,6 +23,9 @@ ordinal: 430000
 workflow_history:
   - at: '2026-12-29T16:01:22Z'
     status: To Do
+  - at: '2026-12-30T02:25:45Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -57,3 +63,9 @@ CDR-0053, CDR-0055, CIR-0238.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv433: provider claude, model opus, effort medium.
+<!-- SECTION:NOTES:END -->

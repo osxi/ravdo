@@ -4,10 +4,10 @@ title: '[EN-032] Fail when the suite gets more expensive, and lower the limits'
 status: To Do
 assignee: []
 created_date: '2026-12-29T16:01:25Z'
-updated_date: '2026-12-29T18:24:27Z'
+updated_date: '2026-12-30T18:47:40Z'
 field_updated_at:
-  content: '2026-12-29T18:24:27.174Z'
   labels: '2026-12-29T18:24:27.174Z'
+  content: '2026-12-30T18:47:40.611Z'
 labels:
   - P2
   - size-M
@@ -18,11 +18,9 @@ dependencies:
   - RV-429
   - RV-430
   - RV-431
-  - RV-432
   - RV-433
   - RV-434
   - RV-435
-  - RV-437
 priority: medium
 type: chore
 ordinal: 433000
@@ -71,3 +69,9 @@ CDR-0030, CDR-0031, CDR-0032, CIR-0261, RV-338, RV-408, RV-417.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The human, 2026-12-30, in the review after wave 3: 60 s, 120 s and 400 CPU s stay goals. RV-432 and RV-437 are deferred and no longer block this task; if either lands later, lower the limits again. Nothing of this task is merged before the human accepts the record that supersedes CDR-0032.
+<!-- SECTION:NOTES:END -->

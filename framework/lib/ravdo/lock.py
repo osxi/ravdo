@@ -27,11 +27,17 @@ def digest(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def named_below(folder: Path) -> list[tuple[Path, str]]:
+    """Everything below `folder` in path order, each with its POSIX path relative to `folder`."""
+    prefix = len((folder / "x").as_posix()) - len("x")
+    return [(path, path.as_posix()[prefix:]) for path in sorted(folder.rglob("*"))]
+
+
 def managed_files(root: Path) -> dict[str, str]:
     """Project-relative POSIX path -> digest for every managed file under root/.ravdo."""
     out = {}
-    for path in sorted((root / ".ravdo").rglob("*")):
-        rel = path.relative_to(root).as_posix()
+    for path, name in named_below(root / ".ravdo"):
+        rel = f".ravdo/{name}"
         if (
             not path.is_file()
             or rel in (PATH, LOCAL_PRICES, *UNPACKING)

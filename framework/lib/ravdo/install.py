@@ -556,18 +556,23 @@ def copy_framework(target: Path, agents: list[str]) -> list[str]:
     """framework/ -> .ravdo/, file modes kept, Python caches and the worker files of agents the
     project is not set up for left out."""
     out = []
+    made = set()
     skipped = init.skipped_framework_files(agents)
-    for path in sorted(init.FRAMEWORK.rglob("*")):
-        rel = path.relative_to(init.FRAMEWORK)
-        if path.is_dir() or "__pycache__" in rel.parts or path.suffix == ".pyc":
+    for path, name in lock.named_below(init.FRAMEWORK):
+        folder, _, base = name.rpartition("/")
+        if path.is_dir() or "__pycache__" in name.split("/") or path.suffix == ".pyc":
             continue
-        if rel.as_posix() in skipped or f".ravdo/{rel.as_posix()}" == lock.LOCAL_PRICES:
+        rel = f".ravdo/{name}"
+        if name in skipped or rel == lock.LOCAL_PRICES:
             continue
-        dest = target / ".ravdo" / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
+        into = target / ".ravdo" / folder
+        if folder not in made:
+            into.mkdir(parents=True, exist_ok=True)
+            made.add(folder)
+        dest = into / base
         shutil.copyfile(path, dest)
         shutil.copymode(path, dest)
-        out.append(dest.relative_to(target).as_posix())
+        out.append(rel)
     return out
 
 

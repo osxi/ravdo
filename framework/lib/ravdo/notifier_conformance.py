@@ -9,7 +9,6 @@ import sys
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from . import (
     adapter,
@@ -25,6 +24,8 @@ DELIVER = {"event": "ready", "worker": "fixture-worker", "summary": "READY: 1 co
 
 
 def checks(s):
+    from unittest.mock import patch
+
     root = s.backend.cfg.root
     state = root / "reports/monitor-state.json"
     handoff = root / "reports/handoff.md"
@@ -137,6 +138,8 @@ def checks(s):
 
 
 def run(value, cfg=None):
+    from unittest.mock import patch
+
     cfg = cfg or config.Config(Path.cwd(), config.DEFAULTS)
     selected = notifier.resolve(cfg.having({"worker": {"notifier": value}}))
     with tempfile.TemporaryDirectory(prefix="ravdo-notifier-conformance-") as tmp:

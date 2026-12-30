@@ -50,6 +50,8 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   ravdo.toml key changed.
 - Privacy scan: `scan` and `check` search a whole file first and read by line only the files that may
   hold a finding. The findings are the same. No ravdo.toml key changed.
+- `init`, `upgrade`, `doctor` and the framework switches do less work to copy and list the files in
+  `.ravdo/`. The files, their modes and the lock are the same. No ravdo.toml key changed.
 
 ## 0.7.0
 

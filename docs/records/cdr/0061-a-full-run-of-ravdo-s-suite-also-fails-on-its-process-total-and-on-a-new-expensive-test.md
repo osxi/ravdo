@@ -66,9 +66,9 @@ per-test limits for users exist already (CDR-0030).
 | Full: wall | 425.1, 429.4 s | 325.3 s | 325.2 s | 338.6 s |
 | Full: CPU | 1492, 1510 s | 1125 s | 1204 s | 1254 s |
 | Full: processes | 102,919, 102,940 | 87,630 | 87,475 | 87,649 |
-| Full: lines covered | 15,334 of 16,075 | 15,382 of 16,123 | 15,412 of 16,153 | pending |
-| Full: branches covered | 5,063 of 5,496 | 5,066 of 5,500 | 5,073 of 5,508 | pending |
-| Fast: coverage | not measured | not measured | not measured | pending |
+| Full: lines covered | 15,334 of 16,075 | 15,382 of 16,123 | 15,412 of 16,153 | 15,413 of 16,153 |
+| Full: branches covered | 5,063 of 5,496 | 5,066 of 5,500 | 5,073 of 5,508 | 5,074 of 5,508 |
+| Fast: coverage | not measured | not measured | not measured | 14,573 of 16,138 lines, 4,790 of 5,508 branches |
 
 The end state is not slower than d6f533c by its code: run side by side on two long modules, the old and
 the new runner took the same time in three of three rounds (32, 39 and 39 s). The processor was warm.
@@ -80,6 +80,10 @@ lower the numbers again.
 The 9.5 s limit has to name a test that takes 10 s. In three full runs the slowest time of a test was up
 to 1.4 times its fastest. So every test that took more than 7.3 s in one of the last two runs is listed:
 fifteen tests, 7.6 to 17.6 s. The slowest test that is not listed took 7.2 s, 24% under the limit.
+
+Shown in real full runs: 4,000 extra processes failed an idle run (91,648 of 90,278). Beside a coverage
+run, a check took 551 s and counted 104,399 processes; it passed and said that other processes used 37% of
+the CPUs. Two full checks in a row passed on the idle machine.
 
 **Consequences.** A change that adds more than about 2,600 processes to the full suite must save them
 elsewhere or lower other costs; raising a number needs a new decision. Passing runs pay nothing for the

@@ -52,6 +52,9 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
   hold a finding. The findings are the same. No ravdo.toml key changed.
 - `init`, `upgrade`, `doctor` and the framework switches do less work to copy and list the files in
   `.ravdo/`. The files, their modes and the lock are the same. No ravdo.toml key changed.
+- `check` notices a finished job at once instead of up to 0.1 s later, and waits for long jobs without
+  waking up ten times a second. On macOS and on Linux before 5.3 it still looks every 0.1 s, and more
+  often in the first 0.3 s after a job starts. No ravdo.toml key changed.
 
 ## 0.7.0
 

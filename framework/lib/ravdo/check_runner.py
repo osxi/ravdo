@@ -9,6 +9,7 @@ specs to a runner: this code in process, or any `ravdo-check-<name>` executable 
 import contextlib
 import json
 import os
+import select
 import subprocess
 import sys
 import time
@@ -20,6 +21,8 @@ from . import plugins
 PROC = Path("/proc")
 # One -o per field: in a comma list, some `ps` read all after the first "=" as its header.
 PS = ["ps", "-A", "-ww", "-o", "pid=", "-o", "ppid=", "-o", "state=", "-o", "lstart="]
+FIRST_PAUSE, LAST_PAUSE, PAUSE_GROWTH = 0.005, 0.1, 1.5
+SHORTEST_WAIT, LONGEST_WAIT = 0.001, 1.0
 
 
 class Process(NamedTuple):
@@ -81,6 +84,17 @@ def descendants(pid: int) -> dict[int, str]:
     return found
 
 
+def exit_handle(pid: int) -> int | None:
+    """A file descriptor that turns readable when `pid` exits and leaves it to be reaped as usual.
+
+    None where the system gives none: macOS, an old kernel, some sandboxes.
+    """
+    try:
+        return os.pidfd_open(pid)
+    except (AttributeError, OSError):
+        return None
+
+
 class Job:
     """A shell command run in the background with its output kept in a log file."""
 
@@ -88,6 +102,7 @@ class Job:
         self.root, self.name, self.cmd, self.log = root, name, cmd, root / log
         self.env = {**os.environ, "RAVDO_JOBS": str(cap)} if cap else None
         self.proc = None
+        self.exit_handle = None
         self.started = 0.0
         self.rc = None
         self.secs = 0.0
@@ -105,6 +120,7 @@ class Job:
             stderr=subprocess.STDOUT,
             start_new_session=os.name == "posix",  # so a timeout can kill the children too
         )
+        self.exit_handle = exit_handle(self.proc.pid)
 
     def kill(self) -> None:
         # Descendants first: one that started its own session is outside the process group.
@@ -127,22 +143,50 @@ class Job:
 
     def close(self) -> None:
         self._out.close()
+        if self.exit_handle is not None:
+            os.close(self.exit_handle)
+            self.exit_handle = None
+
+
+def wait_for_an_end(jobs: list[Job], longest: float, pause: float) -> None:
+    """Return when one of the running `jobs` may have ended, after about `longest` seconds at most.
+
+    With an exit handle for every job the system wakes this process at once, and waiting takes no
+    CPU time. LONGEST_WAIT bounds what a lost wake-up or a suspended machine can cost. SHORTEST_WAIT
+    keeps a limit that is just reached from a busy loop, and one in the past from an endless poll.
+    Without the handles this is a sleep of `pause` seconds, and the caller has to look at the jobs
+    again.
+    """
+    longest = min(max(longest, SHORTEST_WAIT), LONGEST_WAIT)
+    handles = [job.exit_handle for job in jobs]
+    if None in handles:
+        time.sleep(min(pause, longest))
+        return
+    poll = select.poll()
+    for handle in handles:
+        poll.register(handle, select.POLLIN)
+    poll.poll(longest * 1000)
 
 
 def wait_jobs(jobs: list[Job], timeout: int, limit: int | None = None, done=None) -> list[Job]:
     """Run the jobs, at most `limit` at once (all when None); `done(job)` fires as each ends.
 
     Returns the jobs that failed. The timeout counts from when a job starts, not from the queue.
+    Without exit handles, the looks at the jobs start 5 ms apart and slow down to 0.1 s: a short
+    job is noticed soon, and a long one costs no more CPU time than looking every 0.1 s.
     """
     failed: list[Job] = []
     queue = list(jobs)
     pending: list[Job] = []
+    pause = FIRST_PAUSE
     try:
         while pending or queue:
             while queue and (limit is None or len(pending) < limit):
                 job = queue.pop(0)
                 job.start()
                 pending.append(job)
+                pause = FIRST_PAUSE
+            running = len(pending)
             for job in list(pending):
                 rc = job.proc.poll()
                 secs = time.monotonic() - job.started
@@ -160,7 +204,10 @@ def wait_jobs(jobs: list[Job], timeout: int, limit: int | None = None, done=None
                     failed.append(job)
                 if done:
                     done(job)
-            time.sleep(0.1)
+            if len(pending) == running:
+                first_limit = min(job.started for job in pending) + timeout
+                wait_for_an_end(pending, first_limit - time.monotonic(), pause)
+                pause = min(pause * PAUSE_GROWTH, LAST_PAUSE)
     except KeyboardInterrupt:  # jobs run in their own sessions: Ctrl-C does not reach them
         for job in pending:
             job.kill()

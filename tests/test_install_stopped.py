@@ -12,7 +12,7 @@ import signal
 import subprocess
 import sys
 import unittest
-from unittest.mock import Mock, call
+from unittest.mock import Mock, call, patch
 
 import support
 from ravdo import install
@@ -368,6 +368,12 @@ class StopGitTest(unittest.TestCase):
         install.stop_git(proc)
         self.assertEqual(proc.mock_calls, [call.terminate(), call.wait(install.GIT_STOP_WAIT)])
 
+    def test_stopping_git_waits_as_long_as_a_changed_limit_says(self):
+        proc, changed = Mock(), install.GIT_STOP_WAIT + 25
+        with patch.object(install, "GIT_STOP_WAIT", changed):
+            install.stop_git(proc)
+        self.assertEqual(proc.mock_calls, [call.terminate(), call.wait(changed)])
+
     def test_stopping_git_kills_it_when_the_production_limit_expires(self):
         proc = Mock()
         proc.wait.side_effect = subprocess.TimeoutExpired("git", install.GIT_STOP_WAIT)
@@ -480,7 +486,7 @@ class TerminatedInitTest(InstallTestCase):
 
     @support.slow
     def test_a_stopped_git_with_a_delayed_trap_gets_to_remove_its_locks(self):
-        self.stopped_git_removes_locks(trap_delay=install.GIT_STOP_WAIT + 0.1)
+        self.stopped_git_removes_locks(trap_delay=1)
 
     def test_a_signal_while_git_starts_still_stops_that_git(self):
         shim = self.box.base / "bin" / "git"

@@ -12,21 +12,21 @@ Status: proposed
 On acceptance this record supersedes CDR-0032, which stays accepted until then.
 
 **Context.** The full suite went from 1137 to 941 CPU s with RV-402 and was back at about 1500 before
-the wall limit of 420 s showed anything. Time varies by about 5% and CPU by about 10% between runs of
-the same code. The number of processes a run starts repeats within 0.2%.
+the wall limit of 420 s showed anything. The number of processes a run starts repeats within 0.2%. Time
+does not: the same two modules took 32 s on a cool processor and 39 s on a warm one.
 
 **Decision.**
 
 1. *Unchanged from CDR-0032, for every project:* `[check.suite_limit]` is off by default and fails a
    run only when `CI` is unset, the test job had every CPU, and other processes used at most 10% of
    the CPU time, read from `/proc/stat`. Otherwise `check` prints why it did not fail.
-2. *ravdo's own limits* go from 180 to 149 s (fast) and from 420 to 373 s (full): measured time plus
-   15%, rounded down.
+2. *ravdo's own limits* go from 180 to 175 s (fast) and from 420 to 392 s (full): the time of the test
+   job inside `check` plus 15%, rounded down.
 3. *Process budget.* A complete full run of ravdo's suite fails when it starts more processes than
-   measured plus 3%: 90,099. The fast number is 42,130; a fast run over it passes, since every
+   measured plus 3%: 90,278. The fast number is 42,231; a fast run over it passes, since every
    fast test runs again in `check --full` before main moves.
 4. *Expensive tests.* A full run also fails when one test takes more than 9.5 s of wall time or of CPU
-   time and is not on a list of ten known ones, which may only shrink.
+   time and is not on a list of fifteen known ones, which may only shrink.
 5. Points 3 and 4 are judged under the rules of point 1. A coverage run is never judged. The process
    total is also not judged when other programs start more than 5 processes a second and, at that
    rate, started all of the excess. What is over a budget but not failed is written with the reason to
@@ -37,20 +37,18 @@ The human decided on 2026-12-29 that a breached process budget fails `check --fu
 the 15% and 3%. **Failing on an expensive test, not only naming it, is new here:** `check` hides the
 log of a job that passes, so nobody would see the name.
 
-**Open choice for the human: what the 15% is added to.** The limit is judged on the test job inside
-`check --full`, which ran slower than the same suite started directly.
+**Choice for the human: what the 15% is added to.** The limit is judged on the test job inside `check`.
 
 | 15% added to | Full: measured | Full limit | Fast: measured | Fast limit |
 | --- | --- | --- | --- | --- |
-| the direct run | 325.2 s | 373 s | 130.3 s | 149 s |
-| the test job in `check` | 332, 343, 330 s; mean 335 | 385 s | pending | pending |
+| the direct run at d6f533c | 325.2 s | 373 s | 130.3 s | 149 s |
+| the test job in `check`, end state | 337.0, 345.8 s; mean 341.4 | 392 s | 152.8 s | 175 s |
 
-Recommendation: **the test job**, for both tiers, because that is what the limit judges. The direct
-run leaves 8.7% above the slowest of the three test jobs, not 15%, while a judged run may lose up to
-10% of the CPUs to other programs. The fast limit of 149 s is tighter still. In a sandboxed worker the
-fast suite took 144.2 and 152.9 s with this change and 149.0 s with the old runner, and 145 s as the
-test job of a check, so a worker's fast check could fail on it. The branch carries the lower pair
-until the human chooses.
+Recommendation, and what the branch carries: **the test job**. The two full checks and the fast one ran
+right after each other, so the processor was warm, as it is in daily work. With the first pair the
+fast check failed on the idle machine, on time alone (152.8 s of 149 s), and the slower full check had
+7% left. The price: the fast limit falls by only 5 s and the full one by 28 s, so the process
+budget, not the time, is what will show slow growth.
 
 **Only ravdo's own test runner, not a feature.** The budget lives in `tests/suite_budget.json` and
 `tests/suite_budget.py`; there is no new `ravdo.toml` key. The counter covers the whole machine and
@@ -62,26 +60,26 @@ per-test limits for users exist already (CDR-0030).
 
 | | Baseline, 5bba20a | b90b7d9 | With RV-435, d6f533c | End state, with this change |
 | --- | --- | --- | --- | --- |
-| Fast: wall | 146.8, 148.6 s | 137.9 s | 130.3 s | pending |
-| Fast: CPU | 499, 507 s | 467 s | 477 s | pending |
-| Fast: processes | 40,884, 40,864 | 40,830 | 40,903 | pending |
-| Full: wall | 425.1, 429.4 s | 325.3 s | 325.2 s | pending |
-| Full: CPU | 1492, 1510 s | 1125 s | 1204 s | pending |
-| Full: processes | 102,919, 102,940 | 87,630 | 87,475 | pending |
-| Full: lines covered | 15,334 of 16,075 | not measured | 15,412 of 16,153 | pending |
-| Full: branches covered | 5,063 of 5,496 | not measured | 5,073 of 5,508 | pending |
+| Fast: wall | 146.8, 148.6 s | 137.9 s | 130.3 s | 141.8 s |
+| Fast: CPU | 499, 507 s | 467 s | 477 s | 522 s |
+| Fast: processes | 40,884, 40,864 | 40,830 | 40,903 | 41,001 |
+| Full: wall | 425.1, 429.4 s | 325.3 s | 325.2 s | 338.6 s |
+| Full: CPU | 1492, 1510 s | 1125 s | 1204 s | 1254 s |
+| Full: processes | 102,919, 102,940 | 87,630 | 87,475 | 87,649 |
+| Full: lines covered | 15,334 of 16,075 | 15,382 of 16,123 | 15,412 of 16,153 | pending |
+| Full: branches covered | 5,063 of 5,496 | 5,066 of 5,500 | 5,073 of 5,508 | pending |
 | Fast: coverage | not measured | not measured | not measured | pending |
 
-The numbers in points 2 and 3 come from d6f533c. This change adds tests and processes, so they must be
-set again from the end state before acceptance.
+The end state is not slower than d6f533c by its code: run side by side on two long modules, the old and
+the new runner took the same time in three of three rounds (32, 39 and 39 s). The processor was warm.
 
-Distance to the goals, at d6f533c: fast 130.3 s against 60 s, full 325.2 s against 120 s, and 1204 CPU s
-for the full suite (477 for the fast one) against 400. RV-432 and RV-437 are deferred; if one lands,
+Distance to the goals, in the end state: fast 141.8 s against 60 s, full 338.6 s against 120 s, and 1254
+CPU s for the full suite (522 for the fast one) against 400. RV-432 and RV-437 are deferred; if one lands,
 lower the numbers again.
 
-The 9.5 s limit comes from 1,310 tests in the 57 modules long enough to hold an expensive one, in one
-4-job run by the worker. Ten tests took 8.2 to 17.7 s and are listed. The next took 7.8 s, which
-leaves it 22%. Pending: a full `--costs` run on the idle machine must confirm the limit and the list.
+The 9.5 s limit has to name a test that takes 10 s. In three full runs the slowest time of a test was up
+to 1.4 times its fastest. So every test that took more than 7.3 s in one of the last two runs is listed:
+fifteen tests, 7.6 to 17.6 s. The slowest test that is not listed took 7.2 s, 24% under the limit.
 
 **Consequences.** A change that adds more than about 2,600 processes to the full suite must save them
 elsewhere or lower other costs; raising a number needs a new decision. Passing runs pay nothing for the

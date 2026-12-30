@@ -1,12 +1,15 @@
 ---
 id: RV-430
 title: '[EN-026] Run only the checks a broken adapter is meant to fail'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv430'
 created_date: '2026-12-29T16:01:18Z'
-updated_date: '2026-12-29T18:24:28Z'
+updated_date: '2026-12-30T02:25:21Z'
 field_updated_at:
-  content: '2026-12-29T18:24:28.164Z'
+  content: '2026-12-30T02:25:21.511Z'
+  status: '2026-12-30T02:25:21.511Z'
+  assignee: '2026-12-30T02:25:21.511Z'
 labels:
   - P1
   - size-M
@@ -21,6 +24,9 @@ ordinal: 427000
 workflow_history:
   - at: '2026-12-29T16:01:18Z'
     status: To Do
+  - at: '2026-12-30T02:25:21Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -70,3 +76,9 @@ ADR-0006, ADR-0007.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Launched rv430: provider claude, model opus, effort high.
+<!-- SECTION:NOTES:END -->

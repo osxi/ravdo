@@ -1,13 +1,16 @@
 ---
 id: RV-436
 title: '[EN-032] Fail when the suite gets more expensive, and lower the limits'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv436'
 created_date: '2026-12-29T16:01:25Z'
-updated_date: '2026-12-30T18:47:40Z'
+updated_date: '2026-12-30T20:39:14Z'
 field_updated_at:
   labels: '2026-12-29T18:24:27.174Z'
-  content: '2026-12-30T18:47:40.611Z'
+  content: '2026-12-30T20:39:14.939Z'
+  status: '2026-12-30T20:39:14.939Z'
+  assignee: '2026-12-30T20:39:14.939Z'
 labels:
   - P2
   - size-M
@@ -27,6 +30,9 @@ ordinal: 433000
 workflow_history:
   - at: '2026-12-29T16:01:25Z'
     status: To Do
+  - at: '2026-12-30T20:39:14Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -74,4 +80,6 @@ CDR-0030, CDR-0031, CDR-0032, CIR-0261, RV-338, RV-408, RV-417.
 
 <!-- SECTION:NOTES:BEGIN -->
 The human, 2026-12-30, in the review after wave 3: 60 s, 120 s and 400 CPU s stay goals. RV-432 and RV-437 are deferred and no longer block this task; if either lands later, lower the limits again. Nothing of this task is merged before the human accepts the record that supersedes CDR-0032.
+
+Launched rv436: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

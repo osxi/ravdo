@@ -3,15 +3,15 @@ id: RV-428
 title: >-
   [EN-024] Stop worker finish at every step from one run instead of one run per
   step
-status: In Progress
+status: Done
 assignee:
   - '@rv428'
 created_date: '2026-12-29T16:01:16Z'
-updated_date: '2026-12-29T20:44:33Z'
+updated_date: '2026-12-30T00:09:19Z'
 field_updated_at:
-  content: '2026-12-29T20:44:33.661Z'
-  status: '2026-12-29T20:44:33.661Z'
+  status: '2026-12-30T00:09:19.283Z'
   assignee: '2026-12-29T20:44:33.661Z'
+  content: '2026-12-30T00:09:19.283Z'
 labels:
   - P1
   - size-M
@@ -28,6 +28,10 @@ workflow_history:
   - at: '2026-12-29T20:44:33Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T00:09:19Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -56,21 +60,21 @@ CDR-0049, ADR-0009, ADR-0012, RV-372, RV-410.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every step that changes something is still stopped before once, and the test fails when the number of steps seen drops
-- [ ] #2 After the stop no cleanup of the stopped run takes effect, shown by a seeded bug that leaves the temporary worktree behind
-- [ ] #3 Seeded bugs are listed in the handoff and fail both the old and the new version of the tests: the finish record is never read again, the leftover temporary worktree is not removed, the commit note is added twice, and one bug in the order of the two pushes
-- [ ] #4 The three tests together use at most half of their baseline CPU
-- [ ] #5 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
-- [ ] #6 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
+- [x] #1 Every step that changes something is still stopped before once, and the test fails when the number of steps seen drops
+- [x] #2 After the stop no cleanup of the stopped run takes effect, shown by a seeded bug that leaves the temporary worktree behind
+- [x] #3 Seeded bugs are listed in the handoff and fail both the old and the new version of the tests: the finish record is never read again, the leftover temporary worktree is not removed, the commit note is added twice, and one bug in the order of the two pushes
+- [x] #4 The three tests together use at most half of their baseline CPU
+- [x] #5 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
+- [x] #6 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -79,4 +83,12 @@ CDR-0049, ADR-0009, ADR-0012, RV-372, RV-410.
 Approved by the human on 2026-12-29: provider claude, model opus, effort high. The full suite limit stays 420 s; a full check that fails on that limit alone may be merged by hand until the review after wave 3.
 
 Launched rv428: provider claude, model opus, effort high.
+
+Criterion 5: on the merged main 15,366 of 16,105 lines and 5,064 of 5,498 branches are covered, against 15,334 of 16,075 and 5,063 of 5,496. Two spots are lower, a second signal in install.py and settings.py line 130. The modules this task changed never reach them, traced on the old code; they vary between full runs, and why settings.py does was not found.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+One run of worker finish is stopped before every step: a fork takes over a copy of the project at the stop, does the second run and exits, so no cleanup of the stopped run takes effect. 27 and 34 stops, and the tests fail when one is missing. One job, idle: the three tests went from 44.7 to 20.2 CPU s (45%), their modules from 23,360 to 11,014 processes. All four seeded bugs were repeated in scratch copies. The coordinator added a test that finish stops when the launcher cannot be found, which coverage had counted by accident. Merged in 45fa984; check --full passed (test job 419 s) and hosted CI passed on Ubuntu and macOS. Only tests changed. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

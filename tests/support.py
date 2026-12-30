@@ -136,19 +136,32 @@ def precompile(framework: Path) -> None:
 
 
 @contextlib.contextmanager
-def only_check(name: str):
-    """Conformance suites run just this check: for a test of what one check refuses, where another
-    test runs the whole suite on the same adapter (RV-402)."""
+def only_check(*names: str):
+    """Conformance suites run just these checks, in the order of the suite: for a test of what one
+    check refuses, where another test runs the whole suite on the same adapter (RV-402).
+
+    Checks share state, so name those that the check needs too: `claim` needs the task of `create`.
+    AssertionError for a name that no check had: nothing would have been tested.
+    """
     from ravdo import adapter_conformance
 
-    real = adapter_conformance.Suite.check
+    if not names:
+        raise AssertionError("only_check: name a check")
+    real, offered = adapter_conformance.Suite.check, []
 
     def check(suite, label, test):
-        if label == name:
+        offered.append(label)
+        if label in names:
             real(suite, label, test)
 
     with patch.object(adapter_conformance.Suite, "check", check):
         yield
+    unknown = [name for name in names if name not in offered]
+    if unknown:
+        raise AssertionError(
+            f"no check named {', '.join(map(repr, unknown))}; the suite has "
+            f"{', '.join(map(repr, dict.fromkeys(offered)))}"
+        )
 
 
 def advertising(real: Path, paths: list[str]) -> Path:

@@ -219,8 +219,9 @@ class NotifierTest(unittest.TestCase):
         path = self.root / "broken"
         path.write_text(FIXTURE.read_text().replace('reply({"error": "event, worker', "pass  # ("))
         path.chmod(0o755)
-        failed = {name for name, ok, _ in notifier_conformance.run(str(path)) if not ok}
-        self.assertIn("invalid events change nothing", failed)
+        with support.only_check("invalid events change nothing"):
+            results = notifier_conformance.run(str(path))
+        self.assertEqual([ok for _name, ok, _detail in results], [False], results)
 
 
 if __name__ == "__main__":

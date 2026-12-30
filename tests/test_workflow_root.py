@@ -372,28 +372,35 @@ class ConformanceTest(Base):
         self.assertEqual([r for r in results if not r[1]], [], results)
         self.assertIn("the code root is left alone", [name for name, _, _ in results])
 
-    def quiet(self, run, spec: str) -> list:
-        """The suite as a linked project runs it; the real workflow must not change."""
+    def quiet(self, run, spec: str, *writes: str) -> list:
+        """The checks named `writes` and the one of the code root, as a linked project runs them;
+        the real workflow must not change. The complete suite of each store runs in the tests of
+        that store."""
         before = adapter_conformance.tree(self.workflow)
-        with patch.dict(os.environ, {"RAVDO_WORKFLOW": str(self.workflow)}):
+        with (
+            patch.dict(os.environ, {"RAVDO_WORKFLOW": str(self.workflow)}),
+            support.only_check(*writes, "the code root is left alone"),
+        ):
             results = run(spec, self.cfg())
         self.assertEqual(adapter_conformance.tree(self.workflow), before)
         return results
 
     @slow  # test_telemetry_store runs this suite in the fast run too
     def test_bundled_telemetry_store(self):
-        self.passes(self.quiet(telemetry_conformance.run, "jsonl"))
+        self.passes(self.quiet(telemetry_conformance.run, "jsonl", "append in each collection"))
 
     @slow
     def test_bundled_records_store(self):
-        self.passes(self.quiet(records_conformance.run, "markdown-files"))
+        writes = ("create metadata and body", "sync and idempotence")
+        self.passes(self.quiet(records_conformance.run, "markdown-files", *writes))
 
     @slow
     def test_bundled_boards(self):
+        writes = ("init", "milestones", "create", "records-sync")
         with patch.dict(os.environ, {"RAVDO_BACKLOG_CLI": str(FIXTURES / "fake-backlog")}):
             for name in ("backlog-md", "flat-files", "sqlite"):
                 with self.subTest(board=name):
-                    self.passes(self.quiet(board_conformance.run, name))
+                    self.passes(self.quiet(board_conformance.run, name, *writes))
 
     def test_a_store_that_writes_to_the_code_root_fails(self):
         bad = support.mkdtemp() / "bad"

@@ -46,6 +46,24 @@ XCRUN_AND_LEAK = (
 """
 )
 
+PLUGIN_SEES_ROOT = """import os, subprocess, unittest
+import support
+class T(unittest.TestCase):
+    def test_root(self):
+        root = support.mkdtemp()
+        (root / "ravdo.toml").touch()
+        plugin = root / ".ravdo-plugins/ravdo-where"
+        plugin.parent.mkdir()
+        plugin.write_text('#!/bin/sh\\necho "$RAVDO_ROOT"\\npwd -P\\n')
+        plugin.chmod(0o755)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("RAVDO_")}
+        done = subprocess.run(
+            [str(support.REPO / "framework/ravdo"), "where"],
+            cwd=root, env={**env, **support.SHARE_OFF}, capture_output=True, text=True,
+        )
+        self.assertEqual(done.stdout.splitlines(), [str(root)] * 2, done.stderr)
+"""
+
 WHERE = """import os, unittest
 class T(unittest.TestCase):
     def test_where(self):
@@ -74,7 +92,8 @@ class RunnerTempGuardTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
     @support.slow
-    def test_plugin_suite_passes_with_a_symlinked_temp_root(self):
+    def test_a_plugin_test_passes_with_a_symlinked_temp_root(self):
+        self.make(test_plugin=PLUGIN_SEES_ROOT)
         target = self.tmp / "target"
         target.mkdir()
         alias = self.tmp / "alias"
@@ -82,7 +101,8 @@ class RunnerTempGuardTest(unittest.TestCase):
             alias.symlink_to(target, target_is_directory=True)
         except (OSError, NotImplementedError) as err:
             self.skipTest(f"directory symlinks unavailable: {err}")
-        _, rc, out, *_ = run.run_module("test_dispatch", dict(os.environ), alias, run.HERE)
+        env = {**os.environ, "PYTHONPATH": str(run.HERE)}
+        _, rc, out, *_ = run.run_module("test_plugin", env, alias, self.tmp)
         self.assertEqual(rc, 0, out)
 
     def test_seeded_leak_fails_and_names_the_entry(self):

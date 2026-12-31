@@ -48,6 +48,49 @@ milestone: m-1
 """
 
 
+def write(where: Path, name: str, text: str) -> None:
+    (where / name).parent.mkdir(parents=True, exist_ok=True)
+    (where / name).write_text(text)
+
+
+def head(where: Path) -> str:
+    return git(where, "rev-parse", "HEAD").strip()
+
+
+def commit(where: Path, message: str, **files: str) -> None:
+    for name, text in files.items():
+        write(where, name.replace("__", "/") + ".txt", text)
+    git(where, "add", "-A")
+    git(where, "commit", "-qm", message)
+
+
+def build(at: Path, commands: str) -> None:
+    """`repo`, a project with RV-8 on its board and the record index that `check` wants, and the
+    worktree of a worker who has yet to commit."""
+    root = at / "repo"
+    root.mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.name", "t")
+    git(root, "config", "user.email", "t@example.invalid")  # privacy-ok
+    write(root, "ravdo.toml", TOML + commands)
+    write(root, "state.txt", "GOOD\n")
+    write(root, ".gitignore", "reports/\ntelemetry/\n*.local.*\n.env\ncache/\n" + LINKS)
+    write(root, "backlog/config.yml", 'task_prefix: "rv"\n')
+    write(root, "backlog/milestones/m-1 - one.md", "---\nid: m-1\ntitle: One\n---\n")
+    write(root, "backlog/tasks/rv-8 - Synthetic-slice.md", TASK)
+    (root / ".ravdo").symlink_to(support.REPO / "framework")
+    with contextlib.redirect_stdout(io.StringIO()):
+        records.main(["sync"], config.load(root), "RV")
+    commit(root, "base")
+    add_worktree(root, BRANCH)
+
+
+def add_worktree(root: Path, branch: str) -> Path:
+    wt = root.parent / branch.replace("/", "-")
+    git(root, "worktree", "add", "-qb", branch, str(wt), "main")
+    return wt
+
+
 class LandBase(unittest.TestCase):
     commands = GOOD
     real = True  # whether `during` runs the subcommands
@@ -60,36 +103,17 @@ class LandBase(unittest.TestCase):
         self.addCleanup(patcher.stop)
         for name in ("AGENT_NAME", "RAVDO_ROOT"):
             os.environ.pop(name, None)
+        support.copy_repositories(self.tmp, build, self.commands)
         self.root = self.tmp / "repo"
-        self.root.mkdir()
-        git(self.root, "init", "-q", "-b", "main")
-        git(self.root, "config", "user.name", "t")
-        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
-        self.write(self.root, "ravdo.toml", TOML + self.commands)
-        self.write(self.root, "state.txt", "GOOD\n")
-        self.write(
-            self.root, ".gitignore", "reports/\ntelemetry/\n*.local.*\n.env\ncache/\n" + LINKS
-        )
-        self.write(self.root, "backlog/config.yml", 'task_prefix: "rv"\n')
-        self.write(self.root, "backlog/milestones/m-1 - one.md", "---\nid: m-1\ntitle: One\n---\n")
-        self.write(self.root, "backlog/tasks/rv-8 - Synthetic-slice.md", TASK)
-        (self.root / ".ravdo").symlink_to(support.REPO / "framework")
-        with contextlib.redirect_stdout(io.StringIO()):  # the index that `check` wants
-            records.main(["sync"], config.load(self.root), "RV")
-        self.commit(self.root, "base")
-        self.wt = self.worker(BRANCH)
+        self.wt = self.tmp / BRANCH.replace("/", "-")
         self.bench = self.tmp / ".ravdo-worktrees/repo/finish-rv-8"
 
     def write(self, where: Path, name: str, text: str) -> None:
-        (where / name).parent.mkdir(parents=True, exist_ok=True)
-        (where / name).write_text(text)
+        write(where, name, text)
 
     def commit(self, where: Path, message: str, **files: str) -> str:
-        for name, text in files.items():
-            self.write(where, name.replace("__", "/") + ".txt", text)
-        git(where, "add", "-A")
-        git(where, "commit", "-qm", message)
-        return self.head(where)
+        commit(where, message, **files)
+        return head(where)
 
     def track_link(self, where: Path, number: int, title: str) -> str:
         """Stage a record link, as a branch from before RV-398 has it."""
@@ -100,12 +124,10 @@ class LandBase(unittest.TestCase):
         return rel
 
     def worker(self, branch: str) -> Path:
-        wt = self.tmp / branch.replace("/", "-")
-        git(self.root, "worktree", "add", "-qb", branch, str(wt), "main")
-        return wt
+        return add_worktree(self.root, branch)
 
     def head(self, where: Path) -> str:
-        return git(where, "rev-parse", "HEAD").strip()
+        return head(where)
 
     def run_finish(self, *args) -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()

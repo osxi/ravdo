@@ -7,7 +7,6 @@ git does is real, and what the code's remote holds is searched for words of the 
 
 import contextlib
 import io
-import shutil
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -73,20 +72,14 @@ class LinkedBase(shared.SharedBase):
     """`root` and `other` are the code clones, `flow` and `other_flow` the workflow clones."""
 
     files = FLOW
-    board = "backlog-md"
 
     def project(self, name: str) -> None:
         at = self.tmp / name
-        made = support.template(("linked", self.board), lambda to: build(to, self.files))
-        shutil.copytree(made, at, symlinks=True)
+        support.copy_repositories(at, build, self.files)
         self.remote, self.root, self.other = (at / "code" / n for n in ("remote.git", "a", "b"))
         self.flow_remote, self.flow, self.other_flow = (
             at / "flow" / n for n in ("remote.git", "a", "b")
         )
-        for clone in (self.root, self.other):
-            git(clone, "remote", "set-url", "origin", str(self.remote))
-        for clone in (self.flow, self.other_flow):
-            git(clone, "remote", "set-url", "origin", str(self.flow_remote))
         self.start, self.flow_start = self.head(self.root), self.head(self.flow)
         self.fakes = {
             code: LinkedLauncher(code, self.flow_remote) for code in (self.root, self.other)
@@ -370,7 +363,7 @@ class FinishTest(FinishBase):
 class FlatFilesTest(FinishBase):
     """Two tasks with one file name, which are set aside in a commit that names them."""
 
-    files, board = {k: v for k, v in ids.FLAT.items() if k != "state.txt"}, "flat-files"
+    files = {k: v for k, v in ids.FLAT.items() if k != "state.txt"}
 
     def test_a_clash_of_files_is_settled_in_the_workflow_only(self):
         for flow, title in ((self.other_flow, "Theirs"), (self.flow, "Ours")):

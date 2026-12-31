@@ -226,7 +226,7 @@ FLAT = {path: text for path, text in shared.FILES.items() if not path.startswith
 class FlatFilesTest(IdsBase):
     """One file name for two tasks: git alone would call it a conflict."""
 
-    board, files = "flat-files", FLAT
+    files = FLAT
 
     def task(self, number: int, title: str, **facts) -> tuple[str, str]:
         return f"board/tasks/RV-{number}.json", tasks.flat_task(number, title, **facts)

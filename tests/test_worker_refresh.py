@@ -7,9 +7,10 @@ import contextlib
 import io
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-import support  # noqa: F401
+import support
 from ravdo import config, worker, worker_refresh
 
 TOML = '[project]\nname = "demo"\nprefix = "rv"\n'
@@ -21,22 +22,28 @@ def git(cwd, *args):
     ).stdout
 
 
+def build(at: Path) -> None:
+    """`repo` with one commit, and `wt`, the worktree of a worker with another."""
+    root, wt = at / "repo", at / "wt"
+    root.mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.name", "t")
+    git(root, "config", "user.email", "t@example.invalid")  # privacy-ok
+    (root / "ravdo.toml").write_text(TOML)
+    (root / "a.txt").write_text("base\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "base")
+    git(root, "worktree", "add", "-qb", "feat/rv-33-slug", str(wt))
+    (wt / "b.txt").write_text("work\n")
+    git(wt, "add", "-A")
+    git(wt, "commit", "-qm", "worker change")
+
+
 class RefreshBase(unittest.TestCase):
     def setUp(self):
         tmp = support.mkdtemp()
         self.root, self.wt = tmp / "repo", tmp / "wt"
-        self.root.mkdir()
-        git(self.root, "init", "-q", "-b", "main")
-        git(self.root, "config", "user.name", "t")
-        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
-        (self.root / "ravdo.toml").write_text(TOML)
-        (self.root / "a.txt").write_text("base\n")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-qm", "base")
-        git(self.root, "worktree", "add", "-qb", "feat/rv-33-slug", str(self.wt))
-        (self.wt / "b.txt").write_text("work\n")
-        git(self.wt, "add", "-A")
-        git(self.wt, "commit", "-qm", "worker change")
+        support.copy_repositories(tmp, build)
         self.cfg = config.load(self.root)
         self.status = "idle"
 

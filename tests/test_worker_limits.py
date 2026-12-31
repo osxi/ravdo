@@ -17,13 +17,11 @@ git = base.git
 
 
 class LimitsBase(base.WorkerTestBase):
+    def committed(self) -> dict[str, str]:
+        return {".gitignore": "reports/\n"}
+
     def setUp(self):
         super().setUp()
-        git(self.root, "config", "user.name", "t")
-        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
-        (self.root / ".gitignore").write_text("reports/\n")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-qm", "base")
         self.policy(max_workers=2, max_codex=1, codex_starts_per_hour=0)
         self.agents: dict[str, str] = {}
         probe = patch.object(monitor_herdr, "herdr", self.agent_get)

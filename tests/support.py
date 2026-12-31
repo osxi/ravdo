@@ -12,7 +12,7 @@ import tempfile
 import traceback
 import unittest
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from typing import NoReturn
@@ -104,6 +104,60 @@ def template(key: tuple, build) -> Path:
         TEMPLATES[key] = path
         unittest.addModuleCleanup(TEMPLATES.pop, key, None)  # the module takes the files with it
     return TEMPLATES[key]
+
+
+COMMIT_DATE = "2025-01-02T03:04:05Z"
+
+
+def prepared(build, *args) -> Path:
+    """The template of the git repositories that `build(path, *args)` makes, one for each builder
+    and arguments. Their commits have the date COMMIT_DATE, so equal builds have equal ids."""
+    dates = {"GIT_AUTHOR_DATE": COMMIT_DATE, "GIT_COMMITTER_DATE": COMMIT_DATE}
+
+    def dated(path: Path) -> None:
+        with patch.dict(os.environ, dates):
+            build(path, *args)
+
+    return template((build, repr(args)), dated)
+
+
+def copy_repositories(at: Path, build, *args) -> None:
+    """Make `at` what `build(at, *args)` would make it, without starting git: a copy of the
+    template (RV-437). `at` may exist and hold other things."""
+    made = prepared(build, *args)
+    shutil.copytree(made, at, symlinks=True, dirs_exist_ok=True)
+    repoint(at, made)
+
+
+def repoint(at: Path, made: Path) -> None:
+    """Rewrite as text each path into `made` that git has stored in its copy `at`: remotes and
+    settings in `config`, both pointers between a checkout and its worktree, and FETCH_HEAD.
+
+    Git stores a path as it was given or resolved. Both spellings are replaced, the longer first,
+    because on macOS the resolved one contains the other.
+    """
+    old = sorted({str(made), str(made.resolve())}, key=len, reverse=True)
+    new = str(at.resolve()).encode()
+    for path in git_files(at):
+        before = after = path.read_bytes()
+        for spelling in old:
+            after = after.replace(spelling.encode(), new)
+        if after != before:
+            path.write_bytes(after)
+
+
+def git_files(at: Path) -> Iterator[Path]:
+    """The files in `at` in which git may store a path: those of every git directory except its
+    objects, and the `.git` file of every worktree."""
+    for folder, names, files in os.walk(at):
+        here = Path(folder)
+        if "HEAD" in files and "objects" in names:
+            yield from (here / name for name in files)
+            for name in set(names) - {"objects"}:
+                yield from (path for path in (here / name).rglob("*") if path.is_file())
+            names.clear()
+        elif ".git" in files:
+            yield here / ".git"
 
 
 BYTECODE: dict[Path, tuple[bytes, bytes]] = {}  # module in lib/ -> (source, .pyc)

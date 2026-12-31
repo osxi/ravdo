@@ -8,7 +8,6 @@ refused pushes, are in two modules beside this one, so that the runner does all 
 import contextlib
 import io
 import os
-import shutil
 import subprocess
 import sys
 import unittest
@@ -44,11 +43,18 @@ def build(at: Path, files: dict[str, str]) -> None:
     git(b, "pull", "-q")
 
 
+def build_with_worker(at: Path, files: dict[str, str]) -> None:
+    """Also `wt`, the worktree of a finished worker in clone a."""
+    support.copy_repositories(at, build, files)
+    git(at / "a", "worktree", "add", "-qb", land.BRANCH, str(at / "wt"), "main")
+    land.commit(at / "wt", "work", more="x\n")
+
+
 class SharedBase(land.LandBase):
     """Coordinator a has a finished worker on RV-8; coordinator b shares the remote main."""
 
     real = False
-    board, files = "backlog-md", FILES
+    files = FILES
 
     def setUp(self):
         self.tmp = support.mkdtemp()
@@ -70,15 +76,10 @@ class SharedBase(land.LandBase):
 
     def project(self, name: str) -> None:
         at = self.tmp / name
-        made = support.template(("two clones", self.board), lambda to: build(to, self.files))
-        shutil.copytree(made, at, symlinks=True)
+        support.copy_repositories(at, build_with_worker, self.files)
         self.remote, self.root, self.other = at / "remote.git", at / "a", at / "b"
-        for clone in (self.root, self.other):
-            git(clone, "remote", "set-url", "origin", str(self.remote))
         self.start = self.head(self.root)
         self.wt = at / "wt"
-        git(self.root, "worktree", "add", "-qb", land.BRANCH, str(self.wt), "main")
-        self.commit(self.wt, "work", more="x\n")
         self.bench = at / ".ravdo-worktrees/a/finish-rv-8"
         self.board_bench = at / ".ravdo-worktrees/a/board-rv-8"
 

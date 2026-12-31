@@ -72,8 +72,8 @@ def subjects(repo: Path, ref: str = "HEAD") -> list[str]:
     return git(repo, "log", "--first-parent", "--format=%s", ref).splitlines()
 
 
-def build(at: Path) -> tuple[Path, Path]:
-    """(code checkout, workflow checkout), linked, each with a bare remote it is pushed to."""
+def build(at: Path) -> None:
+    """`code` and `workflow`, linked, each with a bare remote it is pushed to."""
     code, workflow = at / "code", at / "workflow"
     for repo in (code, workflow):
         repo.mkdir(parents=True)
@@ -97,13 +97,14 @@ def build(at: Path) -> tuple[Path, Path]:
         git(repo, "remote", "add", "origin", str(remote))
         git(repo, "push", "-q", "-u", "origin", "main")
     git(code, "config", "ravdo.workflow", str(workflow))
-    return code, workflow
 
 
-def add_worker(code: Path, wt: Path) -> None:
-    """A finished worker's branch and worktree, as a launch without the sandbox leaves them."""
-    git(code, "worktree", "add", "-qb", BRANCH, str(wt))
-    worker_commit(wt)
+def build_with_worker(at: Path) -> None:
+    """Also a finished worker's branch and worktree `wt`, as a launch without the sandbox leaves
+    them."""
+    support.copy_repositories(at, build)
+    git(at / "code", "worktree", "add", "-qb", BRANCH, str(at / "wt"))
+    worker_commit(at / "wt")
 
 
 def worker_commit(wt: Path) -> None:
@@ -117,8 +118,6 @@ def worker_commit(wt: Path) -> None:
 class Base(unittest.TestCase):
     """Two linked repositories and a finished worker; ravdo's own subcommands are recorded."""
 
-    worker = True
-
     def setUp(self):
         self.tmp = support.mkdtemp()
         env = {"RAVDO_BACKLOG_CLI": f"{sys.executable} {FAKE_BACKLOG}"}
@@ -129,10 +128,9 @@ class Base(unittest.TestCase):
         self.new_project("p")
 
     def new_project(self, name: str) -> None:
-        self.code, self.workflow = build(self.tmp / name)
-        self.wt = self.tmp / name / "wt"
-        if self.worker:
-            add_worker(self.code, self.wt)
+        at = self.tmp / name
+        support.copy_repositories(at, build_with_worker)
+        self.code, self.workflow, self.wt = at / "code", at / "workflow", at / "wt"
         self.cli, self.ci = [], ("passed", "u/1")
         self.reload()
 
@@ -353,8 +351,6 @@ class RerunBase(Base):
 
     READS = {"diff", "ls-files", "merge-base", "rev-list", "rev-parse", "status", "symbolic-ref"}
 
-    worker = False  # each round builds its own project
-
     def finish(self, before_step: Callable[[str], None] = lambda step: None) -> None:
         def counted(label, real):
             def call(*args, **kw):
@@ -387,10 +383,6 @@ class RerunBase(Base):
             rc = worker.main(self.cfg, ["finish", "RV-8", "--delete-branch"])
         self.assertEqual(rc, 0, out.getvalue() + err.getvalue())
 
-    def fresh(self, name: str) -> None:
-        self.new_project(name)
-        add_worker(self.code, self.wt)
-
     def assert_the_board_is_never_ahead(self) -> None:
         if len(subjects(self.workflow.parent / "workflow.git", "main")) > 1:
             self.assertEqual(
@@ -405,14 +397,14 @@ class RerunBase(Base):
         self.assertEqual(git(self.code, "branch", "--list", "feat/*"), "")
 
     def stopped_and_run_again(self, **chosen) -> support.Stops:
-        self.fresh("stopped")
+        self.new_project("stopped")
         stops = support.Stops(self, self.tmp / "stopped", self.run_again, **chosen)
         self.finish(stops)
         self.assert_finished_once()
         return stops
 
     def steps(self) -> list[str]:
-        self.fresh("whole")
+        self.new_project("whole")
         steps = []
         self.finish(steps.append)
         self.assert_finished_once()
@@ -442,7 +434,7 @@ class RerunTest(RerunBase):
         self.assertEqual(len(stops.stopped), 2, stops.seen)
 
     def test_a_push_the_workflow_remote_refuses_is_completed_later(self):
-        self.fresh("refused")
+        self.new_project("refused")
         hook = self.workflow.parent / "workflow.git/hooks/pre-receive"
         hook.parent.mkdir(exist_ok=True)
         hook.write_text("#!/bin/sh\nexit 1\n")
@@ -454,7 +446,7 @@ class RerunTest(RerunBase):
         self.assert_finished_once()
 
     def test_a_workspace_that_does_not_close_never_holds_up_the_board(self):
-        self.fresh("herdr")
+        self.new_project("herdr")
         exe = self.tmp / "byo"
         answers = {
             "capabilities": {
@@ -478,7 +470,7 @@ class RerunTest(RerunBase):
 
     def test_a_closed_workspace_is_not_closed_again(self):
         """Its id may be another worker's by the time finish runs again."""
-        self.fresh("once")
+        self.new_project("once")
         exe, log = self.tmp / "logging", self.tmp / "closed.log"
         verbs = ["capabilities", "launch", "stop", "close"]
         exe.write_text(
@@ -503,7 +495,7 @@ class RerunTest(RerunBase):
         self.assert_finished_once()
 
     def test_close_does_not_push_a_board_whose_code_was_not_pushed(self):
-        self.fresh("close")
+        self.new_project("close")
         git(self.code, "merge", "-q", "--no-ff", "-m", "Merge finished work", BRANCH)
         with (
             patch.object(worker_finish, "commit_board", side_effect=Killed),
@@ -516,7 +508,7 @@ class RerunTest(RerunBase):
         self.assertEqual(len(subjects(self.workflow)), 2)
 
     def test_a_new_worker_of_the_task_wins_over_an_old_record(self):
-        self.fresh("again")
+        self.new_project("again")
         with (
             patch.object(worker_finish, "commit_board", side_effect=Killed),
             self.assertRaises(Killed),
@@ -537,7 +529,8 @@ class WaveBase(headless_tests.HeadlessBase):
 
     def setUp(self):
         super().setUp()
-        self.code, self.workflow = build(self.tmp / "p")
+        support.copy_repositories(self.tmp / "p", build)
+        self.code, self.workflow = self.tmp / "p/code", self.tmp / "p/workflow"
         self.root = self.code  # for the inherited helpers
         self.wt = self.tmp / "p/.ravdo-worktrees/code/feat-rv-8-slice"
         os.environ["RAVDO_BACKLOG_CLI"] = f"{sys.executable} {FAKE_BACKLOG}"

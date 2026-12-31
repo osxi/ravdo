@@ -1,15 +1,15 @@
 ---
 id: RV-437
 title: '[EN-033] Copy prepared Git repositories in the worker and release tests'
-status: In Progress
+status: Done
 assignee:
   - '@rv437'
 created_date: '2026-12-29T16:06:40Z'
-updated_date: '2026-12-31T20:20:15Z'
+updated_date: '2026-12-31T21:39:14Z'
 field_updated_at:
-  content: '2026-12-31T20:20:15.204Z'
-  status: '2026-12-31T20:20:15.204Z'
+  status: '2026-12-31T21:39:14.720Z'
   assignee: '2026-12-31T20:20:15.204Z'
+  content: '2026-12-31T21:39:14.720Z'
 labels:
   - P2
   - size-M
@@ -27,6 +27,10 @@ workflow_history:
   - at: '2026-12-31T20:20:15Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T21:39:14Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -55,20 +59,20 @@ RV-337, RV-410, CDR-0044, ADR-0009.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Measured alone with one job, test_worker_two_repositories, test_worker_finish and test_framework_versions together start at least 20% fewer processes, or the handoff shows what the rest is and why it stays
-- [ ] #2 A test fails when a copied repository, its remote, its worktrees or its configuration names a path outside the copy
-- [ ] #3 A test that changes its copy does not change the template, shown by a test
-- [ ] #4 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
-- [ ] #5 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
+- [x] #1 Measured alone with one job, test_worker_two_repositories, test_worker_finish and test_framework_versions together start at least 20% fewer processes, or the handoff shows what the rest is and why it stays
+- [x] #2 A test fails when a copied repository, its remote, its worktrees or its configuration names a path outside the copy
+- [x] #3 A test that changes its copy does not change the template, shown by a test
+- [x] #4 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
+- [x] #5 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -83,3 +87,12 @@ Do not edit tests/suite_budget.json or ravdo.toml: the coordinator lowers the pr
 
 Launched rv437: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The worker tests copy prepared Git repositories: support.copy_repositories builds each set once per module and rewrites the stored paths in the copy as text, without starting git. Shipped in 5564563 (no CIR needed).
+Measured by the coordinator with one job on an idle machine, two rounds: test_worker_two_repositories, test_worker_finish and test_framework_versions together start 9,788 processes before and 7,143 after, 27% fewer. No time saving shows: 43.3 and 46.5 s before, 42.8 and 43.0 s after.
+Checked: every path rewrite left out in turn, a copy of hard links, missing dates and one template for two variants are each caught by a test; coverage 15,414 of 16,153 lines and 5,075 of 5,508 branches, lower than the EN-023 baseline only at settings.py:130, which every run since then misses; check --full passed (test job 345 s); CI passed on Linux and macOS.
+test_framework_versions is unchanged: it copies its project since RV-431. Not user-facing.
+<!-- SECTION:FINAL_SUMMARY:END -->

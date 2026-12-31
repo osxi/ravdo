@@ -14,19 +14,25 @@ on forking from a server that is loaded before any test: bundled Python adapters
 `ravdo` commands, and the test modules. A candidate is a go when its modules use at least 25% less CPU
 in the median of five one-job runs on an idle machine and a test answers every isolation question.
 
-**Decision.** Two verdicts wait for the coordinator's measurement on an idle machine (*open* below).
+**Decision.** Forking repository commands is a go. Forking adapters and forking test modules are no-goes.
 
-| Candidate | Modules | Forks | Before, five runs | After, five runs | Median saved | Verdict |
+| Candidate | Modules | Forks | Before, CPU s, five runs | After, CPU s, five runs | Median saved | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| Adapters | 12 | 212 | open | open | open | open: go from 25% |
-| Commands | 9 | 173 | open | open | open | open: go from 25% |
-| Test modules | 117 | 117 | open | open | open | no-go expected, see below |
-| *Small test modules, does not decide* | 25 | 25 | open | open | open | none |
+| Adapters | 12 | 212 | 41.64, 45.76, 45.83, 45.84, 45.98 | 36.06, 36.17, 36.17, 36.20, 36.23 | 9.67 s, 21.1% | **no-go** |
+| Commands | 9 | 173 | 56.82, 56.82, 56.91, 57.23, 57.39 | 34.22, 34.30, 34.31, 34.35, 34.37 | 22.59 s, 39.7% | **go** |
+| Test modules | 117 | 117 | 239.55, 242.74, 242.85, 242.90, 243.32 | 223.56, 223.90, 224.14, 224.39, 224.85 | 18.70 s, 7.7% | **no-go** |
+| *Small test modules, does not decide* | 25 | 25 | 4.47, 4.47, 4.48, 4.50, 4.52 | 1.51, 1.52, 1.52, 1.54, 1.55 | 2.96 s, 66.0% | none |
 
-*Provisional, on a busy machine.* Single pairs of whole runs saved -24% and then +39% for the adapters, +38%
-for the commands, and 67% for the small modules (two pairs). Those of the first two are not evidence: the
-same unchanged adapter modules took 53 and 74 CPU s, and some pairs ran side by side. Single starts,
-measured in short alternating blocks, were steady:
+The coordinator measured on 2026-12-31 on an idle four-core machine, one job, before and after in turns, each
+list sorted here. Every pair ran the same tests with the same skips and all passed. The tree is the one before
+RV-437, which has since made the setup of two of the nine command modules cheaper (test_worker_land and
+test_worker_two_repositories).
+
+*What a go is worth.* The commands save 22.59 CPU s, 4.3% of the 522 that the fast tier uses (CDR-0061), or
+about 6 s of its 144 s with four jobs if the saving spreads evenly. The 25% is of the nine modules, not of the
+suite. The adapters would save 1.9% of the tier and the test modules 3.6%.
+
+*Where it comes from.* Single starts, in short alternating blocks:
 
 | Start | Real | Forked | Saved |
 | --- | --- | --- | --- |
@@ -35,18 +41,6 @@ measured in short alternating blocks, were steady:
 | Command, `tasks --brief` | 284 ms | 193 ms | 91 ms |
 | Command that loads every module (CDR-0053), `worker --help` | 251 ms | 54 ms | 197 ms |
 | Test module, test_blocks | 161 ms | 23 ms | 138 ms |
-
-Times the forks, less 0.2 s to load the server once, this predicts:
-
-- *Adapters:* about 8 CPU s, 1.6% of the fast tier's 522 (CDR-0061). That is 25% only if the twelve
-  modules use less than about 33 CPU s on an idle machine.
-- *Commands:* 11 to 34 CPU s, 2 to 6.5% of the tier, depending on how many of the starts load every module.
-  That is 25% only if the nine modules use less than 46 to 136 CPU s. The measurement has to decide.
-- *Test modules:* 16 CPU s, or 29 at the 0.25 s a module that four larger ones saved (10.5 to 9.5 CPU s in
-  the median of four pairs). The ceiling is the 44 CPU s that the task gives for starting, importing and
-  cleaning up all modules. Even that is 25% only if the 117 modules use less than 176 CPU s, and they used
-  479 in one busy run (480 forked, so no saving showed). The 25 small ones should pass the 25% and save 3
-  to 7 CPU s, about 1% of the tier.
 
 **Modules, chosen before any time was measured** (committed first, from a count of process starts in the
 fast tier, which is the tier the verdicts are about):
@@ -112,8 +106,8 @@ covers forked test modules.
 **Alternatives.** Fork from the test process: a patch leaks. Call adapters in process: a patch, the
 environment and the working directory are then shared with the test. Leave the starts as they are: the result of a no-go.
 
-**Evidence.** The prototype, the 21 tests and the measuring script are in `reports/rv-432/` of the spike's
-worktree, which git ignores; nothing of them is merged.
+**Evidence.** The prototype, the 21 tests, the measuring script and its results are kept in the coordinator's
+`reports/`, which git ignores; nothing of them is merged.
 **Links.** RV-432, ADR-0007, CDR-0053, CDR-0061. CDR-0044 is the model for a spike whose prototype is not
 kept.
 **Acceptance.** Pending human review; record the date, evidence and linked task outcome here.

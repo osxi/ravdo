@@ -23,25 +23,30 @@ in the median of five one-job runs on an idle machine and a test answers every i
 | Test modules | 117 | 117 | open | open | open | no-go expected, see below |
 | *Small test modules, does not decide* | 25 | 25 | open | open | open | none |
 
-*Provisional, on a busy machine.* Whole runs were useless there: the same unchanged adapter modules took
-53 and 74 CPU s. Single starts, measured in short alternating blocks, were steady:
+*Provisional, on a busy machine.* Single pairs of whole runs saved -24% and then +39% for the adapters, +38%
+for the commands, and 67% for the small modules (two pairs). Those of the first two are not evidence: the
+same unchanged adapter modules took 53 and 74 CPU s, and some pairs ran side by side. Single starts,
+measured in short alternating blocks, were steady:
 
 | Start | Real | Forked | Saved |
 | --- | --- | --- | --- |
-| Adapter, `capabilities` (flat-files, sqlite) | 44, 46 ms | 5, 5 ms | 39, 41 ms |
-| Command, `version` and `tasks --brief` | 77, 330 ms | 10, 223 ms | 67, 107 ms |
-| Test module, test_blocks | 162 ms | 22 ms | 140 ms |
+| Adapter, `capabilities` (flat-files, sqlite) | 44, 46 ms | 5, 6 ms | 39, 40 ms |
+| Command, `version` | 77 ms | 10 ms | 67 ms |
+| Command, `tasks --brief` | 284 ms | 193 ms | 91 ms |
+| Command that loads every module (CDR-0053), `worker --help` | 251 ms | 54 ms | 197 ms |
+| Test module, test_blocks | 161 ms | 23 ms | 138 ms |
 
 Times the forks, less 0.2 s to load the server once, this predicts:
 
 - *Adapters:* about 8 CPU s, 1.6% of the fast tier's 522 (CDR-0061). That is 25% only if the twelve
   modules use less than about 33 CPU s on an idle machine.
-- *Commands:* 11 to 18 CPU s, 2 to 3.5% of the tier. That is 25% only if the nine modules use less than
-  about 46 to 73 CPU s.
-- *Test modules:* about 16 CPU s, 3% of the tier. For 25% the 117 modules would have to use less than
-  65 CPU s together; they used 479 in one busy run. That run showed no saving at all (480 forked), so
-  what there is disappears in the noise. Four modules alone, in four pairs, went from 10.5 to 9.5. The 25
-  small ones should pass the 25% easily and save about 3 CPU s.
+- *Commands:* 11 to 34 CPU s, 2 to 6.5% of the tier, depending on how many of the starts load every module.
+  That is 25% only if the nine modules use less than 46 to 136 CPU s. The measurement has to decide.
+- *Test modules:* 16 CPU s, or 29 at the 0.25 s a module that four larger ones saved (10.5 to 9.5 CPU s in
+  the median of four pairs). The ceiling is the 44 CPU s that the task gives for starting, importing and
+  cleaning up all modules. Even that is 25% only if the 117 modules use less than 176 CPU s, and they used
+  479 in one busy run (480 forked, so no saving showed). The 25 small ones should pass the 25% and save 3
+  to 7 CPU s, about 1% of the tier.
 
 **Modules, chosen before any time was measured** (committed first, from a count of process starts in the
 fast tier, which is the tier the verdicts are about):
@@ -61,9 +66,10 @@ fast tier, which is the tier the verdicts are about):
   test_upgrade_stopped (signals, sessions, time limits), test_startup, test_support,
   test_worker_imports (what a start loads), test_worker_sandbox (sandbox).
 
-**Can a clean server keep what a real start keeps?** Yes for all six questions. Each test ran the same
-probe after a real start, after a fork straight from the test process, and after a fork from the
-server; all 21 pass. The direct fork is the control: it shows that the test can find a leak.
+**Can a clean server keep what a real start keeps?** Yes for all six questions; all 21 tests pass.
+Each test in the table compares a real start with a fork from the server. Those on patches, environment,
+working directory and session also fork straight from the test process. That is the control for the patch
+tests: it leaks the patch, so they can find a leak. Four more tests cover which starts stay real.
 
 | Question | Test, and what it found |
 | --- | --- |

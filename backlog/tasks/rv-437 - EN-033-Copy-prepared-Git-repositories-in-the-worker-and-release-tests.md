@@ -1,12 +1,15 @@
 ---
 id: RV-437
 title: '[EN-033] Copy prepared Git repositories in the worker and release tests'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@rv437'
 created_date: '2026-12-29T16:06:40Z'
-updated_date: '2026-12-31T20:19:56Z'
+updated_date: '2026-12-31T20:20:15Z'
 field_updated_at:
-  content: '2026-12-31T20:19:56.806Z'
+  content: '2026-12-31T20:20:15.204Z'
+  status: '2026-12-31T20:20:15.204Z'
+  assignee: '2026-12-31T20:20:15.204Z'
 labels:
   - P2
   - size-M
@@ -21,6 +24,9 @@ ordinal: 434000
 workflow_history:
   - at: '2026-12-29T16:06:41Z'
     status: To Do
+  - at: '2026-12-31T20:20:15Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -74,4 +80,6 @@ OldReleasesTest already copies a template since RV-431, so the Evidence section 
 Traps: one template key per variant; copy with symlinks=True; .ravdo is a link into the repository on purpose, so the test of criterion 2 allows exactly that link. Copied files have new inodes and times, so git may refresh .git/index: check that the read-only tests stay meaningful, and look at how test_worker_shared_claim and the shared-finish project copy first. A remote that still names the template lets tests pass while they push into it.
 Seeded bugs to show in the handoff, each caught by a test: every path rewrite left out in turn, and a copy that changes its template.
 Do not edit tests/suite_budget.json or ravdo.toml: the coordinator lowers the process budgets after the merge. The coordinator takes the final measurements with one job on an idle machine; mark your own as provisional.
+
+Launched rv437: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->

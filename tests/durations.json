@@ -90,6 +90,7 @@
   "test_spelling_hotspots": 1.1,
   "test_sqlite_board": 13.5,
   "test_startup": 5.2,
+  "test_suite_budget": 2.1,
   "test_suite_limits": 1.4,
   "test_support": 0.7,
   "test_task_fields": 0.4,

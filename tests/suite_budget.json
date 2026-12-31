@@ -1,0 +1,24 @@
+{
+  "processes": {
+    "fast": 42231,
+    "full": 90278
+  },
+  "test_secs": 9.5,
+  "expensive_tests": [
+    "test_board_commands.PrintedByResumeTest.test_the_lines_for_a_merged_task_run_on_flat_files",
+    "test_board_commands.PrintedByResumeTest.test_the_lines_for_a_merged_task_run_on_sqlite",
+    "test_framework_interrupted.InterruptedTest.test_every_step_of_pin_can_be_finished_and_undone",
+    "test_framework_interrupted_commit.InterruptedCommitTest.test_every_step_of_commit_can_be_finished_and_undone",
+    "test_install_stopped.TerminatedInitTest.test_a_signal_after_the_copy_removes_the_install_and_a_retry_succeeds",
+    "test_launcher.LauncherConformanceTest.test_launchers_pass_the_same_suite",
+    "test_monitor.MonitorTest.test_monitors_pass_shared_status_and_event_suite",
+    "test_monitor.MonitorTest.test_the_bundled_monitor_passes_the_shared_suite",
+    "test_notifier.NotifierTest.test_the_bundled_notifier_passes_the_shared_suite",
+    "test_pinned_project.UpgradeTest.test_upgrade_changes_the_pin_and_migrates_the_workflow",
+    "test_preset_setup.PythonSetupTest.test_a_malformed_pyproject_does_not_stop_the_requirements_install",
+    "test_records_store.RecordsStoreTest.test_bundled_and_byo_pass_the_same_profile_suite",
+    "test_worker_shared_finish_odd_stops.OddStopsTest.test_a_stop_before_any_odd_step_is_completed",
+    "test_worker_shared_finish_stops.EvenStopsTest.test_a_stop_before_any_even_step_is_completed",
+    "test_worker_two_repositories_stops.EveryStopTest.test_a_stop_before_any_step_is_completed"
+  ]
+}

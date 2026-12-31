@@ -12,6 +12,9 @@ and keeps the time in durations.json; run it with --full on a quiet machine when
 run totals. Process counts come from the whole machine's /proc/stat; use an idle machine.
 Only one-job runs attribute process counts to tests and modules (CONTRIBUTING.md).
 
+Every run measures its tests. When all pass, suite_budget.py compares them and, for a run of all
+modules, the processes started with suite_budget.json; a full run on an idle machine can fail so.
+
 Each module process gets its own TMPDIR under one per-run directory. A module that leaves
 entries there fails and the leaked names are printed; the whole per-run directory is removed
 afterward, so a crash or a leak never reaches the shared system temp directory.
@@ -30,6 +33,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NoReturn
 
 HERE = Path(__file__).resolve().parent
 TIMES = "durations.json"
@@ -51,8 +55,9 @@ def process_delta(before: int | None, after: int | None) -> int | str:
     return after - before if before is not None and after is not None else "not available"
 
 
-def cost_module(directory: str, name: str, destination: str, serial: bool) -> int:
-    """Run one module with unittest hooks; fixtures remain outside the per-test intervals."""
+def cost_module(directory: str, name: str, destination: str, serial: bool) -> NoReturn:
+    """Run one module as `python -m unittest discover` does, exit code included, and write what each
+    test cost; fixtures remain outside the per-test intervals."""
     import resource
     import unittest
 
@@ -97,17 +102,18 @@ def cost_module(directory: str, name: str, destination: str, serial: bool) -> in
             rows.append(row)
             super().stopTest(test)
 
+    class CostRunner(unittest.TextTestRunner):
+        resultclass = CostResult
+
     sys.path.insert(0, directory)
+    arguments = ["run.py", "discover", "-s", directory, "-p", f"{name}.py"]
     try:
-        suite = unittest.defaultTestLoader.discover(directory, pattern=f"{name}.py")
-        result = unittest.TextTestRunner(resultclass=CostResult).run(suite)
-        return int(not result.wasSuccessful())
+        unittest.main(module=None, argv=arguments, testRunner=CostRunner)
     finally:
         Path(destination).write_text(json.dumps(rows), encoding="utf-8")
 
 
-def report_costs(took: dict, rows: list[dict], before: int | None) -> None:
-    processes = process_delta(before, process_count())
+def report_costs(took: dict, rows: list[dict], processes: int | str) -> None:
     for row in sorted(rows, key=lambda row: -row["cpu"]):
         print(json.dumps(row))
     print(
@@ -155,28 +161,17 @@ def run_module(
     start = time.monotonic()
     private = tmp / name
     private.mkdir()
+    destination = tmp / f"{name}.json"
     command = [
         sys.executable,
-        "-m",
-        "unittest",
-        "discover",
-        "-s",
+        str(HERE / "run.py"),
+        "--cost-module",
         str(directory),
-        "-p",
-        f"{name}.py",
+        name,
+        str(destination),
+        "serial" if serial else "parallel",
     ]
-    destination = tmp / f"{name}.json"
-    before = process_count() if costs is not None and serial else None
-    if costs is not None:
-        command = [
-            sys.executable,
-            str(HERE / "run.py"),
-            "--cost-module",
-            str(directory),
-            name,
-            str(destination),
-            "serial" if serial else "parallel",
-        ]
+    before = process_count() if serial else None
     with subprocess.Popen(
         command,
         stdout=subprocess.PIPE,
@@ -225,14 +220,20 @@ def main(argv: list[str], directory: Path = HERE) -> int:
         import cover
 
         return cover.main(list(argv))
+    import suite_budget
+
     full = "--full" in argv
     names = [a for a in argv if not a.startswith("--")]
+    complete = not names
     names = names or sorted(p.stem for p in directory.glob("test_*.py"))
     jobs = int(os.environ.get("RAVDO_JOBS") or os.cpu_count() or 1)
     env = {**os.environ, "RAVDO_FULL": "1" if full else ""}
     env.pop("RAVDO_JOBS", None)  # a nested ravdo run must not inherit this cap
-    costs = [] if "--costs" in argv else None
-    before = process_count() if costs is not None else None
+    show_costs = "--costs" in argv
+    costs = []
+    budget = suite_budget.load(directory)
+    load_before = suite_budget.suite_limits().snapshot() if budget else None
+    before = process_count() if budget or show_costs else None
     start = time.monotonic()
     failed, took = [], {}
     order = longest_first(names, directory)
@@ -240,7 +241,7 @@ def main(argv: list[str], directory: Path = HERE) -> int:
     try:
         with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
             for name, rc, out, secs, cpu in pool.map(
-                lambda n: run_module(n, env, tmp, directory, costs, jobs <= 1), order
+                lambda n: run_module(n, env, tmp, directory, costs, show_costs and jobs <= 1), order
             ):
                 took[name] = (secs, cpu)
                 if rc:
@@ -248,20 +249,36 @@ def main(argv: list[str], directory: Path = HERE) -> int:
                     print(f"--- {name} FAILED ({secs:.1f}s)\n{out}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    elapsed = time.monotonic() - start
+    processes = process_delta(before, process_count() if budget or show_costs else None)
     if "--times" in argv:
         record(took, directory)
-    if costs is not None:
-        report_costs(took, costs, before)
+    if show_costs:
+        report_costs(took, costs, processes)
+    over = []
+    if budget and not failed:
+        over = suite_budget.judge(
+            budget,
+            suite_budget.Suite(
+                full=full,
+                complete=complete,
+                rows=costs,
+                processes=processes if isinstance(processes, int) else None,
+                secs=elapsed,
+                jobs=jobs,
+                others=suite_budget.others_since(load_before),
+            ),
+        )
     mode = "full" if full else "fast"
-    status = f"FAILED: {', '.join(sorted(failed))}" if failed else "OK"
+    status = f"FAILED: {', '.join(sorted(failed) or over)}" if failed or over else "OK"
     print(
-        f"{len(names)} modules ({mode}, {jobs} jobs) in {time.monotonic() - start:.1f}s, "
+        f"{len(names)} modules ({mode}, {jobs} jobs) in {elapsed:.1f}s, "
         f"{sum(cpu for _, cpu in took.values()):.0f} CPU s: {status}"
     )
-    return 1 if failed else 0
+    return 1 if failed or over else 0
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--cost-module"]:
-        sys.exit(cost_module(*sys.argv[2:5], sys.argv[5] == "serial"))
+        cost_module(*sys.argv[2:5], sys.argv[5] == "serial")
     sys.exit(main(sys.argv[1:]))

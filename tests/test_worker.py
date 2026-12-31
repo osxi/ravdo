@@ -160,7 +160,29 @@ def git(cwd, *args):
     subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True)
 
 
+def build(at: Path, committed: dict[str, str]) -> None:
+    """`repo` with the fake board and no commit. With `committed`, these files are in it too and one
+    commit has all."""
+    root = at / "repo"
+    root.mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    board = root / "ravdo-board-fake"
+    board.write_text(FAKE_BOARD)
+    board.chmod(board.stat().st_mode | stat.S_IXUSR)
+    for name, text in {"ravdo.toml": TOML, **committed}.items():
+        (root / name).write_text(text)
+    if committed:
+        git(root, "config", "user.name", "t")
+        git(root, "config", "user.email", "t@example.invalid")  # privacy-ok
+        git(root, "add", "-A")
+        git(root, "commit", "-qm", "base")
+
+
 class WorkerTestBase(unittest.TestCase):
+    def committed(self) -> dict[str, str]:
+        """The files that `build` commits; none leaves the project without a commit."""
+        return {}
+
     def setUp(self):
         self.tmp = support.mkdtemp()
         self.bin = self.tmp / "bin"
@@ -173,12 +195,7 @@ class WorkerTestBase(unittest.TestCase):
         self.state.mkdir()
         self.wt = self.tmp / "wt"
         self.root = self.tmp / "repo"
-        self.root.mkdir()
-        git(self.root, "init", "-q", "-b", "main")
-        (self.root / "ravdo.toml").write_text(TOML)
-        board = self.root / "ravdo-board-fake"
-        board.write_text(FAKE_BOARD)
-        board.chmod(board.stat().st_mode | stat.S_IXUSR)
+        support.copy_repositories(self.tmp, build, self.committed())
         self.cfg = config.load(self.root)
         env = {
             "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",

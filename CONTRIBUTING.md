@@ -129,6 +129,11 @@ parallel and skips the slow ones, such as the install and upgrade e2e tests. `ch
 gate. The modules that took longest start first; when the suite changed, run
 `.ravdo/ravdo test --full --times` on a quiet machine and commit `tests/durations.json`.
 
+Do not build the same git repositories for every test. Write a `build(path, ...)` function and call
+`support.copy_repositories(at, build, ...)`: it runs `build` once per module and set of arguments,
+copies the result and points remotes, worktrees and settings into the copy, without starting git.
+Add the function to `COPIED` in `tests/test_copied_repositories.py`, which checks that.
+
 **Test costs.** `.ravdo/ravdo test --jobs 4 --costs` opts into JSON lines, slowest CPU first,
 before the usual summary. Add `--full` for slow tests or module names to narrow the run.
 Each test row uses `test` and `secs` from the `RAVDO_TEST_TIMES` format, plus `cpu`, `own_cpu`

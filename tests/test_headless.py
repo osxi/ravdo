@@ -84,19 +84,16 @@ def until(test, seconds=10):
 class HeadlessBase(base.WorkerTestBase):
     worker_toml = '[worker]\nlauncher = "headless"\n'
 
+    def committed(self) -> dict[str, str]:
+        toml = base.TOML + self.worker_toml
+        return {".gitignore": "reports/\n*.local.*\n", "ravdo.toml": toml}
+
     def setUp(self):
         super().setUp()
         (self.bin / "herdr").unlink()
         for tool in ("claude", "codex"):
             (self.bin / tool).write_text(FAKE_AGENT)
             (self.bin / tool).chmod(0o755)
-        git(self.root, "config", "user.name", "t")
-        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
-        (self.root / ".gitignore").write_text("reports/\n*.local.*\n")
-        (self.root / "ravdo.toml").write_text(base.TOML + self.worker_toml)
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-qm", "base")
-        self.cfg = config.load(self.root)
         self.wt = self.tmp / ".ravdo-worktrees" / "repo" / "feat-rv-8-slice"
         for name, value in (("START_SECONDS", 3), ("SETTLE_SECONDS", 0.1), ("TERM_SECONDS", 2)):
             patcher = patch.object(launcher_headless, name, value)

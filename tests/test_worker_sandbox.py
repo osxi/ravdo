@@ -42,16 +42,12 @@ def out_of(cwd, *args):
 class SandboxBase(base.WorkerTestBase):
     toml = ""
 
+    def committed(self) -> dict[str, str]:
+        return {".gitignore": "reports/\n*.local.*\n", "ravdo.toml": base.TOML + self.toml}
+
     def setUp(self):
         super().setUp()
         self.sandbox_ready(None)
-        git(self.root, "config", "user.name", "t")
-        git(self.root, "config", "user.email", "t@example.invalid")  # privacy-ok
-        (self.root / ".gitignore").write_text("reports/\n*.local.*\n")
-        (self.root / "ravdo.toml").write_text(base.TOML + self.toml)
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-qm", "base")
-        self.cfg = config.load(self.root)
         self.home = self.tmp / "home"
         (self.home / ".ssh").mkdir(parents=True)
         for name in (".netrc", ".claude.json"):

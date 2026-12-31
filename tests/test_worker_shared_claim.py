@@ -7,7 +7,6 @@ and keeps what the remote knew at that moment.
 import contextlib
 import io
 import os
-import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -74,12 +73,9 @@ class ClaimBase(shared.SharedBase):
 
     def project(self, name: str) -> None:
         at = self.tmp / name
-        made = support.template(("two clones",), lambda to: shared.build(to, self.files))
-        shutil.copytree(made, at, symlinks=True)
+        support.copy_repositories(at, shared.build, self.files)
         self.remote, self.a, self.b = at / "remote.git", at / "a", at / "b"
         self.root, self.other = self.a, self.b
-        for clone in (self.a, self.b):
-            git(clone, "remote", "set-url", "origin", str(self.remote))
         self.start = self.head(self.a)
         self.fakes = {clone: FakeLauncher(clone) for clone in (self.a, self.b)}
         for owner, attribute, value in (

@@ -1,16 +1,16 @@
 ---
 id: RV-436
 title: '[EN-032] Fail when the suite gets more expensive, and lower the limits'
-status: In Progress
+status: Done
 assignee:
   - '@rv436'
 created_date: '2026-12-29T16:01:25Z'
-updated_date: '2026-12-30T20:39:14Z'
+updated_date: '2026-12-31T10:33:18Z'
 field_updated_at:
-  labels: '2026-12-29T18:24:27.174Z'
-  content: '2026-12-30T20:39:14.939Z'
-  status: '2026-12-30T20:39:14.939Z'
+  status: '2026-12-31T10:33:18.738Z'
   assignee: '2026-12-30T20:39:14.939Z'
+  labels: '2026-12-29T18:24:27.174Z'
+  content: '2026-12-31T10:33:18.738Z'
 labels:
   - P2
   - size-M
@@ -33,6 +33,10 @@ workflow_history:
   - at: '2026-12-30T20:39:14Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T10:33:18Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -60,20 +64,20 @@ CDR-0030, CDR-0031, CDR-0032, CIR-0261, RV-338, RV-408, RV-417.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A decision record that supersedes CDR-0032 is accepted by the human before the limits change
-- [ ] #2 Both limits are below today's 180 and 420 s and no higher than the measured time plus the accepted margin
-- [ ] #3 A seeded test that uses 10 s of CPU and one that sleeps for 10 s are each named in the output, and a seeded growth of the process total beyond its margin is reported with the total
-- [ ] #4 Two full runs in a row on an idle machine pass, and a busy machine does not cause a false failure
-- [ ] #5 The record compares the baseline of EN-023 with the end state: wall time, CPU, processes and coverage for both tiers
+- [x] #1 A decision record that supersedes CDR-0032 is accepted by the human before the limits change
+- [x] #2 Both limits are below today's 180 and 420 s and no higher than the measured time plus the accepted margin
+- [x] #3 A seeded test that uses 10 s of CPU and one that sleeps for 10 s are each named in the output, and a seeded growth of the process total beyond its margin is reported with the total
+- [x] #4 Two full runs in a row on an idle machine pass, and a busy machine does not cause a false failure
+- [x] #5 The record compares the baseline of EN-023 with the end state: wall time, CPU, processes and coverage for both tiers
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -82,4 +86,12 @@ CDR-0030, CDR-0031, CDR-0032, CIR-0261, RV-338, RV-408, RV-417.
 The human, 2026-12-30, in the review after wave 3: 60 s, 120 s and 400 CPU s stay goals. RV-432 and RV-437 are deferred and no longer block this task; if either lands later, lower the limits again. Nothing of this task is merged before the human accepts the record that supersedes CDR-0032.
 
 Launched rv436: provider claude, model opus, effort high.
+
+The coordinator changed the branch after the worker's handoff: the list of expensive tests grew from 10 to 15, and the time limits are the test job inside check plus 15%, because the first pair (149 s fast) failed on an idle machine. The branch also carries one change outside this task: a doubled Backlog.md entry is gone from the changelog.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A full run of ravdo's suite now also fails when it starts more than 90,278 processes, or when a test that is not one of 15 listed ones takes over 9.5 s. The time limits went from 180 to 175 s (fast) and from 420 to 392 s (full). A busy machine, CI and macOS judge none of this. The human accepted CDR-0061 on 2026-12-31; it supersedes CDR-0032 and holds the measurements and the distance to the goals of 60 s, 120 s and 400 CPU s, which are not met. Merged in 85ab4fa; check --full passed (test job 309 s, 87,861 processes) and hosted CI passed on Ubuntu and macOS. Only ravdo's own suite is affected; nothing changes for users. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

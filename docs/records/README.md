@@ -53,7 +53,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0029: Python setup makes src importable with a .pth file in the active virtual environment](cdr/0029-python-setup-makes-src-importable-with-a-pth-file-in-the-active-virtual-environment.md) (accepted)
 - [CDR-0030: Test commands report per-test times and honor a skip list through two environment variables](cdr/0030-test-commands-report-per-test-times-and-honor-a-skip-list-through-two-environment-variables.md) (accepted)
 - [CDR-0031: Concurrent checks split the CPUs with kernel locks and never wait](cdr/0031-concurrent-checks-split-the-cpus-with-kernel-locks-and-never-wait.md) (accepted)
-- [CDR-0032: Suite time limits fail only an uncontended run](cdr/0032-suite-time-limits-fail-only-an-uncontended-run.md) (accepted)
+- [CDR-0032: Suite time limits fail only an uncontended run](cdr/0032-suite-time-limits-fail-only-an-uncontended-run.md) (superseded)
 - [CDR-0033: check runs format_check and lint in a first runner call](cdr/0033-check-runs-format-check-and-lint-in-a-first-runner-call.md) (accepted)
 - [CDR-0034: Preset format checks never run a rewriting script and skip ravdo's own files](cdr/0034-preset-format-checks-never-run-a-rewriting-script-and-skip-ravdo-s-own-files.md) (accepted)
 - [CDR-0035: The worker sandbox ships with known gaps in the shared git folder](cdr/0035-the-worker-sandbox-ships-with-known-gaps-in-the-shared-git-folder.md) (accepted)
@@ -82,7 +82,7 @@ when to write one: `.ravdo/docs/process/records.md`.
 - [CDR-0058: Boards may offer a note verb](cdr/0058-boards-may-offer-a-note-verb.md) (accepted)
 - [CDR-0059: What a shared workflow push may carry](cdr/0059-what-a-shared-workflow-push-may-carry.md) (accepted)
 - [CDR-0060: The worker sandbox on macOS is supported with limits once launch is adapted](cdr/0060-the-worker-sandbox-on-macos-is-supported-with-limits-once-launch-is-adapted.md) (accepted)
-- [CDR-0061: A full run of ravdo's suite also fails on its process total and on a new expensive test](cdr/0061-a-full-run-of-ravdo-s-suite-also-fails-on-its-process-total-and-on-a-new-expensive-test.md) (proposed; waiting on the human)
+- [CDR-0061: A full run of ravdo's suite also fails on its process total and on a new expensive test](cdr/0061-a-full-run-of-ravdo-s-suite-also-fails-on-its-process-total-and-on-a-new-expensive-test.md) (accepted)
 
 
 ## Change implementation records

@@ -2,14 +2,14 @@
 id: decision-cdr-61
 title: 'CDR-0061: A full run of ravdo''s suite also fails on its process total and on a new expensive test'
 date: '2026-12-30'
-status: proposed
+status: accepted
 ---
 
 # CDR-0061: A full run of ravdo's suite also fails on its process total and on a new expensive test
 
-Status: proposed
+Status: accepted
 
-On acceptance this record supersedes CDR-0032, which stays accepted until then.
+This record supersedes CDR-0032.
 
 **Context.** The full suite went from 1137 to 941 CPU s with RV-402 and was back at about 1500 before
 the wall limit of 420 s showed anything. The number of processes a run starts repeats within 0.2%. Time
@@ -37,14 +37,14 @@ The human decided on 2026-12-29 that a breached process budget fails `check --fu
 the 15% and 3%. **Failing on an expensive test, not only naming it, is new here:** `check` hides the
 log of a job that passes, so nobody would see the name.
 
-**Choice for the human: what the 15% is added to.** The limit is judged on the test job inside `check`.
+**What the 15% is added to.** The limit is judged on the test job inside `check`.
 
 | 15% added to | Full: measured | Full limit | Fast: measured | Fast limit |
 | --- | --- | --- | --- | --- |
 | the direct run at d6f533c | 325.2 s | 373 s | 130.3 s | 149 s |
 | the test job in `check`, end state | 337.0, 345.8 s; mean 341.4 | 392 s | 152.8 s | 175 s |
 
-Recommendation, and what the branch carries: **the test job**. The two full checks and the fast one ran
+The human chose **the test job**. The two full checks and the fast one ran
 right after each other, so the processor was warm, as it is in daily work. With the first pair the
 fast check failed on the idle machine, on time alone (152.8 s of 149 s), and the slower full check had
 7% left. The price: the fast limit falls by only 5 s and the full one by 28 s, so the process
@@ -98,4 +98,5 @@ selective results (ruled out by the human).
 
 **Links.** RV-436, RV-338, RV-408, RV-417, RV-427, CDR-0030, CDR-0031, CDR-0032, CIR-0261, CIR-0264
 
-**Acceptance.** Pending human review; record the date, evidence and linked task outcome here.
+**Acceptance.** Accepted as proposed by the human on 2026-12-31 (interactive decision, RV-436), with the measurements
+above as evidence: 175 s and 392 s, both process budgets, and failing on a new expensive test.

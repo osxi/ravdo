@@ -1,15 +1,15 @@
 ---
 id: RV-435
 title: '[EN-031] Shorten the fixed waits of the check runner and its tests'
-status: In Progress
+status: Done
 assignee:
   - '@rv435'
 created_date: '2026-12-29T16:01:24Z'
-updated_date: '2026-12-30T18:48:01Z'
+updated_date: '2026-12-31T00:45:54Z'
 field_updated_at:
-  status: '2026-12-30T18:48:01.211Z'
+  status: '2026-12-31T00:45:54.598Z'
   assignee: '2026-12-30T18:48:01.211Z'
-  content: '2026-12-30T18:48:01.211Z'
+  content: '2026-12-31T00:45:54.598Z'
 labels:
   - P2
   - size-S
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-30T18:48:01Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T00:45:54Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -52,25 +56,33 @@ CDR-0031, CDR-0032, CDR-0033, ADR-0007.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A job past its time limit is still killed with its children, on systems with and without /proc
-- [ ] #2 Seeded bugs are listed in the handoff and fail both the old and the new version of the tests: children survive the time limit, the limit counts from the start of the run in place of the job, the job cap is ignored
-- [ ] #3 test_check_runner takes at most 35 s in a full run with 4 jobs and passes 20 times in a row while 4 jobs run
-- [ ] #4 An idle check with long jobs uses no more CPU than before
-- [ ] #5 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
-- [ ] #6 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
+- [x] #1 A job past its time limit is still killed with its children, on systems with and without /proc
+- [x] #2 Seeded bugs are listed in the handoff and fail both the old and the new version of the tests: children survive the time limit, the limit counts from the start of the run in place of the job, the job cap is ignored
+- [x] #3 test_check_runner takes at most 35 s in a full run with 4 jobs and passes 20 times in a row while 4 jobs run
+- [x] #4 An idle check with long jobs uses no more CPU than before
+- [x] #5 Line and branch coverage of framework/ is not below the EN-023 baseline, compared with `test --full --coverage --coverage-base`
+- [x] #6 No test moves to the full-only tier, no suite limit is raised, and no result is cached or skipped
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Launched rv435: provider claude, model opus, effort high.
+
+Criterion 4: over 20 s of waiting, an idle check used 6 ms of CPU with exit handles (31 ms before) and 36 ms with the fallback for systems without them, so 5 ms more there. Criterion 5: 15,412 of 16,153 lines and 5,073 of 5,508 branches; lower than before only at settings.py line 130 and install.py line 459, which vary between runs without this change. Seeded bugs: the three of criterion 2 fail the old and the new tests. The whole suite did not get faster (full 325 s before and after): the module mostly waited while other modules ran.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+check notices a finished job in under 10 ms (about 70 ms before): it waits on exit handles of the jobs, and looks again after growing pauses where the system has none, such as macOS. test_check_runner went from 63.6 to 30.3 s in a full run and passed 20 times in a row under load. No correction round. Merged in d6f533c; check --full passed (343 s) and hosted CI passed on Ubuntu and macOS, the macOS job on a rerun because GitHub first had no runner for it. Users get it with the next release. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

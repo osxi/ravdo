@@ -39,7 +39,9 @@ Times the forks, less 0.2 s to load the server once, this predicts:
 - *Commands:* 11 to 18 CPU s, 2 to 3.5% of the tier. That is 25% only if the nine modules use less than
   about 46 to 73 CPU s.
 - *Test modules:* about 16 CPU s, 3% of the tier. For 25% the 117 modules would have to use less than
-  65 CPU s together. The 25 small ones pass the 25% easily and save about 3 CPU s.
+  65 CPU s together; they used 479 in one busy run. That run showed no saving at all (480 forked), so
+  what there is disappears in the noise. Four modules alone, in four pairs, went from 10.5 to 9.5. The 25
+  small ones should pass the 25% easily and save about 3 CPU s.
 
 **Modules, chosen before any time was measured** (committed first, from a count of process starts in the
 fast tier, which is the tier the verdicts are about):

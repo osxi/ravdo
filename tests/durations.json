@@ -21,6 +21,7 @@
   "test_cli_bridge": 15.5,
   "test_command_conformance": 0.8,
   "test_config": 0.4,
+  "test_copied_repositories": 2.2,
   "test_cpu_share": 4.0,
   "test_dispatch": 8.5,
   "test_docs_budget": 1.4,

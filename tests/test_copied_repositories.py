@@ -11,6 +11,7 @@ import unittest
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 import support
 import test_headless as headless
@@ -97,24 +98,27 @@ class CopyTest(unittest.TestCase):
         self.assertLessEqual({"remote.origin.url", "ravdo.workflow", "worktree"}, seen)
 
     def test_a_template_reached_through_a_link_is_not_named_either(self):
-        """macOS: the folder for temporary files is behind one, and git stores both spellings."""
+        """macOS: the folder for temporary files is behind one. Git stores a remote as it was given
+        and a worktree resolved."""
         real, home = support.mkdtemp(), support.mkdtemp()
         (home / "link").symlink_to(real)
         made, at = home / "link/t", home / "copy"
-        two.build_with_worker(made)
-        resolved = made.resolve() / "code.git"
-        git(made / "code", "remote", "set-url", "--push", "origin", str(resolved))
+        two.build(made)
+        git(made / "code", "worktree", "add", "-qb", two.BRANCH, str(made / "wt"))
         shutil.copytree(made, at, symlinks=True)
         support.repoint(at, made)
         named = {path for what, path in named_paths(at) if what != "link .ravdo"}
         self.assertEqual({str(path) for path in named if not path.is_relative_to(at)}, set())
 
+    @patch.dict(support.TEMPLATES, clear=True)
     def test_work_in_a_copy_does_not_change_the_template(self):
-        made = support.prepared(two.build_with_worker)
-        before = contents(made)
+        """With templates of its own, which no other test can have changed before: that of the copy
+        and the one it was itself copied from."""
+        made = [support.prepared(build) for build in (two.build, two.build_with_worker)]
+        before = [contents(path) for path in made]
         at = self.copy(two.build_with_worker)
         code, workflow, wt = at / "code", at / "workflow", at / "wt"
-        self.assertEqual(contents(made), before)
+        self.assertTrue([contents(path) for path in made] == before, "the copy changed it")
         (wt / "a.txt").write_text("changed\n")
         git(wt, "commit", "-qam", "change a file")
         git(code, "merge", "-q", "--no-ff", "-m", "merge", two.BRANCH)
@@ -124,10 +128,10 @@ class CopyTest(unittest.TestCase):
         git(workflow, "commit", "-qam", "change the task")
         for repo in (code, workflow):
             git(repo, "push", "-q")
-            self.assertEqual(
-                git(at / f"{repo.name}.git", "rev-parse", "main"), git(repo, "rev-parse", "HEAD")
-            )
-        self.assertEqual(contents(made), before)
+        self.assertTrue([contents(path) for path in made] == before, "work in the copy changed it")
+        for repo in (code, workflow):
+            pushed = git(at / f"{repo.name}.git", "rev-parse", "main")
+            self.assertEqual(pushed, git(repo, "rev-parse", "HEAD"))
 
     def test_every_commit_of_a_template_has_the_fixed_date(self):
         at, fixed = self.copy(two.build_with_worker), datetime.fromisoformat(support.COMMIT_DATE)

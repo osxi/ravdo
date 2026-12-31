@@ -1,14 +1,18 @@
 ---
 id: RV-438
 title: '[EN-034] Fork this repository''s ravdo commands from a loaded server in tests'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-31T22:40:29Z'
+updated_date: '2026-12-31T22:49:37Z'
+field_updated_at:
+  status: '2026-12-31T22:49:37.655Z'
+  labels: '2026-12-31T22:49:37.655Z'
+  content: '2026-12-31T22:49:37.655Z'
 labels:
   - P3
   - size-M
   - lane-core
-  - needs-decision
 milestone: m-1
 dependencies:
   - RV-432
@@ -18,6 +22,9 @@ ordinal: 435000
 workflow_history:
   - at: '2026-12-31T22:40:30Z'
     status: To Do
+  - at: '2026-12-31T22:49:37Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -56,3 +63,9 @@ CDR-0062, CDR-0053, CDR-0061, ADR-0007.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed as won't do by the human on 2026-12-31; nothing was built, so the criteria stay unchecked. The go in CDR-0062 (accepted) is not taken up: it would save 22.6 CPU s, 4.3% of the fast tier, for test code that replaces private methods of subprocess.Popen, was tried only on Linux with Python 3.12, and hides a forgotten import in commands that load their modules on demand (CDR-0053). The prototype and its measurements stay in the coordinator's reports/profile/2026-12-29-suite-speed/rv-432/.
+<!-- SECTION:FINAL_SUMMARY:END -->

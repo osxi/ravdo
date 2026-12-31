@@ -2,12 +2,12 @@
 id: decision-cdr-62
 title: 'CDR-0062: What ravdo''s tests may fork from a loaded process'
 date: '2026-12-31'
-status: proposed
+status: accepted
 ---
 
 # CDR-0062: What ravdo's tests may fork from a loaded process
 
-Status: proposed
+Status: accepted
 
 **Context.** Most of the fast tier is many small Python starts. RV-432 asks for three separate verdicts
 on forking from a server that is loaded before any test: bundled Python adapters, this repository's
@@ -110,4 +110,7 @@ environment and the working directory are then shared with the test. Leave the s
 `reports/`, which git ignores; nothing of them is merged.
 **Links.** RV-432, ADR-0007, CDR-0053, CDR-0061. CDR-0044 is the model for a spike whose prototype is not
 kept.
-**Acceptance.** Pending human review; record the date, evidence and linked task outcome here.
+**Acceptance.** Accepted as written by the human on 2026-12-31 (interactive decision, RV-432), with the
+measurements above as evidence. The go for commands is not taken up: RV-438 is closed as won't do, since 4.3% of
+the fast tier does not pay for test code that replaces private methods of `subprocess.Popen` and for forgotten
+imports that a fork hides. So nothing is forked in the tests.

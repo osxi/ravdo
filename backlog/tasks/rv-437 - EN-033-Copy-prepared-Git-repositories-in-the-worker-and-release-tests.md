@@ -4,6 +4,9 @@ title: '[EN-033] Copy prepared Git repositories in the worker and release tests'
 status: To Do
 assignee: []
 created_date: '2026-12-29T16:06:40Z'
+updated_date: '2026-12-31T20:19:56Z'
+field_updated_at:
+  content: '2026-12-31T20:19:56.806Z'
 labels:
   - P2
   - size-M
@@ -61,3 +64,14 @@ RV-337, RV-410, CDR-0044, ADR-0009.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-31: provider claude, model opus, effort high; scope as written; merge and push after the coordinator's review and a green check --full.
+Coordinator, measured 2026-12-31 on bb223f5 (planning numbers): test_worker_two_repositories, test_worker_finish and test_framework_versions start 9,724 processes together; their setUp starts 1,563, 772 and 76. So 20% needs about 81% of all setUp processes: a copy can afford almost no git command. Prefer rewriting stored paths as file text (remote URLs and ravdo.workflow in .git/config, .git/worktrees/*/gitdir, the worktree's .git file) over git config, remote set-url or worktree repair. Replace the plain and the resolved template path: macOS temp folders are behind a symlink.
+OldReleasesTest already copies a template since RV-431, so the Evidence section is out of date there: spend no time on it.
+Traps: one template key per variant; copy with symlinks=True; .ravdo is a link into the repository on purpose, so the test of criterion 2 allows exactly that link. Copied files have new inodes and times, so git may refresh .git/index: check that the read-only tests stay meaningful, and look at how test_worker_shared_claim and the shared-finish project copy first. A remote that still names the template lets tests pass while they push into it.
+Seeded bugs to show in the handoff, each caught by a test: every path rewrite left out in turn, and a copy that changes its template.
+Do not edit tests/suite_budget.json or ravdo.toml: the coordinator lowers the process budgets after the merge. The coordinator takes the final measurements with one job on an idle machine; mark your own as provisional.
+<!-- SECTION:NOTES:END -->

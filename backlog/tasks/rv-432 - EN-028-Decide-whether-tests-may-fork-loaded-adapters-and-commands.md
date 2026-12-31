@@ -4,9 +4,9 @@ title: '[EN-028] Decide whether tests may fork loaded adapters and commands'
 status: To Do
 assignee: []
 created_date: '2026-12-29T16:01:20Z'
-updated_date: '2026-12-29T16:06:39Z'
+updated_date: '2026-12-31T20:19:57Z'
 field_updated_at:
-  content: '2026-12-29T16:06:39.951Z'
+  content: '2026-12-31T20:19:57.731Z'
 labels:
   - P2
   - size-M
@@ -61,3 +61,13 @@ ADR-0007, CDR-0053, CDR-0044.
 - [ ] #4 Docs updated if behavior changed
 - [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Approved by the human on 2026-12-31: provider claude, model opus, effort high. It ends at the proposed record: the coordinator merges it as proposed, closes the spike with review-debt and files one task per go; nothing is built.
+Before any measurement, write down for each of the three candidates (adapters, repository ravdo commands, test modules) the test modules it applies to, and keep that list in the record. Three separate verdicts.
+Prototype, isolation tests and the measuring script stay in reports/rv-432/ (ignored by git); the record quotes the isolation tests and their results. The branch holds only the proposed record and the synced records index: no prototype code.
+Fork from a clean server that is loaded before any test, not from the test process. Answer by a test for each: patch, environment, working directory, session, signals, time limits. Stay real: conformance suites, one path per adapter, installed copies and pinned frameworks, sandbox and signal tests.
+Deliver one script that measures the unchanged tree and the prototype in turns (A B A B, five pairs, one job, median CPU) for the listed modules of each candidate. The coordinator runs it on an idle machine and sends you the numbers for the final verdicts; mark your own numbers as provisional and leave the measured cells open until then.
+<!-- SECTION:NOTES:END -->

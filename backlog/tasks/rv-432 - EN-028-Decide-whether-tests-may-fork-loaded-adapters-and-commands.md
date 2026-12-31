@@ -1,19 +1,21 @@
 ---
 id: RV-432
 title: '[EN-028] Decide whether tests may fork loaded adapters and commands'
-status: In Progress
+status: Done
 assignee:
   - '@rv432'
 created_date: '2026-12-29T16:01:20Z'
-updated_date: '2026-12-31T20:20:26Z'
+updated_date: '2026-12-31T22:40:31Z'
 field_updated_at:
-  content: '2026-12-31T20:20:26.994Z'
-  status: '2026-12-31T20:20:26.994Z'
+  status: '2026-12-31T22:40:31.161Z'
   assignee: '2026-12-31T20:20:26.994Z'
+  content: '2026-12-31T22:40:31.161Z'
+  labels: '2026-12-31T22:40:31.161Z'
 labels:
   - P2
   - size-M
   - lane-core
+  - review-debt
 milestone: m-1
 dependencies:
   - RV-430
@@ -26,6 +28,10 @@ workflow_history:
   - at: '2026-12-31T20:20:26Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T22:40:31Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -54,18 +60,18 @@ ADR-0007, CDR-0053, CDR-0044.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A proposed decision record answers each question and states go or no-go against the threshold for each of the three, with five runs before and after
-- [ ] #2 A test shows whether a patch, an environment change and a changed working directory in the test process reach the adapter
-- [ ] #3 Nothing of the prototype is merged
+- [x] #1 A proposed decision record answers each question and states go or no-go against the threshold for each of the three, with five runs before and after
+- [x] #2 A test shows whether a patch, an environment change and a changed working directory in the test process reach the adapter
+- [x] #3 Nothing of the prototype is merged
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -79,3 +85,12 @@ Deliver one script that measures the unchanged tree and the prototype in turns (
 
 Launched rv432: provider claude, model opus, effort high.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CDR-0062 is merged as proposed (485265e) and waits for the human (review-debt). Forking from a clean, loaded server: repository commands are a go, adapters and test modules are no-goes.
+Measured by the coordinator on an idle machine, five one-job pairs each, medians: adapters 45.83 to 36.17 CPU s (21.1%), commands 56.91 to 34.31 (39.7%), 117 test modules 242.85 to 224.14 (7.7%). The threshold is 25%.
+All 21 isolation tests pass, repeated by the coordinator: a patch in the test process does not reach the adapter; a changed environment and working directory do, as in a real start.
+Nothing of the prototype is merged; it is kept in the coordinator's reports/profile/2026-12-29-suite-speed/rv-432/. The follow-up for commands is filed and waits for the human. Not verified: macOS, and Python other than 3.12. Not user-facing.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -1,7 +1,7 @@
 {
   "processes": {
-    "fast": 42231,
-    "full": 90278
+    "fast": 39062,
+    "full": 86370
   },
   "test_secs": 9.5,
   "expensive_tests": [

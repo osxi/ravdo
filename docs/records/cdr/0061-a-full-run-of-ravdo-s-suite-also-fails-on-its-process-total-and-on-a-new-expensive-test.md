@@ -96,6 +96,12 @@ only the suite's own processes (needs root, or a namespace that changes how the 
 the suite's CPU (varies too much); raising a limit, moving tests to the full tier, or cached or
 selective results (ruled out by the human).
 
+**Update 2026-12-31 (RV-437, decided by the human).** RV-437 landed, so the process budgets are lower: 86,370
+for a full run and 39,062 for a fast one. That is the count of one idle run each on 5564563 (83,855 and
+37,925; before, 87,649 and 41,001) plus 3%, so a change may now add about 2,500 processes to the full suite.
+The limits of 175 s and 392 s stay, since no time was saved that a run can show: 339.6 s full and 144.1 s
+fast, against 338.6 and 141.8 s.
+
 **Links.** RV-436, RV-338, RV-408, RV-417, RV-427, CDR-0030, CDR-0031, CDR-0032, CIR-0261, CIR-0264
 
 **Acceptance.** Accepted as proposed by the human on 2026-12-31 (interactive decision, RV-436), with the measurements

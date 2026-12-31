@@ -9,13 +9,40 @@ status: proposed
 
 Status: proposed
 
-**Context.** RV-432 asks for three separate verdicts on forking from a server that is loaded before
-any test: bundled Python adapters, this repository's `ravdo` commands, and the test modules. A
-candidate is a go when its modules use at least 25% less CPU in the median of five one-job runs on an
-idle machine and a test answers every isolation question.
+**Context.** Most of the fast tier is many small Python starts. RV-432 asks for three separate verdicts
+on forking from a server that is loaded before any test: bundled Python adapters, this repository's
+`ravdo` commands, and the test modules. A candidate is a go when its modules use at least 25% less CPU
+in the median of five one-job runs on an idle machine and a test answers every isolation question.
 
-**Modules, chosen before any time was measured.** From a count of process starts in the fast tier,
-which is the tier the verdicts are about:
+**Decision.** Two verdicts wait for the coordinator's measurement on an idle machine (*open* below).
+
+| Candidate | Modules | Forks | Before, five runs | After, five runs | Median saved | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Adapters | 12 | 212 | open | open | open | open: go from 25% |
+| Commands | 9 | 173 | open | open | open | open: go from 25% |
+| Test modules | 117 | 117 | open | open | open | no-go expected, see below |
+| *Small test modules, does not decide* | 25 | 25 | open | open | open | none |
+
+*Provisional, on a busy machine.* Whole runs were useless there: the same unchanged adapter modules took
+53 and 74 CPU s. Single starts, measured in short alternating blocks, were steady:
+
+| Start | Real | Forked | Saved |
+| --- | --- | --- | --- |
+| Adapter, `capabilities` (flat-files, sqlite) | 44, 46 ms | 5, 5 ms | 39, 41 ms |
+| Command, `version` and `tasks --brief` | 77, 330 ms | 10, 223 ms | 67, 107 ms |
+| Test module, test_blocks | 162 ms | 22 ms | 140 ms |
+
+Times the forks, less 0.2 s to load the server once, this predicts:
+
+- *Adapters:* about 8 CPU s, 1.6% of the fast tier's 522 (CDR-0061). That is 25% only if the twelve
+  modules use less than about 33 CPU s on an idle machine.
+- *Commands:* 11 to 18 CPU s, 2 to 3.5% of the tier. That is 25% only if the nine modules use less than
+  about 46 to 73 CPU s.
+- *Test modules:* about 16 CPU s, 3% of the tier. For 25% the 117 modules would have to use less than
+  65 CPU s together. The 25 small ones pass the 25% easily and save about 3 CPU s.
+
+**Modules, chosen before any time was measured** (committed first, from a count of process starts in the
+fast tier, which is the tier the verdicts are about):
 
 - *Adapters:* modules whose test process starts a bundled adapter at least five times outside a
   conformance suite. test_board_commands, test_cli_bridge, test_flat_files, test_preset_profile,
@@ -32,6 +59,53 @@ which is the tier the verdicts are about:
   test_upgrade_stopped (signals, sessions, time limits), test_startup, test_support,
   test_worker_imports (what a start loads), test_worker_sandbox (sandbox).
 
-**Decision.** Open until the measurement.
-**Links.** RV-432, ADR-0007, CDR-0053, CDR-0044
+**Can a clean server keep what a real start keeps?** Yes for all six questions. Each test ran the same
+probe after a real start, after a fork straight from the test process, and after a fork from the
+server; all 21 pass. The direct fork is the control: it shows that the test can find a leak.
+
+| Question | Test, and what it found |
+| --- | --- |
+| Patch | `test_a_patch_in_the_test_process_does_not_reach_the_adapter`: with `plugins.PROTOCOL` patched to 99, the probe saw 1 (real), 99 (direct fork), 1 (server). `test_a_patch_does_not_reach_a_bundled_adapter`: the same with flat-files itself. |
+| Environment | `test_a_changed_environment_reaches_the_adapter_and_no_later_one`: an added and a removed variable reach the adapter, as in a real start, and are gone in the next. |
+| Working directory | `test_a_changed_working_directory_reaches_the_adapter_and_no_later_one`: the same. |
+| Session | `test_a_session_and_a_process_group`: a new session when asked for, else the caller's session and group. |
+| Signals | `test_the_exit_code_after_a_signal`, `test_a_handler_of_the_test_process_is_not_inherited`, `test_ignored_and_blocked_signals_are_inherited`, `test_a_signal_sent_by_the_test`: equal to a real start. |
+| Time limits | `test_a_time_limit_ends_the_adapter_and_its_children`: the unchanged `Adapter` times out after 1 s and kills the adapter and its child. |
+
+`test_everything_the_probe_sees_is_as_after_a_real_start` compares 19 properties, among them umask,
+open descriptors, `sys.path` and stream encodings. `test_what_one_module_leaves_behind_does_not_reach_the_next`
+covers forked test modules.
+
+**What a fork does not keep.** Two differences have a test; the rest follow from the design.
+
+- *A forgotten import is hidden.* Code that uses a module it never imports fails after a real start and
+  passes in a process that has loaded everything. This matters since commands load modules on demand
+  (CDR-0053).
+- All forks of a run share one hash seed, so an order that depends on it varies less.
+- The parent process is the server, and the modules the server loaded are not torn down at exit.
+
+**What stays real.** The prototype decides per start, and falls back to a real one for:
+
+- conformance suites. In the full tier they make 583 of the 922 adapter starts in the 23 modules counted,
+  and they start all fourteen bundled adapters, so ADR-0007's real path is kept there. The herdr launcher
+  runs through a wrapper process;
+- installed copies, pinned frameworks and fixtures: only a file in this repository's `framework/` is
+  forked;
+- another interpreter on `PATH`, or a changed `PYTHON*`, `LC_*` or `LANG*` variable;
+- coverage runs, and the sixteen modules above.
+
+**Consequences.** A go is a separate task that the human approves. It would have to deal with:
+
+- the sandbox of a worker refuses named Unix sockets, so the server must use an inherited socket pair;
+- the prototype replaces three private methods of `subprocess.Popen` and reads `/proc`. It ran on Linux with
+  Python 3.12 only; hosted CI also runs 3.11, 3.14 and macOS, which would need a real start or more work;
+- process budgets (CDR-0061) do not change: a fork counts as a process.
+
+**Alternatives.** Fork from the test process: a patch leaks. Call adapters in process: a patch, the
+environment and the working directory are then shared with the test. Leave the starts as they are: the result of a no-go.
+
+**Evidence.** The prototype, the 21 tests and the measuring script are in `reports/rv-432/` of the spike's
+worktree, which git ignores; nothing of them is merged.
+**Links.** RV-432, ADR-0007, CDR-0053, CDR-0061. CDR-0044 is the model for a spike whose prototype is not
+kept.
 **Acceptance.** Pending human review; record the date, evidence and linked task outcome here.

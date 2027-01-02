@@ -35,7 +35,7 @@ After that the project has its own copy in `.ravdo/`. Git tracks the version and
 copy, not its files, unless you [ask for them](#keep-ravdos-files-out-of-git).
 
 ```sh
-git clone --depth 1 --branch v0.7.0 https://github.com/osxi/ravdo.git ravdo
+git clone --depth 1 --branch v0.8.0 https://github.com/osxi/ravdo.git ravdo
 ravdo/framework/ravdo init my-project --yes
 cd my-project
 ```
@@ -553,7 +553,7 @@ on a branch that changes `.ravdo/`:
 2. Fetch that release yourself and print its checksum. In the project, with the pin's version:
 
    ```sh
-   git clone -q --depth 1 --branch v0.7.0 https://github.com/osxi/ravdo.git ../ravdo-release
+   git clone -q --depth 1 --branch v0.8.0 https://github.com/osxi/ravdo.git ../ravdo-release
    python3 -I -c 'import runpy; r = runpy.run_path("../ravdo-release/framework/ravdo"); print(r.get("checksum")(r.get("entries")("../ravdo-release/framework")))'
    ```
 
@@ -569,7 +569,7 @@ says that you get the same files.
 
 ## Upgrade
 
-ravdo is pre-1.0: pin a release with `upgrade --to v0.7.0`, and read the
+ravdo is pre-1.0: pin a release with `upgrade --to v0.8.0`, and read the
 [changelog](../framework/CHANGELOG.md) first.
 
 ```sh

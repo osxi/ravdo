@@ -67,7 +67,7 @@ included. Where the sandbox cannot run, `worker launch` refuses, unless you set 
 Clone ravdo once, then install it into a new or existing project:
 
 ```sh
-git clone --depth 1 --branch v0.7.0 https://github.com/osxi/ravdo.git ravdo
+git clone --depth 1 --branch v0.8.0 https://github.com/osxi/ravdo.git ravdo
 ravdo/framework/ravdo init my-project --yes
 cd my-project
 .ravdo/ravdo doctor

@@ -3,9 +3,15 @@ id: RV-439
 title: >-
   [CORE-126] --force on a backlog task command no longer hides the option after
   it
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@coordinator'
 created_date: '2027-01-02T00:29:31Z'
+updated_date: '2027-01-02T00:47:06Z'
+field_updated_at:
+  status: '2027-01-02T00:47:06.161Z'
+  assignee: '2027-01-02T00:41:15.647Z'
+  content: '2027-01-02T00:47:06.161Z'
 labels:
   - P3
   - size-S
@@ -18,6 +24,13 @@ ordinal: 436000
 workflow_history:
   - at: '2027-01-02T00:29:31Z'
     status: To Do
+  - at: '2027-01-02T00:41:15Z'
+    from: To Do
+    status: In Progress
+  - at: '2027-01-02T00:47:06Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3], dod: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -44,16 +57,22 @@ Failing tests first, in `tests/test_task_fields.py`.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 task edit with --force directly before -s Done prints the same reminders as without --force
-- [ ] #2 task edit -s Done --force -l P3,x prints no message about a task named after the labels
-- [ ] #3 task create derives the priority from the label after --force, and from --label as from -l
+- [x] #1 task edit with --force directly before -s Done prints the same reminders as without --force
+- [x] #2 task edit -s Done --force -l P3,x prints no message about a task named after the labels
+- [x] #3 task create derives the priority from the label after --force, and from --label as from -l
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 check --full is green
-- [ ] #2 Privacy scan is clean
-- [ ] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
-- [ ] #4 Docs updated if behavior changed
-- [ ] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
+- [x] #1 check --full is green
+- [x] #2 Privacy scan is clean
+- [x] #3 Worker handoff read; Final Summary written (CIR linked if one was needed)
+- [x] #4 Docs updated if behavior changed
+- [x] #5 Follow-ups filed as tasks only for user impact or the security boundary; other edge cases are Known limitations lines
 <!-- DOD:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+options() in task_fields.py now knows that --force takes no value, and create_args reads --label beside -l and --labels. --force was the only valueless option of task edit and task create in Backlog.md 2.1.0 that was missing. Tests failed first for all three criteria. check --full green (312 s). Done by the coordinator, so there was no handoff to read. Users get it with the next release. No CIR needed.
+<!-- SECTION:FINAL_SUMMARY:END -->

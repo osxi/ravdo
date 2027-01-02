@@ -28,6 +28,9 @@ class TaskFieldsTest(unittest.TestCase):
             for labels in (
                 ["-l", f"size-S,{label}"],
                 [f"--labels={label}"],
+                [f"--label={label}"],
+                ["--label", label],
+                ["--force", "-l", label],
                 ["-l", "size-S", "-l", label],
             ):
                 with patch.object(backlog_md.subprocess, "call", return_value=0) as run:
@@ -176,3 +179,23 @@ class TaskFieldsTest(unittest.TestCase):
                     cfg, ["task", "edit", "--clear-labels", "--status=Done", "AB-1", "AB-1"]
                 )
             self.assertEqual("Definition of Done" in errors.getvalue(), not checked)
+
+    def done_reminders(self, *options):
+        _, cfg = self.project(status="Done")
+        with (
+            patch.object(backlog_md.subprocess, "call", return_value=0),
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+        ):
+            self.assertEqual(backlog_md.passthrough(cfg, ["task", "edit", "AB-1", *options]), 0)
+        return errors.getvalue()
+
+    def test_force_does_not_change_the_done_reminders(self):
+        plain = self.done_reminders("-s", "Done")
+        self.assertIn("Definition of Done", plain)
+        for options in (
+            ("--force", "-s", "Done"),
+            ("-s", "Done", "--force"),
+            ("-s", "Done", "--force", "-l", "P3,x"),
+        ):
+            with self.subTest(options=options):
+                self.assertEqual(self.done_reminders(*options), plain)

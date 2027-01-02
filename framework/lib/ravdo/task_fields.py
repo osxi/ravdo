@@ -14,7 +14,7 @@ def priority(labels: list[str]) -> str | None:
 def options(args: list[str]):
     """Read options and positionals without treating option values as flags."""
     index = 0
-    booleans = {"--plain", "--draft", "--no-dod-defaults", "-h", "--help"}
+    booleans = {"--force", "--plain", "--draft", "--no-dod-defaults", "-h", "--help"}
     while index < len(args):
         arg = args[index]
         if arg == "--":
@@ -40,7 +40,9 @@ def values(args: list[str], *flags: str) -> list[str]:
 
 def create_args(args: list[str]) -> list[str]:
     labels = [
-        label.strip() for value in values(args, "-l", "--labels") for label in value.split(",")
+        label.strip()
+        for value in values(args, "-l", "--label", "--labels")
+        for label in value.split(",")
     ]
     derived = priority(labels)
     if values(args, "--priority") or not derived:

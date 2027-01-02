@@ -47,6 +47,10 @@ ravdo.toml key. The shape check in `config_shape.py` enforces this.
 - `check` notices a finished job at once instead of up to 0.1 s later, and waits for long jobs without
   waking up ten times a second. On macOS and on Linux before 5.3 it still looks every 0.1 s, and more
   often in the first 0.3 s after a job starts. No ravdo.toml key changed.
+- `ravdo backlog task edit` and `task create` read the option after `--force`. Before, `--force -s Done`
+  left out the Definition of Done and telemetry reminders, `--force -l` after `-s Done` printed a
+  message about a task named after the labels, and `task create --force -l P0` set no priority.
+  `task create --label P0` now sets the priority too, as `-l` does. No ravdo.toml key changed.
 
 ## 0.7.0
 
